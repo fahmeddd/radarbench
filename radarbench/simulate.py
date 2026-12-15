@@ -623,7 +623,18 @@ def simulate_frame(
         tg = raw.at(t0)
         if wf.measures_range and tg.range > wf.max_range:
             warnings.warn(f"target at {tg.range:.1f} m is beyond the unambiguous range "
-                          f"{wf.max_range:.1f} m and will appear folded/aliased", stacklevel=2)
+                          f"{wf.max_range:.1f} m and will appear folded/aliased", UserWarning, stacklevel=2)
+        v_max = getattr(wf, "max_velocity", None)
+        if (v_max is not None and math.isfinite(v_max) and v_max > 0
+                and getattr(wf, "n_pulses", 2) > 1 and abs(tg.velocity) > v_max):
+            v_wrap = tg.velocity - 2 * v_max * round(tg.velocity / (2 * v_max))
+            warnings.warn(
+                f"target velocity {tg.velocity:.2f} m/s exceeds the unambiguous limit +/-{v_max:.2f} m/s: "
+                f"the inter-pulse phase shift passes half a cycle (pi rad), so Doppler aliases and "
+                f"the speed will appear as {v_wrap:.2f} m/s",
+                UserWarning,
+                stacklevel=2,
+            )
     if scan is not None:  # scanning antenna: targets and effects rendered with the beam's per-pulse gain
         from .scanning import scan_effects
         effects = scan_effects(scan, targets, effects)
