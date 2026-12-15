@@ -145,6 +145,7 @@ whose extension is generic **look inside the file** before claiming it:
 | `.npy` / `.npz` | `adi-phaser`: a `<stem>_config.npy` sidecar. `infineon-bgt60`: a BGT60 JSON sidecar. `npy_maps`: CARRADA/RADDet folder names. |
 | `.csv` | `csv-detections`: a header row with `range_m` or `velocity_mps`, or with `range`/`velocity` *plus* an angle or frame/time column (RadarBench's own `PointCloud.to_csv` files). A bare `range` column on its own is left alone, since many unrelated tables have one. |
 | `.npz` (RadarSimPy) | `radarsimpy`: an `.npz` holding the `radarsimpy_meta` entry, written by `save_radarsimpy_recording` (conventionally `*.rsim.npz`). |
+| `.png` | `oxford-radar`: an 8-bit greyscale PNG of the published scan size (400 x 3779), or any such PNG inside a `radar/` folder. Other PNGs are left alone; pass `device="oxford-radar"` for a scan in a different configuration. |
 | `.wav` | `cw-audio` and `cw-audio-speed` claim every `.wav`. `coffeecan-ranging` adds itself when the first 10 s hold the sync square wave of a ranging/SAR recording, `coffeecan-doppler` when they do not. Several always match, so pass `device=`. |
 
 When exactly one adapter matches, `open_recording(path)` and Studio's "Open
@@ -187,6 +188,7 @@ vectors in `tests/test_review.py`).
 | `csv-detections` | any CSV detection list: one row per detection (range, radial velocity, azimuth, elevation, SNR, optional 1-sigma stds), grouped into frames by `frame` or `t`; also RadarBench's own point-cloud CSVs (contributed by GitHub user ShashankS1011, PR #15) | points | sim (tracker follows range and velocity) | you state it: `doppler_sign` and `azimuth_sign` (+1 = RadarBench convention) | units via `range_unit` / `speed_unit`; column names via `columns=`; no SNR column gives `meta["snr_db_is"]` |
 | `radarsimpy` | RadarSimPy simulation saved by RadarBench (`.rsim.npz`) | raw | sim (documented signal model; RadarSimPy itself never imported, GPL) + doc | documented: FMCW as is, CW/pulsed conjugated; option | run `check_convention` once on your RadarSimPy version; no down-chirps, `gate_delay` or CDM; see [RadarSimPy simulations](radarsimpy.md) |
 | `npy_maps` | CARRADA / RADDet `.npy` maps | rd | sim (CARRADA RD) + doc | axis order, flips and sign from papers, unproven; option | angle axis assumed uniform in sin(angle) |
+| `oxford-radar` | Oxford Radar RobotCar polar scan PNG (Navtech CTS350-X): one row per azimuth, 11 metadata columns (timestamp, sweep counter, valid flag), then 8-bit power per range bin | rd (range-azimuth) | doc (byte-exact PNG, peak range/azimuth vs truth) | no Doppler: `meta["velocity_available"] = False`, velocity NaN, never 0 | azimuth sign and little-endian metadata unproven on a real scan: check a target on the right reads +90 degrees (`azimuth_sign=-1` flips) and timestamps match the file name; invalid (interpolated) rows are masked NaN; needs Pillow |
 
 ### Common keys (contract v3)
 

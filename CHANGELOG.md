@@ -14,6 +14,7 @@ only fix bugs.
 - Blip follows Studio's look (rounded cyan bubble in Modern; square green bubble and a phosphor-green Blip in the Apple II look) and takes less room: a half-size sprite (still crisp pixels), a speech bubble that hugs its text, and a narrower panel.
 
 ### Added
+- `oxford-radar` device adapter (`OxfordRadar`, kind `"rd"`) for Oxford Radar RobotCar polar scan PNGs (Navtech CTS350-X): per-azimuth timestamp/sweep-counter/valid metadata decoded, range-azimuth power map with invalid rows masked, and velocity reported as unavailable (NaN, never 0) since the radar measures no Doppler. Pillow is imported lazily.
 - Vital signs (`radarbench.vitals`): breathing and heart rate from radar phase for CW and FMCW (chest range-bin pick), DC/I-Q-imbalance correction by circle/ellipse fit, arctangent demodulation, breathing-harmonic subtraction, harmonic-sum + autocorrelation rates, sliding-window tracker fused with beat counting, beat-to-beat intervals, quality flag; `ChestMotion`/`ChestTarget`/`ChestEffect` chest simulator. Tutorial 13, docs/vitals.md.
 - Validation on clinical 24 GHz radar data (Schellenberger et al. 2020, CC BY 4.0; `radarbench.validation.vitals_clinical`, own Pan-Tompkins ECG truth): resting heart rate 91 % of 20 s windows within ±5 /min (MAE 1.8), no 2x errors; beat intervals RMSE 60 ms; breathing agrees with a thoracic-impedance reference (no firm truth) in 93 % of windows. Research/education only, not a medical device.
 
