@@ -22,7 +22,7 @@ Five stages are looked up in :mod:`radarbench.registry`, so you can swap them by
 name or pass your own function in :class:`PipelineSettings`:
 
 * ``clutter``          (``"notch"`` default, ``"none"``, ``"mti1"``, ``"mti2"``)
-* ``cfar_method``      (``"ca"`` default, ``"os"``)
+* ``cfar_method``      (``"ca"`` default, ``"os"``, ``"log"``)
 * ``angle_method``     (``"bartlett"`` default, ``"mvdr"``, ``"music"``, ``"fft"``, ``"beamscan"``,
   ``"iaa"``, ``"root_music"``, ``"esprit"``, ``"unitary_esprit"``; or ``angle.angle_stage(...)``)
 * ``beamform``         (None = off, ``"none"``, ``"whiten"``, ``"project"``: spatial interference
@@ -66,7 +66,7 @@ class PipelineSettings:
     range_fft_size: int | None = None
     doppler_fft_size: int | None = None
     static_clutter_removal: bool = True  # False is a shortcut for clutter="none"
-    cfar_method: StageSpec = "ca"  # 'ca', 'os', a plugin name, or f(power, ctx)
+    cfar_method: StageSpec = "ca"  # 'ca', 'os', 'log', a plugin name, or f(power, ctx)
     cfar_guard: tuple[int, int] = (2, 2)  # (doppler, range) cells each side
     cfar_train: tuple[int, int] = (4, 8)
     pfa: float = 1e-6

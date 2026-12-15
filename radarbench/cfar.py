@@ -29,6 +29,13 @@ Variants
   interfering targets; slightly worse in perfectly uniform noise.
 * **GO / SO** (greatest-of / smallest-of, 1-D): compute the mean on each side
   separately; GO resists false alarms at clutter edges, SO resists masking.
+* **Log-CFAR** (``method="log"`` / :func:`log_cfar_2d`): cell-averaging on
+  ``log(power)``, whose exponential is the **geometric mean** of the training
+  cells. Because a single strong neighbour grows slowly under a logarithm,
+  a 30 dB interferer in the training window pulls the geometric mean up much
+  less than the arithmetic mean, preventing target masking while costing little
+  loss in uniform noise (Richards, *Fundamentals of Radar Signal Processing*,
+  2nd ed.).
 
 Noise statistics and ``n_integrated``
 -------------------------------------
@@ -135,6 +142,43 @@ def _mc_alpha(sampler, pfa: float, n_integrated: int, n_mc: int, seed: int) -> f
     rng = np.random.default_rng(seed)
     s = sampler(rng, n_mc)
     return _solve_decreasing(lambda a: float(np.mean(_gamma_q(n_integrated, a * s))), pfa)
+
+
+_LOG_FLOOR = 1e-300
+
+
+@lru_cache(maxsize=1024)
+def _alpha_log_int(n_train: int, pfa: float, n_integrated: int = 1,
+                   n_mc: int = 50_000, seed: int = 0) -> float:
+    """Calibrate log-CFAR multiplier for ``n_train`` independent Gamma(K, 1) cells."""
+    rng = np.random.default_rng(seed)
+    acc = np.zeros(n_mc)
+    rem = n_train
+    while rem > 0:
+        b = min(rem, 32)
+        acc += np.log(np.maximum(rng.gamma(n_integrated, 1.0, size=(b, n_mc)), _LOG_FLOOR)).sum(axis=0)
+        rem -= b
+    s = np.exp(acc / n_train)
+    return _solve_decreasing(lambda a: float(np.mean(_gamma_q(n_integrated, a * s))), pfa)
+
+
+def alpha_log(n_train: float, pfa: float, n_integrated: int = 1) -> float:
+    """Threshold multiplier for log-CFAR (CA-CFAR on log-detected power).
+
+    For linear threshold ``threshold = alpha * geometric_mean(training)``, i.e.
+    detecting when ``log(x) - mean(log(training)) > log(alpha)``, so pure
+    Gamma(K, 1) noise yields the requested ``pfa``. Fractional ``n_train`` (from
+    correlated-cell ``cell_efficiency``) interpolates logarithmically between
+    adjacent integer cell counts.
+    """
+    n_lo = max(1, math.floor(n_train))
+    n_hi = max(1, math.ceil(n_train))
+    if n_lo == n_hi:
+        return _alpha_log_int(n_lo, pfa, n_integrated)
+    a_lo = math.log(_alpha_log_int(n_lo, pfa, n_integrated))
+    a_hi = math.log(_alpha_log_int(n_hi, pfa, n_integrated))
+    frac = n_train - n_lo
+    return math.exp(a_lo + frac * (a_hi - a_lo))
 
 
 def _log_gamma_cdf_sf(k: int, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -401,7 +445,17 @@ def cfar_1d(
     """CFAR along a single power profile ``x`` (power, not dB).
 
     ``guard`` and ``train`` are cells on *each* side. ``method`` is one of
-    'ca', 'os', 'go', 'so'.
+    'ca', 'os', 'go', 'so', or 'log'.
+
+    For ``method="log"`` (log-CFAR), the noise estimate in log space is the
+    mean of ``log(training cells)`` and detections satisfy
+    ``log(x) - noise_estimate > log(alpha)``. Averaging logs takes the
+    **geometric mean** of the training cells instead of their arithmetic mean:
+    because a logarithm compresses huge peaks, one strong neighbouring target or
+    interferer drags the threshold upward far less than in CA-CFAR, resisting
+    target masking while preserving a constant false-alarm rate in uniform
+    noise (stored ``noise`` and ``threshold`` are converted back to linear power
+    via ``exp`` so callers and plots stay in consistent units).
     """
     x = dequantise(x, "auto")
     o = guard + train
@@ -422,8 +476,16 @@ def cfar_1d(
         k = max(1, min(2 * train, int(round(k_frac * 2 * train))))
         noise = np.partition(cells, k - 1, axis=1)[:, k - 1]
         alpha = alpha_os(2 * train, k, pfa, n_integrated)
+    elif method == "log":
+        cells = np.concatenate([lead, lag], axis=1)
+        noise_log = np.log(np.maximum(cells, _LOG_FLOOR)).mean(axis=1)
+        alpha = alpha_log(2 * train, pfa, n_integrated)
+        mask = np.log(np.maximum(x, _LOG_FLOOR)) - noise_log > math.log(alpha)
+        noise = np.exp(noise_log)
+        thr = alpha * noise
+        return CFARResult(mask, thr, noise, alpha, 2 * train)
     else:
-        raise ValueError("method must be 'ca', 'os', 'go' or 'so'")
+        raise ValueError("method must be 'ca', 'os', 'go', 'so' or 'log'")
     thr = alpha * noise
     return CFARResult(x > thr, thr, noise, alpha, 2 * train)
 
@@ -668,4 +730,61 @@ def os_cfar_2d(
                                                            cell_efficiency=cell_efficiency, dequantise_mode=None),
                              n_full, min_train_fraction)
         res.mask = power > res.threshold
+    return res
+
+
+def log_cfar_2d(
+    power: np.ndarray,
+    guard: tuple[int, int] = (2, 2),
+    train: tuple[int, int] = (4, 8),
+    pfa: float = 1e-6,
+    n_integrated: int = 1,
+    wrap: tuple[bool, bool] = (True, False),
+    exclude: np.ndarray | None = None,
+    min_train_fraction: float = MIN_TRAIN_FRACTION,
+    cell_efficiency: float = 1.0,
+    dequantise_mode="auto",
+) -> CFARResult:
+    """2-D log-CFAR on a (Doppler, range) power map: CA-CFAR on log power.
+
+    Averages ``log(power)`` over the training ring, so the equivalent linear
+    noise estimate ``exp(mean(log(training)))`` is a geometric mean. An
+    isolated high-power interferer in the ring lifts the threshold far less than
+    arithmetic cell averaging, reducing masking of weaker targets nearby while
+    maintaining the requested ``pfa`` in Gamma(K) noise. ``exclude``,
+    ``min_train_fraction``, ``cell_efficiency`` and ``dequantise_mode`` work
+    as in :func:`ca_cfar_2d`.
+    """
+    power = dequantise(power, dequantise_mode)
+    log_p = np.log(np.maximum(power, _LOG_FLOOR))
+    gd, gr = guard
+    od, orr = gd + train[0], gr + train[1]
+
+    def ring_sum(a):
+        pa = _pad2(a, (od, orr), wrap)
+        outer = _box_sum_1d(_box_sum_1d(pa, od, 0), orr, 1)
+        src = pa[od - gd: pa.shape[0] - (od - gd), orr - gr: pa.shape[1] - (orr - gr)]
+        inner = _box_sum_1d(_box_sum_1d(src, gd, 0), gr, 1)
+        return outer - inner
+
+    n_full = (2 * od + 1) * (2 * orr + 1) - (2 * gd + 1) * (2 * gr + 1)
+    if exclude is None:
+        noise_log = ring_sum(log_p) / n_full
+        alpha = alpha_log(_eff(n_full, cell_efficiency), pfa, n_integrated)
+        n_train = n_full
+    else:
+        valid = (~np.asarray(exclude, dtype=bool)).astype(float)
+        n_train = np.rint(ring_sum(valid)).astype(int)
+        noise_log = ring_sum(log_p * valid) / np.maximum(n_train, 1)
+        alpha = _alpha_map(n_train, lambda n: alpha_log(_eff(n, cell_efficiency), pfa, n_integrated))
+    noise = np.exp(noise_log)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        thr = alpha * noise
+        mask = (log_p - noise_log) > np.log(alpha)
+    res = CFARResult(mask, thr, noise, alpha, n_train)
+    if exclude is not None:
+        res = _merge_starved(res, lambda: log_cfar_2d(power, guard, train, pfa, n_integrated, wrap,
+                                                            cell_efficiency=cell_efficiency, dequantise_mode=None),
+                             n_full, min_train_fraction)
+        res.mask = (log_p - np.log(np.maximum(res.noise, _LOG_FLOOR))) > np.log(res.alpha)
     return res

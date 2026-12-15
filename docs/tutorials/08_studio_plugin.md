@@ -117,7 +117,7 @@ print("CFAR stages now available:", [name for name, _ in registry.available("cfa
 ```
 
 ```text
-CFAR stages now available: ['ca', 'os', 'so_range']
+CFAR stages now available: ['ca', 'os', 'log', 'so_range']
 ```
 
 ## 4. Score it: A/B on the same frames

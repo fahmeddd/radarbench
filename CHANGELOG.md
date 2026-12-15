@@ -13,6 +13,7 @@ only fix bugs.
   saved under the previous names still open.
 
 ### Added
+- `cfar_1d(..., method="log")`, `log_cfar_2d`, and built-in pipeline stage `cfar_method="log"` (log-CFAR / geometric-mean CFAR on log-detected power).
 - `radarbench.platform`: a radar on the move (car, ship with roll/pitch/heave, waypoints, recorded tracks) with
   mounting and lever arm; `simulate_frame(platform=, blockers=)`; targets appearing, disappearing and hidden behind
   objects; clutter and multipath that follow the platform; time-varying conditions; `Track.from_platform` for SAR.

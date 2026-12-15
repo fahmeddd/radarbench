@@ -503,6 +503,16 @@ def _os_doppler_only(power, gd, td, pfa, k_frac, n_integrated, exclude, cell_eff
     return CFARResult(cut > thr, thr, noise[:, None], alpha[:, None], n_v[:, None])
 
 
+@_builtin("cfar", "log", "Log-CFAR: CA-CFAR on log-detected power (geometric mean, resists strong interferers)")
+def cfar_log(power, ctx):
+    """2-D log-CFAR calibrated for the requested Pfa."""
+    from .cfar import log_cfar_2d
+
+    return _with_fallback(lambda ex: log_cfar_2d(power, ctx.guard, ctx.train, ctx.settings.pfa,
+                                                 n_integrated=ctx.n_integrated, exclude=ex,
+                                                 cell_efficiency=ctx.train_efficiency), power, ctx)
+
+
 # ---- angle ---------------------------------------------------------------------
 
 
