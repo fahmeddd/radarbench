@@ -108,49 +108,53 @@ tutorial in your browser with nothing to install (the notebooks in
 
 | # | Tutorial | You learn | Run it |
 |---|---|---|---|
-| 1 | [Your first radar frame](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md) | range from beat frequency, velocity from phase steps, checking against truth | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/01_first_frame.ipynb) |
-| 2 | [Range-Doppler and CFAR](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/02_range_doppler_cfar.md) | noise statistics, CA/OS-CFAR, clutter removal, masking | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/02_range_doppler_cfar.ipynb) |
-| 3 | [Angle finding and point clouds](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/03_angle_point_clouds.md) | phase across antennas, beamforming, MUSIC, 3-D clouds, DBSCAN | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/03_angle_point_clouds.ipynb) |
-| 4 | [Tracking](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/04_tracking.md) | alpha–beta and Kalman filters, recovering 2-D velocity | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/04_tracking.ipynb) |
+| 1 | [Your first radar frame](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md) *(beta)* | range from beat frequency, velocity from phase steps, checking against truth | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/01_first_frame.ipynb) |
+| 2 | [Range-Doppler and CFAR](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/02_range_doppler_cfar.md) *(beta)* | noise statistics, CA/OS-CFAR, clutter removal, masking | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/02_range_doppler_cfar.ipynb) |
+| 3 | [Angle finding and point clouds](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/03_angle_point_clouds.md) *(beta)* | phase across antennas, beamforming, MUSIC, 3-D clouds, DBSCAN | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/03_angle_point_clouds.ipynb) |
+| 4 | [Tracking](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/04_tracking.md) *(beta)* | alpha–beta and Kalman filters, recovering 2-D velocity | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/04_tracking.ipynb) |
 | 5 | [Micro-Doppler classification](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/05_micro_doppler.md) | rotor blade-tip speed and flashes, spectrograms, a classifier | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/05_micro_doppler.ipynb) |
 | 6 | [The MIT coffee-can radar](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/06_coffee_can.md) | Doppler, ranging and SAR modes from sound-card WAV files | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/06_coffee_can.ipynb) |
-| 7 | [Reading a real recording](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/07_real_recordings.md) | AERIS-10, TI DCA1000 and CW-module WAV files, known-target checks | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/07_real_recordings.ipynb) |
-| 8 | [Writing a Studio plug-in](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/08_studio_plugin.md) | A/B testing a new CFAR against the stock one | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/08_studio_plugin.ipynb) |
+| 7 | [Reading a real recording](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/07_real_recordings.md) *(beta)* | AERIS-10, TI DCA1000 and CW-module WAV files, known-target checks | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/07_real_recordings.ipynb) |
+| 8 | [Writing a Studio plug-in](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/08_studio_plugin.md) *(beta)* | A/B testing a new CFAR against the stock one | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/08_studio_plugin.ipynb) |
 | 9 | [Synthetic aperture radar (SAR)](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/09_sar.md) | images from a moving radar: backprojection vs omega-k, moving targets, autofocus | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/09_sar.ipynb) |
-| 10 | [Injecting synthetic targets](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/10_injection.md) | add known-truth targets to a real recording; score detection, range AND velocity; Pd vs SNR; ADC clipping | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/10_injection.ipynb) |
-| 11 | [Clutter and multipath](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/11_clutter_multipath.md) | ground, sea and rain clutter vs the radar equation; why spiky clutter multiplies CFAR false alarms; MTI; a target found in clutter with range AND velocity vs truth; two-ray multipath: fading at predicted ranges, low-angle elevation error, roughness, Brewster | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/11_clutter_multipath.ipynb) |
-| 12 | [Beamforming](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/12_beamforming.md) | beam patterns, beamwidth and grating lobes; tapers and nulls; adaptive MVDR and the Reed-Mallett-Brennan snapshot rule; a target under a 30 dB interferer recovered with range AND velocity vs truth; beam squint vs true time delay | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/12_beamforming.ipynb) |
+| 10 | [Injecting synthetic targets](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/10_injection.md) *(beta)* | add known-truth targets to a real recording; score detection, range AND velocity; Pd vs SNR; ADC clipping | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/10_injection.ipynb) |
+| 11 | [Clutter and multipath](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/11_clutter_multipath.md) *(beta)* | ground, sea and rain clutter vs the radar equation; why spiky clutter multiplies CFAR false alarms; MTI; a target found in clutter with range AND velocity vs truth; two-ray multipath: fading at predicted ranges, low-angle elevation error, roughness, Brewster | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/11_clutter_multipath.ipynb) |
+| 12 | [Beamforming](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/12_beamforming.md) *(beta)* | beam patterns, beamwidth and grating lobes; tapers and nulls; adaptive MVDR and the Reed-Mallett-Brennan snapshot rule; a target under a 30 dB interferer recovered with range AND velocity vs truth; beam squint vs true time delay | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/12_beamforming.ipynb) |
 | 13 | [Vital signs](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/13_vital_signs.md) | chest displacement from phase (λ/4π); DC/I-Q imbalance by circle/ellipse fit; breathing and heart rate and beat intervals vs truth, chest velocity vs truth; breathing harmonics posing as heartbeats; FMCW chest-bin pick next to a stronger wall; not a medical device | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/13_vital_signs.ipynb) |
 
 ---
 
 ## Module map
 
-| Module | What's in it |
-|---|---|
-| `waveforms` | `FMCW`, `TDMMIMO`, `Pulsed` (+ `RectPulse`, `LFMPulse`, `NLFMPulse`, `PhaseCodedPulse`, `barker`, `frank`, `p4`), `SteppedFrequency`, `PMCW` (Hadamard code-division MIMO), `CWDoppler`; `codes` (P1/P2/P3, Zadoff-Chu, minimum-sidelobe binary, m-sequences), least-squares `MismatchedFilter`; arrays `ula`, `ura` |
-| `processing` | windows (Hann … Taylor, Chebyshev, Kaiser), static-clutter notch, MTI cancellers, Doppler, range–Doppler |
-| `cfar` | CA, OS, GO, SO detectors, 1-D and 2-D, thresholds from exact Pfa maths |
-| `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement, Cramér–Rao bound, MDL source counting, beam patterns |
-| `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) |
-| `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z) |
-| `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export |
-| `tracking` | EKF multi-target tracker using Doppler, alpha–beta filter |
-| `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers |
-| `sar` | synthetic-aperture imaging by backprojection |
-| `ambiguity` | staggered-PRF unwrapping, ambiguity function |
-| `calibration` | receive-channel calibration from a reference target |
-| `budget` | radar equation, noise, processing gain, Albersheim, detectability factor, max range per target type |
-| `detection_theory` | exact Pd vs SNR for Swerling 0–4 (coherent/non-coherent), ROC, required SNR (exact + Shnidman), integration and fluctuation loss, M-of-N |
-| `simulate` | raw data for every radar type (motion, folding, blind range, 3-D, MIMO) |
-| `pipeline` | `RadarPipeline`: raw frame → detections, with pluggable stages |
-| `registry` | register your own clutter / CFAR / angle / detection-filter stage |
-| `bench` | score a chain against truth (Pd, false alarms, range / velocity / angle RMSE), A/B compare |
-| `metrics` | match detections and tracks to truth; range, velocity and angle errors |
-| `devices` | adapters for real radars and datasets (see below) |
-| `datasets`, `coffeecan`, `aeris10`, `live` | raw-file readers, MIT coffee-can radar, AERIS-10 stream, live DCA1000 capture |
-| `plotting` | range–Doppler, range–angle, spectrograms, RTI, SAR, point clouds, tracks |
-| `studio` | RadarBench Studio desktop app (A/B testing) |
+**Stable** = checked on real recorded data with a known truth or a published reference, or pure maths
+checked against published results. *Beta* = checked against theory and simulation only, not yet on a real
+radar's recording. Details and what would prove each part: **[What's proven, and what's beta](https://fahmeddd.github.io/radarbench/maturity/)**.
+
+| Module | What's in it | Status |
+|---|---|---|
+| `waveforms` | `FMCW`, `TDMMIMO`, `Pulsed` (+ `RectPulse`, `LFMPulse`, `NLFMPulse`, `PhaseCodedPulse`, `barker`, `frank`, `p4`), `SteppedFrequency`, `PMCW` (Hadamard code-division MIMO), `CWDoppler`; `codes` (P1/P2/P3, Zadoff-Chu, minimum-sidelobe binary, m-sequences), least-squares `MismatchedFilter`; arrays `ula`, `ura` | FMCW, CW: **stable**; pulsed, stepped, PMCW, MIMO: *beta* |
+| `processing` | windows (Hann … Taylor, Chebyshev, Kaiser), static-clutter notch, MTI cancellers, Doppler, range–Doppler | **stable** |
+| `cfar` | CA, OS, GO, SO detectors, 1-D and 2-D, thresholds from exact Pfa maths | *beta* |
+| `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement, Cramér–Rao bound, MDL source counting, beam patterns | *beta* |
+| `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) | **stable** |
+| `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z) | *beta* |
+| `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | *beta* |
+| `tracking` | EKF multi-target tracker using Doppler, alpha–beta filter | *beta* |
+| `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | **stable** |
+| `sar` | synthetic-aperture imaging by backprojection | **stable** |
+| `ambiguity` | staggered-PRF unwrapping, ambiguity function | **stable** |
+| `calibration` | receive-channel calibration from a reference target | *beta* |
+| `budget` | radar equation, noise, processing gain, Albersheim, detectability factor, max range per target type | **stable** |
+| `detection_theory` | exact Pd vs SNR for Swerling 0–4 (coherent/non-coherent), ROC, required SNR (exact + Shnidman), integration and fluctuation loss, M-of-N | **stable** |
+| `simulate` | raw data for every radar type (motion, folding, blind range, 3-D, MIMO) | **stable** |
+| `pipeline` | `RadarPipeline`: raw frame → detections, with pluggable stages | *beta* |
+| `registry` | register your own clutter / CFAR / angle / detection-filter stage | **stable** |
+| `bench` | score a chain against truth (Pd, false alarms, range / velocity / angle RMSE), A/B compare | **stable** |
+| `metrics` | match detections and tracks to truth; range, velocity and angle errors | **stable** |
+| `devices` | adapters for real radars and datasets (see below) | coffee-can: **stable**; others *beta* |
+| `datasets`, `coffeecan`, `aeris10`, `live` | raw-file readers, MIT coffee-can radar, AERIS-10 stream, live DCA1000 capture | coffeecan: **stable**; others *beta* |
+| `plotting` | range–Doppler, range–angle, spectrograms, RTI, SAR, point clouds, tracks | **stable** |
+| `studio` | RadarBench Studio desktop app (A/B testing) | *beta* |
 
 ---
 
@@ -166,9 +170,10 @@ datasets (nuScenes, View-of-Delft, RadarScenes, CARRADA / RADDet maps).
 The full list, file formats, settings and what to check first on real
 hardware: **[Supported radars](https://github.com/fahmeddd/radarbench/blob/main/docs/devices.md)**.
 
-> **Hardware status:** every adapter was written from vendor documentation and
-> tested with files built in that format, but **none has yet been checked
-> against a real device's recording** (`hardware_verified = False`). Check
+> **Hardware status (beta):** every adapter was written from vendor documentation and
+> tested with files built in that format. Only the **MIT coffee-can** readers have been checked
+> against real recordings (MIT's own); **every other reader is beta** (`hardware_verified = False`)
+> until a real file from that radar has been read. Check
 > range *and* velocity (including its sign) on a known target before trusting
 > a new radar — [Tutorial 7](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/07_real_recordings.md) shows how.
 

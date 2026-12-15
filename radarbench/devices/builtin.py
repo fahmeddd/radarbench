@@ -80,12 +80,15 @@ class CoffeeCanRanging(Adapter):
     ``ramps_per_frame``, ``preset`` ("ism" or "mit_example"), ``polarity``
     ("auto", "normal", "inverted"), ``ramp`` ("up" or "down"), ``ramp_s``,
     ``sync_channel``. Frame ``meta`` carries the channel/polarity notes.
-    Not hardware-verified as an adapter (``hardware_verified = False``);
-    its decoder was checked on MIT's own example recording (docs/coffeecan.md).
+    Hardware-verified (``hardware_verified = True``): on MIT's own example recording
+    (``running_outside_20ms.wav``) it yields exactly the ramps of
+    :func:`radarbench.coffeecan.open_wav`, whose results match MIT's published
+    figures (docs/coffeecan.md), and it finds the inverted sync MIT's notes describe.
     """
 
     name = "coffeecan-ranging"
     description = "MIT coffee-can radar, ranging/SAR mode stereo WAV"
+    hardware_verified = True
     kind = "raw"
     file_patterns = ("*.wav",)
     vendor_docs = ("https://ocw.mit.edu/courses/res-ll-003-build-a-small-radar-system-capable-of-sensing-range-doppler-and-synthetic-aperture-radar-imaging-january-iap-2011/pages/projects",)
@@ -120,11 +123,15 @@ class CoffeeCanDoppler(Adapter):
     is switched off; the only channel of a mono file). Params: ``fc`` (your
     unit's Doppler-mode carrier, Hz; it sets the speed scale), ``block``
     (samples) or ``block_s`` (seconds), ``preset``. One real channel measures
-    speed, not direction. ``hardware_verified = False``.
+    speed, not direction. Hardware-verified (``hardware_verified = True``): on MIT's
+    own Doppler recording it yields exactly the decoder's video samples (each block's
+    mean removed), and the standard pipeline's median traffic speed (9.25 m/s) agrees
+    with the coffee-can speed tracker's (9.08 m/s).
     """
 
     name = "coffeecan-doppler"
     description = "MIT coffee-can radar, Doppler mode WAV"
+    hardware_verified = True
     kind = "raw"
     file_patterns = ("*.wav",)
     vendor_docs = CoffeeCanRanging.vendor_docs

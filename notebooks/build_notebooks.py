@@ -150,6 +150,17 @@ def blip_tip_cell(title: str, body: str) -> str:
     return blip_html(title, inline_html(body))
 
 
+BETA_BOX = re.compile(r'^!!! +warning +"Beta" *\n((?:(?: {4}.*)?\n)+)', re.M)
+
+
+def beta_notes(text: str) -> str:
+    """A docs ``!!! warning "Beta"`` box becomes a quoted note in the notebook (Colab shows no admonitions)."""
+    def repl(m: re.Match) -> str:
+        body = " ".join(line.strip() for line in m.group(1).splitlines() if line.strip())
+        return f"> **⚠ Beta.** {body}\n\n"
+    return BETA_BOX.sub(repl, text)
+
+
 def split_blip_tips(text: str) -> list[tuple[str, str, str]]:
     """Split page prose into ("md", text, "") and ("blip", title, body) pieces, in order."""
     out: list[tuple[str, str, str]] = []
@@ -214,6 +225,7 @@ def build(md_path: Path) -> nbformat.NotebookNode:
     pkg = package_name(md)
     stem = md_path.stem
     md = BADGE.sub("", md)
+    md = beta_notes(md)
 
     cells = []
 

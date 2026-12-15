@@ -8,6 +8,15 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Changed (maturity)
+- **Every part is now tagged stable or beta** (`radarbench.maturity`, docs page "What's proven, and what's beta").
+  Stable = checked on real recorded data with a known truth or a published reference, or pure maths checked against
+  published results; beta = checked against theory and simulation only. Beta parts carry a banner on their docs
+  pages and tutorials (also in the Colab notebooks), a Status column in the README's module map, and a note in
+  Studio when a recording is opened with an unverified reader. Each beta entry says what would prove it.
+- The MIT coffee-can readers (`coffeecan-ranging`, `coffeecan-doppler`) are now `hardware_verified`: on MIT's own
+  recordings they deliver exactly what the proven coffee-can decoder does. They are the first verified readers.
+
 ### Changed
 - RadarBench Studio has a modern look and fits every screen: one theme (`radarbench.studio.theme`) for widgets and plots, rounded cards, a segmented source picker and a highlighted Run button. The plots reflow from two columns to one scrolling column on narrow windows, the settings column is resizable and never clips its contents, the window opens sized to the screen, table rows follow the font size, and fractional display scaling (125 %, 150 %) stays sharp. It works from 1024 px wide to 4K.
 - Optional Apple II terminal look for Studio (**View > Theme**, or `--theme apple2`): green phosphor on black, monospace text, square corners, a blinking `]` prompt cursor, inverse-video highlights, green range-Doppler and SAR colour maps, and optional CRT scanlines. Chain colours stay the same in both looks. The choice is remembered.

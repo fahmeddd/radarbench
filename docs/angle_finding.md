@@ -1,5 +1,8 @@
 # Angle finding, from first principles
 
+!!! warning "Beta"
+    Checked so far: Angles match the truth and the Cramér-Rao bound in simulation; no real multi-channel recording yet. Not yet proven: A real multi-antenna recording with targets at measured angles. See [what's proven, and what's beta](maturity.md).
+
 This guide explains how a radar with several receive antennas works out *where*
 an echo came from. It starts from the phase of a wave and builds up to the
 methods in `radarbench.angle`. It then shows what limits their accuracy (the

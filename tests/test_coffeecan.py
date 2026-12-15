@@ -567,3 +567,25 @@ def test_mit_sar_example_stops():
     assert rec.mode == "sar"
     stops = rec.sar_stops(max_stop_s=0.25)
     assert len(stops) > 20 and stops.shape[1] == 882
+
+
+@needs_mit
+def test_mit_files_through_the_device_readers_are_verified():
+    """The coffee-can device readers are marked hardware-verified because, on MIT's own recordings, they
+    deliver exactly what the proven decoder does (whose results match MIT's published figures)."""
+    from radarbench.devices import get_device, open_recording
+    f = _mit("ranging_files", "running_outside_20ms.wav")
+    rec = cc.open_wav(f, preset="mit_example", polarity="auto", warn=False)
+    t, prof, _ = rec.ranging(return_info=True)
+    frames = list(open_recording(f, device="coffeecan-ranging", preset="mit_example", polarity="auto"))
+    stack = np.concatenate([fr.raw[0] for fr in frames])
+    assert np.array_equal(stack, prof[:len(stack)])
+    assert frames[0].meta["polarity"] == "inverted"  # as MIT's notes say
+    g = _mit("doppler_files", "Off of Newton Exit 17.wav")
+    rec2 = cc.open_wav(g, preset="mit_example", warn=False)
+    frs = list(open_recording(g, device="coffeecan-doppler", preset="mit_example"))
+    block = frs[0].raw.size
+    v = np.asarray(rec2.video)
+    assert all(np.allclose(fr.raw.ravel(), v[k * block:(k + 1) * block] - v[k * block:(k + 1) * block].mean())
+               for k, fr in enumerate(frs))
+    assert get_device("coffeecan-ranging").hardware_verified and get_device("coffeecan-doppler").hardware_verified

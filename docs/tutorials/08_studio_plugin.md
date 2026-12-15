@@ -1,5 +1,8 @@
 # Tutorial 8: writing a Studio plug-in to test a new algorithm
 
+!!! warning "Beta"
+    Checked so far: Automated tests on Windows, Mac and Linux; layout checked at screen sizes from 1024 px to 4K. Not yet proven: Use by real people on their own computers; report what breaks. See [what's proven, and what's beta](../maturity.md).
+
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/08_studio_plugin.ipynb)
 
 **What you will learn:** how to turn an idea for a better processing stage

@@ -1,5 +1,8 @@
 # Tutorial 2: range-Doppler maps and CFAR detection, from first principles
 
+!!! warning "Beta"
+    Checked so far: False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in noise and in modelled clutter; not yet scored on real radar data. Not yet proven: False-alarm rate and detections on a real recording with known targets. See [what's proven, and what's beta](../maturity.md).
+
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/02_range_doppler_cfar.ipynb)
 
 **What you will learn:** what radar noise looks like statistically; why a

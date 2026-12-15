@@ -1,5 +1,8 @@
 # Tutorial 1: your first radar frame
 
+!!! warning "Beta"
+    Checked so far: Range and velocity match the truth to a fraction of a bin on every simulated scenario. On MIT's real coffee-can Doppler recording its speeds agree with the coffee-can speed tracker (median 9.25 vs 9.08 m/s), but that is a consistency check, not an independent truth. Not yet proven: Run a real raw recording (e.g. a TI board with a corner reflector at measured distances and a target at a known speed) through it and compare range and velocity with the measured truth. See [what's proven, and what's beta](../maturity.md).
+
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/01_first_frame.ipynb)
 
 **What you will learn:** how a radar measures distance and speed, from the

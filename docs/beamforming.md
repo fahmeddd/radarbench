@@ -1,5 +1,8 @@
 # Beamforming: shaping what an array hears
 
+!!! warning "Beta"
+    Checked so far: Nulls, gains and the Reed-Mallett-Brennan rule match theory in simulation. Not yet proven: A real array recording with a known interferer or target directions. See [what's proven, and what's beta](maturity.md).
+
 `radarbench.angle` answers *"where did this echo come from?"*. This page is about the
 other half of array processing: *"how do I combine the receive channels so that I hear
 one direction and not another?"*. That is **beamforming**. `radarbench.beamforming`

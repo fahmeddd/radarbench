@@ -971,6 +971,19 @@ class SARImageView(pg.PlotWidget):
         self.sel.setData([sel[0]], [sel[1]]) if sel is not None else self.sel.clear()
 
 
+def _reader_is_beta(p, dev: str) -> bool:
+    """True when the recording is read by a device reader not yet verified on a real file."""
+    if p.kind != "device":
+        return False
+    try:
+        from radarbench.devices import get_device, guess_device
+        guesses = [] if dev else guess_device(p.path)
+        name = dev or (guesses[0] if guesses else "")
+        return bool(name) and not getattr(get_device(name), "hardware_verified", False)
+    except Exception:
+        return False
+
+
 def _settings_bool(key: str, default: bool) -> bool:
     try:
         v = blipmod.settings().value(key)
@@ -1975,10 +1988,16 @@ class StudioWindow(QtWidgets.QMainWindow):
             kind, "detection filter + tracker (detections only)")
         dev = p.extra.get("device") if p.kind == "device" else ""
         sign = "  (Doppler sign flipped)" if int(p.doppler_sign) == -1 else ""
+        beta = _reader_is_beta(p, dev)
         self.rec_label.setText(f"{Path(p.path).name}\n{FileDialog.KIND_LABELS[p.kind]}"
-                               f"{' - ' + dev if dev else ''} - {stages}{sign}")
+                               f"{' - ' + dev if dev else ''} - {stages}{sign}"
+                               + ("\nBeta reader: not yet checked on a real file from this radar" if beta else ""))
         self.src_file.setChecked(True)
         self.log(f"recording ready: {p.path}")
+        if beta:
+            self.log("note: this device reader is beta - it was tested on files built from the vendor's "
+                     "documents, not yet on a real recording. Check range and velocity (and its sign) on a "
+                     "known target before trusting it. See docs/maturity.md.")
         self.blip_event("recording", name=Path(p.path).name)
 
     def _make_source(self):

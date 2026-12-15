@@ -39,6 +39,7 @@ egomotion     the radar's own velocity from stationary detections; world-frame t
 scanning      rotating and electronically scanned beams; plots and scan-to-scan tracking
 interference  other radars as interference sources, and ways to remove them
 vitals        breathing and heart rate from echo phase (CW/FMCW); chest-motion simulator
+maturity      what is proven (stable) and what is still beta, with the evidence for each
 bench         score a chain against truth (Pd, false alarms, range/velocity/angle RMSE), A/B compare
 plotting      maps, spectrograms, point clouds, tracks, SAR images
 """
@@ -50,6 +51,7 @@ from . import bench  # noqa: E402  (after pipeline/simulate, which it builds on)
 from . import platform  # noqa: E402  (a radar on the move; builds on simulate and bench)
 from . import interference  # noqa: E402  (other radars as effects; registers mitigation stages)
 from . import vitals  # noqa: E402  (chest motion through the simulator effects hook)
+from . import maturity  # noqa: E402  (stable / beta status of every part)
 # ---- flat, cv2-style API: the most used functions at top level ------------
 from .ambiguity import ambiguity_function, fold, unwrap
 from .angle import (array_pattern, bartlett_spectrum, covariance, esprit, estimate_angle, estimate_az_el,

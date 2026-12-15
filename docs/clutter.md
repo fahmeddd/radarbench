@@ -1,5 +1,8 @@
 # Clutter: simulating the echoes you did not want
 
+!!! warning "Beta"
+    Checked so far: Strength and statistics match published models; realism against real clutter not checked. Not yet proven: Compare simulated clutter statistics with a real clutter recording. See [what's proven, and what's beta](maturity.md).
+
 `radarbench.clutter` adds realistic ground, sea and rain echoes to any simulated
 dwell, so clutter filters, CFAR detectors and trackers have something real to
 fight. Every model is a textbook one (references at the end) and every number it

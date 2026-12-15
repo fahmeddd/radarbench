@@ -1,5 +1,8 @@
 # Tutorial 10: injecting synthetic targets into a recording
 
+!!! warning "Beta"
+    Checked so far: Injected targets come out at the injected range and velocity in simulation. Not yet proven: Inject into a real recording and compare with a real target of the same kind. See [what's proven, and what's beta](../maturity.md).
+
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/10_injection.ipynb)
 
 **What you will learn:** why you can add a pretend target to a real recording and

@@ -1,5 +1,8 @@
 # Tutorial 4: tracking objects from frame to frame
 
+!!! warning "Beta"
+    Checked so far: Position and velocity errors vs truth in simulated traffic; not yet on real detections with truth. Not yet proven: Tracks on a real recording with GPS or measured trajectories. See [what's proven, and what's beta](../maturity.md).
+
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/04_tracking.ipynb)
 
 **What you will learn:** why single-frame detections are not enough; how a

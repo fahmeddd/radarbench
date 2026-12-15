@@ -1,5 +1,8 @@
 # Tutorial 7: reading a real recording (AERIS-10, TI, WAV)
 
+!!! warning "Beta"
+    20 of 22 device readers have not yet read a real file from their radar (so far only the MIT coffee-can readers have). Check range *and* velocity, including its sign, on a known target before trusting one. See [what's proven, and what's beta](../maturity.md).
+
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/07_real_recordings.ipynb)
 
 **What you will learn:** what a radar recording actually contains; why the

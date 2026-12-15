@@ -1,5 +1,8 @@
 # RadarBench Studio — user guide
 
+!!! warning "Beta"
+    Checked so far: Automated tests on Windows, Mac and Linux; layout checked at screen sizes from 1024 px to 4K. Not yet proven: Use by real people on their own computers; report what breaks. See [what's proven, and what's beta](maturity.md).
+
 RadarBench Studio is a desktop app for one job: **finding out whether a change to
 the radar signal-processing chain is actually an improvement.** You write a new
 version of one processing stage (say, a new CFAR detector) as a small Python

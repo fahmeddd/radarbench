@@ -1,5 +1,8 @@
 # Using RadarSimPy simulations in RadarBench
 
+!!! warning "Beta"
+    Checked so far: Tested on arrays built in RadarSimPy's documented layout; RadarSimPy itself is never imported. Not yet proven: Run check_convention() with a real RadarSimPy install. See [what's proven, and what's beta](maturity.md).
+
 **In one sentence:** simulate a scene in RadarSimPy (for example a 3-D car model
 seen by your radar), hand its output arrays to RadarBench, and process, score and
 compare them exactly like a real recording, with range AND velocity checked

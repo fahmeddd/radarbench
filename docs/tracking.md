@@ -1,5 +1,8 @@
 # Multi-target tracking, from first principles
 
+!!! warning "Beta"
+    Checked so far: Position and velocity errors vs truth in simulated traffic; not yet on real detections with truth. Not yet proven: Tracks on a real recording with GPS or measured trajectories. See [what's proven, and what's beta](maturity.md).
+
 This guide explains what `radarbench.tracking` does and *why*, starting from
 nothing. If you have done [Tutorial 4](tutorials/04_tracking.md) you have
 already used the tracker; this page opens the box. Every idea here is a
