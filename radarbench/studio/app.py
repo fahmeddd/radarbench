@@ -700,12 +700,12 @@ class ResponsiveGrid(QtWidgets.QWidget):
         super().resizeEvent(ev)
 
 
-def _scrolling(widget: QtWidgets.QWidget, name: str) -> QtWidgets.QScrollArea:
+def _scrolling(widget: QtWidgets.QWidget, name: str, sideways: bool = False) -> QtWidgets.QScrollArea:
     sa = QtWidgets.QScrollArea()
     sa.setObjectName(name)
     sa.setWidget(widget)
     sa.setWidgetResizable(True)
-    sa.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+    sa.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAsNeeded if sideways else QtCore.Qt.ScrollBarAlwaysOff)
     sa.setFrameShape(QtWidgets.QFrame.NoFrame)
     return sa
 
@@ -1163,7 +1163,13 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.progress.setFormat("%v / %m frames")
         self.progress.setToolTip("Frames processed so far (both chains).")
         self.sidebar_inner = left
-        scroll_area = _scrolling(left, "sidebarScroll")
+        # drop-downs ask for a modest width instead of their longest entry (which can be very long with
+        # plugin names, or with wider system fonts on Windows); the full text shows in the open list
+        for cb in left.findChildren(QtWidgets.QComboBox):
+            cb.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            cb.setMinimumContentsLength(10)
+            cb.view().setTextElideMode(QtCore.Qt.ElideNone)
+        scroll_area = _scrolling(left, "sidebarScroll", sideways=True)
         # Run / Stop / progress stay visible below the scrolling settings
         scroll = QtWidgets.QWidget()
         scroll.setObjectName("sidebar")
@@ -1178,8 +1184,10 @@ class StudioWindow(QtWidgets.QMainWindow):
         rwl.addLayout(rh)
         rwl.addWidget(self.progress)
         sv.addWidget(rw)
-        # never narrower than the settings themselves (else they would be clipped, not scrolled)
-        self._sidebar_min = max(300, left.minimumSizeHint().width() + 16)
+        # Opens as wide as the settings need (up to 400 px), but may be dragged down to 300 px: anything
+        # wider then scrolls sideways instead of being clipped or forcing the whole window wider.
+        self._sidebar_min = 300
+        self._sidebar_pref = left.minimumSizeHint().width() + 16
         scroll.setMinimumWidth(self._sidebar_min)
         scroll.setMaximumWidth(560)
         self.sidebar = scroll
@@ -1571,13 +1579,11 @@ class StudioWindow(QtWidgets.QMainWindow):
             w.style().unpolish(w)
             w.style().polish(w)
         self.sidebar_inner.updateGeometry()
-        need = max(300, self.sidebar_inner.minimumSizeHint().width() + 16)
-        self._sidebar_min = need
-        self.sidebar.setMinimumWidth(need)
-        self.sidebar.setMaximumWidth(max(560, need))
+        need = min(400, self.sidebar_inner.minimumSizeHint().width() + 16)
+        self._sidebar_pref = need
         sizes = self.main_split.sizes()
-        if sizes and sizes[0] < need:
-            self.main_split.setSizes([need, max(400, sum(sizes) - need)])
+        if sizes and sizes[0] < need and sum(sizes) - need >= 400:
+            self.main_split.setSizes([need, sum(sizes) - need])
 
     def _update_cursor(self, *_):
         """Blink the prompt cursor only in a look that has one, on a real screen, without Reduce motion."""
@@ -1616,7 +1622,7 @@ class StudioWindow(QtWidgets.QMainWindow):
     def set_proportions(self, width: int):
         """Split a window of this width between settings, views and Blip: generous on big
         screens, leaving the plots most of the room on small laptops."""
-        side = int(min(400, max(self._sidebar_min, width * 0.22)))
+        side = int(min(400, max(self._sidebar_min, min(self._sidebar_pref, 400), width * 0.22)))
         blip = int(min(260, max(190, width * 0.13)))
         self.main_split.setSizes([side, max(400, width - side - blip)])
         self.resizeDocks([self.blip], [blip], QtCore.Qt.Horizontal)
@@ -1645,7 +1651,10 @@ class StudioWindow(QtWidgets.QMainWindow):
             self._pending_log = getattr(self, "_pending_log", []) + [text]
 
     def _update_plugin_label(self):
-        self.plugin_dir_label.setText(f"Folder: {self.plugins.folder}")
+        folder = str(self.plugins.folder)
+        fm = self.plugin_dir_label.fontMetrics()
+        self.plugin_dir_label.setText("Folder: " + fm.elidedText(folder, QtCore.Qt.ElideMiddle, 240))
+        self.plugin_dir_label.setToolTip(f"Plugins are loaded from: {folder}")
         self.plugin_dir_label.setToolTip(str(self.plugins.folder))
 
     def _scenario_changed(self, *_):

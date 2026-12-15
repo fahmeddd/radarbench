@@ -86,7 +86,27 @@ def test_settings_column_never_clips_its_contents_in_either_theme(win, qapp):
         win.show()
         for _ in range(3):
             qapp.processEvents()
-        assert win.sidebar.width() >= win.sidebar_inner.minimumSizeHint().width(), name
+        from PySide6 import QtWidgets
+        area = win.sidebar.findChild(QtWidgets.QScrollArea, "sidebarScroll")
+        fits = area.viewport().width() >= win.sidebar_inner.minimumSizeHint().width()
+        # wider settings are never cut off: they fit, or the column scrolls sideways to reach them
+        assert fits or area.horizontalScrollBar().maximum() > 0, name
+
+
+def test_long_paths_and_names_never_widen_the_window(qapp, tmp_path):
+    """A plugin folder path with no spaces (typical on Windows) or long drop-down entries must not push
+    the window's minimum width past a small laptop screen."""
+    from radarbench.studio import app as studio_app
+    deep = tmp_path / ("C_Users_runneradmin_AppData_Local_Temp_pytest-of-runneradmin_" * 3)
+    deep.mkdir()
+    w = studio_app.build_window(plugin_dir=deep)
+    w.chain_b.combos["cfar"].addItem("a_plugin_with_a_really_really_long_descriptive_name_v2")
+    w.show()
+    qapp.processEvents()
+    assert w.minimumSizeHint().width() <= 1024
+    assert w.sidebar.minimumWidth() <= 320
+    assert str(deep) in w.plugin_dir_label.toolTip()  # the full path is one hover away
+    w.close()
 
 
 @pytest.mark.parametrize("size", [(1024, 640), (1366, 768), (1920, 1080), (2560, 1440)])
@@ -137,7 +157,7 @@ def test_reduce_motion_keeps_the_cursor_still(win, qapp):
 def test_blip_follows_the_theme_and_stays_compact(win, qapp):
     from PySide6 import QtGui
     blip = win.blip
-    assert blip.minimumWidth() <= 200
+    assert blip.minimumWidth() <= 200 and blip.minimumSizeHint().width() <= 240
     pm = blip.sprite.pixmap()
     assert not pm.isNull() and pm.height() <= 80          # half-size sprite (crisp 2x2 art pixels)
     assert "#36d6f2" in blip.bubble.styleSheet()          # Modern: cyan outline
