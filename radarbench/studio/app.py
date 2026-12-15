@@ -1516,10 +1516,17 @@ class StudioWindow(QtWidgets.QMainWindow):
         """Switch the whole window to a look from :data:`theme.THEMES` while it is running."""
         theme.use(name)
         app = QtWidgets.QApplication.instance()
-        # Only restyle the app when the look really changes: setting a stylesheet makes Qt re-polish
-        # every live widget in every window, which gets slow when many windows have been opened.
-        if app is not None and app.styleSheet() != theme.stylesheet():
-            theme.apply(app)
+        if app is not None and not app.styleSheet():
+            theme.apply(app)  # an app that was never themed (e.g. built from a script)
+        # Restyle this window only, not the whole app: an app-wide stylesheet change re-polishes every
+        # widget of every window, which grows slow when several windows exist. The app keeps the look
+        # it started with; the window overrides it when the two differ.
+        css = theme.stylesheet()
+        target = "" if app is not None and app.styleSheet() == css else css
+        if self.styleSheet() != target:
+            self.setStyleSheet(target)
+        self.setPalette(theme.palette())
+        QtWidgets.QToolTip.setPalette(theme.palette())
         pg.setConfigOptions(background=theme.PLOT_BG, foreground=theme.PLOT_FG)
         for pw in self.findChildren(pg.PlotWidget):
             theme.style_plot(pw, grid=not isinstance(pw, (RDView, SARImageView)))

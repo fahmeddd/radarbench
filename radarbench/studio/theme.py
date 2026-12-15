@@ -276,8 +276,14 @@ QLabel#verdict {{ color: {TEXT}; padding: 6px 2px 0 2px; }}
 def apply(app) -> None:
     """Theme a QApplication: Fusion style, a matching palette (for anything the stylesheet misses)
     and the stylesheet."""
-    from PySide6 import QtGui
     app.setStyle("Fusion")
+    app.setPalette(palette())
+    app.setStyleSheet(stylesheet())
+
+
+def palette():
+    """A QPalette in the current look's colours (Qt draws some details from the palette)."""
+    from PySide6 import QtGui
     pal = QtGui.QPalette()
     for role, col in ((QtGui.QPalette.Window, BG), (QtGui.QPalette.WindowText, TEXT),
                       (QtGui.QPalette.Base, SURFACE_2), (QtGui.QPalette.AlternateBase, SURFACE),
@@ -289,8 +295,7 @@ def apply(app) -> None:
         pal.setColor(role, QtGui.QColor(col))
     for role in (QtGui.QPalette.ButtonText, QtGui.QPalette.Text, QtGui.QPalette.WindowText):
         pal.setColor(QtGui.QPalette.Disabled, role, QtGui.QColor(FAINT))
-    app.setPalette(pal)
-    app.setStyleSheet(stylesheet())
+    return pal
 
 
 def configure_high_dpi() -> None:

@@ -12,7 +12,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 def qapp():
     from radarbench.studio import app as studio_app
     app = studio_app._qapp()
-    studio_app.apply_dark_palette(app)
+    if not app.styleSheet():  # styling an app that already has windows re-polishes all of them (slow)
+        studio_app.apply_dark_palette(app)
     yield app
 
 
@@ -59,7 +60,7 @@ def test_switching_live_restyles_the_window(win, qapp):
     qapp.processEvents()
     assert theme.CURRENT == "apple2"
     assert win.title_lab.text().startswith("]RADARBENCH STUDIO")
-    assert "#33ff33" in qapp.styleSheet()
+    assert "#33ff33" in (win.styleSheet() or qapp.styleSheet())
     assert win.theme_actions["apple2"].isChecked()
     assert win.scanlines.isVisible()                      # CRT look on
     if QtGui.QGuiApplication.platformName() == "offscreen":
