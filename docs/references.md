@@ -185,6 +185,13 @@ the tutorials explain. Every method in RadarBench is a generic, published one.
 
 ## Devices used in the tutorials
 
+- **Oxford Radar RobotCar Dataset** (Navtech CTS350-X polar scan PNG format:
+  11 metadata columns, encoder size 5600, 4.38 cm range bins): Barnes et al.,
+  "The Oxford Radar RobotCar Dataset: A Radar Extension to the Oxford
+  RobotCar Dataset", ICRA 2020, and the dataset documentation
+  <https://oxford-robotics-institute.github.io/radar-robotcar-dataset/documentation>.
+  Used in: `radarbench.devices.oxford_radar`.
+
 - **AERIS-10 / PLFM_RADAR** (open-source 10.5 GHz pulsed radar; USB packet
   format, staggered PRF): <https://github.com/NawfalMotii79/PLFM_RADAR>.
   Used in: `radarbench.aeris10`, tutorial 7.
