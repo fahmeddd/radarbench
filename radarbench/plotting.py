@@ -16,21 +16,43 @@ def _plt():
     return plt
 
 
-def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_detections: bool = True):
-    """Range-Doppler map in dB with detections circled.
+def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_detections: bool = True,
+                       truth=None):
+    """Plot a range-Doppler map (echo strength in dB vs distance and radial speed).
 
-    For a radar without range (CW) this draws the Doppler (velocity) spectrum.
+    Brighter pixels show stronger echoes against the receiver noise floor.
+    Detections found by CFAR and peak grouping appear as open red circles, and
+    passing ``truth`` (a sequence of :class:`~radarbench.simulate.Target`) marks
+    where the real targets sit as white crosses with their labels. When both
+    detections and truth are shown, a thin line joins each truth target to its
+    nearest matched detection (:func:`~radarbench.metrics.match_detections`),
+    so range and velocity errors are visible at a glance.
+
+    For a radar without range (CW Doppler) this draws the 1-D Doppler spectrum
+    (power in dB vs radial velocity), with truth targets drawn as vertical
+    lines at their true velocities.
     """
+    from .metrics import match_detections
+
     plt = _plt()
     ax = ax or plt.subplots(figsize=(8, 5))[1]
     img = to_db(result.power)
     vmax = img.max()
     r, v = result.range_axis, result.velocity_axis
+    truth_list = [] if truth is None else [t if hasattr(t, "range") else t.at(0.0) for t in truth]
     if img.shape[1] == 1:
         ax.plot(v, img[:, 0], lw=1)
         ax.plot(v, to_db(result.threshold[:, 0]), "--", lw=1, label="CFAR threshold")
-        for d in result.detections if show_detections else []:
-            ax.plot(d.velocity, to_db(np.array([d.power]))[0], "o", mfc="none", mec="r", ms=10)
+        dets = result.detections if show_detections else []
+        for idx, d in enumerate(dets):
+            lbl = "detections" if truth is not None and idx == 0 else None
+            ax.plot(d.velocity, to_db(np.array([d.power]))[0], "o", mfc="none", mec="r", ms=10, label=lbl)
+        for idx, tgt in enumerate(truth_list):
+            lbl = "truth" if idx == 0 else None
+            ax.axvline(tgt.velocity, color="c", ls=":", lw=1.2, label=lbl)
+            if tgt.label:
+                ax.annotate(tgt.label, xy=(tgt.velocity, vmax), xytext=(4, -4),
+                            textcoords="offset points", color="c", fontsize=8, va="top")
         ax.set_xlabel("Radial velocity (m/s, + = away)")
         ax.set_ylabel("Power (dB)")
         ax.set_ylim(vmax - dynamic_range_db, vmax + 3)
@@ -40,8 +62,27 @@ def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_det
     im = ax.imshow(img, aspect="auto", origin="lower", extent=[r[0], r[-1], v[0], v[-1]],
                    vmin=vmax - dynamic_range_db, vmax=vmax, cmap="viridis")
     if show_detections:
-        for d in result.detections:
-            ax.plot(d.range, d.velocity, "o", mfc="none", mec="r", ms=10)
+        for idx, d in enumerate(result.detections):
+            lbl = "detections" if truth is not None and idx == 0 else None
+            ax.plot(d.range, d.velocity, "o", mfc="none", mec="r", ms=10, label=lbl)
+    if truth_list:
+        for idx, tgt in enumerate(truth_list):
+            lbl = "truth" if idx == 0 else None
+            ax.plot(tgt.range, tgt.velocity, "x", color="w", mew=1.8, ms=8, label=lbl)
+            if tgt.label:
+                ax.annotate(tgt.label, xy=(tgt.range, tgt.velocity), xytext=(5, 4),
+                            textcoords="offset points", color="w", fontsize=8)
+        if show_detections and result.detections:
+            line_labeled = False
+            for m in match_detections(result.detections, truth_list):
+                if not m.matched:
+                    continue
+                lbl = "match" if not line_labeled else None
+                line_labeled = True
+                ax.plot([m.truth.range, m.truth.range + m.range_error],
+                        [m.truth.velocity, m.truth.velocity + m.velocity_error],
+                        "-", color="w", lw=0.9, alpha=0.85, label=lbl)
+        ax.legend(loc="best", fontsize=8)
     ax.set_xlabel("Range (m)")
     ax.set_ylabel("Radial velocity (m/s, + = away)")
     ax.set_title("Range-Doppler map")
