@@ -62,7 +62,8 @@ def test_switching_live_restyles_the_window(win, qapp):
     assert "#33ff33" in qapp.styleSheet()
     assert win.theme_actions["apple2"].isChecked()
     assert win.scanlines.isVisible()                      # CRT look on
-    assert not win.cursor_timer.isActive()                # no blinking in offscreen runs (tests, CI)
+    if QtGui.QGuiApplication.platformName() == "offscreen":
+        assert not win.cursor_timer.isActive()            # no blinking in offscreen runs (tests, CI)
     # plots follow: background and colour map are the phosphor ones
     assert win.rd_a.backgroundBrush().color() == QtGui.QColor(theme.SURFACE)
     lut = win.rd_a.img.getColorMap().map([1.0], mode="qcolor")[0]
@@ -94,7 +95,12 @@ def test_window_fits_common_screens(win, qapp, size):
     win.set_proportions(w)
     win.show()
     qapp.processEvents()
-    assert win.minimumSizeHint().width() <= 1024 and win.width() == w
+    assert win.minimumSizeHint().width() <= 1024
+    # on a real (not offscreen) display a window cannot grow past the screen, e.g. on a CI runner
+    scr = win.screen().availableGeometry() if win.screen() is not None else None
+    if scr is not None and (scr.width() < w or scr.height() < h) and qapp.platformName() != "offscreen":
+        pytest.skip(f"this display is only {scr.width()}x{scr.height()}")
+    assert win.width() == w
     # two columns of plots whenever the views area is wide enough; one scrolling column otherwise
     views_w = win.radar_grid.width()
     assert win.radar_grid.columns == (2 if views_w > 660 else 1) or 620 <= views_w <= 660

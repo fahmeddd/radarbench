@@ -1516,7 +1516,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         """Switch the whole window to a look from :data:`theme.THEMES` while it is running."""
         theme.use(name)
         app = QtWidgets.QApplication.instance()
-        if app is not None:
+        # Only restyle the app when the look really changes: setting a stylesheet makes Qt re-polish
+        # every live widget in every window, which gets slow when many windows have been opened.
+        if app is not None and app.styleSheet() != theme.stylesheet():
             theme.apply(app)
         pg.setConfigOptions(background=theme.PLOT_BG, foreground=theme.PLOT_FG)
         for pw in self.findChildren(pg.PlotWidget):
@@ -1555,6 +1557,9 @@ class StudioWindow(QtWidgets.QMainWindow):
 
     def _refit_sidebar(self):
         """Fonts differ between looks (a terminal font is wider), so re-measure the settings."""
+        if getattr(self, "_fitted_for", None) == theme.CURRENT:
+            return
+        self._fitted_for = theme.CURRENT
         for w in [self.sidebar_inner, *self.sidebar_inner.findChildren(QtWidgets.QWidget)]:
             w.style().unpolish(w)
             w.style().polish(w)
