@@ -116,6 +116,20 @@ radarbench-studio --list     # scenarios and every registered stage, then exit
 - Drag the line above the log to give the plots more height.
 - Hide Blip with **View > Blip** for more room.
 
+**Two looks.** **View > Theme** switches between *Modern* (the default) and *Apple II
+terminal*: black glass, green phosphor text, square corners, the `]` prompt of Apple II
+BASIC with a blinking block cursor, and faint CRT scanlines (turn those off under
+**View > Theme > CRT scanlines**). Range-Doppler maps and SAR images turn green too. Chain
+A stays blue and chain B orange in both looks, so the plots mean the same thing either way;
+"better" cells use inverse video, the Apple II's own way of highlighting. Studio remembers
+your choice. To start in it: `radarbench-studio --theme apple2`.
+
+The terminal look uses a monospace font. If you have an Apple II font installed (for
+example *Print Char 21* or *PR Number 3*), Studio uses it; otherwise it falls back to your
+system's monospace font. The cursor stays still if **View > Reduce motion** is ticked.
+
+![RadarBench Studio in the Apple II terminal look](img/studio/02_apple2_theme.png)
+
 ---
 
 ## 3. A first comparison (5 minutes)

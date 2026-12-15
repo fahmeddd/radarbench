@@ -199,6 +199,7 @@ class ChainPanel(QtWidgets.QGroupBox):
 
     def __init__(self, title: str, color: str, parent=None):
         super().__init__(title, parent)
+        self.color = color
         self.setStyleSheet(theme.chain_css(color))
         form = QtWidgets.QFormLayout(self)
         form.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)
@@ -752,7 +753,8 @@ class RDView(pg.PlotWidget):
         self.setLabel("bottom", "range", units="m")
         self.setLabel("left", "radial velocity", units="m/s")
         self.img = pg.ImageItem()
-        self.img.setColorMap(pg.colormap.get("viridis"))
+        self.img.setColorMap(theme.colormap("rd"))
+        self.img.setProperty("cmap_kind", "rd")
         self.addItem(self.img)
         self.dets = pg.ScatterPlotItem(size=12, pen=pg.mkPen(color, width=2), brush=None, symbol="o")
         self.truth = pg.ScatterPlotItem(size=12, pen=pg.mkPen(COLOR_TRUTH, width=2), brush=None, symbol="x")
@@ -766,6 +768,7 @@ class RDView(pg.PlotWidget):
         self.msg = QtWidgets.QLabel(self)
         self.msg.setAlignment(QtCore.Qt.AlignCenter)
         self.msg.setStyleSheet(theme.overlay_css(10) + " font-size: 11pt;")
+        self.msg.setProperty("overlay", 10)
         self.set_message("Press 'Run A vs B' to process the data")
 
     def reset_axes(self):
@@ -900,7 +903,8 @@ class SARImageView(pg.PlotWidget):
         self.setLabel("left", "y (range, boresight)", units="m")
         self.setAspectLocked(True)
         self.img = pg.ImageItem()
-        self.img.setColorMap(pg.colormap.get("inferno"))
+        self.img.setColorMap(theme.colormap("sar"))
+        self.img.setProperty("cmap_kind", "sar")
         self.addItem(self.img)
         self.truth = pg.ScatterPlotItem(size=14, pen=pg.mkPen("#4cd6ff", width=2), brush=None, symbol="x")
         self.sel = pg.ScatterPlotItem(size=22, pen=pg.mkPen(color, width=2), brush=None, symbol="o")
@@ -908,6 +912,7 @@ class SARImageView(pg.PlotWidget):
         self.addItem(self.sel)
         self.msg = QtWidgets.QLabel(self)
         self.msg.setStyleSheet(theme.overlay_css(10))
+        self.msg.setProperty("overlay", 10)
         self.set_message("Press 'Run A vs B' to form the images")
 
     def set_message(self, text):
@@ -931,6 +936,57 @@ class SARImageView(pg.PlotWidget):
         self.sel.setData([sel[0]], [sel[1]]) if sel is not None else self.sel.clear()
 
 
+def _settings_bool(key: str, default: bool) -> bool:
+    try:
+        v = blipmod.settings().value(key)
+    except Exception:
+        return default
+    if v is None:
+        return default
+    return v.lower() in ("1", "true", "yes") if isinstance(v, str) else bool(v)
+
+
+def _settings_get(key: str, default=None):
+    try:
+        v = blipmod.settings().value(key)
+    except Exception:
+        return default
+    return default if v is None else v
+
+
+def _settings_set(key: str, value) -> None:
+    try:
+        blipmod.settings().setValue(key, value)
+    except Exception:  # remembering a preference must never break the app
+        pass
+
+
+class _Scanlines(QtWidgets.QWidget):
+    """Faint horizontal lines over the window, like the raster of an old CRT monitor.
+
+    Purely decorative: it lets every mouse click through and is drawn light enough that plots
+    stay readable. Shown only in the Apple II look, and only while View > Theme > CRT scanlines
+    is ticked.
+    """
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents, True)
+        self.setAttribute(QtCore.Qt.WA_NoSystemBackground, True)
+        self.setFocusPolicy(QtCore.Qt.NoFocus)
+        self.setGeometry(parent.rect())
+        self.hide()
+
+    def paintEvent(self, ev):
+        p = QtGui.QPainter(self)
+        pen = QtGui.QPen(QtGui.QColor(0, 0, 0, 70))
+        pen.setWidth(1)
+        p.setPen(pen)
+        for y in range(0, self.height(), 3):
+            p.drawLine(0, y, self.width(), y)
+        p.end()
+
+
 class StudioWindow(QtWidgets.QMainWindow):
     def __init__(self, plugin_dir: Path | None = None):
         super().__init__()
@@ -951,10 +1007,11 @@ class StudioWindow(QtWidgets.QMainWindow):
         lv.setSpacing(10)
         head = QtWidgets.QVBoxLayout()
         head.setSpacing(0)
-        t1 = QtWidgets.QLabel("RadarBench Studio")
+        t1 = QtWidgets.QLabel(theme.TITLE)
         t1.setObjectName("appTitle")
-        t2 = QtWidgets.QLabel("A/B test your radar processing chain")
+        t2 = QtWidgets.QLabel(theme.SUBTITLE)
         t2.setObjectName("appSubtitle")
+        self.title_lab, self.subtitle_lab = t1, t2
         head.addWidget(t1)
         head.addWidget(t2)
         lv.addLayout(head)
@@ -1105,6 +1162,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.progress = QtWidgets.QProgressBar()
         self.progress.setFormat("%v / %m frames")
         self.progress.setToolTip("Frames processed so far (both chains).")
+        self.sidebar_inner = left
         scroll_area = _scrolling(left, "sidebarScroll")
         # Run / Stop / progress stay visible below the scrolling settings
         scroll = QtWidgets.QWidget()
@@ -1194,6 +1252,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.top_msg = QtWidgets.QLabel(
             "CW radar: speed only.\nNo range, so detections\nhave no position to plot.", self.top)
         self.top_msg.setStyleSheet(theme.overlay_css(8))
+        self.top_msg.setProperty("overlay", 8)
         self.top_msg.adjustSize()
         self.top_msg.move(8, 8)
         self.top_msg.hide()
@@ -1405,6 +1464,29 @@ class StudioWindow(QtWidgets.QMainWindow):
         m_view = self.menuBar().addMenu("&View")
         m_view.addAction(self.blip.toggleViewAction())
         m_view.addAction(self.blip.reduce_motion_action)
+        m_view.addSeparator()
+        m_theme = m_view.addMenu("Theme")
+        self.theme_group = QtGui.QActionGroup(self)
+        self.theme_actions = {}
+        for key, tok in theme.THEMES.items():
+            act = m_theme.addAction(tok["LABEL"])
+            act.setCheckable(True)
+            act.setData(key)
+            self.theme_group.addAction(act)
+            act.triggered.connect(lambda _=False, k=key: self.apply_theme(k))
+            self.theme_actions[key] = act
+        self.theme_actions[theme.CURRENT].setChecked(True)
+        m_theme.addSeparator()
+        self.scanlines_action = m_theme.addAction("CRT scanlines (Apple II look)")
+        self.scanlines_action.setCheckable(True)
+        self.scanlines_action.setChecked(_settings_bool("studio/scanlines", True))
+        self.scanlines_action.toggled.connect(self._scanlines_toggled)
+        self.scanlines = _Scanlines(self)
+        self._cursor_on = True
+        self.cursor_timer = QtCore.QTimer(self)
+        self.cursor_timer.setInterval(530)  # the Apple II flashing-cursor rate, about twice a second
+        self.cursor_timer.timeout.connect(self._blink_cursor)
+        self.blip.reduce_motion_action.toggled.connect(self._update_cursor)
         for chain, panel in (("A", self.chain_a), ("B", self.chain_b)):
             blipmod.connect_chain_panel(panel, chain, self.blip_event)
         QtCore.QTimer.singleShot(0, self.blip.arm)  # react only after start-up settings are applied
@@ -1429,6 +1511,95 @@ class StudioWindow(QtWidgets.QMainWindow):
         self._scenario_changed()
 
     # ---------------- helpers ----------------
+    # ------------------------------------------------------------ themes
+    def apply_theme(self, name: str, remember: bool = True):
+        """Switch the whole window to a look from :data:`theme.THEMES` while it is running."""
+        theme.use(name)
+        app = QtWidgets.QApplication.instance()
+        if app is not None:
+            theme.apply(app)
+        pg.setConfigOptions(background=theme.PLOT_BG, foreground=theme.PLOT_FG)
+        for pw in self.findChildren(pg.PlotWidget):
+            theme.style_plot(pw, grid=not isinstance(pw, (RDView, SARImageView)))
+            leg = pw.getPlotItem().legend
+            if leg is not None:
+                leg.setBrush(theme.legend_brush())
+                leg.setPen(pg.mkPen(theme.BORDER_STRONG))
+                leg.setLabelTextColor(theme.TEXT)
+        for v in (self.rd_a, self.rd_b, self.sar_a, self.sar_b):
+            v.img.setColorMap(theme.colormap(v.img.property("cmap_kind") or "rd"))
+        for lab in self.findChildren(QtWidgets.QLabel):
+            pad = lab.property("overlay")
+            if pad is not None:
+                extra = " font-size: 11pt;" if "11pt" in lab.styleSheet() else ""
+                lab.setStyleSheet(theme.overlay_css(int(pad)) + extra)
+        for panel in (self.chain_a, self.chain_b):
+            panel.setStyleSheet(theme.chain_css(panel.color))
+        for table in (self.table, self.track_table, self.sar_table):
+            for r in range(table.rowCount()):
+                for c in range(table.columnCount()):
+                    it = table.item(r, c)
+                    if it is not None and it.background().style() != QtCore.Qt.NoBrush:
+                        it.setBackground(QtGui.QColor(theme.GOOD_BG))
+                        it.setForeground(QtGui.QColor(theme.GOOD_TEXT))
+        self.subtitle_lab.setText(theme.SUBTITLE)
+        self._cursor_on = True
+        self._update_cursor()
+        self._update_scanlines()
+        self._refit_sidebar()
+        if name in self.theme_actions:
+            self.theme_actions[name].setChecked(True)
+        if remember:
+            _settings_set("studio/theme", name)
+
+    def _refit_sidebar(self):
+        """Fonts differ between looks (a terminal font is wider), so re-measure the settings."""
+        for w in [self.sidebar_inner, *self.sidebar_inner.findChildren(QtWidgets.QWidget)]:
+            w.style().unpolish(w)
+            w.style().polish(w)
+        self.sidebar_inner.updateGeometry()
+        need = max(300, self.sidebar_inner.minimumSizeHint().width() + 16)
+        self._sidebar_min = need
+        self.sidebar.setMinimumWidth(need)
+        self.sidebar.setMaximumWidth(max(560, need))
+        sizes = self.main_split.sizes()
+        if sizes and sizes[0] < need:
+            self.main_split.setSizes([need, max(400, sum(sizes) - need)])
+
+    def _update_cursor(self, *_):
+        """Blink the prompt cursor only in a look that has one, on a real screen, without Reduce motion."""
+        blink = bool(theme.CURSOR) and QtGui.QGuiApplication.platformName() != "offscreen" \
+            and not self.blip.reduce_motion()
+        if blink:
+            self.cursor_timer.start()
+        else:
+            self.cursor_timer.stop()
+            self._cursor_on = True
+        self._show_title()
+
+    def _show_title(self):
+        cur = theme.CURSOR if (theme.CURSOR and self._cursor_on) else (" " if theme.CURSOR else "")
+        self.title_lab.setText(theme.TITLE + cur)
+
+    def _blink_cursor(self):
+        self._cursor_on = not self._cursor_on
+        self._show_title()
+
+    def _scanlines_toggled(self, on: bool):
+        _settings_set("studio/scanlines", bool(on))
+        self._update_scanlines()
+
+    def _update_scanlines(self):
+        show = bool(theme.SCANLINES and self.scanlines_action.isChecked())
+        self.scanlines.setVisible(show)
+        if show:
+            self.scanlines.raise_()
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        if hasattr(self, "scanlines"):
+            self.scanlines.setGeometry(self.rect())
+
     def set_proportions(self, width: int):
         """Split a window of this width between settings, views and Blip: generous on big
         screens, leaving the plots most of the room on small laptops."""
@@ -1576,7 +1747,7 @@ class StudioWindow(QtWidgets.QMainWindow):
                 it = QtWidgets.QTableWidgetItem(text)
                 it.setTextAlignment(QtCore.Qt.AlignCenter)
                 if (c == 0 and win == "A") or (c == 1 and win == "B"):
-                    it.setBackground(QtGui.QColor(GOOD))
+                    it.setBackground(QtGui.QColor(theme.GOOD_BG))
                     it.setForeground(QtGui.QColor(theme.GOOD_TEXT))
                 self.sar_table.setItem(r, c, it)
         if sa and sb:
@@ -2085,7 +2256,7 @@ class StudioWindow(QtWidgets.QMainWindow):
                 it = QtWidgets.QTableWidgetItem(text)
                 it.setTextAlignment(QtCore.Qt.AlignCenter)
                 if (c == 0 and win == "A") or (c == 1 and win == "B"):
-                    it.setBackground(QtGui.QColor(GOOD))
+                    it.setBackground(QtGui.QColor(theme.GOOD_BG))
                     it.setForeground(QtGui.QColor(theme.GOOD_TEXT))
                 self.track_table.setItem(r, c, it)
         if not (ta or tb) and chain == "B":
@@ -2128,7 +2299,7 @@ class StudioWindow(QtWidgets.QMainWindow):
                 it = QtWidgets.QTableWidgetItem(text)
                 it.setTextAlignment(QtCore.Qt.AlignCenter)
                 if (c == 0 and win == "A") or (c == 1 and win == "B"):
-                    it.setBackground(QtGui.QColor(GOOD))
+                    it.setBackground(QtGui.QColor(theme.GOOD_BG))
                     it.setForeground(QtGui.QColor(theme.GOOD_TEXT))
                 self.table.setItem(r, c, it)
         sa, sb = self.summary["A"], self.summary["B"]
@@ -2218,7 +2389,7 @@ def _install_excepthook(win: StudioWindow):
 
 
 def build_window(scenario=None, plugins=(), spec_a=None, spec_b=None, n_frames=None, plugin_dir=None,
-                 recording: core.FileParams | None = None, sar: dict | None = None):
+                 recording: core.FileParams | None = None, sar: dict | None = None, ui_theme: str | None = None):
     """The main window, set up from command-line style arguments.
 
     ``recording`` (a :class:`core.FileParams`) makes that recording the source instead of a
@@ -2227,6 +2398,7 @@ def build_window(scenario=None, plugins=(), spec_a=None, spec_b=None, n_frames=N
     """
     win = StudioWindow(plugin_dir)
     _install_excepthook(win)
+    win.apply_theme(ui_theme or "modern", remember=False)
     for p in plugins:
         win.open_plugin(str(p))
     if scenario:
@@ -2307,6 +2479,10 @@ def run_gui(**kw) -> int:
     except Exception as exc:
         print(f"error: could not open the recording: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
+    if not kw.get("ui_theme"):
+        saved = _settings_get("studio/theme", "modern")
+        if saved in theme.THEMES and saved != "modern":
+            win.apply_theme(saved, remember=False)
     fit_to_screen(win)
     win.show()
     QtCore.QTimer.singleShot(400, win.blip.maybe_welcome)  # non-modal hello from Blip (first runs only)

@@ -1,0 +1,127 @@
+"""RadarBench Studio's two looks (Modern and Apple II terminal) and the layout on different screens."""
+import os
+
+import pytest
+
+pytest.importorskip("PySide6")
+pytest.importorskip("pyqtgraph")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    from radarbench.studio import app as studio_app
+    app = studio_app._qapp()
+    studio_app.apply_dark_palette(app)
+    yield app
+
+
+@pytest.fixture
+def win(qapp, tmp_path):
+    from radarbench.studio import app as studio_app, theme
+    w = studio_app.build_window(plugin_dir=tmp_path)
+    yield w
+    w.apply_theme("modern", remember=False)  # theme tokens are module-wide: leave them as found
+    w.close()
+    assert theme.CURRENT == "modern"
+
+
+def test_every_theme_defines_every_token():
+    from radarbench.studio import theme
+    keys = set(theme.THEMES["modern"])
+    for name, tok in theme.THEMES.items():
+        assert set(tok) == keys, f"{name} is missing {keys - set(tok)}"
+        theme.use(name)
+        css = theme.stylesheet()
+        assert tok["TEXT"] in css and tok["BG"] in css
+        assert theme.colormap("rd") is not None and theme.colormap("sar") is not None
+    theme.use("modern")
+
+
+def test_apple2_is_square_and_green_modern_is_rounded():
+    from radarbench.studio import theme
+    theme.use("apple2")
+    css = theme.stylesheet()
+    assert "#33ff33" in css and "border-radius: 6px" not in css and "monospace" in css
+    theme.use("modern")
+    css = theme.stylesheet()
+    assert "border-radius: 6px" in css and "#33ff33" not in css
+
+
+def test_switching_live_restyles_the_window(win, qapp):
+    from PySide6 import QtCore, QtGui
+    from radarbench.studio import theme
+    assert win.title_lab.text() == "RadarBench Studio"
+    assert not win.scanlines.isVisible()
+    win.scanlines_action.setChecked(True)
+    win.apply_theme("apple2", remember=False)
+    win.show()
+    qapp.processEvents()
+    assert theme.CURRENT == "apple2"
+    assert win.title_lab.text().startswith("]RADARBENCH STUDIO")
+    assert "#33ff33" in qapp.styleSheet()
+    assert win.theme_actions["apple2"].isChecked()
+    assert win.scanlines.isVisible()                      # CRT look on
+    assert not win.cursor_timer.isActive()                # no blinking in offscreen runs (tests, CI)
+    # plots follow: background and colour map are the phosphor ones
+    assert win.rd_a.backgroundBrush().color() == QtGui.QColor(theme.SURFACE)
+    lut = win.rd_a.img.getColorMap().map([1.0], mode="qcolor")[0]
+    assert lut.green() > lut.red() and lut.green() > lut.blue()
+    # scanlines never block the mouse
+    assert win.scanlines.testAttribute(QtCore.Qt.WA_TransparentForMouseEvents)
+    win.scanlines_action.setChecked(False)
+    assert not win.scanlines.isVisible()
+    win.apply_theme("modern", remember=False)
+    assert win.title_lab.text() == "RadarBench Studio"
+    assert not win.scanlines.isVisible()
+
+
+def test_settings_column_never_clips_its_contents_in_either_theme(win, qapp):
+    for name in ("modern", "apple2"):
+        win.apply_theme(name, remember=False)
+        win.resize(1024, 640)
+        win.set_proportions(1024)
+        win.show()
+        for _ in range(3):
+            qapp.processEvents()
+        assert win.sidebar.width() >= win.sidebar_inner.minimumSizeHint().width(), name
+
+
+@pytest.mark.parametrize("size", [(1024, 640), (1366, 768), (1920, 1080), (2560, 1440)])
+def test_window_fits_common_screens(win, qapp, size):
+    w, h = size
+    win.resize(w, h)
+    win.set_proportions(w)
+    win.show()
+    qapp.processEvents()
+    assert win.minimumSizeHint().width() <= 1024 and win.width() == w
+    # two columns of plots whenever the views area is wide enough; one scrolling column otherwise
+    views_w = win.radar_grid.width()
+    assert win.radar_grid.columns == (2 if views_w > 660 else 1) or 620 <= views_w <= 660
+
+
+def test_better_cells_use_the_current_theme(win, qapp):
+    from PySide6 import QtGui, QtWidgets
+    from radarbench.studio import theme
+    it = QtWidgets.QTableWidgetItem("1.0")
+    it.setBackground(QtGui.QColor(theme.GOOD_BG))
+    win.table.setItem(0, 1, it)
+    win.apply_theme("apple2", remember=False)
+    assert win.table.item(0, 1).background().color() == QtGui.QColor("#33ff33")   # inverse video
+    assert win.table.item(0, 1).foreground().color() == QtGui.QColor("#000000")
+
+
+def test_cli_accepts_the_theme_option():
+    from radarbench.studio.__main__ import build_parser
+    assert build_parser().parse_args(["--theme", "apple2"]).theme == "apple2"
+    assert build_parser().parse_args([]).theme is None  # default: the remembered look (Modern at first)
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["--theme", "c64"])
+
+
+def test_reduce_motion_keeps_the_cursor_still(win, qapp):
+    win.apply_theme("apple2", remember=False)
+    win.blip.reduce_motion_action.setChecked(True)
+    assert not win.cursor_timer.isActive()
+    assert win.title_lab.text().endswith("█")  # cursor shown, steady
+    win.blip.reduce_motion_action.setChecked(False)

@@ -10,6 +10,7 @@ only fix bugs.
 
 ### Changed
 - RadarBench Studio has a modern look and fits every screen: one theme (`radarbench.studio.theme`) for widgets and plots, rounded cards, a segmented source picker and a highlighted Run button. The plots reflow from two columns to one scrolling column on narrow windows, the settings column is resizable and never clips its contents, the window opens sized to the screen, table rows follow the font size, and fractional display scaling (125 %, 150 %) stays sharp. It works from 1024 px wide to 4K.
+- Optional Apple II terminal look for Studio (**View > Theme**, or `--theme apple2`): green phosphor on black, monospace text, square corners, a blinking `]` prompt cursor, inverse-video highlights, green range-Doppler and SAR colour maps, and optional CRT scanlines. Chain colours stay the same in both looks. The choice is remembered.
 
 ### Added
 - Vital signs (`radarbench.vitals`): breathing and heart rate from radar phase for CW and FMCW (chest range-bin pick), DC/I-Q-imbalance correction by circle/ellipse fit, arctangent demodulation, breathing-harmonic subtraction, harmonic-sum + autocorrelation rates, sliding-window tracker fused with beat counting, beat-to-beat intervals, quality flag; `ChestMotion`/`ChestTarget`/`ChestEffect` chest simulator. Tutorial 13, docs/vitals.md.

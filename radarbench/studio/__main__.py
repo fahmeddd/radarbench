@@ -64,6 +64,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--screenshot", metavar="PATH", help="render the window offscreen after a run, save PNG, exit")
     ap.add_argument("--frame", type=int, default=None, help="frame to show in the screenshot (default: middle)")
     ap.add_argument("--list", action="store_true", help="list scenarios and registered stages, then exit")
+    ap.add_argument("--theme", choices=("modern", "apple2"), default=None,
+                    help="window look: modern (default) or apple2, a green-phosphor Apple II terminal")
     return ap
 
 
@@ -218,6 +220,8 @@ def main(argv=None) -> int:
     else:
         kw = dict(scenario=args.scenario, plugins=args.plugin, spec_a=spec_a, spec_b=spec_b,
                   n_frames=args.frames, plugin_dir=args.plugin_dir, recording=recording)
+    if args.theme:
+        kw["ui_theme"] = args.theme
     if args.screenshot:
         if not os.environ.get("QT_QPA_PLATFORM") and sys.platform.startswith("linux") \
                 and not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
