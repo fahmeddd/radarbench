@@ -429,8 +429,17 @@ def apparent_elevation_bartlett(el_direct: float, el_image: float, gamma_eff: co
 # ---------------------------------------------------------------------------
 
 
+def _height(radar_height, t: float) -> float:
+    """Radar height: a number, or a :class:`radarbench.platform.Platform`'s antenna height at ``t``."""
+    if hasattr(radar_height, "antenna_height"):
+        return float(radar_height.antenna_height(t))
+    return float(radar_height)
+
+
 def _position(tgt, t: float) -> np.ndarray:
     """Position (m, radar frame: x right, y boresight, z up) of a Target or CartesianTarget."""
+    if hasattr(tgt, "level_position"):  # a world target seen from a moving platform (level frame)
+        return np.asarray(tgt.level_position(t), dtype=float)
     if hasattr(tgt, "vx"):  # CartesianTarget (with its optional acceleration)
         if hasattr(tgt, "_state"):
             return np.asarray(tgt._state(t)[0], dtype=float)
@@ -473,7 +482,8 @@ def path_echoes(tgt, t: float, radar_height: float, surface: Surface, fc: float,
     length is *not* in ``gain``: it comes out of the echo delay when the echo is
     simulated, exactly as for a real wave.
     """
-    geo = [two_ray_geometry(radar_height, _position(tgt, t + k * dt), earth) for k in (-1, 0, 1)]
+    geo = [two_ray_geometry(_height(radar_height, t + k * dt), _position(tgt, t + k * dt), earth)
+           for k in (-1, 0, 1)]
     g0 = geo[1]
     rd = np.array([g.r_direct for g in geo])
     rr = np.array([g.r_reflected for g in geo])
@@ -499,7 +509,9 @@ def path_echoes(tgt, t: float, radar_height: float, surface: Surface, fc: float,
 class Multipath:
     """Two-ray surface multipath as a simulation effect.
 
-    ``radar_height`` is the radar's height above the surface (m). Target heights
+    ``radar_height`` is the radar's height above the surface (m), or a
+    :class:`radarbench.platform.Platform` (the height then follows the antenna, e.g. a
+    heaving ship, and image directions are turned into the tilted antenna frame). Target heights
     follow from each target's elevation (a target at elevation 0 is at the radar's
     height). ``earth`` is ``"flat"`` or ``"spherical"`` (4/3 effective Earth radius,
     with the divergence factor). ``pattern`` is an optional one-way voltage beam
@@ -508,7 +520,7 @@ class Multipath:
     twice).
     """
 
-    radar_height: float
+    radar_height: object
     surface: Surface = field(default_factory=Surface)
     polarization: str = "H"
     earth: str = "flat"
@@ -536,8 +548,13 @@ class Multipath:
                     continue
                 cols["range"].append(e.range)
                 cols["velocity"].append(e.velocity)
-                cols["azimuth_deg"].append(e.angle_deg)
-                cols["elevation_deg"].append(e.rx_elevation_deg)
+                az, el = e.angle_deg, e.rx_elevation_deg
+                if hasattr(self.radar_height, "level_to_antenna"):  # level frame -> tilted antenna
+                    from .platform import az_el_from_direction, direction_from_az_el
+                    az, el = (float(x) for x in az_el_from_direction(
+                        self.radar_height.level_to_antenna(direction_from_az_el(az, el), t_mid)))
+                cols["azimuth_deg"].append(az)
+                cols["elevation_deg"].append(el)
                 cols["amplitude"].append(amp0 * e.gain)
                 cols["acceleration"].append(e.acceleration)
         if not cols["range"]:
@@ -552,7 +569,7 @@ class Multipath:
     def propagation_factor(self, tgt, t: float, fc: float) -> complex:
         """One-way ``F`` for this target now (``|F|**4`` = power vs free space)."""
         p = _position(tgt, t)
-        g = two_ray_geometry(self.radar_height, p, self.earth)
+        g = two_ray_geometry(_height(self.radar_height, t), p, self.earth)
         G = reflection_coefficient(g, self.surface, fc, self.polarization)
         if self.pattern is not None:
             G *= self.pattern(g.el_reflected) / self.pattern(g.el_direct)

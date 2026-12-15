@@ -33,9 +33,21 @@ SUMMARY_ROWS = ("pd", "false_per_frame", "range_rmse", "velocity_rmse", "angle_r
 TRUTH_ROWS = ("pd", "false_per_frame", "range_rmse", "velocity_rmse", "angle_rmse")  # need ground truth
 # For each row: does a larger value mean better (True), worse (False) or neither (None)?
 HIGHER_IS_BETTER = {"pd": True, "false_per_frame": False, "range_rmse": False, "velocity_rmse": False,
-                    "angle_rmse": False, "detections_per_frame": None, "mean_ms": False, "n_frames": None}
+                    "angle_rmse": False, "detections_per_frame": None, "mean_ms": False, "n_frames": None,
+                    "ground_velocity_rmse": False}
 UNITS = {"pd": "", "false_per_frame": "", "range_rmse": "m", "velocity_rmse": "m/s", "angle_rmse": "deg",
-         "detections_per_frame": "", "mean_ms": "ms", "n_frames": ""}
+         "detections_per_frame": "", "mean_ms": "ms", "n_frames": "", "ground_velocity_rmse": "m/s"}
+# Shown after velocity_rmse only when a summary has it (a radar on a moving platform, radarbench.platform):
+# the ego-compensated, world-frame velocity error. Other tables stay exactly as they were.
+GROUND_ROW = "ground_velocity_rmse"
+
+
+def _rows_for(sa: dict, sb: dict) -> tuple:
+    """SUMMARY_ROWS, plus the ground-velocity row right after velocity_rmse when either side has it."""
+    if not any(GROUND_ROW in (s or {}) for s in (sa, sb)):
+        return SUMMARY_ROWS
+    i = SUMMARY_ROWS.index("velocity_rmse") + 1
+    return SUMMARY_ROWS[:i] + (GROUND_ROW,) + SUMMARY_ROWS[i:]
 
 # Fallback stage names if the registry is unavailable (keeps the GUI usable for layout work).
 _BUILTIN = {"clutter": ["none", "notch", "mti1", "mti2"], "cfar": ["ca", "os"],
@@ -858,7 +870,7 @@ def _num(v) -> float:
 # FFT bin is the smallest step the radar can separate, and peak interpolation refines
 # it to roughly a twentieth at good SNR. Error differences below that are noise.
 BIN_FRACTION = 0.05
-_BIN_KEY = {"range_rmse": "range_bin", "velocity_rmse": "velocity_bin"}
+_BIN_KEY = {"range_rmse": "range_bin", "velocity_rmse": "velocity_bin", "ground_velocity_rmse": "velocity_bin"}
 
 
 def better(key: str, a, b, bin_size: float | None = None) -> str | None:
@@ -874,7 +886,8 @@ def better(key: str, a, b, bin_size: float | None = None) -> str | None:
         return None
     # Small differences are noise, not evidence: errors must differ by >5 %, timing by >20 %
     # (CPU load varies), pd / false alarms by any visible amount.
-    rel = {"mean_ms": 0.20, "range_rmse": 0.05, "velocity_rmse": 0.05, "angle_rmse": 0.05}.get(key, 0.0)
+    rel = {"mean_ms": 0.20, "range_rmse": 0.05, "velocity_rmse": 0.05, "angle_rmse": 0.05,
+           "ground_velocity_rmse": 0.05}.get(key, 0.0)
     tol = max(1e-9, rel * max(abs(a), abs(b)))
     bs = _num(bin_size)
     if key in _BIN_KEY and math.isfinite(bs) and bs > 0:
@@ -923,7 +936,7 @@ def fmt(key: str, v) -> str:
 def _no_truth(s: dict) -> dict:
     """Recordings have no ground truth: blank the rows that need it (bench reports 0 false alarms there)."""
     if s and s.get("has_truth") is False:
-        return {k: (math.nan if k in TRUTH_ROWS else v) for k, v in s.items()}
+        return {k: (math.nan if k in TRUTH_ROWS or k == GROUND_ROW else v) for k, v in s.items()}
     return s
 
 
@@ -938,7 +951,7 @@ def summary_rows(sa: dict, sb: dict, paired: dict | None = None) -> list[tuple[s
         paired = None
     win = _winners(sa, sb, paired)
     out = []
-    for k in SUMMARY_ROWS:
+    for k in _rows_for(sa, sb):
         unit = f" [{UNITS[k]}]" if UNITS[k] else ""
         ta, tb = fmt(k, sa.get(k)), fmt(k, sb.get(k))
         if k == "pd" and paired and paired.get("n_scored"):
@@ -1121,7 +1134,7 @@ def _winners(sa: dict, sb: dict, paired: dict | None = None) -> dict:
     out = {}
     use = bool(paired and paired.get("n_scored"))
     differ = use and paired["hits"][0] != paired["hits"][1]
-    for k in SUMMARY_ROWS:
+    for k in _rows_for(sa, sb):
         if use and k == "pd":
             out[k] = pd_better(paired)
         elif k == "false_per_frame" and has_truth(sa) and has_truth(sb):

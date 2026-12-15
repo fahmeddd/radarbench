@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 import re
+import os
 import sys
 import traceback
 from dataclasses import dataclass
@@ -2089,7 +2090,7 @@ def build_window(scenario=None, plugins=(), spec_a=None, spec_b=None, n_frames=N
     return win
 
 
-def screenshot(path, frame=None, timeout_s: float = 600.0, **kw) -> int:
+def screenshot(path, frame=None, timeout_s: float = 600.0, hard_exit: bool = False, **kw) -> int:
     """Run A vs B offscreen, show a frame, save the window as PNG. Returns an exit code."""
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     apply_dark_palette(app)
@@ -2115,16 +2116,15 @@ def screenshot(path, frame=None, timeout_s: float = 600.0, **kw) -> int:
     app.processEvents()
     ok = win.grab().save(str(path))
     print(("saved " if ok else "FAILED to save ") + str(path), flush=True)
-    # Tidy shutdown: let any worker thread finish and stop timers (Blip's animation)
-    # before the window is destroyed, so Qt never tears down a live thread or timer.
-    if win.worker is not None and win.worker.isRunning():
-        win.worker.wait(10_000)
-    for timer in win.findChildren(QtCore.QTimer):
-        timer.stop()
+    code = 0 if ok else 1
+    if hard_exit:
+        # Command-line one-shot: the PNG is written and flushed. Leave immediately so no
+        # Qt object (worker thread, Blip's animation timer) is torn down at exit; that
+        # teardown can crash on Windows even though the screenshot succeeded.
+        sys.stderr.flush()
+        os._exit(code)
     win.close()
-    win.deleteLater()
-    app.processEvents()
-    return 0 if ok else 1
+    return code
 
 
 def run_gui(**kw) -> int:

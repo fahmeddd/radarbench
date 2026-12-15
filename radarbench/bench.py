@@ -203,6 +203,7 @@ class TargetError:
     velocity_error: float = float("nan")
     angle_error: float = float("nan")
     snr_db: float = float("nan")
+    ground_velocity_error: float = float("nan")  # moving radar only: ego-compensated (world-frame) error
 
 
 @dataclass
@@ -367,7 +368,11 @@ def score_frame(frame: FrameResult, truth, all_truth, rtol: float, vtol: float, 
         d = dets[best[j]]
         r_err = d.range - tgt.range if math.isfinite(d.range) else float("nan")
         az_err = (d.angle_deg - tgt.angle_deg + 180.0) % 360.0 - 180.0
-        errors[tgt.label] = TargetError(True, r_err, d.velocity - tgt.velocity, az_err, d.snr_db)
+        g_err = float("nan")
+        if hasattr(tgt, "radar_velocity"):  # truth from a moving platform (radarbench.platform)
+            from .platform import ground_velocity_error
+            g_err = ground_velocity_error(tgt, d.velocity - tgt.velocity, az_err)
+        errors[tgt.label] = TargetError(True, r_err, d.velocity - tgt.velocity, az_err, d.snr_db, g_err)
     others = [x for x in (all_truth or []) if x.label not in errors]
     unscored = 0
     for i, d in enumerate(dets):
@@ -425,6 +430,10 @@ def summarize(scores: Sequence[FrameScore], waveform=None, settings=None, tracki
         "unscored_hits_per_frame": (sum(s.n_unscored_hits for s in scores) / n) if n else float("nan"),
         "has_truth": n_truth > 0,
     }
+    g = [e.ground_velocity_error for e in errs if math.isfinite(e.ground_velocity_error)]
+    if g:  # radar on a moving platform: ground (world-frame) velocity, ego-compensated
+        out["ground_velocity_rmse"] = _rms(g)
+        out["ground_velocity_bias"] = _mean(g)
     if waveform is not None:
         s = settings or PipelineSettings()
         ra, va = waveform.range_axis(s.range_fft_size), waveform.velocity_axis(s.doppler_fft_size)
@@ -675,6 +684,7 @@ _ROWS = [  # (summary key, label, format, which direction is better)
     ("false_per_frame", "false alarms / frame", "{:.2f}", -1),
     ("range_rmse", "range RMSE (m)", "{:.3f}", -1),
     ("velocity_rmse", "velocity RMSE, Doppler vs truth (m/s)", "{:.3f}", -1),
+    ("ground_velocity_rmse", "ground velocity RMSE, ego-comp. (m/s)", "{:.3f}", -1),
     ("angle_rmse", "angle RMSE (deg)", "{:.2f}", -1),
     ("mean_ms", "time / frame (ms)", "{:.1f}", -1),
 ]
@@ -709,6 +719,8 @@ def compare_table(sa: dict, sb: dict, labels=("A", "B")) -> str:
             a, b = sa[key[0]].get(key[1]), sb.get(key[0], {}).get(key[1])
         else:
             a, b = sa.get(key), sb.get(key)
+            if key == "ground_velocity_rmse" and a is None and b is None:
+                continue  # only a radar on a moving platform has a ground velocity row
         better = ""
         if a is not None and b is not None and not (math.isnan(a) or math.isnan(b)):
             ta, tb = float(f.format(a)), float(f.format(b))
@@ -964,12 +976,119 @@ def _water_multipath():
         effects=[Multipath(radar_height=4.0, surface=Surface("sea", rms_height=0.05), polarization="H")])
 
 
+def _moving_car():
+    from .clutter import SurfaceClutter
+    from .platform import Box, MovingRadarScenario, Platform, WorldTarget
+    # the car starts at the origin heading North (+y) at 12 m/s, drives straight for 0.4 s, then bears gently
+    # left at 4 deg/s; the radar sits on the front bumper (2 m ahead of the car's reference point, 0.5 m up)
+    car = Platform.turning_car(speed=12.0, turn_rate_deg_s=4.0, straight_before=0.4, height=0.5,
+                               lever_arm=(0.0, 2.0, 0.0))
+    van = Box(centre=(-3.6, 18.6, 1.2), size=(2.0, 5.2, 2.4))  # parked on the left, rear face at y = 16
+    return MovingRadarScenario(
+        "moving_car_traffic_77ghz",
+        "77 GHz FMCW radar on the front bumper of a car driving at 12 m/s (43 km/h) down a street, bearing "
+        "gently left. Because the radar itself moves, nothing stands still in its data: every parked car "
+        "approaches at about -12 m/s times the cosine of its angle (v_r = -v_car . u, the 'clutter ridge'), "
+        "and the road surface fills that same ridge with ground clutter. Moving road users sit off the "
+        "ridge: a car crossing ahead, a cyclist riding the same way (slower than us, so it closes at about "
+        "-7 m/s) and a pedestrian who steps out from behind a parked van (hidden at first: radar waves do "
+        "not pass through the van, which also hides the crossing car for the last few frames). Truth gives each object's radial velocity relative to the radar AND "
+        "its ground velocity, so the score shows whether the chain gets both right. 19.5 cm range bins, "
+        "0.3 m/s velocity bins.",
+        _fmcw77(), [
+            WorldTarget((3.6, 17.0, 0.6), rcs=10, label="parked car right 1"),
+            WorldTarget((3.6, 26.0, 0.6), rcs=10, label="parked car right 2"),
+            WorldTarget((3.6, 35.0, 0.6), rcs=10, label="parked car right 3"),
+            WorldTarget((-3.6, 16.0, 0.8), rcs=20, label="parked van"),
+            WorldTarget((-26.0, 42.0, 0.6), (9.0, 0.0, 0.0), rcs=10, label="crossing car"),
+            WorldTarget((1.6, 21.0, 1.0), (0.0, 5.0, 0.0), rcs=2.0, label="cyclist"),
+            WorldTarget((-3.9, 22.0, 1.0), (1.4, 0.0, 0.0), rcs=1.0, label="pedestrian behind van"),
+        ], _HW77, n_frames=10, frame_period=0.1, seed=21,
+        effects=[SurfaceClutter(platform_velocity=car, surface="land", gamma_db="grass", wind_mps=3.0,
+                                azimuth_beamwidth_deg=60.0, r_min=4.0, seed=21, hardware=_HW77)],
+        platform=car, blockers=[van], field_of_view_deg=120.0)
+
+
+def _ship_radar():
+    # 9.4 GHz FMCW: 3.9 m range bins out to 2 km, 0.57 m/s velocity bins (+/-36 m/s), 2 receivers
+    return FMCW(fc=9.4e9, bandwidth=150e6, chirp_duration=200e-6, idle_time=20e-6, sample_rate=10e6,
+                n_samples=512, n_chirps=128, n_rx=2)
+
+
+_HW_SHIP = RadarHardware(tx_power_w=1.0, tx_gain_db=28, rx_gain_db=28, noise_figure_db=5, system_loss_db=4)
+
+
+def _harbour_boat_parts():
+    from .clutter import SEA_STATE_WIND_MPS, SurfaceClutter
+    from .multipath import Multipath, Surface
+    from .platform import Platform, WorldTarget
+    # a patrol boat heading North at 4 m/s, radar 12 m up its mast; waves roll it 6 deg (8 s period),
+    # pitch it 2 deg (6 s) and lift it 0.5 m (7 s)
+    boat = Platform.ship(position=(0.0, 0.0, 0.0), speed=4.0, yaw_deg=0.0, roll_deg=6.0, roll_period=8.0,
+                         pitch_deg=2.0, pitch_period=6.0, heave_m=0.5, heave_period=7.0, phases_deg=(0, 40, 80),
+                         lever_arm=(0.0, 0.0, 12.0))
+    targets = [
+        WorldTarget((90.0, 900.0, 1.5), (0.0, -4.0, 0.0), rcs=5, label="fishing boat"),
+        WorldTarget((-420.0, 1500.0, 4.0), (5.0, 0.0, 0.0), rcs=200, label="ferry"),
+        WorldTarget((230.0, 700.0, 0.5), (0.0, 1.2, 0.0), rcs=0.5, label="kayak"),
+        WorldTarget((-100.0, 1100.0, 1.0), rcs=2, label="buoy"),
+    ]
+    effects = [SurfaceClutter(platform_velocity=boat, surface="sea", sea_state=3, polarization="H",
+                              distribution="k", shape=1.0, texture_time_corr=2.0, wind_mps=SEA_STATE_WIND_MPS[3],
+                              mean_v=0.5, azimuth_beamwidth_deg=3.0, earth="4/3", r_min=300.0, r_max=1900.0,
+                              seed=22, hardware=_HW_SHIP),
+               Multipath(radar_height=boat, surface=Surface("sea", rms_height=0.1), polarization="H")]
+    return boat, targets, effects
+
+
+def _rolling_boat():
+    from .platform import MovingRadarScenario
+    boat, targets, effects = _harbour_boat_parts()
+    return MovingRadarScenario(
+        "rolling_boat_harbour_9ghz",
+        "9.4 GHz FMCW radar 12 m up the mast of a patrol boat moving at 4 m/s through a harbour in moderate "
+        "waves (sea state 3). The waves roll the boat 6 deg, pitch it 2 deg and lift it 0.5 m, and because "
+        "the radar sits high on the mast, the roll swings it sideways by up to about 1 m/s. So everything "
+        "seen, even the moored buoy, shows a radial velocity of minus the radar's own motion along the line "
+        "of sight, which changes from frame to frame as the boat rocks. The sea itself returns spiky "
+        "K-distributed clutter, and every echo also arrives a second time after bouncing off the water "
+        "(multipath), whose strength depends on the mast height as it heaves. Boats: a fishing boat, a "
+        "ferry, a kayak (tiny and slow) and the moored buoy. Scores report radial velocity relative to the "
+        "radar and ground velocity. 3.9 m range bins, 0.57 m/s velocity bins.",
+        _ship_radar(), targets, _HW_SHIP, n_frames=8, frame_period=0.5, seed=22, effects=effects,
+        platform=boat)
+
+
+def _rotating_boat():
+    from .platform import MovingRadarScenario
+    from .scanning import Scan
+    boat, targets, effects = _harbour_boat_parts()
+    radar = _ship_radar()
+    return MovingRadarScenario(
+        "rotating_radar_boat_9ghz",
+        "The same rocking patrol boat, but its radar antenna now sweeps: it turns at 12 rpm (72 deg/s) "
+        "back and forth over +/-30 deg around the bow with a 5 deg wide beam (starting 8 deg left of the bow, "
+        "on the buoy). A boat is only heard while "
+        "the beam passes over it, for about 70 ms (2-3 dwells) per sweep, so each target comes and goes; "
+        "the truth of a frame lists only the boats inside the beam, with their angle measured from the beam's "
+        "centre (what the two receivers can see). Sea clutter and multipath as before; the sea clutter's "
+        "Doppler follows the direction the beam points. 3.9 m range bins, 0.57 m/s velocity bins.",
+        radar, targets, _HW_SHIP, n_frames=30, frame_period=radar.dwell_time, seed=23, effects=effects,
+        platform=boat, scan=Scan.rotating(rpm=12.0, beamwidth_deg=5.0, sector_deg=(-30.0, 30.0), start_deg=-8.0))
+
+
+def _radar_street():
+    from .interference import radar_street_scenario
+    return radar_street_scenario()
+
+
 class _Scenarios(dict):
     """Preset scenarios by name; each lookup returns a fresh Scenario object."""
 
     _factories = {f().name: f for f in (_street, _crowded, _mimo, _marine, _traffic_cw, _weak, _slow,
                                                  _water_multipath, _street_clutter,
-                                                 _harbour_sea, _rain)}
+                                                 _harbour_sea, _rain, _moving_car, _rolling_boat,
+                                                 _rotating_boat, _radar_street)}
 
     def __init__(self):
         super().__init__({k: None for k in self._factories})

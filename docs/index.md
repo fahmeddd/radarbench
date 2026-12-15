@@ -36,6 +36,13 @@ print(f"range {d.range:.2f} m, velocity {d.velocity:+.2f} m/s, angle {d.angle_de
 | make sharp images by moving the radar (SAR: backprojection, omega-k, moving targets, autofocus) | [Tutorial 9: SAR](tutorials/09_sar.md) and the [SAR guide (from first principles)](sar.md) |
 | test a detector on real recordings with targets of known truth | [Tutorial 10: injecting synthetic targets](tutorials/10_injection.md) and the [injection guide](injection.md) |
 | see why low targets fade and are placed at the wrong elevation over water | [Tutorial 11: clutter and multipath](tutorials/11_clutter_multipath.md) and the [multipath guide](multipath.md) |
+| shape beams (tapers, nulls), null an interfering radar adaptively, and see why phase-steered beams squint across a chirp | [Tutorial 12: beamforming](tutorials/12_beamforming.md) and the [beamforming guide](beamforming.md) |
+| put the radar on a moving car or rolling boat, with occlusion and changing conditions | [A radar on the move](platform.md) |
+| estimate the radar's own velocity from stationary objects and track in world coordinates | [Ego-motion](egomotion.md) |
+| simulate rotating or electronically scanned radars and track across scans | [Scanning radars](scanning.md) |
+| see how other radars interfere, and remove it | [Interference from other radars](interference.md) |
+| process RadarSimPy simulations in RadarBench | [RadarSimPy simulations](radarsimpy.md) |
+| see how RadarBench does on public real-world radar datasets, failures included | [RadarBench on real data](validation.md) |
 | see why ground, sea and rain echoes break detectors, and how MTI and CFAR fight back | [Tutorial 11](tutorials/11_clutter_multipath.md) and the [clutter guide](clutter.md) |
 | understand exactly what the simulator models (timing, moving targets, extra echoes) | [How the simulator works](simulation.md) |
 | pick the right angle-finding method (MUSIC, root-MUSIC, ESPRIT, IAA) and know its limit | [Angle finding (first principles)](angle_finding.md) |

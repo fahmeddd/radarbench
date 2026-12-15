@@ -34,6 +34,8 @@ cfar          power map ``(n_doppler, n_range)``     ``CFARResult`` or bool mask
 angle         channel vector ``(n_rx,)`` at the      ``(az_deg, el_deg)`` (or just az_deg)
               detected cell (``ctx.cell``)
 detections    ``list[Detection]``                    ``list[Detection]`` (filtered)
+beamform      range-Doppler cube ``(n_rx, n_doppler,  ``BeamformResult`` (``.cube`` shaped
+              n_range)`` before the power map       ``(n_out, n_doppler, n_range)``) or that cube
 ============  ===================================  ===================================
 
 Plugins are ordinary ``.py`` files. :func:`load_plugin` imports one afresh each
@@ -55,7 +57,7 @@ import numpy as np
 
 from .cfar import CFARResult
 
-KINDS = ("clutter", "cfar", "angle", "detections", "sar_image")
+KINDS = ("clutter", "cfar", "angle", "detections", "sar_image", "beamform")
 """Stage kinds. ``sar_image`` (SAR image formers, owned by :mod:`radarbench.sar`) has the
 signature ``f(raw, ctx) -> complex image (len(ctx["y_grid"]), len(ctx["x_grid"]))``
 where ``raw`` is ``(n_positions, n_fast)`` native samples and ``ctx`` is a *dict*
@@ -117,6 +119,10 @@ class StageContext:
         negative-velocity half of a real-ADC CW spectrum, see
         ``Waveform.invalid_doppler_bins``). Not training cells, and the pipeline
         drops any detection there.
+    beamform : object or None
+        What the ``beamform`` stage returned for this frame (a
+        :class:`~radarbench.beamforming.BeamformResult` for the built-ins: its
+        ``covariance`` lets the ``adaptive`` angle stage null the same interference).
     train_efficiency : float
         N_eff / N (<= 1): how many *independent* noise samples the CFAR's
         training cells are worth, per cell, given that windowed FFT bins share
@@ -139,6 +145,7 @@ class StageContext:
     cell: tuple[int, int] | None = None
     invalid_bins: np.ndarray | None = None  # keep these last: Studio builds StageContext positionally
     train_efficiency: float = 1.0
+    beamform: Any = None  # what the beamform stage returned (e.g. a BeamformResult with .covariance)
 
 
 # --------------------------------------------------------------------------

@@ -16,6 +16,7 @@ waveforms     radar types: FMCW, TDMMIMO, Pulsed (+ pulse codes), CWDoppler; arr
 processing    windows (Hann..Taylor, Chebyshev, Kaiser), clutter notch, MTI, Doppler
 cfar          CA / OS / GO / SO detectors with exact thresholds
 angle         steering, Bartlett, MVDR, MUSIC, ESPRIT, source counting, beam patterns
+beamforming   tapers, nulls, MVDR/LCMV/GSC/SMI, robust MVDR, sidelobe canceller, sparse/MIMO arrays, squint
 detection     peak grouping, sub-bin interpolation, Detection objects
 pointcloud    3-D clouds, accumulation, DBSCAN, PCD/CSV export
 microdoppler  spectrograms, measured target models, features, classifiers
@@ -30,13 +31,23 @@ coffeecan     the MIT coffee-can radar: WAV reader, Doppler, RTI and SAR modes
 metrics       range / velocity / angle errors against truth
 pipeline      RadarPipeline: raw dwell -> detections (pluggable stages)
 registry      stage registry: plug in your own clutter filter / CFAR / angle / post-filter
+beamforming   tapers, nulls, adaptive (MVDR/LCMV/GSC) beamformers, sparse and MIMO arrays, beam squint
+clutter       ground, sea and rain clutter as simulator effects; clutter statistics and MTI theory
+multipath     two-ray multipath over sea and ground
+platform      a radar on the move: position, velocity and attitude over time; occlusion
+egomotion     the radar's own velocity from stationary detections; world-frame tracking
+scanning      rotating and electronically scanned beams; plots and scan-to-scan tracking
+interference  other radars as interference sources, and ways to remove them
 bench         score a chain against truth (Pd, false alarms, range/velocity/angle RMSE), A/B compare
 plotting      maps, spectrograms, point clouds, tracks, SAR images
 """
 
-from . import (ambiguity, angle, budget, calibration, cfar, clutter, coffeecan, datasets, detection, detection_theory, inject, metrics,
-               ml, microdoppler, multipath, pipeline, plotting, pointcloud, processing, registry, sar, simulate, tracking)
+from . import (ambiguity, angle, beamforming, budget, calibration, cfar, clutter, coffeecan, datasets, detection,
+               detection_theory, egomotion, inject, metrics, ml, microdoppler, multipath, pipeline, plotting,
+               pointcloud, processing, registry, sar, scanning, simulate, tracking)
 from . import bench  # noqa: E402  (after pipeline/simulate, which it builds on)
+from . import platform  # noqa: E402  (a radar on the move; builds on simulate and bench)
+from . import interference  # noqa: E402  (other radars as effects; registers mitigation stages)
 # ---- flat, cv2-style API: the most used functions at top level ------------
 from .ambiguity import ambiguity_function, fold, unwrap
 from .angle import (array_pattern, bartlett_spectrum, covariance, esprit, estimate_angle, estimate_az_el,

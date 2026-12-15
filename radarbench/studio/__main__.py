@@ -222,12 +222,9 @@ def main(argv=None) -> int:
         if not os.environ.get("QT_QPA_PLATFORM") and sys.platform.startswith("linux") \
                 and not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
             os.environ["QT_QPA_PLATFORM"] = "offscreen"
-        code = app.screenshot(args.screenshot, frame=args.frame, **kw)
-        # One-shot command: the PNG is written and flushed. Exit straight away so Qt's
-        # end-of-interpreter teardown (which can crash on Windows CI) never runs.
-        sys.stdout.flush()
-        sys.stderr.flush()
-        os._exit(code)
+        # Exit straight after saving only when run as a real command (argv from the shell),
+        # never when main() is called from Python (tests, scripts), so the caller survives.
+        return app.screenshot(args.screenshot, frame=args.frame, hard_exit=argv is None, **kw)
     return app.run_gui(**kw)
 
 

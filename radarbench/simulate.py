@@ -29,6 +29,16 @@ Extra echoes (clutter, multipath images, anything else) plug in through
 ``effects=[...]``: objects that return extra :class:`Scatterers` or a ready
 echo cube; see :class:`Effect`. Noise is still added exactly once.
 
+A radar on the move: pass ``platform=`` (a :class:`radarbench.platform.Platform`)
+and give targets in *world* coordinates (East, North, Up; a ``CartesianTarget``'s
+x, y, z are read that way, or use :class:`radarbench.platform.WorldTarget`). Each
+target's range and direction are then computed from the platform's antenna
+position and attitude at every sample of the dwell, so a stationary object shows
+radial velocity ``-v_radar . u``. ``blockers=`` hides targets behind boxes,
+cylinders or spheres (line of sight at mid-dwell), and targets with
+``appear``/``disappear`` times come and go. Polar ``Target`` objects are already
+relative to the radar and are used unchanged.
+
 Units: noise has unit power per recorded sample, so a target's amplitude encodes
 its per-sample SNR. Give each target ``snr_db`` directly, or a radar cross
 section plus a :class:`~radarbench.budget.RadarHardware` so the radar equation sets
@@ -439,8 +449,13 @@ def _render_fmcw_separable(wf, sc: Scatterers, gain: np.ndarray, tol: float = 1e
     g = sl * b * (1 - b)
     tc, Tc = 0.5 * (t_f[0] + t_f[-1]), 0.5 * (T[0] + T[-1])
     dt, dT = t_f - tc, T - Tc
-    # Taylor terms each scatterer needs: |x| <= 2 pi |g| max|dT| max|dt|; slow ones need 1
-    x = 2 * np.pi * np.abs(g) * np.abs(dT).max() * np.abs(dt).max()
+    # per-chirp start-frequency offsets (chirp randomization, interference.HoppingFMCW): the echo
+    # gains exp(j 2 pi df_m tau), tau = a + b (T + t_f): a per-chirp phase plus a tiny cross term
+    # b df_m dt, which joins the Taylor series below (c = g dT + b df multiplies dt)
+    offs = getattr(b0, "chirp_offsets", None)
+    df = np.zeros(len(T)) if offs is None else np.asarray(offs, dtype=float)[rows]
+    # Taylor terms each scatterer needs: |x| <= 2 pi max|c| max|dt|; slow ones need 1
+    x = 2 * np.pi * (np.abs(g) * np.abs(dT).max() + np.abs(b) * np.abs(df).max()) * np.abs(dt).max()
     n_terms = np.ones(len(sc), dtype=int)
     while True:
         more = (x ** n_terms / np.array([math.factorial(int(v)) for v in n_terms]) >= tol) & (n_terms < 60)
@@ -467,23 +482,36 @@ def _render_fmcw_separable(wf, sc: Scatterers, gain: np.ndarray, tol: float = 1e
     out = np.zeros((len(rx), len(T), len(t_f)), dtype=complex)
     q2 = (sl * b - 0.5 * sl * b * b)[:, None] * t_f[None, :] ** 2
     for txy, sel in groups:
-        Ts, dTs, gs = T[sel], dT[sel], gain[:, sel]
+        Ts, dTs, gs, dfs = T[sel], dT[sel], gain[:, sel], df[sel]
         for n in range(len(rx)):
             a = a0 - ((rx[n, 0] + txy[0]) * ux + (rx[n, 1] + txy[1]) * uz) / C
             ab = a[:, None] + b[:, None] * Ts[None, :]
             P = fc * ab - 0.5 * sl * ab ** 2 + g[:, None] * (Ts[None, :] * tc - Tc * tc)  # (K, rows)
+            if offs is not None:
+                P = P + dfs[None, :] * (ab + b[:, None] * tc)
             Q = (fc * b + sl * a - sl * a * b + g * Tc)[:, None] * t_f[None, :] + q2  # (K, F)
             H = np.exp(2j * np.pi * Q)
             B = (gs * np.exp(2j * np.pi * P)).T  # (rows, K)
             if n_terms == 1:
                 out[n, sel] = B @ H
                 continue
-            # all Taylor terms in one matrix product: term m uses coef_m = (j 2 pi g)^m / m!
-            coef = np.cumprod(np.vstack([np.ones(len(sc)), np.tile(2j * np.pi * g, (n_terms - 1, 1))
-                                         / np.arange(1, n_terms)[:, None]]), axis=0)  # (N, K)
-            terms = ((B[None] * coef[:, None, :]).reshape(n_terms * len(sel), -1) @ H).reshape(n_terms, len(sel), -1)
-            pw = np.arange(n_terms)[:, None, None]
-            out[n, sel] = np.sum(terms * dTs[None, :, None] ** pw * dt[None, None, :] ** pw, axis=0)
+            if offs is None:
+                # all Taylor terms in one matrix product: term m uses coef_m = (j 2 pi g)^m / m!
+                coef = np.cumprod(np.vstack([np.ones(len(sc)), np.tile(2j * np.pi * g, (n_terms - 1, 1))
+                                             / np.arange(1, n_terms)[:, None]]), axis=0)  # (N, K)
+                terms = ((B[None] * coef[:, None, :]).reshape(n_terms * len(sel), -1) @ H).reshape(
+                    n_terms, len(sel), -1)
+                pw = np.arange(n_terms)[:, None, None]
+                out[n, sel] = np.sum(terms * dTs[None, :, None] ** pw * dt[None, None, :] ** pw, axis=0)
+                continue
+            # with offsets the cross coefficient c = g dT + b df depends on (scatterer, chirp)
+            cj = (2j * np.pi * (g[:, None] * dTs[None, :] + b[:, None] * dfs[None, :])).T  # (rows, K)
+            acc, Bp = 0, B
+            for p in range(n_terms):
+                if p:
+                    Bp = Bp * cj / p
+                acc = acc + (Bp @ H) * dt[None, :] ** p
+            out[n, sel] = acc
     return out
 
 
@@ -572,20 +600,34 @@ def simulate_frame(
     noise: bool = True,
     rng=None,
     effects: Sequence[Effect] = (),
+    platform=None,
+    blockers: Sequence = (),
+    scan=None,
 ) -> np.ndarray:
     """Simulate one coherent dwell of raw receiver data.
 
     Returns ``(n_rx, n_pulses, n_fast)``: complex, or real for an FMCW radar
     with ``complex_adc=False``. ``t0`` is when the dwell starts. ``effects``
     add extra echoes (clutter, multipath, ...) before the noise; see
-    :class:`Effect`.
+    :class:`Effect`. ``platform``: the radar moves (targets then in world
+    coordinates; those absent or hidden by ``blockers`` at mid-dwell are skipped).
+    ``scan`` (a :class:`~radarbench.scanning.Scan`): the antenna scans, so every
+    target and every scatterer an effect returns is weighted pulse by pulse by
+    the beam's two-way gain toward it.
     """
     rng = np.random.default_rng(rng)
+    if platform is not None:
+        from .platform import relative_targets
+        targets = relative_targets(targets, platform, t0 + wf.dwell_time / 2, blockers)
     for raw in targets:
         tg = raw.at(t0)
         if wf.measures_range and tg.range > wf.max_range:
             warnings.warn(f"target at {tg.range:.1f} m is beyond the unambiguous range "
                           f"{wf.max_range:.1f} m and will appear folded/aliased", stacklevel=2)
+    if scan is not None:  # scanning antenna: targets and effects rendered with the beam's per-pulse gain
+        from .scanning import scan_effects
+        effects = scan_effects(scan, targets, effects)
+        targets = []
     simple = [raw for raw in targets if not _needs_trajectory(raw)]
     moving = [raw for raw in targets if _needs_trajectory(raw)]
     extra = None
@@ -652,17 +694,28 @@ def simulate_scene(
     hardware: RadarHardware | None = None,
     rng=None,
     effects: Sequence[Effect] = (),
+    platform=None,
+    blockers: Sequence = (),
+    scan=None,
 ) -> Iterator[tuple[float, np.ndarray, list[Target]]]:
     """Yield ``(t_center, raw, truth)`` for consecutive dwells.
 
     ``truth`` holds each target's polar state at the centre of the dwell, the
-    moment the range/Doppler estimate best represents.
+    moment the range/Doppler estimate best represents. With ``platform=``,
+    targets are in world coordinates and ``truth`` lists only the targets
+    visible in that frame, as :class:`radarbench.platform.RelativeTruth`
+    (range and radial velocity relative to the radar, plus
+    ``ground_velocity``/``ground_radial_velocity`` in the world frame).
     """
     if frame_period < wf.dwell_time:
         raise ValueError("frame_period is shorter than one dwell")
     rng = np.random.default_rng(rng)
+    if platform is not None:
+        from .platform import relative_targets
+        targets = relative_targets(targets, platform, None, blockers)
     for k in range(n_frames):
         t_start = k * frame_period
         t_center = t_start + wf.dwell_time / 2
-        raw = simulate_frame(wf, targets, hardware, t0=t_start, rng=rng, effects=effects)
-        yield t_center, raw, [tgt.at(t_center) for tgt in targets]
+        now = [tgt for tgt in targets if not hasattr(tgt, "visible") or bool(tgt.visible(t_center))]
+        raw = simulate_frame(wf, now, hardware, t0=t_start, rng=rng, effects=effects, scan=scan)
+        yield t_center, raw, [tgt.at(t_center) for tgt in now]

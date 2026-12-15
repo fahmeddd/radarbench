@@ -382,6 +382,8 @@ class Track:
     last_nis: float = float("nan")
     last_nis_dof: int = 0
     window: list = field(default_factory=list, repr=False)
+    frame: str = "radar"
+    ego: object = field(default=None, repr=False)  # world frame: the radar's EgoState at the last update
     _xs: list = field(default_factory=list, repr=False)
     _ps: list = field(default_factory=list, repr=False)
 
@@ -390,27 +392,57 @@ class Track:
         """Probability (0..1) that this track is a real object (from ``score``)."""
         return 1.0 / (1.0 + math.exp(-max(min(self.score, 700.0), -700.0)))
 
+    def _z_radar(self) -> np.ndarray:
+        """[range, azimuth rad, radial velocity] relative to the radar (world frame: at the last update)."""
+        if self.frame == "world":
+            from .egomotion import world_measurement_model
+
+            return world_measurement_model(self.state, self.ego)[0]
+        return measurement_model(self.state)[0]
+
     @property
     def range(self) -> float:
         if self.kind == "xy":
+            if self.frame == "world":
+                return float(self._z_radar()[0])
             return float(math.hypot(self.state[0], self.state[1]))
         return float(self.filter_state[0]) if self.kind == "range" else float("nan")
 
     @property
     def angle_deg(self) -> float:
         if self.kind == "xy":
+            if self.frame == "world":
+                return float(math.degrees(self._z_radar()[1]))
             return float(math.degrees(math.atan2(self.state[0], self.state[1])))
         return float("nan")
 
     @property
     def radial_velocity(self) -> float:
-        if self.kind == "xy":
-            return float(measurement_model(self.state)[0][2])
+        if self.kind == "xy":  # relative to the radar (what the Doppler measures)
+            return float(self._z_radar()[2])
         return float(self.filter_state[-1] if self.kind == "doppler" else self.filter_state[1])
 
     @property
     def speed(self) -> float:
         return float(math.hypot(self.state[2], self.state[3])) if self.kind == "xy" else float("nan")
+
+    @property
+    def ground_velocity(self) -> np.ndarray:
+        """World-frame (ground) velocity [east, north], m/s: only for world-frame
+        tracks (``Tracker(frame="world")``); NaN otherwise."""
+        if self.kind == "xy" and self.frame == "world":
+            return np.asarray(self.state[2:4], float).copy()
+        return np.full(2, np.nan)
+
+    @property
+    def ground_radial_velocity(self) -> float:
+        """World velocity along the line of sight from the radar (ego-compensated
+        radial velocity), m/s; NaN unless a world-frame track."""
+        if self.kind != "xy" or self.frame != "world":
+            return float("nan")
+        p = np.zeros(3) if self.ego is None or self.ego.position is None else self.ego.position
+        d = np.asarray(self.state[:2], float) - p[:2]
+        return float(d @ self.state[2:4] / max(np.linalg.norm(d), 1e-9))
 
     @property
     def turn_rate(self) -> float:
@@ -497,6 +529,33 @@ class Tracker:
         stops early once the state stops moving). 1 = the plain EKF update.
         Iterating makes the track's radial velocity agree with a precise Doppler
         measurement instead of with a straight-line approximation of it.
+    frame : {"radar", "world"}
+        Ego-motion compensation (docs/egomotion.md). ``"radar"`` (default, the
+        old behaviour): tracks live in the radar's own frame, so on a moving radar
+        a parked car moves at minus the radar's velocity. ``"world"``: tracks
+        live on the ground (x east, y north, metres): the filter predicts each
+        detection from the target's world state AND the radar's position,
+        attitude and velocity at that instant, so moving targets get their
+        ground velocity and stationary objects read ~0. The radar's motion comes
+        from ``update(..., ego=...)``, else from ``platform``, else is estimated
+        from each frame's own detections (:func:`radarbench.egomotion.estimate_ego_velocity`).
+        Without a known position the radar's path is dead-reckoned from its
+        velocity, starting at the origin; without a known attitude the last one
+        (identity at the start: boresight north) is held. Doppler cannot see
+        rotation: **when the radar turns, pass a Platform or an EgoState with the
+        heading (e.g. from a yaw-rate gyro)**, or ground velocities come out
+        rotated. With no attitude given, the tracker raises a RuntimeWarning
+        (once) when parked objects appear to circle the radar faster than
+        ``turn_warning_deg`` (1 deg/s), the signature of an unseen turn. The ego-velocity
+        covariance is added to each Doppler's variance along its line of sight.
+    platform : Platform-like, optional
+        World frame: the radar's motion and attitude over time
+        (:func:`radarbench.egomotion.ego_state_from_platform`).
+    ego_estimator : dict, optional
+        Keyword arguments for :func:`radarbench.egomotion.estimate_ego_velocity`
+        when the ego velocity is estimated from the detections.
+    target_height : float
+        World frame: height of tracked objects above the radar, m (0 = same height).
     """
 
     def __init__(self, sigma_a: float = 3.0, range_std: float = 1.0, angle_std_deg: float = 1.5,
@@ -506,7 +565,8 @@ class Tracker:
                  turn_rate_std: float = 0.2, pd: float = 0.9, clutter_density: float = 1e-3,
                  birth_density: float | None = None, use_angle: bool = True, jpda_max_hypotheses: int = 20000,
                  keep_deleted: int = 1000, birth_exclusion_probability: float = 0.9999,
-                 second_order: bool = True, iterations: int = 10):
+                 second_order: bool = True, iterations: int = 10, frame: str = "radar", platform=None,
+                 ego_estimator: dict | None = None, target_height: float = 0.0):
         self.sigma_a = sigma_a
         self.range_std, self.angle_std, self.velocity_std = range_std, math.radians(angle_std_deg), velocity_std
         self.R = np.diag([range_std**2, self.angle_std**2, velocity_std**2])
@@ -532,6 +592,15 @@ class Tracker:
         self.birth_exclusion_probability = birth_exclusion_probability
         self.second_order = second_order
         self.iterations = max(1, int(iterations))
+        if frame not in ("radar", "world"):
+            raise ValueError("frame must be 'radar' or 'world'")
+        self.frame, self.platform = frame, platform
+        self.ego_estimator = dict(ego_estimator or {})
+        self.target_height = float(target_height)
+        self._ego = None  # world frame: the radar's EgoState at the current update
+        self.last_ego_estimate = None  # world frame: the EgoVelocityEstimate of the last frame (if estimated)
+        self.turn_warning_deg = 1.0  # deg/s of apparent turn before warning (see _check_unknown_turn)
+        self._attitude_unknown, self._turn_warned = False, False
         self.tracks: list[Track] = []
         self.deleted_tracks: deque = deque(maxlen=keep_deleted)
         self.last_assignment: dict[int, int] = {}  # track id -> detection index (GNN / NN)
@@ -596,13 +665,26 @@ class Tracker:
         vs = det.velocity_std if det.velocity_std is not None and det.velocity_std > 0 else self.velocity_std
         rs = det.range_std if det.range_std is not None and det.range_std > 0 else self.range_std
         var = {"r": rs**2, "a": self.angle_std**2, "v": vs**2}
+        if self._ego is not None and self._ego.cov_body is not None and math.isfinite(det.angle_deg):
+            # world frame with an uncertain ego velocity: the Doppler we compare with the
+            # track carries that uncertainty along this line of sight (u^T P u)
+            th, el = math.radians(det.angle_deg), math.radians(det.elevation_deg or 0.0)
+            u = np.array([math.sin(th) * math.cos(el), math.cos(th) * math.cos(el), math.sin(el)])
+            var["v"] += float(u @ self._ego.cov_body @ u)
         return np.diag([var[c] for c in comps])
 
-    @staticmethod
-    def _h(kind: str, x: np.ndarray, comps) -> tuple[np.ndarray, np.ndarray]:
+    def _mm(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """[r, theta, vr] and Jacobian: radar frame, or world frame seen from the moving radar."""
+        if self._ego is None:
+            return measurement_model(x)
+        from .egomotion import world_measurement_model
+
+        return world_measurement_model(x, self._ego, self.target_height)
+
+    def _h(self, kind: str, x: np.ndarray, comps) -> tuple[np.ndarray, np.ndarray]:
         """Predicted measurement and Jacobian for the components ``comps``."""
         if kind == "xy":
-            z, h = measurement_model(x)
+            z, h = self._mm(x)
             idx = [_KIND_COMPS["xy"].index(c) for c in comps]
             return z[idx], h[idx]
         full = _KIND_COMPS[kind]
@@ -675,7 +757,7 @@ class Tracker:
         for k in range(4):
             e = np.zeros(n)
             e[k] = 1e-4 * max(1.0, abs(x[k]))
-            hess[:, :, k] = (measurement_model(x + e)[1] - measurement_model(x - e)[1]) / (2 * e[k])
+            hess[:, :, k] = (self._mm(x + e)[1] - self._mm(x - e)[1]) / (2 * e[k])
         idx = [_KIND_COMPS["xy"].index(c) for c in comps]
         hess = hess[idx]
         hess = 0.5 * (hess + np.swapaxes(hess, 1, 2))
@@ -804,6 +886,8 @@ class Tracker:
             p = np.zeros((5, 5))
             p[:2, :2] = j @ np.diag([self.range_std**2, self.angle_std**2]) @ j.T
             p[2:4, 2:4] = b @ np.diag([rv, self.cross_velocity_std**2]) @ b.T
+            if self._ego is not None:
+                x, p = self._world_start(det, r, u, v, rv, j)
             p[4, 4] = self.turn_rate_std**2 if self.imm.uses_turn_rate else 0.0
             n = len(self.imm.models)
             xs, ps, mu = [x.copy() for _ in range(n)], [p.copy() for _ in range(n)], self.imm.initial_probs.copy()
@@ -814,12 +898,107 @@ class Tracker:
         tr = Track(self._next_id, np.full(4, np.nan), np.full((4, 4), np.nan), kind=kind, born=t,
                    score=math.log(self.birth_density / self.clutter_density), model_probs=mu,
                    window=[True])
+        if kind == "xy" and self._ego is not None:
+            tr.frame, tr.ego = "world", self._ego
         tr._xs, tr._ps = xs, ps
         self._combine(tr)
         if self.confirm_hits <= 1:
             self._confirm(tr, t)
         self._next_id += 1
         return tr
+
+    def _world_start(self, det: Detection, r, u, v, rv, j):
+        """World-frame start of a track: position = radar + range along the line of
+        sight; velocity = the ego-compensated (ground) radial velocity along the line
+        of sight, the part across it 0 +- cross_velocity_std (in the WORLD, so a
+        parked car starts near 0, not at minus the radar's speed)."""
+        eg = self._ego
+        rot = np.eye(3) if eg.rotation is None else eg.rotation
+        pos = np.zeros(3) if eg.position is None else eg.position
+        u3 = rot @ np.array([u[0], u[1], 0.0])
+        uw = u3[:2] / max(np.linalg.norm(u3[:2]), 1e-9)
+        ww = np.array([uw[1], -uw[0]])
+        rv_ego = 0.0
+        if eg.cov_body is not None:
+            ub = np.array([u[0], u[1], 0.0])
+            rv_ego = float(ub @ eg.cov_body @ ub)
+        vg = v + float(np.array([u[0], u[1], 0.0]) @ eg.velocity_body)  # ground radial velocity
+        x = np.array([pos[0] + r * u3[0], pos[1] + r * u3[1], vg * uw[0], vg * uw[1], 0.0])
+        p = np.zeros((5, 5))
+        r2 = rot[:2, :2]
+        p[:2, :2] = r2 @ j @ np.diag([self.range_std**2, self.angle_std**2]) @ j.T @ r2.T
+        bw = np.column_stack([uw, ww])
+        p[2:4, 2:4] = bw @ np.diag([rv + rv_ego, self.cross_velocity_std**2]) @ bw.T
+        return x, p
+
+    def _resolve_ego(self, ego, dets, t: float):
+        """World frame: the radar's EgoState at time ``t`` (see ``frame`` in the class notes)."""
+        from .egomotion import EgoState, as_ego_state, estimate_ego_velocity
+
+        prev = self._ego
+        dt = 0.0 if self._t is None else t - self._t
+        src = ego if ego is not None else self.platform
+        self.last_ego_estimate = None
+        if src is None or (isinstance(src, str) and src == "estimate"):
+            est = estimate_ego_velocity(dets, **{"dims": 2, **self.ego_estimator})
+            self.last_ego_estimate = est
+            if est.ok:
+                new = EgoState(est.velocity, None, None, est.cov, t)
+            elif prev is not None:  # hold the last velocity, uncertainty grows like the targets'
+                grow = (self.sigma_a * dt) ** 2 * np.diag([1.0, 1.0, 0.0])
+                new = EgoState(prev.velocity_body, None, None,
+                               (prev.cov_body if prev.cov_body is not None else 0) + grow, t)
+            else:
+                new = EgoState(np.zeros(3), None, None, np.diag([100.0, 100.0, 0.0]), t)
+        else:
+            new = as_ego_state(src, t)
+            new = EgoState(new.velocity_body, new.rotation, new.position, new.cov_body, t)
+        if new.rotation is None:
+            self._attitude_unknown = True
+            new.rotation = np.eye(3) if prev is None or prev.rotation is None else prev.rotation
+        if new.position is None:  # dead reckoning (trapezoid rule on the world velocity)
+            if prev is None or prev.position is None:
+                new.position = np.zeros(3)
+            else:
+                new.position = prev.position + 0.5 * (prev.velocity_world + new.velocity_world) * dt
+        return new
+
+    def _check_unknown_turn(self) -> None:
+        """Warn once if the radar seems to turn while its attitude is unknown.
+
+        Doppler gives the radar's velocity in its OWN frame, and a radar looking
+        forward from a turning car sees that velocity along its boresight all the
+        time, so the turn is invisible to it. Without a heading the tracker holds
+        the old one: the "world" frame then turns with the radar, and every parked
+        object seems to circle the radar at ``omega * r`` across the line of sight
+        while its ground radial velocity stays ~0. That is the symptom checked:
+        at least 3 mature tracks (>= 10 frames) with ground radial velocity under
+        0.3 m/s whose across-line-of-sight ground velocity / range, the apparent
+        turn rate, shares one sign and has a median above ``turn_warning_deg`` deg/s.
+        """
+        rates = []
+        for tr in self.tracks:
+            if not (tr.confirmed and tr.kind == "xy" and tr.frame == "world" and tr.age >= 10):
+                continue
+            p = np.zeros(3) if tr.ego is None or tr.ego.position is None else tr.ego.position
+            d = np.asarray(tr.state[:2], float) - p[:2]
+            r = float(np.linalg.norm(d))
+            if r < 1.0 or abs(tr.ground_radial_velocity) > 0.3:
+                continue
+            rates.append(float(d[0] * tr.state[3] - d[1] * tr.state[2]) / r**2)  # rad/s, CCW positive
+        if len(rates) < 3:
+            return
+        rates = np.array(rates)
+        med = float(np.median(rates))
+        if abs(math.degrees(med)) > self.turn_warning_deg and np.mean(np.sign(rates) == np.sign(med)) > 0.8:
+            import warnings
+
+            self._turn_warned = True
+            warnings.warn(f"Tracker(frame='world'): parked objects appear to circle the radar at "
+                          f"{math.degrees(med):.1f} deg/s, so the radar is probably turning, but no attitude was "
+                          "given: the world frame turns with the radar and ground velocities come out rotated. "
+                          "Pass a Platform, or an EgoState with the heading (e.g. from a yaw-rate gyro), when the "
+                          "radar turns.", RuntimeWarning, stacklevel=3)
 
     def _confirm(self, tr: Track, t: float) -> None:
         tr.confirmed, tr.status, tr.confirmed_at = True, "confirmed", t
@@ -1006,9 +1185,18 @@ class Tracker:
         return hits, det_weight
 
     # ---- public -----------------------------------------------------------
-    def update(self, detections: list[Detection], t: float) -> list[Track]:
+    def update(self, detections: list[Detection], t: float, ego=None) -> list[Track]:
         """Advance all tracks to time ``t`` (s), ingest detections, and return
-        the confirmed tracks."""
+        the confirmed tracks.
+
+        ``ego`` (world frame only): the radar's motion at ``t``: an
+        :class:`radarbench.egomotion.EgoState`, a Platform, an
+        :class:`~radarbench.egomotion.EgoVelocityEstimate`, a radar-frame velocity
+        vector, or ``"estimate"``; None = the tracker's ``platform``, else estimate."""
+        if self.frame == "radar" and ego is not None:
+            raise ValueError("ego motion is only used with Tracker(frame='world')")
+        if self.frame == "world":
+            self._ego = self._resolve_ego(ego, detections, t)
         dets = [d for d in detections if self._comps(d)]
         det_comps = [self._comps(d) for d in dets]
         dt = 0.0 if self._t is None else t - self._t
@@ -1077,7 +1265,11 @@ class Tracker:
                 keep.append(tr)
         self.tracks = keep
         for tr in self.tracks:
+            if tr.frame == "world":
+                tr.ego = self._ego
             tr.history.append((t, tr.state.copy()))
+        if self._attitude_unknown and not self._turn_warned:
+            self._check_unknown_turn()
         return [tr for tr in self.tracks if tr.confirmed]
 
     @property

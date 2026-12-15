@@ -47,6 +47,7 @@ nav:
       - Synthetic aperture radar (SAR): tutorials/09_sar.md
       - Injecting synthetic targets: tutorials/10_injection.md
       - Clutter and multipath: tutorials/11_clutter_multipath.md
+      - Beamforming and interference rejection: tutorials/12_beamforming.md
   - Guides:
       - Studio: studio.md
       - Devices and file formats: devices.md
@@ -57,6 +58,13 @@ nav:
       - How the simulator works: simulation.md
       - Clutter (first principles): clutter.md
       - Multipath (first principles): multipath.md
+      - A radar on the move: platform.md
+      - The radar's own velocity (ego-motion): egomotion.md
+      - Scanning radars: scanning.md
+      - Beamforming: beamforming.md
+      - Interference from other radars: interference.md
+      - RadarSimPy simulations: radarsimpy.md
+      - RadarBench on real data: validation.md
       - Detection theory: detection_theory.md
       - Waveforms and pulse compression: waveforms.md
       - Angle finding (first principles): angle_finding.md

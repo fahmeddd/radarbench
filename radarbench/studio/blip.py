@@ -380,7 +380,8 @@ def result_tip(sa: dict, sb: dict, paired: dict | None = None, stopped: bool = F
     lines.append(f"False alarms per frame: A {_f('false_per_frame', fa)} vs B {_f('false_per_frame', fb)} - "
                  f"{fa_word}.")
     for key, bkey, label in (("range_rmse", "range_bin", "Range error"),
-                             ("velocity_rmse", "velocity_bin", "Velocity error")):
+                             ("velocity_rmse", "velocity_bin", "Velocity error"),
+                             ("ground_velocity_rmse", "velocity_bin", "Velocity error over the ground"))[:3 if "ground_velocity_rmse" in win else 2]:
         a, b = sa.get(key), sb.get(key)
         if differ:
             a, b = paired.get(key, (math.nan, math.nan))

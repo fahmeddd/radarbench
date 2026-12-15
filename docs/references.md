@@ -357,3 +357,106 @@ Used in `radarbench.clutter` and [the clutter guide](clutter.md).
 - E. Jakeman and P. N. Pusey, "A model for non-Rayleigh sea echo," *IEEE Trans. Antennas Propag.*, 24(6), 1976.
 - R. J. Doviak and D. S. Zrnić, *Doppler Radar and Weather Observations*, 2nd ed., Academic Press, 1993.
 - J. S. Marshall and W. M. Palmer, "The distribution of raindrops with size," *J. Meteorology*, 5, 1948.
+
+## Mutual interference between radars
+
+Used in `radarbench.interference` and [the interference guide](interference.md).
+
+- G. M. Brooker, "Mutual interference of millimeter-wave radar systems," *IEEE Trans. Electromagnetic Compatibility*, 49(1), 170-181, 2007.
+- M. Kunert, "The EU project MOSARIM: a general overview of project objectives and conducted work," *EuRAD*, 2012.
+- M. Goppelt, H.-L. Blöcher and W. Menzel, "Automotive radar - investigation of mutual interference mechanisms," *Advances in Radio Science*, 8, 55-60, 2010.
+- M. Toth, P. Meissner, A. Melzer and K. Witrisal, "Analytical investigation of non-coherent mutual FMCW radar interference," *EuRAD*, 2018.
+- M. Toth, P. Meissner, A. Melzer and K. Witrisal, "Performance comparison of mutual automotive radar interference mitigation algorithms," *IEEE Radar Conference*, 2019.
+- J. Bechter, C. Sippel and C. Waldschmidt, "Bats-inspired frequency hopping for mitigation of interference between automotive radars," *ICMIM*, 2016.
+- J. P. Burg, *Maximum Entropy Spectral Analysis*, PhD thesis, Stanford University, 1975; S. M. Kay, *Modern Spectral Estimation*, Prentice Hall, 1988.
+- B. Widrow et al., "Adaptive noise cancelling: principles and applications," *Proc. IEEE*, 63(12), 1692-1716, 1975.
+- H. T. Friis, "A note on a simple transmission formula," *Proc. IRE*, 34(5), 1946.
+
+## Beamforming and arrays
+
+Used in `radarbench.beamforming` and [its guide](beamforming.md).
+
+* H. L. Van Trees, *Optimum Array Processing*, Wiley, 2002 (patterns, MVDR, LCMV, GSC, loading).
+* R. A. Monzingo, R. L. Haupt, T. W. Miller, *Introduction to Adaptive Arrays*, 2nd ed., SciTech, 2011 (sidelobe canceller, SMI).
+* R. J. Mailloux, *Phased Array Antenna Handbook*, 3rd ed., Artech House, 2017 (tapers, grating lobes, squint, errors).
+* J. Li, P. Stoica (eds.), *Robust Adaptive Beamforming*, Wiley, 2006; J. Li, P. Stoica, Z. Wang, "On robust Capon beamforming and diagonal loading", IEEE Trans. SP 51(7), 2003.
+* I. S. Reed, J. D. Mallett, L. E. Brennan, "Rapid convergence rate in adaptive arrays", IEEE Trans. AES 10(6), 1974.
+* H. Cox, "Resolving power and sensitivity to mismatch of optimum array processors", JASA 54(3), 1973.
+* B. D. Carlson, "Covariance matrix estimation errors and diagonal loading in adaptive arrays", IEEE Trans. AES 24(4), 1988.
+* L. J. Griffiths, C. W. Jim, "An alternative approach to linearly constrained adaptive beamforming", IEEE Trans. AP 30(1), 1982.
+* D. D. Feldman, L. J. Griffiths, "A projection approach for robust adaptive beamforming", IEEE Trans. SP 42(4), 1994.
+* S. A. Vorobyov, A. B. Gershman, Z.-Q. Luo, "Robust adaptive beamforming using worst-case performance optimization", IEEE Trans. SP 51(2), 2003.
+* C. L. Dolph, 1946; T. T. Taylor, "Design of line-source antennas for narrow beamwidth and low side lobes", IRE Trans. AP, 1955.
+* P. Pal, P. P. Vaidyanathan, "Nested arrays", IEEE Trans. SP 58(8), 2010; "Coprime sampling and the MUSIC algorithm", IEEE DSP Workshop, 2011.
+* A. T. Moffet, "Minimum-redundancy linear arrays", IEEE Trans. AP 16(2), 1968.
+
+## Scanning radars
+
+Used in `radarbench.scanning` and [its guide](scanning.md).
+
+* M. I. Skolnik, *Introduction to Radar Systems*, 3rd ed., McGraw-Hill, 2001: ch. 2
+  (integration of pulses, hits per scan, beam-shape loss) and ch. 8 (phased arrays).
+* L. V. Blake, *Radar Range-Performance Analysis*, Artech House, 1986 (beam-shape loss).
+* D. K. Barton, *Radar Equations for Modern Radar*, Artech House, 2013 (beam-shape loss,
+  coherent and non-coherent integration).
+* R. J. Mailloux, *Phased Array Antenna Handbook*, 2nd ed., Artech House, 2005 (beam
+  broadening and gain when steered).
+
+## Moving platforms
+
+Used in `radarbench.platform` and [its guide](platform.md).
+
+* M. A. Richards, *Fundamentals of Radar Signal Processing*, 2nd ed., McGraw-Hill, 2014,
+  ch. 2 and 8 (Doppler as range rate; clutter from a moving platform).
+* M. I. Skolnik, *Introduction to Radar Systems*, 3rd ed., McGraw-Hill, 2001, ch. 3
+  (MTI from a moving platform, clutter spectrum).
+* J. Diebel, "Representing Attitude: Euler Angles, Unit Quaternions, and Rotation
+  Vectors", Stanford tech. report, 2006 (rotation sequences and their inverses).
+* D. H. Titterton and J. L. Weston, *Strapdown Inertial Navigation Technology*, 2nd ed.,
+  IET, 2004, ch. 3 (lever arm velocity `omega x r`).
+* T. L. Kay and J. T. Kajiya, "Ray Tracing Complex Scenes", SIGGRAPH 1986 (slab method
+  for ray-box intersection).
+* F. N. Fritsch and R. E. Carlson, "Monotone Piecewise Cubic Interpolation", SIAM J.
+  Numer. Anal. 17(2), 1980 (cubic Hermite interpolation).
+* J. S. Marshall and W. McK. Palmer, "The distribution of raindrops with size",
+  J. Meteorology 5, 1948 (`Z = 200 R^1.6`).
+
+## Ego-motion estimation
+
+Used in `radarbench.egomotion` and [its guide](egomotion.md).
+
+- D. Kellner, M. Barjenbruch, J. Klappstein, J. Dickmann, K. Dietmayer,
+  "Instantaneous ego-motion estimation using Doppler radar", *IEEE ITSC*, 2013.
+- M. A. Fischler, R. C. Bolles, "Random sample consensus", *Comm. ACM* 24(6), 1981.
+- P. H. S. Torr, A. Zisserman, "MLESAC: a new robust estimator with application
+  to estimating image geometry", *CVIU* 78, 2000 (MSAC scoring).
+- R. Hartley, A. Zisserman, *Multiple View Geometry in Computer Vision*, 2nd ed.,
+  2004, sec. 4.7 (number of RANSAC samples).
+- D. Kellner, M. Barjenbruch, J. Klappstein, J. Dickmann, K. Dietmayer,
+  "Instantaneous ego-motion estimation using multiple Doppler radars", *IEEE
+  ICRA*, 2014.
+- P. J. Rousseeuw, A. M. Leroy, *Robust Regression and Outlier Detection*, 1987
+  (LMedS scale).
+- H. White, "A heteroskedasticity-consistent covariance matrix estimator",
+  *Econometrica* 48, 1980; J. G. MacKinnon, H. White, *J. Econometrics* 29,
+  1985 (HC3).
+- S. M. Kay, *Fundamentals of Statistical Signal Processing: Estimation Theory*,
+  1993, ch. 3-4 and 8 (Cramer-Rao bound, least squares).
+- J. Orear, "Least squares when both variables have uncertainties", *Am. J.
+  Phys.* 50, 1982 (effective variance).
+- Y. Bar-Shalom, X. R. Li, T. Kirubarajan, *Estimation with Applications to
+  Tracking and Navigation*, 2001 (EKF, chi-square tests).
+
+## Real-data validation (datasets)
+
+Used in `radarbench.validation` and [RadarBench on real data](validation.md). The data are not
+redistributed with RadarBench; download them from their owners under their own licences.
+
+- O. Schumann, M. Hahn, N. Scheiner, F. Weishaupt, J. F. Tilly, J. Dickmann and C. Wöhler,
+  "RadarScenes: A Real-World Radar Point Cloud Data Set for Automotive Applications," FUSION 2021.
+  Data: Zenodo 4559821, CC BY-NC-SA 4.0.
+- A. Karlsson, M. Jansson and M. Hämäläinen, "Model-Aided Drone Classification Using Convolutional
+  Neural Networks," IEEE Radar Conference 2022. Data: A. Karlsson, Zenodo, 2021,
+  doi:10.5281/zenodo.5511912, CC BY 4.0.
+- F. Fioranelli, S. A. Shah, H. Li, A. Shrestha, S. Yang and J. Le Kernec, *Radar signatures of human
+  activities*, University of Glasgow, 2019, doi:10.5525/gla.researchdata.848, CC BY 4.0.

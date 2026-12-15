@@ -89,6 +89,13 @@ class Track:
         p = np.column_stack([c[0] + radius * np.cos(a), c[1] + radius * np.sin(a), np.full(n, height)])
         return cls(p, t, "circular")
 
+    @classmethod
+    def from_platform(cls, platform, times, label: str = "platform") -> "Track":
+        """Antenna phase-centre positions of a :class:`radarbench.platform.Platform` at ``times``
+        (one per pulse). The SAR frame is the platform's world frame (x East, y North, z up),
+        so lever arm, attitude and turns are all in the track."""
+        return platform.to_track(times, label)
+
     def perturbed(self, sigma_m: float = 0.0, quadratic_m: float = 0.0, axis: int = 1,
                   corr_pulses: float = 0.0, rng=None) -> "Track":
         """The *true* path of a platform that meant to fly this track but wandered.

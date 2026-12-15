@@ -858,7 +858,11 @@ class SurfaceClutter:
         uses Billingsley's land spectrum
     mean_v : drift of the whole surface, m/s (e.g. sea current/wind drift)
     platform_velocity : radar speed along boresight, m/s; each patch then moves at
-        ``-V cos(az) cos(el)`` relative to the radar
+        ``-V cos(az) cos(el)`` relative to the radar. Or a
+        :class:`radarbench.platform.Platform`: each patch then gets
+        ``-v_antenna . u`` with the antenna's full 3-D velocity at mid-dwell (forward,
+        sideways, heave, lever-arm swing), and ``radar_height`` is taken from the
+        platform's antenna height the first time the clutter map is laid out
     azimuth_beamwidth_deg : one-way 3 dB width of a Gaussian beam; None = flat
         pattern over ``azimuth_span_deg``
     r_min, r_max : extent (default: radar height to the waveform's max range)
@@ -885,7 +889,7 @@ class SurfaceClutter:
     wind_mps: float = 5.0
     spectrum: str = "gaussian"
     mean_v: float = 0.0
-    platform_velocity: float = 0.0
+    platform_velocity: object = 0.0
     azimuth_beamwidth_deg: float | None = 30.0
     azimuth_span_deg: float = 120.0
     r_min: float | None = None
@@ -978,6 +982,10 @@ class SurfaceClutter:
         hw = hardware or self.hardware
         if hw is None:
             raise ValueError("surface clutter needs RadarHardware (pass hardware=) for the radar equation")
+        plat = self.platform_velocity if hasattr(self.platform_velocity, "antenna_velocity") else None
+        t_mid = t0 + wf.dwell_time / 2
+        if plat is not None and not self._state:  # lay the map at the platform's antenna height
+            self.radar_height = float(plat.antenna_height(t_mid))
         st = self._grid(wf)
         grid = st["grid"]
         cnr = _per_sample_cnr(wf, hw, st["rcs"], grid.range)
@@ -1000,7 +1008,15 @@ class SurfaceClutter:
                 gain = (amplitude_transform(np.abs(z), d, self.shape) / np.maximum(np.abs(z), 1e-300))[cell]
             slow = slow * gain
         v_extra = np.full(grid.n_patches, float(self.mean_v))
-        if self.platform_velocity:
+        if plat is not None:
+            # stationary ground seen from a moving antenna: v_r = -v_antenna . u. The ring grid is
+            # laid in the level frame (y = boresight's compass direction, z = up), so express the
+            # antenna velocity there.
+            v_lvl = np.einsum("ji,j->i", plat.level_rotation(t_mid), plat.antenna_velocity(t_mid))
+            u = np.stack([np.sin(grid.azimuth) * np.cos(grid.elevation),
+                          np.cos(grid.azimuth) * np.cos(grid.elevation), np.sin(grid.elevation)], axis=-1)
+            v_extra = v_extra - u @ v_lvl
+        elif self.platform_velocity:
             v_extra = v_extra - self.platform_velocity * np.cos(grid.azimuth) * np.cos(grid.elevation)
         return synthesize_patches(wf, grid.ring_range, grid.ring, grid.azimuth, grid.elevation,
                                   slow, v_extra if np.any(v_extra) else None, t0)

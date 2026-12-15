@@ -18,13 +18,15 @@ yourself or replace one (e.g. your own CFAR) without touching the rest.
 
 Pluggable stages
 ----------------
-Four stages are looked up in :mod:`radarbench.registry`, so you can swap them by
+Five stages are looked up in :mod:`radarbench.registry`, so you can swap them by
 name or pass your own function in :class:`PipelineSettings`:
 
 * ``clutter``          (``"notch"`` default, ``"none"``, ``"mti1"``, ``"mti2"``)
 * ``cfar_method``      (``"ca"`` default, ``"os"``)
 * ``angle_method``     (``"bartlett"`` default, ``"mvdr"``, ``"music"``, ``"fft"``, ``"beamscan"``,
   ``"iaa"``, ``"root_music"``, ``"esprit"``, ``"unitary_esprit"``; or ``angle.angle_stage(...)``)
+* ``beamform``         (None = off, ``"none"``, ``"whiten"``, ``"project"``: spatial interference
+  rejection on the range-Doppler cube before the power map, see :mod:`radarbench.beamforming`)
 * ``detection_filter`` (None = keep all, ``"none"``, ``"sidelobes"`` = drop a strong
   target's range/Doppler sidelobes, or your post-filter)
 
@@ -77,6 +79,7 @@ class PipelineSettings:
     channel_calibration: np.ndarray | None = None  # per-channel correction (calibration.estimate_calibration)
     clutter: StageSpec = "notch"  # 'notch', 'none', 'mti1', 'mti2', or f(cube, ctx)
     detection_filter: StageSpec | None = None  # None = keep all detections, or f(dets, ctx)
+    beamform: StageSpec | None = None  # None = off; 'none', 'whiten', 'project', or f(rd_cube, ctx)
 
     @property
     def clutter_stage(self) -> StageSpec:
@@ -322,6 +325,7 @@ class RadarPipeline:
         self.cfar_fn = registry.resolve("cfar", s.cfar_method)
         self.angle_fn = registry.resolve("angle", s.angle_method)
         self.filter_fn = None if s.detection_filter is None else registry.resolve("detections", s.detection_filter)
+        self.beamform_fn = None if s.beamform is None else registry.resolve("beamform", s.beamform)
         # Doppler rows emptied by clutter removal: keep them out of CFAR training.
         self._notch = registry.notch_bins_for(self.clutter_fn, waveform, s, len(self.velocity_axis))
         # Doppler bins the waveform itself leaves empty (real-ADC CW): neither training
@@ -379,19 +383,30 @@ class RadarPipeline:
             rd = wf.compensate_doppler(rd, self.velocity_axis)
         if s.channel_calibration is not None:
             rd = rd * np.asarray(s.channel_calibration)[:, None, None]
-        power = noncoherent_power(rd)
-
-        # ---- CFAR stage ----
-        if power.shape[1] == 1:  # no range axis (CW): CFAR runs along Doppler only
-            ctx.guard, ctx.train = (ctx.guard[0], 0), (max(ctx.train[0], 8), 0)
         excl_rows = None
         for rows in (self._notch, self._invalid):
             if rows is not None:
                 excl_rows = rows if excl_rows is None else (excl_rows | rows)
         if excl_rows is not None:
-            ctx.exclude = np.repeat(excl_rows[:, None], power.shape[1], axis=1)
-        ctx.train_efficiency = self._train_efficiency(ctx.guard, ctx.train)
+            ctx.exclude = np.repeat(excl_rows[:, None], rd.shape[2], axis=1)
         ctx.rd_cube = rd
+
+        # ---- beamform stage (optional): spatial interference rejection before detection ----
+        rd_det = rd
+        if self.beamform_fn is not None:
+            out = self.beamform_fn(rd, ctx)
+            rd_det = np.asarray(getattr(out, "cube", out))
+            if rd_det.ndim != 3 or rd_det.shape[1:] != rd.shape[1:] or rd_det.shape[0] < 1:
+                raise ValueError(f"beamform stage {registry.stage_name(s.beamform)!r} returned a cube of shape "
+                                 f"{rd_det.shape}; expected (n_out, {rd.shape[1]}, {rd.shape[2]})")
+            ctx.beamform = out
+            ctx.n_integrated = rd_det.shape[0]
+        power = noncoherent_power(rd_det)
+
+        # ---- CFAR stage ----
+        if power.shape[1] == 1:  # no range axis (CW): CFAR runs along Doppler only
+            ctx.guard, ctx.train = (ctx.guard[0], 0), (max(ctx.train[0], 8), 0)
+        ctx.train_efficiency = self._train_efficiency(ctx.guard, ctx.train)
         res = self._run_cfar(power, ctx)
 
         mask = res.mask.copy()
@@ -406,7 +421,21 @@ class RadarPipeline:
 
         # ---- angle stage (inside detection extraction) + detection filter ----
         dets = self._extract(rd, power, mask, res.noise, ctx)
-        dets, refined = self._refine_near_notch(dets, rd_slots, power, ctx)
+        rd_ref = rd_slots
+        if self.beamform_fn is not None:
+            # The notch refinement fits each channel separately, so it holds for any linear
+            # mix of channels: give it the same channels the power map was made from.
+            t = getattr(ctx.beamform, "transform", None)
+            if t is None or hasattr(wf, "compensate_doppler"):
+                rd_ref = None  # not linear, or MIMO (its Doppler compensation does not commute with T)
+            else:
+                cal = s.channel_calibration
+                base = rd_slots if cal is None else rd_slots * np.asarray(cal)[:, None, None]
+                rd_ref = np.tensordot(np.asarray(t), base, axes=([1], [0]))
+        if rd_ref is not None:
+            dets, refined = self._refine_near_notch(dets, rd_ref, power, ctx)
+        else:
+            refined = []
         if self.filter_fn is not None:
             out = self.filter_fn(dets, ctx)
             if out is None or isinstance(out, (str, bytes)) or not hasattr(out, "__iter__"):
@@ -422,7 +451,8 @@ class RadarPipeline:
                            self.velocity_axis, {"cfar_alpha": res.alpha, "cfar_n_train": res.n_train,
                                                 "notch_bins": self._notch,
                                                 "invalid_bins": self._invalid,
-                                                "notch_refined": refined})
+                                                "notch_refined": refined,
+                                                "beamform": ctx.beamform})
 
     def _train_efficiency(self, guard, train) -> float:
         """N_eff / N of this ring for this radar's bin-to-bin noise correlation (cached).

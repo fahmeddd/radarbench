@@ -13,6 +13,27 @@ only fix bugs.
   saved under the previous names still open.
 
 ### Added
+- `radarbench.platform`: a radar on the move (car, ship with roll/pitch/heave, waypoints, recorded tracks) with
+  mounting and lever arm; `simulate_frame(platform=, blockers=)`; targets appearing, disappearing and hidden behind
+  objects; clutter and multipath that follow the platform; time-varying conditions; `Track.from_platform` for SAR.
+- `radarbench.egomotion`: the radar's own velocity from stationary detections (robust RANSAC/MSAC at the
+  Cramer-Rao bound), a scan-to-scan ego tracker, a joint multi-radar solve (velocity and yaw rate),
+  stationary/moving classification, and world-frame tracking. Scoring now reports ground velocity too.
+- `radarbench.scanning`: rotating and electronically scanned beams, scan modulation, hits per scan, beam-shape
+  and steering losses, plot extraction and scan-to-scan tracking, PPI images; `simulate_frame(scan=)`.
+- `radarbench.beamforming`: tapers on any array, nulls, MVDR/LCMV/GSC/SMI with Reed-Mallett-Brennan and loading
+  theory, robust Capon and eigenspace beamformers, sidelobe canceller, nested/coprime/MIMO arrays, beam squint,
+  calibration-error and mutual-coupling effects; pipeline stage "beamform" and angle stage "adaptive".
+- `radarbench.interference`: other radars (FMCW, pulsed, CW) as simulator effects, ghosts from equal slopes,
+  and mitigation by zeroing, windowed zeroing, Burg interpolation, adaptive noise cancellation and spatial
+  nulling; chirp randomization (`HoppingFMCW`).
+- `radarbench.devices.radarsimpy`: process RadarSimPy simulations by data only (RadarSimPy is GPL and is never
+  imported): waveform from its Radar settings, layout/axis/sign conversion with a self-check, `.rsim.npz`
+  recordings openable in Studio.
+- `radarbench.validation` and "RadarBench on real data": results on RadarScenes, KTH/SAAB and the Glasgow
+  human-activity dataset, failures included.
+- Studio scenarios: moving car in traffic, rolling boat in a harbour, rotating radar on a boat, a street with
+  several radar-equipped cars. Tutorial 12 (beamforming); guides for each new module.
 - `radarbench.clutter`: ground (constant-gamma), sea (NRL 2012 by sea state) and rain clutter as simulator effects,
   with Rayleigh/Weibull/log-normal/K statistics, internal-motion Doppler spectra (Gaussian, Billingsley), platform
   motion, radar-equation CNR predictions, MTI improvement factor and CA-CFAR false-alarm rate in K clutter.
