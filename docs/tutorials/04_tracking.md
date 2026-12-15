@@ -181,14 +181,20 @@ assert rms_velocity_error(trk_scores) < radar.velocity_resolution
 
 ```text
 Single-frame detections vs truth
-target            Pd  range bias  range rms  vel bias  vel rms  ang rms
-car             0.97      -0.00m      0.00m   -0.00m/s  0.00    0.11°
-pedestrian      1.00      -0.00m      0.00m    0.00m/s  0.00    0.05°
+target            Pd  range bias (m)  range rms (m)  vel bias (m/s)  vel rms (m/s)  ang rms (deg)
+car             0.97           -0.00           0.00           -0.00           0.00           0.11
+pedestrian      1.00           -0.00           0.00            0.00           0.00           0.05
+Pd   = detection rate (fraction of frames in which the target was found)
+bias = mean error (measured minus truth: systematic offset)
+rms  = root-mean-square error (typical error size, including scatter)
 
 Confirmed tracks vs truth
-target            Pd  range bias  range rms  vel bias  vel rms  ang rms
-car             1.00      -0.00m      0.00m   -0.00m/s  0.00    0.06°
-pedestrian      1.00      -0.00m      0.00m    0.00m/s  0.00    0.03°
+target            Pd  range bias (m)  range rms (m)  vel bias (m/s)  vel rms (m/s)  ang rms (deg)
+car             1.00           -0.00           0.00           -0.00           0.00           0.06
+pedestrian      1.00           -0.00           0.00            0.00           0.00           0.03
+Pd   = detection rate (fraction of frames in which the target was found)
+bias = mean error (measured minus truth: systematic offset)
+rms  = root-mean-square error (typical error size, including scatter)
 ```
 
 The pedestrian is detected in every frame, the car in 97 % of frames (it

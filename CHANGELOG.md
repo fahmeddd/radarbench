@@ -19,6 +19,7 @@ only fix bugs.
 - Validation on clinical 24 GHz radar data (Schellenberger et al. 2020, CC BY 4.0; `radarbench.validation.vitals_clinical`, own Pan-Tompkins ECG truth): resting heart rate 91 % of 20 s windows within ±5 /min (MAE 1.8), no 2x errors; beat intervals RMSE 60 ms; breathing agrees with a thoracic-impedance reference (no firm truth) in 93 % of windows. Research/education only, not a medical device.
 
 ### Changed
+- `radarbench.report()` now places units in every range, velocity, and angle column header (`range bias (m)`, `range rms (m)`, `vel bias (m/s)`, `vel rms (m/s)`, `ang rms (deg)`), prints plain aligned numbers in rows, and accepts `explain: bool = True` to include a three-line legend for `Pd`, `bias`, and `rms`.
 - **Renamed from RadarForge to RadarBench** (package `radarbench`, repo `fahmeddd/radarbench`). Recordings
   saved under the previous names still open.
 

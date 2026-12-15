@@ -84,15 +84,15 @@ def summarize(errors: Sequence[float]) -> dict:
             "rms": float(np.sqrt(np.mean(e**2)))}
 
 
-def report(results_per_frame: Sequence[Sequence[MatchResult]], label: str = "") -> str:
+def report(results_per_frame: Sequence[Sequence[MatchResult]], label: str = "", explain: bool = True) -> str:
     """Text table of detection rate plus range / velocity / angle error stats per target label."""
     by_label: dict[str, list[MatchResult]] = {}
     for frame in results_per_frame:
         for m in frame:
             by_label.setdefault(m.truth.label or f"target@{m.truth.range:.0f}m", []).append(m)
     lines = [f"{label}".strip()] if label else []
-    lines.append(f"{'target':<14}{'Pd':>6}{'range bias':>12}{'range rms':>11}"
-                 f"{'vel bias':>10}{'vel rms':>9}{'ang rms':>9}")
+    lines.append(f"{'target':<14}{'Pd':>6}{'range bias (m)':>16}{'range rms (m)':>15}"
+                 f"{'vel bias (m/s)':>16}{'vel rms (m/s)':>15}{'ang rms (deg)':>15}")
     for name, ms in by_label.items():
         pd = sum(m.matched for m in ms) / len(ms)
         r = summarize([m.range_error for m in ms])
@@ -102,9 +102,15 @@ def report(results_per_frame: Sequence[Sequence[MatchResult]], label: str = "") 
             lines.append(f"{name:<14}{pd:>6.2f}   (never detected)")
             continue
         if r["n"] == 0:  # detected, but the radar has no range (CW)
-            lines.append(f"{name:<14}{pd:>6.2f}{'n/a':>12}{'n/a':>11}"
-                         f"{v['mean']:>8.2f}m/s{v['rms']:>6.2f}{a['rms']:>8.2f}°")
+            lines.append(f"{name:<14}{pd:>6.2f}{'n/a':>16}{'n/a':>15}"
+                         f"{v['mean']:>16.2f}{v['rms']:>15.2f}{a['rms']:>15.2f}")
             continue
-        lines.append(f"{name:<14}{pd:>6.2f}{r['mean']:>11.2f}m{r['rms']:>10.2f}m"
-                     f"{v['mean']:>8.2f}m/s{v['rms']:>6.2f}{a['rms']:>8.2f}°")
+        lines.append(f"{name:<14}{pd:>6.2f}{r['mean']:>16.2f}{r['rms']:>15.2f}"
+                     f"{v['mean']:>16.2f}{v['rms']:>15.2f}{a['rms']:>15.2f}")
+    if explain:
+        lines.extend([
+            "Pd   = detection rate (fraction of frames in which the target was found)",
+            "bias = mean error (measured minus truth: systematic offset)",
+            "rms  = root-mean-square error (typical error size, including scatter)",
+        ])
     return "\n".join(lines)

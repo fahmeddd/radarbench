@@ -280,8 +280,11 @@ print(orad.report([orad.match_detections(result.detections, [truth])]))
 ```
 
 ```text
-target            Pd  range bias  range rms  vel bias  vel rms  ang rms
-pedestrian      1.00      -0.00m      0.00m    0.00m/s  0.00    0.00°
+target            Pd  range bias (m)  range rms (m)  vel bias (m/s)  vel rms (m/s)  ang rms (deg)
+pedestrian      1.00           -0.00           0.00            0.00           0.00           0.00
+Pd   = detection rate (fraction of frames in which the target was found)
+bias = mean error (measured minus truth: systematic offset)
+rms  = root-mean-square error (typical error size, including scatter)
 ```
 
 ---

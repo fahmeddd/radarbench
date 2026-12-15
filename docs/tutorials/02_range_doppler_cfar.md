@@ -271,10 +271,13 @@ for s in scores:
 ```
 
 ```text
-target            Pd  range bias  range rms  vel bias  vel rms  ang rms
-cyclist         1.00      -0.01m      0.01m   -0.00m/s  0.00    0.08°
-car             1.00       0.02m      0.02m   -0.00m/s  0.00    0.01°
-child           1.00       0.02m      0.02m   -0.04m/s  0.04    0.01°
+target            Pd  range bias (m)  range rms (m)  vel bias (m/s)  vel rms (m/s)  ang rms (deg)
+cyclist         1.00           -0.01           0.01           -0.00           0.00           0.08
+car             1.00            0.02           0.02           -0.00           0.00           0.01
+child           1.00            0.02           0.02           -0.04           0.04           0.01
+Pd   = detection rate (fraction of frames in which the target was found)
+bias = mean error (measured minus truth: systematic offset)
+rms  = root-mean-square error (typical error size, including scatter)
 ```
 
 Every target is within a fraction of a bin in both range and velocity. The
@@ -296,10 +299,13 @@ print(orad.report([orad.match_detections(result.detections, movers, max_range_er
 ```
 
 ```text
-target            Pd  range bias  range rms  vel bias  vel rms  ang rms
-cyclist         1.00       0.00m      0.00m   -0.00m/s  0.00    0.08°
-car             1.00       0.00m      0.00m   -0.00m/s  0.00    0.01°
-child           1.00      -0.00m      0.00m   -0.04m/s  0.04    0.01°
+target            Pd  range bias (m)  range rms (m)  vel bias (m/s)  vel rms (m/s)  ang rms (deg)
+cyclist         1.00            0.00           0.00           -0.00           0.00           0.08
+car             1.00            0.00           0.00           -0.00           0.00           0.01
+child           1.00           -0.00           0.00           -0.04           0.04           0.01
+Pd   = detection rate (fraction of frames in which the target was found)
+bias = mean error (measured minus truth: systematic offset)
+rms  = root-mean-square error (typical error size, including scatter)
 ```
 
 !!! tip blip "Blip's challenge"
