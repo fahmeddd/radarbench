@@ -105,3 +105,55 @@ def test_csv_detections_tracker_follows_range_and_velocity(tmp_path):
     assert abs(trk.range - (r0 + v_true * t_end)) < 0.2
     assert abs(trk.radial_velocity - v_true) < 0.1
     assert np.isfinite(trk.angle_deg)
+
+
+def test_csv_detections_azimuth_sign_flips_left_positive_files(tmp_path):
+    """Many vehicle datasets measure azimuth counter-clockwise (positive = left)."""
+    csv_path = tmp_path / "ccw.csv"
+    with csv_path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["frame", "t", "range_m", "velocity_mps", "azimuth_deg"])
+        w.writerow([0, 0.0, 20.0, 1.5, 12.0])               # a target 12 deg to the LEFT in this file
+    (fr,) = list(open_recording(csv_path, azimuth_sign=-1))
+    assert fr.detections[0].angle_deg == pytest.approx(-12.0)
+    assert fr.detections[0].x < 0                            # RadarBench: x points right, so left is negative
+    with pytest.raises(ValueError, match="azimuth_sign"):
+        list(open_recording(csv_path, azimuth_sign=2))
+
+
+def test_csv_detections_reads_radarbench_point_cloud_csv_round_trip(tmp_path):
+    """PointCloud.to_csv writes range/velocity/time headers; the reader must recognise them."""
+    dets = [orad.Detection(range=12.0, velocity=-2.0, angle_deg=5.0, snr_db=20.0, power=100.0,
+                           range_bin=0, doppler_bin=0, elevation_deg=0.0),
+            orad.Detection(range=30.0, velocity=4.0, angle_deg=-10.0, snr_db=15.0, power=31.6,
+                           range_bin=0, doppler_bin=0, elevation_deg=2.0)]
+    path = tmp_path / "cloud.csv"
+    orad.PointCloud.from_detections(dets, t=0.5, frame=3).to_csv(str(path))
+    assert guess_device(path) == ["csv-detections"]
+    (fr,) = list(open_recording(path))
+    assert fr.t == pytest.approx(0.5)
+    for got, want in zip(fr.detections, dets):
+        assert got.range == pytest.approx(want.range, rel=1e-5)
+        assert got.velocity == pytest.approx(want.velocity, rel=1e-5)
+        assert got.angle_deg == pytest.approx(want.angle_deg, rel=1e-5)
+
+
+def test_csv_detections_does_not_claim_unrelated_range_tables(tmp_path):
+    path = tmp_path / "prices.csv"
+    path.write_text("range,price\n1,2\n")
+    assert guess_device(path) == []
+
+
+def test_csv_detections_frame_time_is_median_and_stds_reach_detections(tmp_path):
+    csv_path = tmp_path / "std.csv"
+    with csv_path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["frame", "t", "range_m", "velocity_mps", "range_std", "velocity_std"])
+        w.writerow([0, 0.000, 10.0, 1.0, 0.05, 0.02])
+        w.writerow([0, 0.004, 20.0, 2.0, 0.10, 0.04])
+        w.writerow([0, 0.002, 30.0, 3.0, "", ""])
+    (fr,) = list(open_recording(csv_path, speed_unit="kmh"))
+    assert fr.t == pytest.approx(0.002)
+    assert fr.detections[0].range_std == pytest.approx(0.05)
+    assert fr.detections[1].velocity_std == pytest.approx(0.04 / 3.6)
+    assert fr.detections[2].range_std is None and fr.detections[2].velocity_std is None

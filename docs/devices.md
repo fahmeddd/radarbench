@@ -143,6 +143,8 @@ whose extension is generic **look inside the file** before claiming it:
 | `.bin` | `aeris10`: 16 back-to-back 11-byte packets that start with 0xAA and end with 0x55 (status packets 0xBB...0x55 may sit between). Random or ADC bytes pass one packet by chance about 1 time in 65 536, so 16 in a row means the file came from the FPGA. `ti-dca1000`: name `adc_data*.bin`. `vod_radar`: inside a `radar*/` folder. `infineon-bgt60-fifo`: `*.raw.bin` / `*.bgt60.bin`. |
 | `.h5` | `aeris10`: HDF5 signature plus a `frames` group holding `range_doppler_i/q` and `detections`. `acconeer-a121`: dataset `generation` = `"a121"`. `radarscenes`: the name `radar_data.h5`. |
 | `.npy` / `.npz` | `adi-phaser`: a `<stem>_config.npy` sidecar. `infineon-bgt60`: a BGT60 JSON sidecar. `npy_maps`: CARRADA/RADDet folder names. |
+| `.csv` | `csv-detections`: a header row with `range_m` or `velocity_mps`, or with `range`/`velocity` *plus* an angle or frame/time column (RadarBench's own `PointCloud.to_csv` files). A bare `range` column on its own is left alone, since many unrelated tables have one. |
+| `.npz` (RadarSimPy) | `radarsimpy`: an `.npz` holding the `radarsimpy_meta` entry, written by `save_radarsimpy_recording` (conventionally `*.rsim.npz`). |
 | `.wav` | `cw-audio` and `cw-audio-speed` claim every `.wav`. `coffeecan-ranging` adds itself when the first 10 s hold the sync square wave of a ranging/SAR recording, `coffeecan-doppler` when they do not. Several always match, so pass `device=`. |
 
 When exactly one adapter matches, `open_recording(path)` and Studio's "Open
@@ -182,6 +184,8 @@ vectors in `tests/test_review.py`).
 | `nuscenes_radar` | nuScenes radar `.pcd` | points | doc | dataset sign assumed; option | `snr_db` holds RCS (dBsm) |
 | `vod_radar` | View-of-Delft radar `.bin` | points | doc | assumed; option | `snr_db` holds RCS |
 | `radarscenes` | RadarScenes `radar_data.h5` | points | doc | assumed; option (`azimuth_sign` too) | `snr_db` holds RCS |
+| `csv-detections` | any CSV detection list: one row per detection (range, radial velocity, azimuth, elevation, SNR, optional 1-sigma stds), grouped into frames by `frame` or `t`; also RadarBench's own point-cloud CSVs (contributed by GitHub user ShashankS1011, PR #15) | points | sim (tracker follows range and velocity) | you state it: `doppler_sign` and `azimuth_sign` (+1 = RadarBench convention) | units via `range_unit` / `speed_unit`; column names via `columns=`; no SNR column gives `meta["snr_db_is"]` |
+| `radarsimpy` | RadarSimPy simulation saved by RadarBench (`.rsim.npz`) | raw | sim (documented signal model; RadarSimPy itself never imported, GPL) + doc | documented: FMCW as is, CW/pulsed conjugated; option | run `check_convention` once on your RadarSimPy version; no down-chirps, `gate_delay` or CDM; see [RadarSimPy simulations](radarsimpy.md) |
 | `npy_maps` | CARRADA / RADDet `.npy` maps | rd | sim (CARRADA RD) + doc | axis order, flips and sign from papers, unproven; option | angle axis assumed uniform in sin(angle) |
 
 ### Common keys (contract v3)

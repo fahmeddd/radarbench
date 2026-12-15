@@ -236,6 +236,13 @@ OS-CFAR: 3 detections at [(11.98, -4.0), (25.04, 6.0), (26.04, 6.56)]
 
 All three movers are found, and nothing else.
 
+A third option is **log-CFAR** (`cfar_method="log"`). It averages the *logarithm* of the
+training cells, which is the same as taking their **geometric** mean. A logarithm squashes
+big numbers, so one loud neighbour 1000 times stronger than the noise only nudges the
+threshold up, instead of dragging it far above a nearby weak target. The price is small:
+in plain noise it needs roughly 0.3–0.5 dB more signal than cell averaging for the same
+detection probability.
+
 <!-- notebook-code
 # Picture the masking: power along range at the child's velocity, with both thresholds
 import matplotlib.pyplot as plt

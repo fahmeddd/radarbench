@@ -30,8 +30,16 @@ Sign & hardware check
 RadarBench defines **positive radial velocity as moving away (receding)**.
 By default (``doppler_sign=+1``) the file is assumed to follow that convention;
 pass ``doppler_sign=-1`` when your file records approaching targets as positive.
-``hardware_verified = False``: check on real hardware exports that receding
-objects yield positive velocity and azimuth sign matches right-of-boresight.
+Azimuth is **positive to the right of boresight**; pass ``azimuth_sign=-1`` when
+your file measures it counter-clockwise (positive to the left, as many vehicle
+datasets do). ``hardware_verified = False``: check on real hardware exports that
+receding objects yield positive velocity and that a target on the right reads a
+positive azimuth.
+
+RadarBench's own point clouds (``PointCloud.to_csv``, columns ``range``,
+``velocity``, ``azimuth_deg``, ``time``, ...) are recognised and read directly.
+Optional ``range_std`` / ``velocity_std`` columns (1-sigma, in the file's units)
+are passed on to the tracker so it can weight each detection.
 """
 
 from __future__ import annotations
@@ -53,7 +61,14 @@ DEFAULT_COLUMNS = {
     "azimuth_deg": "azimuth_deg",
     "elevation_deg": "elevation_deg",
     "snr_db": "snr_db",
+    "range_std": "range_std",
+    "velocity_std": "velocity_std",
 }
+
+# Header names used when a default column is absent (RadarBench's own PointCloud.to_csv
+# writes "range", "velocity" and "time").
+_HEADER_FALLBACKS = {"range_m": ("range",), "velocity_mps": ("velocity",), "t": ("time",)}
+_FRAMING_HEADERS = {"azimuth_deg", "frame", "t", "time"}
 
 _COLUMN_ALIASES = {
     "range": "range_m",
@@ -125,7 +140,8 @@ class CSVDetections(Adapter):
     ----------
     columns : dict[str, str | None], optional
         Override default CSV column names (keys: ``frame``, ``t``, ``range_m``,
-        ``velocity_mps``, ``azimuth_deg``, ``elevation_deg``, ``snr_db``).
+        ``velocity_mps``, ``azimuth_deg``, ``elevation_deg``, ``snr_db``,
+        ``range_std``, ``velocity_std``).
     range_unit : str, default ``"m"``
         Range unit in the CSV (``"m"``, ``"ft"``, ``"cm"``, ``"mm"``, ``"yd"``).
     speed_unit : str, default ``"mps"``
@@ -133,6 +149,9 @@ class CSVDetections(Adapter):
     doppler_sign : {+1, -1}, default ``+1``
         Use ``+1`` when CSV velocity is already ``+ = receding``, or ``-1`` to
         negate CSV velocity (e.g. ``+ = approaching`` sensors).
+    azimuth_sign : {+1, -1}, default ``+1``
+        Use ``+1`` when CSV azimuth is positive to the right of boresight
+        (RadarBench's convention), or ``-1`` when it is positive to the left.
     frame_period : float, optional
         Fallback seconds per frame when no ``t`` column is present.
 
@@ -159,7 +178,11 @@ class CSVDetections(Adapter):
                     if not row or not any(cell.strip() for cell in row):
                         continue
                     headers = {cell.strip() for cell in row}
-                    return "range_m" in headers or "velocity_mps" in headers
+                    if "range_m" in headers or "velocity_mps" in headers:
+                        return True
+                    # Bare "range"/"velocity" names are common, so only claim them together
+                    # with an angle or frame/time column (as in RadarBench's own exports).
+                    return bool({"range", "velocity"} & headers) and bool(_FRAMING_HEADERS & headers)
         except (OSError, UnicodeError, csv.Error):
             return False
         return False
@@ -172,6 +195,7 @@ class CSVDetections(Adapter):
         range_unit: str = "m",
         speed_unit: str = "mps",
         doppler_sign: int = 1,
+        azimuth_sign: int = 1,
         frame_period: float | None = None,
         **_,
     ) -> Iterator[Frame]:
@@ -183,6 +207,8 @@ class CSVDetections(Adapter):
             raise ValueError(f"unsupported speed_unit {speed_unit!r}; supported: {sorted(SPEED_UNITS)}")
         if doppler_sign not in (-1, 1):
             raise ValueError(f"doppler_sign must be +1 or -1, got {doppler_sign!r}")
+        if azimuth_sign not in (-1, 1):
+            raise ValueError(f"azimuth_sign must be +1 or -1, got {azimuth_sign!r}")
 
         range_scale = RANGE_UNITS[ru]
         speed_scale = SPEED_UNITS[su] * doppler_sign
@@ -196,6 +222,10 @@ class CSVDetections(Adapter):
             header_set = set(fieldnames)
 
             active = {k: (v if v in header_set else None) for k, v in colmap.items()}
+            explicit = set(columns or {})
+            for key, fallbacks in _HEADER_FALLBACKS.items():
+                if active[key] is None and key not in explicit:
+                    active[key] = next((h for h in fallbacks if h in header_set), None)
             if active["range_m"] is None and active["velocity_mps"] is None:
                 raise ValueError(
                     f"CSV must contain at least {colmap['range_m']!r} or {colmap['velocity_mps']!r}; "
@@ -233,6 +263,10 @@ class CSVDetections(Adapter):
                     vel *= speed_scale
 
                 az = _parse_float(row, active["azimuth_deg"], float("nan"))
+                if math.isfinite(az):
+                    az *= azimuth_sign
+                r_std = _parse_float(row, active["range_std"], float("nan"))
+                v_std = _parse_float(row, active["velocity_std"], float("nan"))
                 el = _parse_float(row, active["elevation_deg"], 0.0)
                 snr = _parse_float(row, active["snr_db"], float("nan"))
                 power = 10.0 ** (snr / 10.0) if math.isfinite(snr) else float("nan")
@@ -248,12 +282,15 @@ class CSVDetections(Adapter):
                         range_bin=-1,
                         doppler_bin=-1,
                         elevation_deg=el,
+                        range_std=r_std * range_scale if math.isfinite(r_std) else None,
+                        velocity_std=v_std * abs(speed_scale) if math.isfinite(v_std) else None,
                     ),
                 ))
 
         convention = (
             f"CSV detections ({range_unit}, {speed_unit}); "
-            f"v_radarbench = v_csv * {SPEED_UNITS[su]:g} * ({doppler_sign:+d})"
+            f"v_radarbench = v_csv * {SPEED_UNITS[su]:g} * ({doppler_sign:+d}); "
+            f"azimuth_radarbench = azimuth_csv * ({azimuth_sign:+d})"
         )
         for idx, key in enumerate(order):
             items = grouped[key]
@@ -261,7 +298,7 @@ class CSVDetections(Adapter):
             frame_num = key[1] if key[0] == "f" else idx
             t_candidates = [tv for tv, _ in items if tv is not None]
             if t_candidates:
-                t = t_candidates[0]
+                t = sorted(t_candidates)[len(t_candidates) // 2]   # median: rows of one frame may differ slightly
             elif frame_period is not None:
                 t = idx * float(frame_period)
             else:
@@ -271,6 +308,7 @@ class CSVDetections(Adapter):
                 "frame_number": frame_num,
                 "device_convention": convention,
                 "doppler_sign": doppler_sign,
+                "azimuth_sign": azimuth_sign,
             }
             if active["snr_db"] is None or all(not math.isfinite(d.snr_db) for d in dets):
                 meta["snr_db_is"] = "none (NaN)"

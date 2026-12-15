@@ -136,6 +136,9 @@ the tutorials explain. Every method in RadarBench is a generic, published one.
   targets using automatic detectors", *IEEE Trans. AES* 14(5), 1978; see also
   Richards (above), ch. 7. Used in: `cfar.cfar_1d(method="go"/"so")`,
   tutorial 8.
+- **Log-CFAR (cell averaging on log power, i.e. a geometric mean):** Richards
+  (above), ch. 7. Used in: `cfar.cfar_1d(method="log")`, `cfar.log_cfar_2d`, and the
+  `"log"` pipeline stage (contributed by GitHub user ShashankS1011, PR #14).
 - **Albersheim's equation:** W. J. Albersheim, "A closed-form approximation to
   Robertson's detection characteristics", *Proc. IEEE* 69(7), 1981. Used in:
   `budget.albersheim_snr_db`; compared against the exact result in `detection_theory`.
