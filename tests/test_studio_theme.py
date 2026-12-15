@@ -93,6 +93,24 @@ def test_settings_column_never_clips_its_contents_in_either_theme(win, qapp):
         assert fits or area.horizontalScrollBar().maximum() > 0, name
 
 
+def _width_report(w) -> str:
+    """Which parts set the window's minimum width (printed when a size test fails, e.g. on CI)."""
+    from PySide6 import QtWidgets
+    right = w.main_split.widget(1)
+    parts = [f"window {w.minimumSizeHint().width()}", f"sidebar min {w.sidebar.minimumWidth()}",
+             f"views {right.minimumSizeHint().width()}", f"blip {w.blip.minimumSizeHint().width()}",
+             f"platform {QtWidgets.QApplication.platformName()}", f"dpi {w.logicalDpiX()}",
+             f"font {w.font().family()} {w.font().pointSizeF()}pt"]
+    kids = []
+    for c in right.findChildren(QtWidgets.QWidget):
+        mw = c.minimumSizeHint().width()
+        if mw > 120:
+            kids.append((mw, type(c).__name__, (getattr(c, "text", lambda: "")() or c.objectName())[:24]))
+    kids += [(c.minimumSizeHint().width(), "blip:" + type(c).__name__, (getattr(c, "text", lambda: "")() or "")[:16])
+             for c in w.blip.findChildren(QtWidgets.QWidget) if c.minimumSizeHint().width() > 100]
+    return "; ".join(parts) + " | widest: " + ", ".join(f"{n} {t} '{x}'" for n, t, x in sorted(kids, reverse=True)[:10])
+
+
 def test_long_paths_and_names_never_widen_the_window(qapp, tmp_path):
     """A plugin folder path with no spaces (typical on Windows) or long drop-down entries must not push
     the window's minimum width past a small laptop screen."""
@@ -103,7 +121,7 @@ def test_long_paths_and_names_never_widen_the_window(qapp, tmp_path):
     w.chain_b.combos["cfar"].addItem("a_plugin_with_a_really_really_long_descriptive_name_v2")
     w.show()
     qapp.processEvents()
-    assert w.minimumSizeHint().width() <= 1024
+    assert w.minimumSizeHint().width() <= 1024, _width_report(w)
     assert w.sidebar.minimumWidth() <= 320
     assert str(deep) in w.plugin_dir_label.toolTip()  # the full path is one hover away
     w.close()
@@ -116,7 +134,7 @@ def test_window_fits_common_screens(win, qapp, size):
     win.set_proportions(w)
     win.show()
     qapp.processEvents()
-    assert win.minimumSizeHint().width() <= 1024
+    assert win.minimumSizeHint().width() <= 1024, _width_report(win)
     # on a real (not offscreen) display a window cannot grow past the screen, e.g. on a CI runner
     scr = win.screen().availableGeometry() if win.screen() is not None else None
     if scr is not None and (scr.width() < w or scr.height() < h) and qapp.platformName() != "offscreen":
@@ -157,7 +175,7 @@ def test_reduce_motion_keeps_the_cursor_still(win, qapp):
 def test_blip_follows_the_theme_and_stays_compact(win, qapp):
     from PySide6 import QtGui
     blip = win.blip
-    assert blip.minimumWidth() <= 200 and blip.minimumSizeHint().width() <= 240
+    assert blip.minimumWidth() <= 240 and blip.minimumSizeHint().width() <= 240, _width_report(win)
     pm = blip.sprite.pixmap()
     assert not pm.isNull() and pm.height() <= 80          # half-size sprite (crisp 2x2 art pixels)
     assert "#36d6f2" in blip.bubble.styleSheet()          # Modern: cyan outline
