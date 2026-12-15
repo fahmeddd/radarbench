@@ -16,7 +16,7 @@ most valuable contribution there is.
 In Python: `radarbench.maturity.status("tracking")` returns `"stable"` or `"beta"`.
 This page is generated from `radarbench/maturity.py`.
 
-## Stable (20)
+## Stable (21)
 
 | Part | Where | Evidence |
 |---|---|---|
@@ -37,6 +37,7 @@ This page is generated from `radarbench/maturity.py`.
 | Truth matching and scores | `radarbench.metrics / radarbench.bench` | Pure bookkeeping, checked by hand-worked examples. |
 | Simulator (point targets) | `radarbench.simulate` | Echo delay, Doppler and phase match closed-form physics for every waveform; it is the reference the other parts are tested against. |
 | Plugin registry, plotting, RadarBench's own file format | `radarbench.registry / plotting / devices.native` | Tooling with no physical claim; round-trip tested. |
+| This stable / beta registry | `radarbench.maturity` | Bookkeeping; tests keep it consistent with the code, the docs banners and the README. |
 | Speed-ups: NumPy reference and Numba engine | `radarbench.accel` | Same results as the plain-NumPy reference (bit-exact selections, ~1e-9 relative sums), checked in CI with Numba installed. |
 | Device reader: coffeecan-doppler | `radarbench.devices (CoffeeCanDoppler)` | MIT's own recording: identical samples to the proven decoder; the pipeline's median traffic speed (9.25 m/s) agrees with the coffee-can speed tracker (9.08 m/s). |
 | Device reader: coffeecan-ranging | `radarbench.devices (CoffeeCanRanging)` | MIT's own recording: identical ramps to the proven coffee-can decoder (whose results match MIT's published figures), including the inverted sync MIT describes. |

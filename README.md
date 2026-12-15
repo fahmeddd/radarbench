@@ -7,10 +7,11 @@
 RadarBench is an open-source radar signal-processing toolkit in pure Python and
 NumPy. It gives you a large set of small, independent, tested building
 blocks behind one consistent function-style API
-— waveforms, FFT processing, CFAR detection, angle finding, point clouds,
-tracking, micro-Doppler, SAR — plus ready-made pipelines, readers for real
-radars, and **RadarBench Studio**, a desktop app for A/B testing a new
-algorithm against the stock one.
+— waveforms, FFT processing, CFAR detection, angle finding, beamforming, point
+clouds, tracking, micro-Doppler, SAR, vital signs, ego-motion, and clutter,
+multipath and interference simulation — plus ready-made pipelines, readers for
+real radars and public datasets, and **RadarBench Studio**, a desktop app for
+A/B testing a new algorithm against the stock one.
 
 It is written to be learned from: every function's docstring and every
 tutorial explains *why* from the physics up, assuming no radar background.
@@ -20,14 +21,18 @@ engineer. Fahim conceived RadarBench, set its scope and physics conventions,
 chose the radars it supports and the checks it must pass, and directed and
 reviewed its development. Developed with AI-assisted coding.
 
-- **Radar types:** FMCW, TDM-MIMO FMCW, pulsed (plain, LFM, Barker / Frank / P4
-  codes), CW Doppler
+- **Radar types:** FMCW, TDM-MIMO FMCW, pulsed (plain, LFM, NLFM, Barker / Frank / P4
+  codes), stepped frequency, PMCW (code-division MIMO), CW Doppler
+- **Status:** an early (0.x) release. Every part is tagged **stable** (checked on real recorded data or
+  pure maths) or **beta** (theory and simulation only): see [What's proven, and what's beta](https://fahmeddd.github.io/radarbench/maturity/)
+  and [RadarBench on real data](https://fahmeddd.github.io/radarbench/validation/)
 - **Dependency:** NumPy only (matplotlib for plots, PySide6 + pyqtgraph for Studio)
 - **License:** MIT · **Python:** 3.10+ · **Version:** 0.3.0
 - **Documentation site:** <https://fahmeddd.github.io/radarbench/>
 - **Docs in the repository:** [tutorials](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md), [theory](https://github.com/fahmeddd/radarbench/blob/main/docs/theory.md),
   [supported radars](https://github.com/fahmeddd/radarbench/blob/main/docs/devices.md), [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/studio.md),
   [SAR guide](https://github.com/fahmeddd/radarbench/blob/main/docs/sar.md), [target injection guide](https://github.com/fahmeddd/radarbench/blob/main/docs/injection.md),
+  [real-data results](https://github.com/fahmeddd/radarbench/blob/main/docs/validation.md), [what's proven](https://github.com/fahmeddd/radarbench/blob/main/docs/maturity.md),
   [references](https://github.com/fahmeddd/radarbench/blob/main/docs/references.md)
 
 ---
@@ -136,6 +141,15 @@ radar's recording. Details and what would prove each part: **[What's proven, and
 | `processing` | windows (Hann … Taylor, Chebyshev, Kaiser), static-clutter notch, MTI cancellers, Doppler, range–Doppler | **stable** |
 | `cfar` | CA, OS, GO, SO detectors, 1-D and 2-D, thresholds from exact Pfa maths | *beta* |
 | `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement, Cramér–Rao bound, MDL source counting, beam patterns | *beta* |
+| `beamforming` | adaptive beamformers (MVDR, LCMV, sidelobe canceller), sparse arrays, beam squint vs true time delay | *beta* |
+| `clutter`, `multipath`, `interference` | ground, sea and rain clutter; two-ray multipath; other radars as interferers and ways to remove them | *beta* |
+| `platform`, `scanning` | a radar on a moving vehicle; a rotating or scanning antenna | *beta* |
+| `egomotion` | the radar's own velocity from stationary detections, one or several radars | **stable** |
+| `vitals` | breathing and heart rate from echo phase (research and education only, not a medical device) | **stable** |
+| `inject` | add simulated targets with known truth to a real recording | *beta* |
+| `validation` | the real-data checks behind the stable tags | **stable** |
+| `maturity` | the stable / beta status of every part, and its evidence | **stable** |
+| `accel` | optional Numba and GPU engines for the heaviest loops (GPU engine beta) | **stable** |
 | `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) | **stable** |
 | `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z) | *beta* |
 | `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | *beta* |
@@ -164,8 +178,9 @@ Device adapters read files (and some live streams) from: **TI mmWave** boards
 (DCA1000 raw ADC and the UART demo output), **Infineon BGT60**, **Acconeer
 A121**, the **Analog Devices CN0566 Phaser**, **AERIS-10**, **OmniPreSense
 OPS24x**, CW Doppler modules through a sound card (HB100, CDM324), the **MIT
-coffee-can radar**, SDR recordings in **SigMF**, ROS 2 bags, and public
-datasets (nuScenes, View-of-Delft, RadarScenes, CARRADA / RADDet maps).
+coffee-can radar**, SDR recordings in **SigMF**, ROS 2 bags, generic **CSV** detection lists,
+simulations saved from **RadarSimPy**, and public datasets (nuScenes,
+View-of-Delft, RadarScenes, Oxford Radar RobotCar, CARRADA / RADDet maps).
 
 The full list, file formats, settings and what to check first on real
 hardware: **[Supported radars](https://github.com/fahmeddd/radarbench/blob/main/docs/devices.md)**.
@@ -197,6 +212,10 @@ radarbench-studio --scenario crowded_street_77ghz --plugin examples/plugins/trim
 radarbench-studio --batch ...        # same comparison without a window (CI)
 ```
 
+Studio is **beta**. It fits screens from a 1024-pixel laptop (including a Dell XPS at Windows'
+150 % scaling) to 4K, has two looks (**View > Theme**: Modern, or a green-phosphor Apple II
+terminal), and Blip, the mascot, explains each result in plain words.
+
 Write your own stage as a small Python file: [Tutorial 8](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/08_studio_plugin.md)
 and the [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/studio.md).
 
@@ -206,6 +225,9 @@ and the [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/stu
 
 What the test suite and tutorials check, on simulated data with an ideal,
 calibrated array unless stated. Velocity is always checked next to range.
+Results on **real recordings** (KTH/SAAB, Glasgow, RadarScenes, a clinical
+vital-signs set and MIT's coffee-can files) are on
+[RadarBench on real data](https://fahmeddd.github.io/radarbench/validation/).
 
 | Check | Range | Velocity (Doppler vs truth) | Other |
 |---|---|---|---|
@@ -222,7 +244,9 @@ calibrated array unless stated. Velocity is always checked next to range.
 | TI DCA1000 file (tutorial 7) | 6.012 vs 6.000 m | +0.899 vs +0.900 m/s | angle −10.0° vs −10° |
 | CW module I/Q WAV (tutorial 7) | — | +1.500 vs +1.500 m/s, sign correct | — |
 | Toolbox | — | staggered PRFs unwrap 63 m/s from readings that each fold below 20 m/s | Taylor/Chebyshev windows hit −35/−60 dB; calibration removes 30° channel phase errors |
-| Classifier (tutorial 5) | — | — | ~90 % on simulated drone/bird/person/vehicle (chance 25 %) — **a simulated benchmark, not a real-world accuracy** |
+| Classifier (tutorial 5) | — | — | ~90 % on simulated drone/bird/person/vehicle (chance 25 %); **on real KTH/SAAB recordings 0.85 balanced accuracy per 15 ms, 0.96 per second** |
+| Ego speed on a real car (RadarScenes) | — | median error 1–2 cm/s per scan; four radars combined, no scan off by > 0.5 m/s | — |
+| Heart rate on real people (clinical 24 GHz CW vs ECG) | — | — | 91 % of 20 s windows within 5 beats/min, no double-rate errors |
 
 ---
 
@@ -294,9 +318,11 @@ radar toolkit for learning and testing radar processing), which radars and recor
 follows, and the standard it is held to: every result checked against physics,
 with velocity verified alongside range. Development was AI-assisted.
 
-The test suite and the "verified behaviour" table above say exactly what has
-been checked; nothing has yet been tested on real radar hardware. Bug reports
-and reviews are very welcome.
+The test suite, the "verified behaviour" table above and the
+[real-data page](https://fahmeddd.github.io/radarbench/validation/) say exactly what has been checked.
+Parts are proven on real recordings from public datasets and MIT's coffee-can radar, but none yet on
+radar hardware of the project's own, so most of the processing chain is still **beta**. Bug reports,
+reviews and real recordings with known truth are very welcome.
 
 ## Meet Blip
 
@@ -328,6 +354,14 @@ RadarBench builds on other people's work, credited in detail in
   others).
 - **Manufacturer documentation** from Texas Instruments, Infineon, Acconeer,
   OmniPreSense and Analog Devices for the device readers.
+- **Public datasets** used to test RadarBench on real data: KTH/SAAB 77 GHz
+  (people, birds, multirotors), the University of Glasgow human-activity set,
+  RadarScenes, and the clinical radar vital-signs dataset by Schellenberger et
+  al. (none are included in this repository; see the real-data page for licences).
+- **Contributors:** [ShashankS1011](https://github.com/ShashankS1011) (log-CFAR, CSV
+  detection reader, speed-limit warning, truth overlays, report units, doc examples,
+  Tutorial 1 exercise) and [kanalia7355](https://github.com/kanalia7355) (Oxford Radar
+  RobotCar reader). Thank you!
 
 ## How to cite
 

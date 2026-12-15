@@ -79,6 +79,8 @@ _ENTRIES = [
              "the other parts are tested against."),
     Maturity("Plugin registry, plotting, RadarBench's own file format", "radarbench.registry / plotting / "
              "devices.native", STABLE, "Tooling with no physical claim; round-trip tested."),
+    Maturity("This stable / beta registry", "radarbench.maturity", STABLE,
+             "Bookkeeping; tests keep it consistent with the code, the docs banners and the README."),
     Maturity("Speed-ups: NumPy reference and Numba engine", "radarbench.accel", STABLE,
              "Same results as the plain-NumPy reference (bit-exact selections, ~1e-9 relative sums), checked in CI "
              "with Numba installed."),
