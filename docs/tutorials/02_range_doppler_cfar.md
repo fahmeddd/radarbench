@@ -1,7 +1,7 @@
 # Tutorial 2: range-Doppler maps and CFAR detection, from first principles
 
 !!! warning "Beta"
-    Checked so far: False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in noise and in modelled clutter; not yet scored on real radar data. Not yet proven: False-alarm rate and detections on a real recording with known targets. See [what's proven, and what's beta](../maturity.md).
+    Checked so far: False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in noise and in modelled clutter. The default CA-CFAR finds real moving people and cyclists in raw TI AWR1843 data, but its false-alarm rate on real data is unmeasured (only one object per frame is labelled). Not yet proven: False-alarm rate on a real recording where every object is labelled; the other CFAR variants on real data. See [what's proven, and what's beta](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/02_range_doppler_cfar.ipynb)
 

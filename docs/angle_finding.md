@@ -1,7 +1,7 @@
 # Angle finding, from first principles
 
 !!! warning "Beta"
-    Checked so far: Angles match the truth and the Cramér-Rao bound in simulation; no real multi-channel recording yet. Not yet proven: A real multi-antenna recording with targets at measured angles. See [what's proven, and what's beta](maturity.md).
+    Checked so far: The chain's default (FFT beamscan) agrees with camera-derived angles within 1-3.5 deg on real raw TI AWR1843 data (8-element array, ~14 deg beam). The high-resolution methods match the Cramer-Rao bound in simulation only. Not yet proven: MVDR, MUSIC and ESPRIT on a real multi-antenna recording with targets at measured angles. See [what's proven, and what's beta](maturity.md).
 
 This guide explains how a radar with several receive antennas works out *where*
 an echo came from. It starts from the phase of a wave and builds up to the

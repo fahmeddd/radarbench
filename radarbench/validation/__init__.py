@@ -15,6 +15,9 @@ public datasets and scores RadarBench's algorithms on them:
   (Karlsson et al. 2022) of people, birds, small multirotor aircraft and a
   corner reflector. Used for micro-Doppler spectrograms, body-velocity
   measurement and classification.
+* :mod:`radarbench.validation.raw_adc_awr1843`: raw ADC from a TI AWR1843 car
+  radar (Gao et al.) with camera-derived object positions: the full standard
+  chain (FFTs, CFAR, angle, tracker) on real raw data.
 
 No data ship with RadarBench. Download the datasets yourself (see
 ``docs/validation.md``), then point ``RADARBENCH_DATA_DIR`` at the folder that

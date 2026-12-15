@@ -1,7 +1,7 @@
 # Tutorial 4: tracking objects from frame to frame
 
 !!! warning "Beta"
-    Checked so far: Position and velocity errors vs truth in simulated traffic; not yet on real detections with truth. Not yet proven: Tracks on a real recording with GPS or measured trajectories. See [what's proven, and what's beta](../maturity.md).
+    Checked so far: On real raw TI AWR1843 data the default tracker follows a pedestrian (100 % of frames) and a cyclist (80 %), with radial velocity within 0.06 m/s of the labelled range rate. But it gives 7-9 confirmed tracks per object (each echo tracked separately), and false tracks could not be measured. Not yet proven: Group detections from one object before tracking, then measure track count and false tracks on a fully labelled real recording. See [what's proven, and what's beta](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/04_tracking.ipynb)
 

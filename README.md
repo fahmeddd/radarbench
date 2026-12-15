@@ -137,7 +137,7 @@ radar's recording. Details and what would prove each part: **[What's proven, and
 
 | Module | What's in it | Status |
 |---|---|---|
-| `waveforms` | `FMCW`, `TDMMIMO`, `Pulsed` (+ `RectPulse`, `LFMPulse`, `NLFMPulse`, `PhaseCodedPulse`, `barker`, `frank`, `p4`), `SteppedFrequency`, `PMCW` (Hadamard code-division MIMO), `CWDoppler`; `codes` (P1/P2/P3, Zadoff-Chu, minimum-sidelobe binary, m-sequences), least-squares `MismatchedFilter`; arrays `ula`, `ura` | FMCW, CW: **stable**; pulsed, stepped, PMCW, MIMO: *beta* |
+| `waveforms` | `FMCW`, `TDMMIMO`, `Pulsed` (+ `RectPulse`, `LFMPulse`, `NLFMPulse`, `PhaseCodedPulse`, `barker`, `frank`, `p4`), `SteppedFrequency`, `PMCW` (Hadamard code-division MIMO), `CWDoppler`; `codes` (P1/P2/P3, Zadoff-Chu, minimum-sidelobe binary, m-sequences), least-squares `MismatchedFilter`; arrays `ula`, `ura` | FMCW, CW, TDM-MIMO: **stable**; pulsed, stepped, PMCW: *beta* |
 | `processing` | windows (Hann … Taylor, Chebyshev, Kaiser), static-clutter notch, MTI cancellers, Doppler, range–Doppler | **stable** |
 | `cfar` | CA, OS, GO, SO detectors, 1-D and 2-D, thresholds from exact Pfa maths | *beta* |
 | `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement, Cramér–Rao bound, MDL source counting, beam patterns | *beta* |
@@ -151,7 +151,7 @@ radar's recording. Details and what would prove each part: **[What's proven, and
 | `maturity` | the stable / beta status of every part, and its evidence | **stable** |
 | `accel` | optional Numba and GPU engines for the heaviest loops (GPU engine beta) | **stable** |
 | `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) | **stable** |
-| `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z) | *beta* |
+| `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z) | **stable** |
 | `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | *beta* |
 | `tracking` | EKF multi-target tracker using Doppler, alpha–beta filter | *beta* |
 | `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | **stable** |
@@ -161,7 +161,7 @@ radar's recording. Details and what would prove each part: **[What's proven, and
 | `budget` | radar equation, noise, processing gain, Albersheim, detectability factor, max range per target type | **stable** |
 | `detection_theory` | exact Pd vs SNR for Swerling 0–4 (coherent/non-coherent), ROC, required SNR (exact + Shnidman), integration and fluctuation loss, M-of-N | **stable** |
 | `simulate` | raw data for every radar type (motion, folding, blind range, 3-D, MIMO) | **stable** |
-| `pipeline` | `RadarPipeline`: raw frame → detections, with pluggable stages | *beta* |
+| `pipeline` | `RadarPipeline`: raw frame → detections, with pluggable stages | **stable** |
 | `registry` | register your own clutter / CFAR / angle / detection-filter stage | **stable** |
 | `bench` | score a chain against truth (Pd, false alarms, range / velocity / angle RMSE), A/B compare | **stable** |
 | `metrics` | match detections and tracks to truth; range, velocity and angle errors | **stable** |
@@ -226,7 +226,7 @@ and the [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/stu
 What the test suite and tutorials check, on simulated data with an ideal,
 calibrated array unless stated. Velocity is always checked next to range.
 Results on **real recordings** (KTH/SAAB, Glasgow, RadarScenes, a clinical
-vital-signs set and MIT's coffee-can files) are on
+vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are on
 [RadarBench on real data](https://fahmeddd.github.io/radarbench/validation/).
 
 | Check | Range | Velocity (Doppler vs truth) | Other |
@@ -247,14 +247,16 @@ vital-signs set and MIT's coffee-can files) are on
 | Classifier (tutorial 5) | — | — | ~90 % on simulated drone/bird/person/vehicle (chance 25 %); **on real KTH/SAAB recordings 0.85 balanced accuracy per 15 ms, 0.96 per second** |
 | Ego speed on a real car (RadarScenes) | — | median error 1–2 cm/s per scan; four radars combined, no scan off by > 0.5 m/s | — |
 | Heart rate on real people (clinical 24 GHz CW vs ECG) | — | — | 91 % of 20 s windows within 5 beats/min, no double-rate errors |
+| Full chain on real raw ADC (TI AWR1843 vs camera truth) | pedestrian found 100 % of frames (chance 22 %), held-out cyclist 79 % (chance 0.4 %); within ~0.4 m | Doppler within 0.04 m/s of the labelled range rate, sign right 94–97 % | angle within 1–3.5° |
 
 ---
 
 ## Known limitations
 
-- **Much is still beta.** Only part of RadarBench has been checked on real recorded data; the main
-  processing chain (pipeline, CFAR, detection, angle finding, tracking) has so far been checked
-  against theory and simulation only. See **[What's proven, and what's beta](https://fahmeddd.github.io/radarbench/maturity/)**.
+- **Much is still beta.** Only part of RadarBench has been checked on real recorded data. The main
+  processing chain has now run on real raw ADC data (a TI AWR1843) against camera-derived truth, which
+  is coarse (tenths of a metre); CFAR false-alarm rates, the high-resolution angle methods and the
+  tracker (which gives several tracks per object) are still beta. See **[What's proven, and what's beta](https://fahmeddd.github.io/radarbench/maturity/)**.
 - **Only two device readers are hardware-verified:** the MIT coffee-can readers, on MIT's own
   recordings. Every other reader is beta (see [Supported radars](#supported-radars)).
 - **Simulated targets have a fixed radar cross-section:** point scatterers with no Swerling-style
@@ -356,8 +358,8 @@ RadarBench builds on other people's work, credited in detail in
   OmniPreSense and Analog Devices for the device readers.
 - **Public datasets** used to test RadarBench on real data: KTH/SAAB 77 GHz
   (people, birds, multirotors), the University of Glasgow human-activity set,
-  RadarScenes, and the clinical radar vital-signs dataset by Schellenberger et
-  al. (none are included in this repository; see the real-data page for licences).
+  RadarScenes, the clinical radar vital-signs dataset by Schellenberger et
+  al., and the raw-ADC automotive dataset by Xiangyu Gao et al. (none are included in this repository; see the real-data page for licences).
 - **Contributors:** [ShashankS1011](https://github.com/ShashankS1011) (log-CFAR, CSV
   detection reader, speed-limit warning, truth overlays, report units, doc examples,
   Tutorial 1 exercise) and [kanalia7355](https://github.com/kanalia7355) (Oxford Radar

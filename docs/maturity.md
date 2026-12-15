@@ -16,7 +16,7 @@ most valuable contribution there is.
 In Python: `radarbench.maturity.status("tracking")` returns `"stable"` or `"beta"`.
 This page is generated from `radarbench/maturity.py`.
 
-## Stable (21)
+## Stable (24)
 
 | Part | Where | Evidence |
 |---|---|---|
@@ -39,27 +39,28 @@ This page is generated from `radarbench/maturity.py`.
 | Plugin registry, plotting, RadarBench's own file format | `radarbench.registry / plotting / devices.native` | Tooling with no physical claim; round-trip tested. |
 | This stable / beta registry | `radarbench.maturity` | Bookkeeping; tests keep it consistent with the code, the docs banners and the README. |
 | Speed-ups: NumPy reference and Numba engine | `radarbench.accel` | Same results as the plain-NumPy reference (bit-exact selections, ~1e-9 relative sums), checked in CI with Numba installed. |
+| Processing chain (raw frame to detections) | `radarbench.pipeline` | Real raw ADC from a TI AWR1843 car radar (Gao et al.), default settings, against camera-derived truth: a pedestrian found in 100 % of frames and a held-out cyclist in 79 % (chance 22 % and 0.4 %); range within ~0.4 m (camera depth is coarse), angle within 1-3.5 deg, Doppler within 0.04 m/s of the labelled range rate with the right sign in 94-97 % of moving frames. |
+| Peak grouping and sub-bin interpolation | `radarbench.detection` | Part of the chain checked on real raw TI AWR1843 data (see the processing-chain entry): range, angle and Doppler of real people and cyclists agree with camera-derived truth. |
+| TDM-MIMO FMCW waveform model | `radarbench.waveforms.TDMMIMO` | Real raw data from a TI AWR1843 (2 transmitters x 4 receivers): angles within 1-3.5 deg and Doppler within 0.04 m/s of camera-derived truth, including the transmitters' time-division phase correction. |
 | Device reader: coffeecan-doppler | `radarbench.devices (CoffeeCanDoppler)` | MIT's own recording: identical samples to the proven decoder; the pipeline's median traffic speed (9.25 m/s) agrees with the coffee-can speed tracker (9.08 m/s). |
 | Device reader: coffeecan-ranging | `radarbench.devices (CoffeeCanRanging)` | MIT's own recording: identical ramps to the proven coffee-can decoder (whose results match MIT's published figures), including the inverted sync MIT describes. |
 
-## Beta (38)
+## Beta (36)
 
 | Part | Where | Checked so far | What would prove it |
 |---|---|---|---|
-| Processing chain (raw frame to detections) | `radarbench.pipeline` | Range and velocity match the truth to a fraction of a bin on every simulated scenario. On MIT's real coffee-can Doppler recording its speeds agree with the coffee-can speed tracker (median 9.25 vs 9.08 m/s), but that is a consistency check, not an independent truth. | Run a real raw recording (e.g. a TI board with a corner reflector at measured distances and a target at a known speed) through it and compare range and velocity with the measured truth. |
-| CFAR detectors | `radarbench.cfar` | False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in noise and in modelled clutter; not yet scored on real radar data. | False-alarm rate and detections on a real recording with known targets. |
-| Peak grouping and sub-bin interpolation | `radarbench.detection` | Sub-bin accuracy vs truth in simulation; not yet on real raw data. | Same real-recording check as the processing chain. |
-| Angle finding (beamscan, MVDR, MUSIC, ESPRIT, ...) | `radarbench.angle` | Angles match the truth and the Cramér-Rao bound in simulation; no real multi-channel recording yet. | A real multi-antenna recording with targets at measured angles. |
+| CFAR detectors | `radarbench.cfar` | False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in noise and in modelled clutter. The default CA-CFAR finds real moving people and cyclists in raw TI AWR1843 data, but its false-alarm rate on real data is unmeasured (only one object per frame is labelled). | False-alarm rate on a real recording where every object is labelled; the other CFAR variants on real data. |
+| Angle finding (beamscan, MVDR, MUSIC, ESPRIT, ...) | `radarbench.angle` | The chain's default (FFT beamscan) agrees with camera-derived angles within 1-3.5 deg on real raw TI AWR1843 data (8-element array, ~14 deg beam). The high-resolution methods match the Cramer-Rao bound in simulation only. | MVDR, MUSIC and ESPRIT on a real multi-antenna recording with targets at measured angles. |
 | Beamforming (adaptive nulling, arrays, beam squint) | `radarbench.beamforming` | Nulls, gains and the Reed-Mallett-Brennan rule match theory in simulation. | A real array recording with a known interferer or target directions. |
 | Point clouds from raw data | `radarbench.pointcloud` | Positions and velocities match the truth in simulation (classifying real point clouds is stable, see the ML entry). | Point clouds from a real raw recording compared with measured target positions. |
-| Tracking (EKF, IMM, adaptive, alpha-beta) | `radarbench.tracking` | Position and velocity errors vs truth in simulated traffic; not yet on real detections with truth. | Tracks on a real recording with GPS or measured trajectories. |
+| Tracking (EKF, IMM, adaptive, alpha-beta) | `radarbench.tracking` | On real raw TI AWR1843 data the default tracker follows a pedestrian (100 % of frames) and a cyclist (80 %), with radial velocity within 0.06 m/s of the labelled range rate. But it gives 7-9 confirmed tracks per object (each echo tracked separately), and false tracks could not be measured. | Group detections from one object before tracking, then measure track count and false tracks on a fully labelled real recording. |
 | Channel calibration | `radarbench.calibration` | Recovers known gain and phase errors in simulation. | Calibrate a real multi-channel radar on a corner reflector and check the angle error drops. |
 | Clutter models (ground, sea, rain) | `radarbench.clutter` | Strength and statistics match published models; realism against real clutter not checked. | Compare simulated clutter statistics with a real clutter recording. |
 | Multipath (two-ray) | `radarbench.multipath` | Fade pattern matches the textbook two-ray model. | A real low-elevation target over water or ground showing the predicted fades. |
 | Interference from other radars, and its removal | `radarbench.interference` | Burst timing and ghost positions match theory; removal measured in simulation. | A real recording with a second radar nearby. |
 | Moving and scanning radars | `radarbench.platform / radarbench.scanning` | Geometry and Doppler of a moving or rotating radar match theory in simulation. | A real moving-radar recording with ground truth (e.g. vehicle odometry). |
 | Synthetic target injection | `radarbench.inject` | Injected targets come out at the injected range and velocity in simulation. | Inject into a real recording and compare with a real target of the same kind. |
-| Pulsed, stepped-frequency, PMCW and TDM-MIMO waveforms | `radarbench.waveforms` | Checked against theory and the simulator; no real recording from these radar types yet. | A real recording from each radar type with a known target. |
+| Pulsed, stepped-frequency and PMCW waveforms | `radarbench.waveforms` | Checked against theory and the simulator; no real recording from these radar types yet. | A real recording from each radar type with a known target. |
 | Raw-file readers and live DCA1000 capture | `radarbench.datasets / radarbench.live / radarbench.aeris10` | Tested on files and network packets built byte for byte from the vendors' documents. | Read a real file (or stream) and find a known target at the right range and velocity. |
 | RadarSimPy bridge | `radarbench.devices.radarsimpy` | Tested on arrays built in RadarSimPy's documented layout; RadarSimPy itself is never imported. | Run check_convention() with a real RadarSimPy install. |
 | GPU speed-up (CuPy engine) | `radarbench.accel._cupy` | Written to match the NumPy reference; never run on a real NVIDIA GPU in CI. | Run the backend tests on a machine with an NVIDIA GPU and CuPy installed. |

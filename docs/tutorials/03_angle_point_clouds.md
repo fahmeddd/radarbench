@@ -1,7 +1,7 @@
 # Tutorial 3: angle finding and point clouds
 
 !!! warning "Beta"
-    Checked so far: Angles match the truth and the Cramér-Rao bound in simulation; no real multi-channel recording yet. Not yet proven: A real multi-antenna recording with targets at measured angles. See [what's proven, and what's beta](../maturity.md).
+    Checked so far: The chain's default (FFT beamscan) agrees with camera-derived angles within 1-3.5 deg on real raw TI AWR1843 data (8-element array, ~14 deg beam). The high-resolution methods match the Cramer-Rao bound in simulation only. Not yet proven: MVDR, MUSIC and ESPRIT on a real multi-antenna recording with targets at measured angles. See [what's proven, and what's beta](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/03_angle_point_clouds.ipynb)
 

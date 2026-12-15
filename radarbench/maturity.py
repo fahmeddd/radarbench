@@ -85,22 +85,24 @@ _ENTRIES = [
              "Same results as the plain-NumPy reference (bit-exact selections, ~1e-9 relative sums), checked in CI "
              "with Numba installed."),
     # ------------------------------------------------------------------ beta: theory and simulation only
-    Maturity("Processing chain (raw frame to detections)", "radarbench.pipeline", BETA,
-             "Range and velocity match the truth to a fraction of a bin on every simulated scenario. On MIT's "
-             "real coffee-can Doppler recording its speeds agree with the coffee-can speed tracker (median 9.25 vs "
-             "9.08 m/s), but that is a consistency check, not an independent truth.",
-             "Run a real raw recording (e.g. a TI board with a corner reflector at measured distances and a "
-             "target at a known speed) through it and compare range and velocity with the measured truth."),
+    Maturity("Processing chain (raw frame to detections)", "radarbench.pipeline", STABLE,
+             "Real raw ADC from a TI AWR1843 car radar (Gao et al.), default settings, against camera-derived truth: "
+             "a pedestrian found in 100 % of frames and a held-out cyclist in 79 % (chance 22 % and 0.4 %); range "
+             "within ~0.4 m (camera depth is coarse), angle within 1-3.5 deg, Doppler within 0.04 m/s of the "
+             "labelled range rate with the right sign in 94-97 % of moving frames."),
     Maturity("CFAR detectors", "radarbench.cfar", BETA,
-             "False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in noise and in modelled clutter; "
-             "not yet scored on real radar data.",
-             "False-alarm rate and detections on a real recording with known targets."),
-    Maturity("Peak grouping and sub-bin interpolation", "radarbench.detection", BETA,
-             "Sub-bin accuracy vs truth in simulation; not yet on real raw data.",
-             "Same real-recording check as the processing chain."),
+             "False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in noise and in modelled clutter. The "
+             "default CA-CFAR finds real moving people and cyclists in raw TI AWR1843 data, but its false-alarm rate "
+             "on real data is unmeasured (only one object per frame is labelled).",
+             "False-alarm rate on a real recording where every object is labelled; the other CFAR variants on real data."),
+    Maturity("Peak grouping and sub-bin interpolation", "radarbench.detection", STABLE,
+             "Part of the chain checked on real raw TI AWR1843 data (see the processing-chain entry): range, angle and "
+             "Doppler of real people and cyclists agree with camera-derived truth."),
     Maturity("Angle finding (beamscan, MVDR, MUSIC, ESPRIT, ...)", "radarbench.angle", BETA,
-             "Angles match the truth and the Cramér-Rao bound in simulation; no real multi-channel recording yet.",
-             "A real multi-antenna recording with targets at measured angles."),
+             "The chain's default (FFT beamscan) agrees with camera-derived angles within 1-3.5 deg on real raw TI "
+             "AWR1843 data (8-element array, ~14 deg beam). The high-resolution methods match the Cramer-Rao bound in "
+             "simulation only.",
+             "MVDR, MUSIC and ESPRIT on a real multi-antenna recording with targets at measured angles."),
     Maturity("Beamforming (adaptive nulling, arrays, beam squint)", "radarbench.beamforming", BETA,
              "Nulls, gains and the Reed-Mallett-Brennan rule match theory in simulation.",
              "A real array recording with a known interferer or target directions."),
@@ -109,8 +111,11 @@ _ENTRIES = [
              "see the ML entry).",
              "Point clouds from a real raw recording compared with measured target positions."),
     Maturity("Tracking (EKF, IMM, adaptive, alpha-beta)", "radarbench.tracking", BETA,
-             "Position and velocity errors vs truth in simulated traffic; not yet on real detections with truth.",
-             "Tracks on a real recording with GPS or measured trajectories."),
+             "On real raw TI AWR1843 data the default tracker follows a pedestrian (100 % of frames) and a cyclist "
+             "(80 %), with radial velocity within 0.06 m/s of the labelled range rate. But it gives 7-9 confirmed "
+             "tracks per object (each echo tracked separately), and false tracks could not be measured.",
+             "Group detections from one object before tracking, then measure track count and false tracks on a "
+             "fully labelled real recording."),
     Maturity("Channel calibration", "radarbench.calibration", BETA,
              "Recovers known gain and phase errors in simulation.",
              "Calibrate a real multi-channel radar on a corner reflector and check the angle error drops."),
@@ -129,7 +134,10 @@ _ENTRIES = [
     Maturity("Synthetic target injection", "radarbench.inject", BETA,
              "Injected targets come out at the injected range and velocity in simulation.",
              "Inject into a real recording and compare with a real target of the same kind."),
-    Maturity("Pulsed, stepped-frequency, PMCW and TDM-MIMO waveforms", "radarbench.waveforms", BETA,
+    Maturity("TDM-MIMO FMCW waveform model", "radarbench.waveforms.TDMMIMO", STABLE,
+             "Real raw data from a TI AWR1843 (2 transmitters x 4 receivers): angles within 1-3.5 deg and Doppler "
+             "within 0.04 m/s of camera-derived truth, including the transmitters' time-division phase correction."),
+    Maturity("Pulsed, stepped-frequency and PMCW waveforms", "radarbench.waveforms", BETA,
              "Checked against theory and the simulator; no real recording from these radar types yet.",
              "A real recording from each radar type with a known target."),
     Maturity("Raw-file readers and live DCA1000 capture", "radarbench.datasets / radarbench.live / "
@@ -157,7 +165,7 @@ BETA_PAGES = {
     "scanning.md": "radarbench.scanning", "injection.md": "radarbench.inject",
     "tracking.md": "radarbench.tracking", "radarsimpy.md": "radarbench.devices.radarsimpy",
     "studio.md": "radarbench.studio", "devices.md": "radarbench.devices",
-    "tutorials/01_first_frame.md": "radarbench.pipeline", "tutorials/02_range_doppler_cfar.md": "radarbench.cfar",
+    "tutorials/02_range_doppler_cfar.md": "radarbench.cfar",
     "tutorials/03_angle_point_clouds.md": "radarbench.angle", "tutorials/04_tracking.md": "radarbench.tracking",
     "tutorials/07_real_recordings.md": "radarbench.devices", "tutorials/08_studio_plugin.md": "radarbench.studio",
     "tutorials/10_injection.md": "radarbench.inject", "tutorials/11_clutter_multipath.md": "radarbench.clutter",

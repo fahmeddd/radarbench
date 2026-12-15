@@ -8,6 +8,15 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (real raw ADC)
+- `radarbench.validation.raw_adc_awr1843`: the full standard chain (FFTs, clutter removal, CFAR, angle, tracker) on
+  real raw ADC from a TI AWR1843 car radar (Gao et al., camera-derived truth). Pedestrian found in 100 % of frames
+  (chance 22 %), held-out cyclist 79 % (chance 0.4 %); range within ~0.4 m, angle within 1-3.5 deg, Doppler within
+  0.04 m/s of the labelled range rate (sign right 94-97 %); tracker velocity as good, but 7-9 tracks per object.
+  Section 5 of the real-data page; tests in `tests/test_validation_raw_adc.py`.
+- Now **stable**: the processing chain (`pipeline`), peak grouping (`detection`) and the TDM-MIMO waveform model.
+  CFAR, angle finding and tracking stay beta, with the new evidence and what is still missing.
+
 ### Changed (maturity)
 - **Every part is now tagged stable or beta** (`radarbench.maturity`, docs page "What's proven, and what's beta").
   Stable = checked on real recorded data with a known truth or a published reference, or pure maths checked against

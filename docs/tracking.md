@@ -1,7 +1,7 @@
 # Multi-target tracking, from first principles
 
 !!! warning "Beta"
-    Checked so far: Position and velocity errors vs truth in simulated traffic; not yet on real detections with truth. Not yet proven: Tracks on a real recording with GPS or measured trajectories. See [what's proven, and what's beta](maturity.md).
+    Checked so far: On real raw TI AWR1843 data the default tracker follows a pedestrian (100 % of frames) and a cyclist (80 %), with radial velocity within 0.06 m/s of the labelled range rate. But it gives 7-9 confirmed tracks per object (each echo tracked separately), and false tracks could not be measured. Not yet proven: Group detections from one object before tracking, then measure track count and false tracks on a fully labelled real recording. See [what's proven, and what's beta](maturity.md).
 
 This guide explains what `radarbench.tracking` does and *why*, starting from
 nothing. If you have done [Tutorial 4](tutorials/04_tracking.md) you have
