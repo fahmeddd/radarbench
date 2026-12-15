@@ -58,8 +58,9 @@ def test_peak_lands_at_true_range_and_azimuth(tmp_path):
     assert frame.rd_axes["dims"] == ("angle", "range")
     row, col = np.unravel_index(np.nanargmax(frame.rd), frame.rd.shape)
     assert (row, col) == (peak_row, peak_bin)
-    true_range = peak_bin * RANGE_RESOLUTION_M
-    assert abs(frame.rd_axes["range"][col] - true_range) < RANGE_RESOLUTION_M
+    # bin i spans [i, i+1) widths, so an echo in it sits at the bin centre (the SDK subtracts res/2)
+    true_range = (peak_bin + 0.5) * RANGE_RESOLUTION_M
+    assert frame.rd_axes["range"][col] == pytest.approx(true_range, abs=1e-9)
     true_azimuth = counters[peak_row] / ENCODER_SIZE * 360.0
     encoder_step_deg = 360.0 / ENCODER_SIZE
     assert abs(frame.rd_axes["angle_deg"][row] - true_azimuth) < encoder_step_deg
@@ -125,3 +126,16 @@ def test_rejects_non_greyscale_and_bad_options(tmp_path):
         list(open_recording(scan, device="oxford-radar", azimuth_sign=0))
     with pytest.raises(ValueError, match="range_resolution_m"):
         list(open_recording(scan, device="oxford-radar", range_resolution_m=0))
+
+
+def test_only_flag_255_counts_as_valid(tmp_path):
+    """The SDK keeps a row only when its flag byte is 255; any other value was interpolated."""
+    path = tmp_path / "scan.png"
+    _write_scan(path, peak_row=0, peak_bin=10)
+    with Image.open(path) as im:
+        data = np.array(im)
+    data[3, 10] = 1
+    Image.fromarray(data, mode="L").save(path)
+    (frame,) = open_recording(path, device="oxford-radar")
+    assert not frame.meta["valid"][3] and np.isnan(frame.rd[3]).all()
+    assert frame.meta["valid"].sum() == N_ROWS - 1

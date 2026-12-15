@@ -14,12 +14,12 @@ only fix bugs.
 - Blip follows Studio's look (rounded cyan bubble in Modern; square green bubble and a phosphor-green Blip in the Apple II look) and takes less room: a half-size sprite (still crisp pixels), a speech bubble that hugs its text, and a narrower panel.
 
 ### Added
-- `oxford-radar` device adapter (`OxfordRadar`, kind `"rd"`) for Oxford Radar RobotCar polar scan PNGs (Navtech CTS350-X): per-azimuth timestamp/sweep-counter/valid metadata decoded, range-azimuth power map with invalid rows masked, and velocity reported as unavailable (NaN, never 0) since the radar measures no Doppler. Pillow is imported lazily.
+- `oxford-radar` device adapter (`OxfordRadar`, kind `"rd"`) for Oxford Radar RobotCar polar scan PNGs (Navtech CTS350-X): per-azimuth timestamp/sweep-counter/valid metadata decoded, range-azimuth power map with invalid rows masked, and velocity reported as unavailable (NaN, never 0) since the radar measures no Doppler. Pillow is imported lazily. Range bins are labelled at their centres and only rows flagged 255 count as valid, as in the dataset SDK. (kanalia7355, PR #21)
 - Vital signs (`radarbench.vitals`): breathing and heart rate from radar phase for CW and FMCW (chest range-bin pick), DC/I-Q-imbalance correction by circle/ellipse fit, arctangent demodulation, breathing-harmonic subtraction, harmonic-sum + autocorrelation rates, sliding-window tracker fused with beat counting, beat-to-beat intervals, quality flag; `ChestMotion`/`ChestTarget`/`ChestEffect` chest simulator. Tutorial 13, docs/vitals.md.
 - Validation on clinical 24 GHz radar data (Schellenberger et al. 2020, CC BY 4.0; `radarbench.validation.vitals_clinical`, own Pan-Tompkins ECG truth): resting heart rate 91 % of 20 s windows within ±5 /min (MAE 1.8), no 2x errors; beat intervals RMSE 60 ms; breathing agrees with a thoracic-impedance reference (no firm truth) in 93 % of windows. Research/education only, not a medical device.
 
 ### Changed
-- `radarbench.report()` now places units in every range, velocity, and angle column header (`range bias (m)`, `range rms (m)`, `vel bias (m/s)`, `vel rms (m/s)`, `ang rms (deg)`), prints plain aligned numbers in rows, and accepts `explain: bool = True` to include a three-line legend for `Pd`, `bias`, and `rms`.
+- `radarbench.report()` now places units in every range, velocity, and angle column header (`range bias (m)`, `range rms (m)`, `vel bias (m/s)`, `vel rms (m/s)`, `ang rms (deg)`), prints plain aligned numbers in rows, and accepts `explain: bool = True` to include a three-line legend for `Pd`, `bias`, and `rms`. (ShashankS1011, PR #20)
 - **Renamed from RadarForge to RadarBench** (package `radarbench`, repo `fahmeddd/radarbench`). Recordings
   saved under the previous names still open.
 
@@ -51,10 +51,10 @@ only fix bugs.
   human-activity dataset, failures included.
 - Studio scenarios: moving car in traffic, rolling boat in a harbour, rotating radar on a boat, a street with
   several radar-equipped cars. Tutorial 12 (beamforming); guides for each new module.
-- `simulate_frame` now emits a `UserWarning` when a target's speed exceeds `wf.max_velocity`, explaining the Doppler phase wrap and the aliased speed `v - 2*v_max*round(v / (2*v_max))`.
-- `plot_range_doppler(..., truth=...)` in `radarbench/plotting.py` to overlay ground-truth targets, labels, matched error lines, and CW truth velocity lines.
-- Tutorial 1 (`docs/tutorials/01_first_frame.md` and `notebooks/01_first_frame.ipynb`): section 6.5 "Try it yourself" hands-on resolution exercise for range bandwidth and chirp count.
-- Runnable doctest `Examples` sections (with mid-frame truth explanation) on `match_detections` and `report` in `radarbench/metrics.py`.
+- `simulate_frame` now emits a `UserWarning` when a target's speed exceeds `wf.max_velocity`, explaining the Doppler phase wrap and the aliased speed `v - 2*v_max*round(v / (2*v_max))`. (ShashankS1011, PR #16)
+- `plot_range_doppler(..., truth=...)` in `radarbench/plotting.py` to overlay ground-truth targets, labels, matched error lines, and CW truth velocity lines. (ShashankS1011, PR #19)
+- Tutorial 1 (`docs/tutorials/01_first_frame.md` and `notebooks/01_first_frame.ipynb`): section 6.5 "Try it yourself" hands-on resolution exercise for range bandwidth and chirp count. (ShashankS1011, PR #17)
+- Runnable doctest `Examples` sections (with mid-frame truth explanation) on `match_detections` and `report` in `radarbench/metrics.py`. (ShashankS1011, PR #18)
 - `radarbench.clutter`: ground (constant-gamma), sea (NRL 2012 by sea state) and rain clutter as simulator effects,
   with Rayleigh/Weibull/log-normal/K statistics, internal-motion Doppler spectra (Gaussian, Billingsley), platform
   motion, radar-equation CNR predictions, MTI improvement factor and CA-CFAR false-alarm rate in K clutter.

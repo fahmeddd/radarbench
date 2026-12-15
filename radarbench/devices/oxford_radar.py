@@ -13,8 +13,12 @@ a range-azimuth image, which is exactly what the PNG holds:
   UNIX timestamp in microseconds (columns 1-8), a uint16 sweep counter
   (columns 9-10) and a uint8 valid flag (column 11),
 * the remaining columns are 8-bit power returns, one per range bin
-  (3768 bins of 4.38 cm in the published configuration, so the image is
-  3779 columns wide).
+  (3768 bins in the published configuration, so the image is 3779 columns
+  wide). Bin ``i`` covers ``[i, i+1)`` bin widths, so its centre is
+  ``(i + 0.5) * resolution``: the dataset SDK's own polar-to-Cartesian code
+  subtracts that half bin (``sample_u = (r - res/2) / res``). The bin width
+  itself is 4.38 cm in the dataset paper but hard-coded as 4.32 cm in the
+  SDK's ``load_radar``; pass ``range_resolution_m`` to choose (default 4.38 cm).
 
 The sweep counter is the antenna encoder reading. The dataset documentation
 converts it with ``azimuth (radians) = sweep_counter / encoder_size * 2*pi``
@@ -28,9 +32,10 @@ RadarBench azimuth is 0 along boresight (+y, straight ahead) and positive
 toward +x (right), i.e. clockwise seen from above. The Oxford vehicle frame
 is x forward / y right, and the encoder counts up in the direction of
 rotation, so by default (``azimuth_sign=+1``) the converted angle is
-``wrap_deg(sweep_counter / encoder_size * 360)`` into (-180, 180]. This
-sign has not been checked against a real scan (``hardware_verified =
-False``): on a real recording, confirm that a target on the vehicle's right
+``sweep_counter / encoder_size * 360`` wrapped into [-180, 180). This
+direction agrees with the SDK, which draws forward up and right to the
+right and takes the angle as ``arctan2(right, forward)``, but it has not
+been checked against a real scan (``hardware_verified = False``): on a real recording, confirm that a target on the vehicle's right
 reads near +90 degrees; pass ``azimuth_sign=-1`` if it reads -90 instead.
 The metadata integers are read little-endian, matching the dataset's own
 parsers on little-endian machines; check the decoded timestamps against the
@@ -45,7 +50,8 @@ says so explicitly: ``meta["velocity_available"]`` is ``False``,
 ``meta["velocity_mps"]`` is NaN (never 0, which would look like
 "stationary"), and the map axes carry no velocity axis.
 
-Rows whose valid flag is zero are azimuths the dataset interpolated after a
+A row is valid only when its flag byte is 255 (as in the SDK's
+``load_radar``); other rows are azimuths the dataset interpolated after a
 dropped packet. They are masked out of the map (NaN) rather than presented
 as measurements, and ``meta["valid"]`` keeps the per-row flag.
 """
@@ -141,10 +147,10 @@ class OxfordRadar(Adapter):
         Parameters
         ----------
         range_resolution_m : float, default ``0.0438``
-            Range bin size in metres. 4.38 cm is the published
-            configuration; other dataset releases/configurations differ,
-            so check the documentation for yours. Bin ``i`` is labelled
-            ``i * range_resolution_m``.
+            Range bin size in metres. 4.38 cm is the dataset paper's value;
+            the dataset SDK hard-codes 4.32 cm, so check which your release
+            uses. Bin ``i`` is labelled at its centre,
+            ``(i + 0.5) * range_resolution_m``, as in the SDK.
         encoder_size : int, default ``5600``
             Encoder counts per revolution, for converting the sweep
             counter to azimuth.
@@ -157,7 +163,7 @@ class OxfordRadar(Adapter):
         Frame
             ``rd`` is the power map normalised to 0..1 with shape
             ``(n_azimuths, n_range_bins)`` and NaN rows where the valid
-            flag is zero; ``rd_axes`` names the dims ``("angle", "range")``
+            flag is not 255; ``rd_axes`` names the dims ``("angle", "range")``
             with ``angle_deg`` and ``range`` (metres) axes. There is no
             velocity axis: this radar does not measure Doppler.
         """
@@ -194,7 +200,7 @@ class OxfordRadar(Adapter):
         sweep_counter = (
             np.ascontiguousarray(data[:, 8:10]).view("<u2").ravel().astype(np.int64)
         )
-        valid = data[:, 10] != 0
+        valid = data[:, 10] == 255  # the SDK's rule: anything else was interpolated
 
         azimuth_deg = azimuth_sign * (sweep_counter / encoder_size * 360.0)
         azimuth_deg = (azimuth_deg + 180.0) % 360.0 - 180.0
@@ -209,7 +215,7 @@ class OxfordRadar(Adapter):
             rd_axes={
                 "dims": ("angle", "range"),
                 "angle_deg": azimuth_deg,
-                "range": np.arange(n_bins) * range_resolution_m,
+                "range": (np.arange(n_bins) + 0.5) * range_resolution_m,  # bin centres
             },
             meta={
                 "frame_number": 0,
