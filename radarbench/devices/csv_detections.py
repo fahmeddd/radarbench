@@ -136,26 +136,8 @@ def _parse_int(value: str, fallback: int) -> int:
 class CSVDetections(Adapter):
     """Generic CSV detection-list reader -> ``kind="points"`` frames.
 
-    Parameters
-    ----------
-    columns : dict[str, str | None], optional
-        Override default CSV column names (keys: ``frame``, ``t``, ``range_m``,
-        ``velocity_mps``, ``azimuth_deg``, ``elevation_deg``, ``snr_db``,
-        ``range_std``, ``velocity_std``).
-    range_unit : str, default ``"m"``
-        Range unit in the CSV (``"m"``, ``"ft"``, ``"cm"``, ``"mm"``, ``"yd"``).
-    speed_unit : str, default ``"mps"``
-        Speed unit in the CSV (``"mps"``, ``"kmh"``, ``"mph"``, ``"fps"``, ...).
-    doppler_sign : {+1, -1}, default ``+1``
-        Use ``+1`` when CSV velocity is already ``+ = receding``, or ``-1`` to
-        negate CSV velocity (e.g. ``+ = approaching`` sensors).
-    azimuth_sign : {+1, -1}, default ``+1``
-        Use ``+1`` when CSV azimuth is positive to the right of boresight
-        (RadarBench's convention), or ``-1`` when it is positive to the left.
-    frame_period : float, optional
-        Fallback seconds per frame when no ``t`` column is present.
-
-    ``hardware_verified = False``.
+    Not yet checked against a real radar's export (``hardware_verified = False``).
+    The options are described in :meth:`open`.
     """
 
     name = "csv-detections"
@@ -199,6 +181,32 @@ class CSVDetections(Adapter):
         frame_period: float | None = None,
         **_,
     ) -> Iterator[Frame]:
+        """Read the CSV file and yield one frame per ``frame`` (or per distinct ``t``).
+
+        Parameters
+        ----------
+        columns : dict[str, str | None], optional
+            Override default CSV column names (keys: ``frame``, ``t``, ``range_m``,
+            ``velocity_mps``, ``azimuth_deg``, ``elevation_deg``, ``snr_db``,
+            ``range_std``, ``velocity_std``).
+        range_unit : str, default ``"m"``
+            Range unit in the CSV (``"m"``, ``"ft"``, ``"cm"``, ``"mm"``, ``"yd"``).
+        speed_unit : str, default ``"mps"``
+            Speed unit in the CSV (``"mps"``, ``"kmh"``, ``"mph"``, ``"fps"``, ...).
+        doppler_sign : {+1, -1}, default ``+1``
+            Use ``+1`` when CSV velocity is already ``+ = receding``, or ``-1`` to
+            negate CSV velocity (e.g. ``+ = approaching`` sensors).
+        azimuth_sign : {+1, -1}, default ``+1``
+            Use ``+1`` when CSV azimuth is positive to the right of boresight
+            (RadarBench's convention), or ``-1`` when it is positive to the left.
+        frame_period : float, optional
+            Fallback seconds per frame when no ``t`` column is present.
+
+        Yields
+        ------
+        Frame
+            Detections and a point cloud for each frame.
+        """
         ru = range_unit.strip().lower()
         su = speed_unit.strip().lower()
         if ru not in RANGE_UNITS:
