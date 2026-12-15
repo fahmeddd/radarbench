@@ -127,7 +127,9 @@ def test_long_paths_and_names_never_widen_the_window(qapp, tmp_path):
     w.close()
 
 
-@pytest.mark.parametrize("size", [(1024, 640), (1366, 768), (1920, 1080), (2560, 1440)])
+# 1280x752 and 1382x816: what Windows leaves for a window on a Dell XPS 13 at 150 % scaling and on a
+# 3.5K XPS at 250 % (screen size divided by the scale factor, minus the taskbar)
+@pytest.mark.parametrize("size", [(1024, 640), (1280, 752), (1366, 768), (1382, 816), (1920, 1080), (2560, 1440)])
 def test_window_fits_common_screens(win, qapp, size):
     w, h = size
     win.resize(w, h)
@@ -191,3 +193,25 @@ def test_blip_follows_the_theme_and_stays_compact(win, qapp):
     assert seen == []                                      # a restyle is not announced as a new tip
     assert "#36d6f2" in blip.bubble.styleSheet()
     assert isinstance(blip.sprite.pixmap(), QtGui.QPixmap)
+
+
+def test_laptop_layout_gives_tables_a_full_row(win, qapp):
+    """On a laptop-sized window the plots stay in two columns, but the metrics table gets a whole row,
+    so none of its columns (A, B, Better) is cut off."""
+    win.resize(1280, 752)
+    win.set_proportions(1280)
+    win.show()
+    for _ in range(3):
+        qapp.processEvents()
+    grid = win.radar_grid
+    assert grid.mode == "medium", grid.width()
+    metrics_card = grid._cards[4]
+    assert metrics_card.width() > grid._cards[0].width() * 1.5   # spans both columns
+    hdr = win.table.horizontalHeader()
+    assert sum(hdr.sectionSize(i) for i in range(3)) <= win.table.viewport().width() + 1  # all 3 columns visible
+    win.resize(2560, 1440)
+    win.set_proportions(2560)
+    for _ in range(3):
+        qapp.processEvents()
+    if win.width() == 2560:  # a real display may be smaller than this
+        assert grid.mode == "wide"

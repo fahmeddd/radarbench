@@ -110,8 +110,11 @@ radarbench-studio --list     # scenarios and every registered stage, then exit
 1024-pixel-wide laptop up to a 4K monitor, including Windows display scaling
 (125 %, 150 %) and Retina Macs:
 
-- On a wide window the plots sit in two columns; on a narrow one they stack in a
-  single column and the area scrolls, so no plot is squeezed into a sliver.
+- On a big monitor the plots sit in two columns. On a laptop (for example a
+  Dell XPS 13 at Windows' default 150 % scaling) the plots stay in two columns
+  but the metrics table and the per-frame chart each get a full row, so no
+  column is cut off. In a narrow window everything stacks in one column and the
+  area scrolls, so no plot is squeezed into a sliver.
 - Drag the edge between the settings column and the plots to make either wider.
 - Drag the line above the log to give the plots more height.
 - Hide Blip with **View > Blip** for more room.

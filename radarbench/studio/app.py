@@ -203,6 +203,7 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.setStyleSheet(theme.chain_css(color))
         form = QtWidgets.QFormLayout(self)
         form.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)
+        form.setRowWrapPolicy(QtWidgets.QFormLayout.WrapLongRows)  # label above its box when narrow
         self.combos: dict[str, QtWidgets.QComboBox] = {}
         for kind, label in (("clutter", "Clutter removal"), ("cfar", "CFAR detector"),
                             ("angle", "Angle estimator"), ("detections", "Detection filter")):
@@ -645,58 +646,92 @@ class _Card(QtWidgets.QFrame):
 
 
 class ResponsiveGrid(QtWidgets.QWidget):
-    """Cards in two columns when there is room, one column (scrolling) when the area is narrow.
+    """Plot cards laid out for the space available, in three steps.
 
-    Wide screens get the classic 2-column dashboard; a small laptop window or a half-screen
-    window gets full-width cards stacked vertically, each kept tall enough to read, with the
-    area scrolling instead of squeezing plots into slivers.
+    * **wide** (a big monitor): two columns, cards side by side in pairs;
+    * **medium** (a laptop, e.g. a Dell XPS 13 at 150 % scaling): two columns for the plots,
+      but tables and wide charts (``full`` cards) get a whole row, so no column is cut off;
+    * **narrow** (a half-screen window): one column, every card full width.
+
+    The area scrolls instead of squeezing plots into slivers.
     """
 
-    def __init__(self, cards, weights, breakpoint: int = 640, parent=None):
+    def __init__(self, cards, weights, full=(), breakpoint: int = 640, wide: int = 1100, parent=None):
         super().__init__(parent)
-        self._cards, self._weights, self._bp = list(cards), list(weights), breakpoint
+        self._cards, self._weights, self._bp, self._wide_bp = list(cards), list(weights), breakpoint, wide
+        self._full = set(full)  # indexes of cards that get a full row on medium screens
         self._grid = QtWidgets.QGridLayout(self)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setSpacing(10)
-        self._cols = None
+        self._mode = None
         self._rows_used = 0
-        self._place(2)
+        self._place("wide")
+
+    def _rows(self, mode: str) -> list[list[int]]:
+        idx = list(range(len(self._cards)))
+        if mode == "narrow":
+            return [[i] for i in idx]
+        rows, pending = [], []
+        for i in idx:
+            if mode == "medium" and i in self._full:
+                if pending:
+                    rows.append(pending)
+                    pending = []
+                rows.append([i])
+                continue
+            pending.append(i)
+            if len(pending) == 2:
+                rows.append(pending)
+                pending = []
+        if pending:
+            rows.append(pending)
+        return rows
 
     def sizeHint(self):
         # ask the scroll area for the cards' comfortable heights, not their preferred plot sizes
-        cols = self._cols or 2
-        rows = [self._cards[i:i + cols] for i in range(0, len(self._cards), cols)]
-        h = sum(max(c.sizeHint().height() for c in row) for row in rows) + self._grid.spacing() * (len(rows) - 1)
+        rows = self._rows(self._mode or "wide")
+        h = sum(max(self._cards[i].sizeHint().height() for i in row) for row in rows) \
+            + self._grid.spacing() * (len(rows) - 1)
         return QtCore.QSize(super().sizeHint().width(), h)
 
     @property
     def columns(self) -> int:
-        return self._cols or 2
+        return 1 if self._mode == "narrow" else 2
 
-    def _place(self, cols: int):
-        if cols == self._cols:
+    @property
+    def mode(self) -> str:
+        return self._mode or "wide"
+
+    def _place(self, mode: str):
+        if mode == self._mode:
             return
         for r in range(self._rows_used):
             self._grid.setRowStretch(r, 0)
         while self._grid.count():
             self._grid.takeAt(0)
-        for i, w in enumerate(self._cards):
-            r, c = divmod(i, cols)
-            self._grid.addWidget(w, r, c)
-        rows = -(-len(self._cards) // cols)
-        for r in range(rows):
-            self._grid.setRowStretch(r, max(self._weights[r * cols:(r + 1) * cols]))
+        rows = self._rows(mode)
+        for r, row in enumerate(rows):
+            if len(row) == 1:
+                self._grid.addWidget(self._cards[row[0]], r, 0, 1, 2)
+            else:
+                for c, i in enumerate(row):
+                    self._grid.addWidget(self._cards[i], r, c)
+            self._grid.setRowStretch(r, max(self._weights[i] for i in row))
         for c in range(2):
-            self._grid.setColumnStretch(c, 1 if c < cols else 0)
-        self._rows_used, self._cols = rows, cols
+            self._grid.setColumnStretch(c, 1)
+        self._rows_used, self._mode = len(rows), mode
 
     def resizeEvent(self, ev):
         w = ev.size().width()
-        # a little hysteresis so the layout does not flip back and forth at the breakpoint
-        if self._cols == 2 and w < self._bp - 20:
-            self._place(1)
-        elif self._cols == 1 and w > self._bp + 20:
-            self._place(2)
+        # a little hysteresis so the layout does not flip back and forth at a breakpoint
+        cur = self._mode
+        if w < self._bp - (20 if cur != "narrow" else -20):
+            new = "narrow"
+        elif w < self._wide_bp - (20 if cur == "wide" else -20):
+            new = "medium"
+        else:
+            new = "wide"
+        self._place(new)
         super().resizeEvent(ev)
 
 
@@ -1018,6 +1053,7 @@ class StudioWindow(QtWidgets.QMainWindow):
 
         src = QtWidgets.QGroupBox("Source")
         sf = QtWidgets.QFormLayout(src)
+        sf.setRowWrapPolicy(QtWidgets.QFormLayout.WrapLongRows)
         self.src_scn = QtWidgets.QRadioButton("Scenario")
         self.src_file = QtWidgets.QRadioButton("Recording")
         self.src_scn.setChecked(True)
@@ -1025,7 +1061,7 @@ class StudioWindow(QtWidgets.QMainWindow):
                                 "detection rate and range / velocity / angle errors can be scored.")
         self.src_file.setToolTip("A real recording from disk. There is no truth, so only detection counts and "
                                  "processing time are compared.")
-        self.src_sar = QtWidgets.QRadioButton("SAR imaging")
+        self.src_sar = QtWidgets.QRadioButton("SAR")
         self.src_sar.setToolTip("Synthetic aperture radar: the radar moves along a rail and the echoes from every "
                                 "position are combined into a sharp 2-D image (x along the rail, y in front of it). "
                                 "Chains A and B then differ in how the image is formed.")
@@ -1328,7 +1364,7 @@ class StudioWindow(QtWidgets.QMainWindow):
              _titled(self.top, "Top-down view", VIEW_HELP["topdown"], 210),
              _titled(tbox, "Metrics A vs B (all frames)", VIEW_HELP["metrics"], metrics_h),
              _titled(self.pf, "Per-frame detections / false alarms", VIEW_HELP["perframe"], 210)],
-            weights=[5, 5, 4, 4, 4, 4])
+            weights=[5, 5, 4, 4, 4, 3], full=(4, 5))
         radar_views = _scrolling(self.radar_grid, "viewsScroll")
 
         self.sar_a, self.sar_b = SARImageView(COLOR_A), SARImageView(COLOR_B)
@@ -1381,7 +1417,7 @@ class StudioWindow(QtWidgets.QMainWindow):
              _titled(self.sar_b, "SAR image · chain B", VIEW_HELP["sar_image"], 300),
              _titled(cuts, "Cuts through one reflector (cross-range | range)", VIEW_HELP["sar_cut"], 260),
              _titled(sbox, "Image quality A vs B", VIEW_HELP["sar_metrics"], self.sar_table.minimumHeight() + 70)],
-            weights=[3, 3, 2, 2])
+            weights=[3, 3, 2, 2], full=(2, 3))
         sar_views = _scrolling(self.sar_grid, "viewsScroll")
         self.views_stack = QtWidgets.QStackedWidget()
         self.views_stack.addWidget(radar_views)
@@ -1622,7 +1658,9 @@ class StudioWindow(QtWidgets.QMainWindow):
     def set_proportions(self, width: int):
         """Split a window of this width between settings, views and Blip: generous on big
         screens, leaving the plots most of the room on small laptops."""
-        side = int(min(400, max(self._sidebar_min, min(self._sidebar_pref, 400), width * 0.22)))
+        # as wide as the settings need (so nothing scrolls sideways), but never more than ~28 % of the window
+        need = self._sidebar_pref
+        side = int(min(400, max(self._sidebar_min, min(need, width * 0.28), width * 0.2)))
         blip = int(min(260, max(190, width * 0.13)))
         self.main_split.setSizes([side, max(400, width - side - blip)])
         self.resizeDocks([self.blip], [blip], QtCore.Qt.Horizontal)

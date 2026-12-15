@@ -326,6 +326,10 @@ def style_plot(pw, grid: bool = True) -> None:
         ax.label.setFont(font)
     if grid:
         pi.showGrid(x=True, y=True, alpha=0.08)
+    if pi.legend is not None:  # small legend text, so the key covers as little of the data as possible
+        pi.legend.setLabelTextSize("8pt")
+        for _sample, label in pi.legend.items:  # entries added before the size change keep their old size
+            label.setText(label.text, size="8pt")
 
 
 def plot_font():
