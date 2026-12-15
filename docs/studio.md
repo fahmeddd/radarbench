@@ -156,7 +156,7 @@ system's monospace font. The cursor stays still if **View > Reduce motion** is t
    threshold, that chain declares a detection. Near a strong target, A's
    threshold (blue) jumps up — the strong target sits in A's training cells and
    inflates its noise estimate ("masking"). B's (orange) stays low.
-9. Use **Play**, **< Step**, **Step >** or the slider to look at other frames.
+9. Use **▶** (play / pause), **‹** and **›** (step back / forward) or the slider to look at other frames.
 
 Hover over any control or view title (the "(?)" marks) for a plain-language
 explanation. **Help → How A/B testing works** repeats the essentials.

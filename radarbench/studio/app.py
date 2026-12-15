@@ -1426,15 +1426,22 @@ class StudioWindow(QtWidgets.QMainWindow):
 
         # ---------------- playback ----------------
         pb = QtWidgets.QHBoxLayout()
-        self.b_play = QtWidgets.QPushButton("▶  Play")
+        # compact media-player buttons: their width does not depend on the font, so the row stays
+        # narrow on any screen (the tooltips say what each one does)
+        self.b_play = QtWidgets.QPushButton("▶")
         self.b_play.setCheckable(True)
-        self.b_play.setToolTip("Step through the processed frames automatically (4 per second), like a video of the "
+        self.b_play.setToolTip("Play / pause: step through the processed frames automatically (4 per second), like a video of the "
                                "scene: watch targets move in range and keep (or lose) their detections.")
         self.b_play.toggled.connect(self._toggle_play)
-        b_prev = QtWidgets.QPushButton("‹  Step")
-        b_next = QtWidgets.QPushButton("Step  ›")
-        b_prev.setToolTip("Show the previous frame (one dwell earlier in time).")
-        b_next.setToolTip("Show the next frame (one dwell later in time).")
+        b_prev = QtWidgets.QPushButton("‹")
+        b_next = QtWidgets.QPushButton("›")
+        b_prev.setToolTip("Step back: show the previous frame (one dwell earlier in time).")
+        b_next.setToolTip("Step forward: show the next frame (one dwell later in time).")
+        for b in (self.b_play, b_prev, b_next):
+            b.setFixedWidth(40)
+        self.b_play.setAccessibleName("Play")
+        b_prev.setAccessibleName("Previous frame")
+        b_next.setAccessibleName("Next frame")
         b_prev.clicked.connect(lambda: self.goto(self.cur - 1))
         b_next.clicked.connect(lambda: self.goto(self.cur + 1))
         self.slider = QtWidgets.QSlider(QtCore.Qt.Horizontal)
@@ -2157,7 +2164,8 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.show_frame(i)
 
     def _toggle_play(self, on):
-        self.b_play.setText("❚❚  Pause" if on else "▶  Play")
+        self.b_play.setText("❚❚" if on else "▶")
+        self.b_play.setAccessibleName("Pause" if on else "Play")
         self.timer.start() if on else self.timer.stop()
 
     def _tick(self):
