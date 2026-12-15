@@ -122,7 +122,8 @@ BASIC with a blinking block cursor, and faint CRT scanlines (turn those off unde
 **View > Theme > CRT scanlines**). Range-Doppler maps and SAR images turn green too. Chain
 A stays blue and chain B orange in both looks, so the plots mean the same thing either way;
 "better" cells use inverse video, the Apple II's own way of highlighting. Studio remembers
-your choice. To start in it: `radarbench-studio --theme apple2`.
+your choice. Blip changes with it, and turns phosphor green too. To start in it:
+`radarbench-studio --theme apple2`.
 
 The terminal look uses a monospace font. If you have an Apple II font installed (for
 example *Print Char 21* or *PR Number 3*), Studio uses it; otherwise it falls back to your

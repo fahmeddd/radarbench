@@ -45,6 +45,7 @@ THEMES: dict[str, dict] = {
         RD_CMAP="viridis",
         SAR_CMAP="inferno",
         SCANLINES=False,
+        BLIP_HEADING="#ff7a2a",  # Blip's tip titles: its orange belly light
     ),
     # An Apple II on a green monochrome monitor: black glass, P1 phosphor green, a block cursor after
     # the "]" BASIC prompt, square corners, inverse video for anything that must stand out.
@@ -81,6 +82,7 @@ THEMES: dict[str, dict] = {
         RD_CMAP="phosphor",
         SAR_CMAP="phosphor",
         SCANLINES=True,
+        BLIP_HEADING="#b8ff7a",
     ),
 }
 
@@ -117,6 +119,7 @@ CURSOR = THEMES["modern"]["CURSOR"]
 RD_CMAP = THEMES["modern"]["RD_CMAP"]
 SAR_CMAP = THEMES["modern"]["SAR_CMAP"]
 SCANLINES = THEMES["modern"]["SCANLINES"]
+BLIP_HEADING = THEMES["modern"]["BLIP_HEADING"]
 PLOT_BG = SURFACE
 PLOT_FG = MUTED
 
@@ -336,3 +339,19 @@ def legend_brush():
     import pyqtgraph as pg
     r, g, b, a = OVERLAY
     return pg.mkBrush(r, g, b, a)
+
+
+def blip_css() -> dict[str, str]:
+    """Stylesheets for Blip's panel, so the guide matches the current look."""
+    r = min(RADIUS, 8)
+    return {
+        "body": f"QWidget#blip_body {{ background: {BG}; }}",
+        "bubble": (f"QLabel {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {ACCENT}; "
+                   f"border-radius: {r}px; padding: 8px 10px; font-size: 9.5pt; }}"),
+        "scroll": f"QScrollArea {{ background: {BG}; border: none; }}",
+        "button": (f"QPushButton {{ padding: 3px 10px; font-size: 9pt; color: {ACCENT}; background: {SURFACE}; "
+                   f"border: 1px solid {BORDER_STRONG}; border-radius: {min(r, 6)}px; }}"
+                   f"QPushButton:hover {{ border-color: {ACCENT}; }}"),
+        "dialog": (f"QDialog {{ background: {BG}; }} QLabel {{ color: {TEXT}; }} "
+                   f"QCheckBox {{ color: {TEXT}; }}"),
+    }

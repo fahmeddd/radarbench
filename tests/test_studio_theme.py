@@ -125,3 +125,24 @@ def test_reduce_motion_keeps_the_cursor_still(win, qapp):
     assert not win.cursor_timer.isActive()
     assert win.title_lab.text().endswith("█")  # cursor shown, steady
     win.blip.reduce_motion_action.setChecked(False)
+
+
+def test_blip_follows_the_theme_and_stays_compact(win, qapp):
+    from PySide6 import QtGui
+    blip = win.blip
+    assert blip.minimumWidth() <= 200
+    pm = blip.sprite.pixmap()
+    assert not pm.isNull() and pm.height() <= 80          # half-size sprite (crisp 2x2 art pixels)
+    assert "#36d6f2" in blip.bubble.styleSheet()          # Modern: cyan outline
+    win.apply_theme("apple2", remember=False)
+    assert "#33ff33" in blip.bubble.styleSheet() and "border-radius: 0px" in blip.bubble.styleSheet()
+    img = blip.sprite.pixmap().toImage()
+    lit = [img.pixelColor(x, y) for x in range(img.width()) for y in range(img.height())
+           if img.pixelColor(x, y).alpha() > 0]
+    assert lit and all(c.green() >= c.red() and c.green() >= c.blue() for c in lit)  # phosphor green sprite
+    seen = []
+    blip.tip_shown.connect(lambda e, t: seen.append(e))
+    win.apply_theme("modern", remember=False)
+    assert seen == []                                      # a restyle is not announced as a new tip
+    assert "#36d6f2" in blip.bubble.styleSheet()
+    assert isinstance(blip.sprite.pixmap(), QtGui.QPixmap)

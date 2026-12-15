@@ -1544,6 +1544,7 @@ class StudioWindow(QtWidgets.QMainWindow):
                         it.setForeground(QtGui.QColor(theme.GOOD_TEXT))
         self.subtitle_lab.setText(theme.SUBTITLE)
         self._cursor_on = True
+        self.blip.apply_theme()
         self._update_cursor()
         self._update_scanlines()
         self._refit_sidebar()
@@ -1604,7 +1605,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         """Split a window of this width between settings, views and Blip: generous on big
         screens, leaving the plots most of the room on small laptops."""
         side = int(min(400, max(self._sidebar_min, width * 0.22)))
-        blip = int(min(320, max(220, width * 0.16)))
+        blip = int(min(260, max(190, width * 0.13)))
         self.main_split.setSizes([side, max(400, width - side - blip)])
         self.resizeDocks([self.blip], [blip], QtCore.Qt.Horizontal)
 

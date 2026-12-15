@@ -508,6 +508,39 @@ def _truthy(v, default=True) -> bool:
     return bool(v)
 
 
+def _theme():
+    from . import theme  # local: blip's text helpers work without Qt
+    return theme
+
+
+def phosphor(pm):
+    """The sprite as a green monochrome monitor would show it: brightness kept, colour replaced by
+    P1 phosphor green (used in the Apple II look). Transparent pixels stay transparent."""
+    img = pm.toImage().convertToFormat(QtGui.QImage.Format_ARGB32)
+    for y in range(img.height()):
+        for x in range(img.width()):
+            c = img.pixelColor(x, y)
+            if c.alpha() == 0:
+                continue
+            lum = 0.299 * c.red() + 0.587 * c.green() + 0.114 * c.blue()
+            g = int(40 + 215 * (lum / 255.0))
+            img.setPixelColor(x, y, QtGui.QColor(int(g * 0.2), g, int(g * 0.2), c.alpha()))
+    return QtGui.QPixmap.fromImage(img)
+
+
+def sprite(name: str, compact: bool = True):
+    """A Blip frame for the side panel: half size (each art pixel 2x2 screen pixels, still crisp)
+    when compact, and in phosphor green when the current look is the Apple II terminal."""
+    pm = pixmap(name)
+    if pm.isNull():
+        return pm
+    if compact:
+        pm = pm.scaled(pm.width() // 2, pm.height() // 2, QtCore.Qt.KeepAspectRatio, QtCore.Qt.FastTransformation)
+    if _theme().CURRENT == "apple2":
+        pm = phosphor(pm)
+    return pm
+
+
 def pixmap(name: str, scale: int = 1):
     """A sprite as a QPixmap, enlarged by a whole factor with nearest-neighbour (crisp pixels)."""
     pm = QtGui.QPixmap()
@@ -528,13 +561,14 @@ if QtWidgets is not None:
 
         def __init__(self, parent=None):
             super().__init__(parent)
-            self.setFixedHeight(10)
+            self.setFixedHeight(8)
+            self.x0 = 30  # under Blip's face (half-size sprite)
 
         def paintEvent(self, ev):
             p = QtGui.QPainter(self)
-            x0 = 60
-            for i in range(5):  # stepped (pixel-art) triangle pointing up at Blip
-                p.fillRect(x0 - i * 2, i * 2, 4 + i * 4, 2, QtGui.QColor(CYAN))
+            col = QtGui.QColor(_theme().ACCENT)
+            for i in range(4):  # stepped (pixel-art) triangle pointing up at Blip
+                p.fillRect(self.x0 - i * 2, i * 2, 4 + i * 4, 2, col)
             p.end()
 
     class BlipDock(QtWidgets.QDockWidget):
@@ -551,13 +585,13 @@ if QtWidgets is not None:
             self._general_i = 0
             self._counts: dict[str, int] = {}
             self._mood = "happy"
-            self._frames = {n: pixmap(n) for n in ASSETS}
+            self._frames = {n: sprite(n) for n in ASSETS}
 
             body = QtWidgets.QWidget()
             body.setObjectName("blip_body")
-            body.setStyleSheet(f"QWidget#blip_body {{ background: {NAVY}; }}")
+            self.body = body
             v = QtWidgets.QVBoxLayout(body)
-            v.setContentsMargins(8, 8, 8, 8)
+            v.setContentsMargins(8, 4, 8, 8)
             v.setSpacing(0)
             self.sprite = QtWidgets.QLabel()
             self.sprite.setAlignment(QtCore.Qt.AlignLeft | QtCore.Qt.AlignBottom)
@@ -565,37 +599,42 @@ if QtWidgets is not None:
                                    "Hide Blip any time with View > Blip.")
             self._set_frame("blip.png")
             v.addWidget(self.sprite)
-            v.addWidget(_Pointer())
+            self.pointer = _Pointer()
+            v.addWidget(self.pointer)
             self.bubble = QtWidgets.QLabel()
             self.bubble.setWordWrap(True)
             self.bubble.setTextFormat(QtCore.Qt.RichText)
             self.bubble.setAlignment(QtCore.Qt.AlignTop | QtCore.Qt.AlignLeft)
             self.bubble.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
-            self.bubble.setStyleSheet(f"QLabel {{ background: {NAVY}; color: #e6f7ff; border: 2px solid {CYAN}; "
-                                      "padding: 8px; font-size: 10pt; }")
+
             scroll = QtWidgets.QScrollArea()
-            scroll.setWidget(self.bubble)
+            holder = QtWidgets.QWidget()  # the bubble hugs its text; the space below stays empty
+            holder.setObjectName("blip_holder")
+            hv = QtWidgets.QVBoxLayout(holder)
+            hv.setContentsMargins(0, 0, 0, 0)
+            hv.addWidget(self.bubble)
+            hv.addStretch(1)
+            self.holder = holder
+            scroll.setWidget(holder)
             scroll.setWidgetResizable(True)
             scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
-            scroll.setStyleSheet(f"QScrollArea {{ background: {NAVY}; }}")
+            self.scroll = scroll
             v.addWidget(scroll, 1)
             row = QtWidgets.QHBoxLayout()
             row.setContentsMargins(0, 6, 0, 0)
             self.b_next = QtWidgets.QPushButton("Next tip")
             self.b_next.setToolTip("Another general tip about radar or Studio.")
             self.b_next.clicked.connect(self.next_tip)
-            self.b_hide = QtWidgets.QPushButton("Hide Blip")
+            self.b_hide = QtWidgets.QPushButton("Hide")
             self.b_hide.setToolTip("Hide this panel. Bring Blip back with View > Blip.")
             self.b_hide.clicked.connect(lambda: self.set_shown(False))
-            btn = (f"QPushButton {{ background: #10203a; color: {CYAN}; border: 1px solid {CYAN}; padding: 4px 10px; }}"
-                   f"QPushButton:hover {{ background: #18325a; }}")
             for b in (self.b_next, self.b_hide):
-                b.setStyleSheet(btn)
                 row.addWidget(b)
             row.addStretch(1)
             v.addLayout(row)
             self.setWidget(body)
-            self.setMinimumWidth(220)
+            self.setMinimumWidth(190)
+            self.apply_theme()
             self.setAllowedAreas(QtCore.Qt.LeftDockWidgetArea | QtCore.Qt.RightDockWidgetArea
                                  | QtCore.Qt.BottomDockWidgetArea)
 
@@ -675,7 +714,8 @@ if QtWidgets is not None:
             parts = [html.escape(x) for x in tip.text.split("\n")]
             body = parts[0] + "".join(
                 ("<br>&nbsp;&bull;&nbsp;" + p[2:]) if p.startswith("- ") else "<br>" + p for p in parts[1:])
-            self.bubble.setText(f"<div style='color:{ORANGE}; font-weight:bold; margin-bottom:4px'>"
+            self._last_tip = tip
+            self.bubble.setText(f"<div style='color:{_theme().BLIP_HEADING}; font-weight:bold; margin-bottom:4px'>"
                                 f"{html.escape(tip.title)}</div><div>{body}</div>")
             if record:
                 self.history.append((event, tip))
@@ -683,6 +723,29 @@ if QtWidgets is not None:
                 if hasattr(self, "anim"):
                     self.cheer(big=event in ("run_done", "run_no_truth", "sar_done"))
             self.tip_shown.emit(event, tip.text)
+
+        # ---------- look ----------
+        def apply_theme(self):
+            """Restyle the panel for the current look (called again whenever Studio's theme changes)."""
+            css = _theme().blip_css()
+            self.body.setStyleSheet(css["body"])
+            self.bubble.setStyleSheet(css["bubble"])
+            self.scroll.setStyleSheet(css["scroll"])
+            self.holder.setStyleSheet("QWidget#blip_holder { background: transparent; }")
+            for b in (self.b_next, self.b_hide):
+                b.setStyleSheet(css["button"])
+            current = getattr(self, "frame_name", "blip.png")
+            self._frames = {n: sprite(n) for n in ASSETS}
+            self.frame_name = None
+            self._set_frame(current)
+            self.pointer.update()
+            last = getattr(self, "_last_tip", None)
+            if last is not None:  # re-draw the current tip so its heading takes the new colour
+                was = self.blockSignals(True)  # a restyle is not a new tip: don't announce it
+                try:
+                    self.show_tip("restyle", last, record=False)
+                finally:
+                    self.blockSignals(was)
 
         # ---------- animation ----------
         def reduce_motion(self) -> bool:
@@ -780,15 +843,14 @@ if QtWidgets is not None:
             self.setWindowTitle("Meet Blip")
             self.setModal(False)
             self.settings = qsettings
-            self.setStyleSheet(f"QDialog {{ background: {NAVY}; }} QLabel {{ color: #e6f7ff; }} "
-                               f"QCheckBox {{ color: #e6f7ff; }}")
+            self.setStyleSheet(_theme().blip_css()["dialog"])
             h = QtWidgets.QHBoxLayout(self)
             pic = QtWidgets.QLabel()
-            pic.setPixmap(pixmap("blip.png"))
+            pic.setPixmap(sprite("blip.png", compact=False))
             h.addWidget(pic, 0, QtCore.Qt.AlignTop)
             v = QtWidgets.QVBoxLayout()
             txt = QtWidgets.QLabel(
-                f"<h3 style='color:{ORANGE}'>Ping! I'm Blip.</h3>"
+                f"<h3 style='color:{_theme().BLIP_HEADING}'>Ping! I'm Blip.</h3>"
                 "<p>I live at the bench with Scope, my oscilloscope. I love echoes: every one is a tiny postcard "
                 "from the world.</p>"
                 "<p>RadarBench Studio does <b>A/B testing</b>: the same radar data goes through two processing "
