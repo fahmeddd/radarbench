@@ -30,12 +30,15 @@ from . import blip as blipmod
 from . import core
 from .help import ABOUT_HTML, SAR_HELP_UI, STAGE_HELP, VIEW_HELP
 
-pg.setConfigOptions(imageAxisOrder="row-major", antialias=True, background="#15171c", foreground="#d0d4dc")
+from radarbench.studio import theme  # noqa: E402
+
+pg.setConfigOptions(imageAxisOrder="row-major", antialias=True, background=theme.PLOT_BG,
+                    foreground=theme.PLOT_FG)
 
 COLOR_A = "#4c9be8"  # blue
 COLOR_B = "#f28e2b"  # orange
 COLOR_TRUTH = "#ffffff"
-GOOD = "#2e7d32"
+GOOD = theme.GOOD_BG
 
 
 # --------------------------------------------------------------------------
@@ -196,7 +199,7 @@ class ChainPanel(QtWidgets.QGroupBox):
 
     def __init__(self, title: str, color: str, parent=None):
         super().__init__(title, parent)
-        self.setStyleSheet(f"QGroupBox {{ font-weight: bold; color: {color}; }}")
+        self.setStyleSheet(theme.chain_css(color))
         form = QtWidgets.QFormLayout(self)
         form.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)
         self.combos: dict[str, QtWidgets.QComboBox] = {}
@@ -599,17 +602,146 @@ class IntAxis(pg.AxisItem):
         return out
 
 
-def _titled(widget: QtWidgets.QWidget, title: str, tip: str) -> QtWidgets.QWidget:
-    box = QtWidgets.QWidget()
+def _titled(widget: QtWidgets.QWidget, title: str, tip: str, min_h: int = 0) -> QtWidgets.QWidget:
+    """A card: rounded panel with a title row (hover the title or the "?" for help) above ``widget``."""
+    box = _Card(min_h)
+    box.setObjectName("card")
     v = QtWidgets.QVBoxLayout(box)
-    v.setContentsMargins(2, 2, 2, 2)
-    v.setSpacing(1)
-    lab = QtWidgets.QLabel(f"<b>{title}</b> <span style='color:#888'>(?)</span>")
+    v.setContentsMargins(12, 10, 12, 10)
+    v.setSpacing(6)
+    row = QtWidgets.QHBoxLayout()
+    row.setSpacing(6)
+    lab = QtWidgets.QLabel(title)
+    lab.setObjectName("cardTitle")
     lab.setToolTip(tip)
+    hlp = QtWidgets.QLabel("?")
+    hlp.setObjectName("cardHelp")
+    hlp.setToolTip(tip)
+    hlp.setCursor(QtCore.Qt.WhatsThisCursor)
+    row.addWidget(lab)
+    row.addWidget(hlp)
+    row.addStretch(1)
     widget.setToolTip(tip)
-    v.addWidget(lab)
+    v.addLayout(row)
     v.addWidget(widget, 1)
+    if min_h:
+        box.setMinimumHeight(min_h)
     return box
+
+
+class _Card(QtWidgets.QFrame):
+    """A card that asks for a comfortable height (a bit above its minimum) instead of the whole screen."""
+
+    def __init__(self, min_h: int = 0, parent=None):
+        super().__init__(parent)
+        self._pref_h = int(min_h * 1.1) if min_h else 0
+
+    def sizeHint(self):
+        hint = super().sizeHint()
+        if self._pref_h:
+            hint.setHeight(self._pref_h)
+        return hint
+
+
+class ResponsiveGrid(QtWidgets.QWidget):
+    """Cards in two columns when there is room, one column (scrolling) when the area is narrow.
+
+    Wide screens get the classic 2-column dashboard; a small laptop window or a half-screen
+    window gets full-width cards stacked vertically, each kept tall enough to read, with the
+    area scrolling instead of squeezing plots into slivers.
+    """
+
+    def __init__(self, cards, weights, breakpoint: int = 640, parent=None):
+        super().__init__(parent)
+        self._cards, self._weights, self._bp = list(cards), list(weights), breakpoint
+        self._grid = QtWidgets.QGridLayout(self)
+        self._grid.setContentsMargins(0, 0, 0, 0)
+        self._grid.setSpacing(10)
+        self._cols = None
+        self._rows_used = 0
+        self._place(2)
+
+    def sizeHint(self):
+        # ask the scroll area for the cards' comfortable heights, not their preferred plot sizes
+        cols = self._cols or 2
+        rows = [self._cards[i:i + cols] for i in range(0, len(self._cards), cols)]
+        h = sum(max(c.sizeHint().height() for c in row) for row in rows) + self._grid.spacing() * (len(rows) - 1)
+        return QtCore.QSize(super().sizeHint().width(), h)
+
+    @property
+    def columns(self) -> int:
+        return self._cols or 2
+
+    def _place(self, cols: int):
+        if cols == self._cols:
+            return
+        for r in range(self._rows_used):
+            self._grid.setRowStretch(r, 0)
+        while self._grid.count():
+            self._grid.takeAt(0)
+        for i, w in enumerate(self._cards):
+            r, c = divmod(i, cols)
+            self._grid.addWidget(w, r, c)
+        rows = -(-len(self._cards) // cols)
+        for r in range(rows):
+            self._grid.setRowStretch(r, max(self._weights[r * cols:(r + 1) * cols]))
+        for c in range(2):
+            self._grid.setColumnStretch(c, 1 if c < cols else 0)
+        self._rows_used, self._cols = rows, cols
+
+    def resizeEvent(self, ev):
+        w = ev.size().width()
+        # a little hysteresis so the layout does not flip back and forth at the breakpoint
+        if self._cols == 2 and w < self._bp - 20:
+            self._place(1)
+        elif self._cols == 1 and w > self._bp + 20:
+            self._place(2)
+        super().resizeEvent(ev)
+
+
+def _scrolling(widget: QtWidgets.QWidget, name: str) -> QtWidgets.QScrollArea:
+    sa = QtWidgets.QScrollArea()
+    sa.setObjectName(name)
+    sa.setWidget(widget)
+    sa.setWidgetResizable(True)
+    sa.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+    sa.setFrameShape(QtWidgets.QFrame.NoFrame)
+    return sa
+
+
+def _table_rows(table: QtWidgets.QTableWidget, stretch: bool = True):
+    """Row heights from the font (crisp at any DPI), row names never cut off, honest minimum height."""
+    for c, tip in enumerate(("Chain A, the baseline (left settings card with the blue stripe).",
+                             "Chain B, the candidate (settings card with the orange stripe).",
+                             "Which chain did better on this row, if the difference is bigger than noise.")):
+        it = table.horizontalHeaderItem(c)
+        if it is not None:
+            it.setToolTip(tip)
+    fm = table.fontMetrics()
+    row_h = fm.height() + 8
+    table.verticalHeader().setDefaultSectionSize(row_h)
+    table.verticalHeader().setSectionResizeMode(
+        QtWidgets.QHeaderView.Stretch if stretch else QtWidgets.QHeaderView.Fixed)
+    table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
+    table.horizontalHeader().setMinimumSectionSize(fm.horizontalAdvance("0.00000") + 12)
+    table.setShowGrid(False)
+    table.setFrameShape(QtWidgets.QFrame.NoFrame)
+    table.setMinimumHeight(table.rowCount() * row_h + fm.height() + 16)
+
+
+def fit_to_screen(win: QtWidgets.QWidget, pref=(1680, 1050), frac: float = 0.92):
+    """Open at a comfortable size that never exceeds the screen it is on, centred."""
+    scr = win.screen() or QtGui.QGuiApplication.primaryScreen()
+    if scr is None:
+        win.resize(*pref)
+        return
+    av = scr.availableGeometry()
+    w = max(min(pref[0], int(av.width() * frac)), min(win.minimumWidth(), av.width()))
+    h = max(min(pref[1], int(av.height() * frac)), min(win.minimumHeight(), av.height()))
+    win.resize(w, h)
+    win.move(av.x() + (av.width() - w) // 2, av.y() + (av.height() - h) // 2)
+    if hasattr(win, "set_proportions"):
+        win.set_proportions(w)
 
 
 class RDView(pg.PlotWidget):
@@ -633,7 +765,7 @@ class RDView(pg.PlotWidget):
         self.zoom_v = None  # (v_lo, v_hi) when the view was zoomed to the occupied velocities
         self.msg = QtWidgets.QLabel(self)
         self.msg.setAlignment(QtCore.Qt.AlignCenter)
-        self.msg.setStyleSheet("color: #c8ccd4; background: rgba(21,23,28,200); padding: 8px; font-size: 13px;")
+        self.msg.setStyleSheet(theme.overlay_css(10) + " font-size: 11pt;")
         self.set_message("Press 'Run A vs B' to process the data")
 
     def reset_axes(self):
@@ -775,7 +907,7 @@ class SARImageView(pg.PlotWidget):
         self.addItem(self.truth)
         self.addItem(self.sel)
         self.msg = QtWidgets.QLabel(self)
-        self.msg.setStyleSheet("color: #c8ccd4; background: rgba(21,23,28,200); padding: 8px;")
+        self.msg.setStyleSheet(theme.overlay_css(10))
         self.set_message("Press 'Run A vs B' to form the images")
 
     def set_message(self, text):
@@ -804,6 +936,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         super().__init__()
         self.setWindowTitle("RadarBench Studio - A/B test your radar processing chain")
         self.resize(1600, 1000)
+        self.setMinimumSize(900, 560)
         self.plugins = core.PluginManager(plugin_dir)
         self.worker: ABWorker | None = None
         self.source = None
@@ -812,10 +945,21 @@ class StudioWindow(QtWidgets.QMainWindow):
 
         # ---------------- left column ----------------
         left = QtWidgets.QWidget()
+        left.setObjectName("sidebar")
         lv = QtWidgets.QVBoxLayout(left)
-        lv.setContentsMargins(4, 4, 4, 4)
+        lv.setContentsMargins(12, 12, 8, 12)
+        lv.setSpacing(10)
+        head = QtWidgets.QVBoxLayout()
+        head.setSpacing(0)
+        t1 = QtWidgets.QLabel("RadarBench Studio")
+        t1.setObjectName("appTitle")
+        t2 = QtWidgets.QLabel("A/B test your radar processing chain")
+        t2.setObjectName("appSubtitle")
+        head.addWidget(t1)
+        head.addWidget(t2)
+        lv.addLayout(head)
 
-        src = QtWidgets.QGroupBox("Source (what data both chains process)")
+        src = QtWidgets.QGroupBox("Source")
         sf = QtWidgets.QFormLayout(src)
         self.src_scn = QtWidgets.QRadioButton("Scenario")
         self.src_file = QtWidgets.QRadioButton("Recording")
@@ -828,12 +972,20 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.src_sar.setToolTip("Synthetic aperture radar: the radar moves along a rail and the echoes from every "
                                 "position are combined into a sharp 2-D image (x along the rail, y in front of it). "
                                 "Chains A and B then differ in how the image is formed.")
-        hb = QtWidgets.QHBoxLayout(); hb.addWidget(self.src_scn); hb.addWidget(self.src_file); hb.addWidget(self.src_sar)
-        sf.addRow(hb)
+        seg = QtWidgets.QWidget()
+        seg.setObjectName("segmented")
+        seg.setAttribute(QtCore.Qt.WA_StyledBackground, True)
+        hb = QtWidgets.QHBoxLayout(seg)
+        hb.setContentsMargins(3, 3, 3, 3)
+        hb.setSpacing(2)
+        for rb in (self.src_scn, self.src_file, self.src_sar):
+            rb.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
+            hb.addWidget(rb)
+        sf.addRow(seg)
         self.scenario = QtWidgets.QComboBox()
         self.scn_desc = QtWidgets.QLabel()
         self.scn_desc.setWordWrap(True)
-        self.scn_desc.setStyleSheet("QLabel { color: #8a90a0; } QLabel:disabled { color: #4a4e56; }")
+        self.scn_desc.setObjectName("sectionHint")
         try:
             for name, desc in core.scenario_names():
                 self.scenario.addItem(name, name)
@@ -926,7 +1078,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         pv.addWidget(self.auto_reload)
         self.plugin_problem = QtWidgets.QLabel()
         self.plugin_problem.setWordWrap(True)
-        self.plugin_problem.setStyleSheet("color: #ffb4a8; background: #4a1f1f; padding: 4px; border-radius: 3px;")
+        self.plugin_problem.setObjectName("error")
         self.plugin_problem.setToolTip("The full explanation (file, line, what it usually means) is in the log "
                                        "panel at the bottom.")
         self.plugin_problem.hide()
@@ -938,7 +1090,8 @@ class StudioWindow(QtWidgets.QMainWindow):
         lv.addStretch(1)
         rh = QtWidgets.QHBoxLayout()
         self.b_run = QtWidgets.QPushButton("Run A vs B")
-        self.b_run.setStyleSheet("font-weight: bold; padding: 6px;")
+        self.b_run.setObjectName("primary")
+        self.b_run.setMinimumHeight(38)
         self.b_run.setToolTip("Process every frame of the source with both chains and score them. Each frame is "
                               "simulated (or read) once and handed to A and to B, so both see exactly the same "
                               "numbers, noise included. Processing runs in the background; the window stays usable.")
@@ -952,25 +1105,33 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.progress = QtWidgets.QProgressBar()
         self.progress.setFormat("%v / %m frames")
         self.progress.setToolTip("Frames processed so far (both chains).")
-        scroll_area = QtWidgets.QScrollArea()
-        scroll_area.setWidget(left)
-        scroll_area.setWidgetResizable(True)
+        scroll_area = _scrolling(left, "sidebarScroll")
         # Run / Stop / progress stay visible below the scrolling settings
         scroll = QtWidgets.QWidget()
+        scroll.setObjectName("sidebar")
         sv = QtWidgets.QVBoxLayout(scroll)
-        sv.setContentsMargins(0, 0, 0, 0)
+        sv.setContentsMargins(0, 0, 0, 10)
+        sv.setSpacing(8)
         sv.addWidget(scroll_area, 1)
-        sv.addLayout(rh)
-        sv.addWidget(self.progress)
-        scroll.setMinimumWidth(370)
-        scroll.setMaximumWidth(440)
+        rw = QtWidgets.QWidget()
+        rwl = QtWidgets.QVBoxLayout(rw)
+        rwl.setContentsMargins(12, 0, 8, 0)
+        rwl.setSpacing(8)
+        rwl.addLayout(rh)
+        rwl.addWidget(self.progress)
+        sv.addWidget(rw)
+        # never narrower than the settings themselves (else they would be clipped, not scrolled)
+        self._sidebar_min = max(300, left.minimumSizeHint().width() + 16)
+        scroll.setMinimumWidth(self._sidebar_min)
+        scroll.setMaximumWidth(560)
+        self.sidebar = scroll
 
         # ---------------- views ----------------
         self.rd_a, self.rd_b = RDView(COLOR_A), RDView(COLOR_B)
         self.cut = pg.PlotWidget()
         self.cut.setLabel("bottom", "radial velocity", units="m/s")
         self.cut.setLabel("left", "power", units="dB")
-        self.cut.addLegend(offset=(-5, 5), brush=pg.mkBrush(21, 23, 28, 200))
+        self.cut.addLegend(offset=(-5, 5), brush=theme.legend_brush())
         self.cut_pa = self.cut.plot(pen=pg.mkPen("#c8ccd4", width=1.5), name="power (A)")
         self.cut_pb = self.cut.plot(pen=pg.mkPen("#7a7f8a", width=1), name="power (B)")
         self.cut_ta = self.cut.plot(pen=pg.mkPen(COLOR_A, width=2, style=QtCore.Qt.DashLine), name="threshold A")
@@ -999,7 +1160,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.top.setAspectLocked(False)
         self.top.setLabel("bottom", "x (cross-range)", units="m")
         self.top.setLabel("left", "y (along boresight)", units="m")
-        self.top.addLegend(offset=(-5, 5), brush=pg.mkBrush(21, 23, 28, 200))
+        self.top.addLegend(offset=(-5, 5), brush=theme.legend_brush())
         # A drawn bigger than B so a detection made by both chains shows both markers
         self.top_a = pg.ScatterPlotItem(size=15, pen=pg.mkPen(COLOR_A, width=2), brush=None, symbol="o", name="A")
         self.top_b = pg.ScatterPlotItem(size=8, pen=pg.mkPen(COLOR_B, width=2), brush=None, symbol="s", name="B")
@@ -1032,19 +1193,16 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.top.plot([0], [0], symbol="t1", symbolBrush="#aaa", pen=None)
         self.top_msg = QtWidgets.QLabel(
             "CW radar: speed only.\nNo range, so detections\nhave no position to plot.", self.top)
-        self.top_msg.setStyleSheet("color: #c8ccd4; background: rgba(21,23,28,210); padding: 6px;")
+        self.top_msg.setStyleSheet(theme.overlay_css(8))
         self.top_msg.adjustSize()
         self.top_msg.move(8, 8)
         self.top_msg.hide()
 
         self.table = QtWidgets.QTableWidget(len(core.SUMMARY_ROWS), 3)
-        self.table.setHorizontalHeaderLabels(["A (baseline)", "B (candidate)", "better"])
+        self.table.setHorizontalHeaderLabels(["A", "B", "Better"])
         self.table.setVerticalHeaderLabels([r for r, *_ in core.summary_rows({}, {})])
-        self.table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
-        self.table.verticalHeader().setDefaultSectionSize(22)
-        self.table.verticalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
-        self.table.setMinimumHeight(len(core.SUMMARY_ROWS) * 22 + 30)
+        _table_rows(self.table)
         tips = {"pd": "Probability of detection: fraction of true targets found (higher is better).",
                 "false_per_frame": "Detections that match no real target, per frame (lower is better).",
                 "range_rmse": "Root-mean-square range error of matched detections vs truth.",
@@ -1057,6 +1215,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         for i, k in enumerate(core.SUMMARY_ROWS):
             self.table.verticalHeaderItem(i).setToolTip(tips[k])
         self.verdict = QtWidgets.QLabel("Press 'Run A vs B'.")
+        self.verdict.setObjectName("verdict")
         self.verdict.setWordWrap(True)
         detbox = QtWidgets.QWidget()
         tv = QtWidgets.QVBoxLayout(detbox)
@@ -1064,10 +1223,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         tv.addWidget(self.table, 1)
         tv.addWidget(self.verdict)
         self.track_table = QtWidgets.QTableWidget(len(core.TRACK_ROWS), 3)
-        self.track_table.setHorizontalHeaderLabels(["A (baseline)", "B (candidate)", "better"])
+        self.track_table.setHorizontalHeaderLabels(["A", "B", "Better"])
         self.track_table.setVerticalHeaderLabels([r for r, *_ in core.track_rows({}, {})])
-        self.track_table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
-        self.track_table.verticalHeader().setDefaultSectionSize(20)
+        _table_rows(self.track_table)
         self.track_table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         for i, k in enumerate(core.TRACK_ROWS):
             self.track_table.verticalHeaderItem(i).setToolTip(core.TRACK_HELP[k])
@@ -1086,7 +1244,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.pf = pg.PlotWidget(axisItems={"bottom": IntAxis("bottom")})
         self.pf.setLabel("bottom", "frame")
         self.pf.setLabel("left", "count")
-        self.pf.addLegend(offset=(-5, 5), brush=pg.mkBrush(21, 23, 28, 200))
+        self.pf.addLegend(offset=(-5, 5), brush=theme.legend_brush())
         self.pf_da = self.pf.plot(pen=pg.mkPen(COLOR_A, width=2), name="detections A")
         self.pf_db = self.pf.plot(pen=pg.mkPen(COLOR_B, width=2), name="detections B")
         self.pf_fa = self.pf.plot(pen=pg.mkPen(COLOR_A, width=1.5, style=QtCore.Qt.DashLine), name="false A")
@@ -1095,28 +1253,26 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.pf_cur = pg.InfiniteLine(angle=90, pen=pg.mkPen("#ff5c8a"))
         self.pf.addItem(self.pf_cur)
 
-        grid = QtWidgets.QGridLayout()
-        grid.setSpacing(4)
-        grid.addWidget(_titled(self.rd_a, "Range-Doppler - chain A", VIEW_HELP["rd"]), 0, 0)
-        grid.addWidget(_titled(self.rd_b, "Range-Doppler - chain B", VIEW_HELP["rd"]), 0, 1)
-        grid.addWidget(_titled(cutbox, "CFAR cut (both thresholds)", VIEW_HELP["cut"]), 1, 0)
-        grid.addWidget(_titled(self.top, "Top-down view", VIEW_HELP["topdown"]), 1, 1)
-        grid.addWidget(_titled(tbox, "Metrics A vs B (all frames)", VIEW_HELP["metrics"]), 2, 0)
-        grid.addWidget(_titled(self.pf, "Per-frame detections / false alarms", VIEW_HELP["perframe"]), 2, 1)
-        for r, s in ((0, 5), (1, 4), (2, 4)):
-            grid.setRowStretch(r, s)
-        radar_views = QtWidgets.QWidget()
-        radar_views.setLayout(grid)
+        metrics_h = self.table.minimumHeight() + 70
+        self.radar_grid = ResponsiveGrid(
+            [_titled(self.rd_a, "Range-Doppler · chain A", VIEW_HELP["rd"], 240),
+             _titled(self.rd_b, "Range-Doppler · chain B", VIEW_HELP["rd"], 240),
+             _titled(cutbox, "CFAR cut (both thresholds)", VIEW_HELP["cut"], 210),
+             _titled(self.top, "Top-down view", VIEW_HELP["topdown"], 210),
+             _titled(tbox, "Metrics A vs B (all frames)", VIEW_HELP["metrics"], metrics_h),
+             _titled(self.pf, "Per-frame detections / false alarms", VIEW_HELP["perframe"], 210)],
+            weights=[5, 5, 4, 4, 4, 4])
+        radar_views = _scrolling(self.radar_grid, "viewsScroll")
 
         self.sar_a, self.sar_b = SARImageView(COLOR_A), SARImageView(COLOR_B)
         self.sar_xcut = pg.PlotWidget()
         self.sar_xcut.setLabel("bottom", "x (cross-range)", units="m")
         self.sar_xcut.setLabel("left", "level re peak", units="dB")
-        self.sar_xcut.addLegend(offset=(-5, 5), brush=pg.mkBrush(21, 23, 28, 200))
+        self.sar_xcut.addLegend(offset=(-5, 5), brush=theme.legend_brush())
         self.sar_rcut = pg.PlotWidget()
         self.sar_rcut.setLabel("bottom", "y (range)", units="m")
         self.sar_rcut.setLabel("left", "level re peak", units="dB")
-        self.sar_rcut.addLegend(offset=(-5, 5), brush=pg.mkBrush(21, 23, 28, 200))
+        self.sar_rcut.addLegend(offset=(-5, 5), brush=theme.legend_brush())
         self.sar_curves = {}
         for plot, key in ((self.sar_xcut, "x"), (self.sar_rcut, "r")):
             self.sar_curves[key + "A"] = plot.plot(pen=pg.mkPen(COLOR_A, width=2), name="A")
@@ -1129,6 +1285,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.sar_target.setToolTip("Which reflector the two cuts go through. The dashed cyan lines mark the "
                                    "theoretical -3 dB width (resolution) around its true position; the dotted grey "
                                    "line is -3 dB. A peak narrower at -3 dB = finer resolution.")
+        self.sar_target.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToContents)
         self.sar_target.currentIndexChanged.connect(lambda *_: self._show_sar())
         cuts = QtWidgets.QWidget()
         cl = QtWidgets.QVBoxLayout(cuts); cl.setContentsMargins(0, 0, 0, 0)
@@ -1138,32 +1295,27 @@ class StudioWindow(QtWidgets.QMainWindow):
         ch2 = QtWidgets.QHBoxLayout(); ch2.addWidget(self.sar_xcut); ch2.addWidget(self.sar_rcut)
         cl.addLayout(ch2, 1)
         self.sar_table = QtWidgets.QTableWidget(len(core.SAR_ROWS), 3)
-        self.sar_table.setHorizontalHeaderLabels(["A (baseline)", "B (candidate)", "better"])
+        self.sar_table.setHorizontalHeaderLabels(["A", "B", "Better"])
         self.sar_table.setVerticalHeaderLabels([r for r, *_ in core.sar_rows({}, {})])
-        self.sar_table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
-        self.sar_table.verticalHeader().setDefaultSectionSize(22)
-        self.sar_table.verticalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
+        _table_rows(self.sar_table)
         self.sar_table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         for i, k in enumerate(core.SAR_ROWS):
             self.sar_table.verticalHeaderItem(i).setToolTip(core.SAR_HELP[k])
         self.sar_verdict = QtWidgets.QLabel("Press 'Run A vs B'.")
+        self.sar_verdict.setObjectName("verdict")
         self.sar_verdict.setWordWrap(True)
         sbox = QtWidgets.QWidget()
         sv2 = QtWidgets.QVBoxLayout(sbox); sv2.setContentsMargins(0, 0, 0, 0)
         sv2.addWidget(self.sar_table, 1); sv2.addWidget(self.sar_verdict)
-        sgrid = QtWidgets.QGridLayout()
-        sgrid.setSpacing(4)
-        sgrid.addWidget(_titled(self.sar_a, "SAR image - chain A", VIEW_HELP["sar_image"]), 0, 0)
-        sgrid.addWidget(_titled(self.sar_b, "SAR image - chain B", VIEW_HELP["sar_image"]), 0, 1)
-        sgrid.addWidget(_titled(cuts, "Cuts through one reflector (cross-range | range)", VIEW_HELP["sar_cut"]),
-                        1, 0)
-        sgrid.addWidget(_titled(sbox, "Image quality A vs B", VIEW_HELP["sar_metrics"]), 1, 1)
-        sgrid.setRowStretch(0, 3); sgrid.setRowStretch(1, 2)
-        sgrid.setColumnStretch(0, 1); sgrid.setColumnStretch(1, 1)
         for v in (self.sar_a, self.sar_b):
             v.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Ignored)
-        sar_views = QtWidgets.QWidget()
-        sar_views.setLayout(sgrid)
+        self.sar_grid = ResponsiveGrid(
+            [_titled(self.sar_a, "SAR image · chain A", VIEW_HELP["sar_image"], 300),
+             _titled(self.sar_b, "SAR image · chain B", VIEW_HELP["sar_image"], 300),
+             _titled(cuts, "Cuts through one reflector (cross-range | range)", VIEW_HELP["sar_cut"], 260),
+             _titled(sbox, "Image quality A vs B", VIEW_HELP["sar_metrics"], self.sar_table.minimumHeight() + 70)],
+            weights=[3, 3, 2, 2])
+        sar_views = _scrolling(self.sar_grid, "viewsScroll")
         self.views_stack = QtWidgets.QStackedWidget()
         self.views_stack.addWidget(radar_views)
         self.views_stack.addWidget(sar_views)
@@ -1171,13 +1323,13 @@ class StudioWindow(QtWidgets.QMainWindow):
 
         # ---------------- playback ----------------
         pb = QtWidgets.QHBoxLayout()
-        self.b_play = QtWidgets.QPushButton("Play")
+        self.b_play = QtWidgets.QPushButton("▶  Play")
         self.b_play.setCheckable(True)
         self.b_play.setToolTip("Step through the processed frames automatically (4 per second), like a video of the "
                                "scene: watch targets move in range and keep (or lose) their detections.")
         self.b_play.toggled.connect(self._toggle_play)
-        b_prev = QtWidgets.QPushButton("< Step")
-        b_next = QtWidgets.QPushButton("Step >")
+        b_prev = QtWidgets.QPushButton("‹  Step")
+        b_next = QtWidgets.QPushButton("Step  ›")
         b_prev.setToolTip("Show the previous frame (one dwell earlier in time).")
         b_next.setToolTip("Show the next frame (one dwell later in time).")
         b_prev.clicked.connect(lambda: self.goto(self.cur - 1))
@@ -1198,10 +1350,11 @@ class StudioWindow(QtWidgets.QMainWindow):
 
         centre = QtWidgets.QWidget()
         cvl = QtWidgets.QVBoxLayout(centre)
-        cvl.setContentsMargins(2, 2, 2, 2)
+        cvl.setContentsMargins(4, 12, 4, 4)
+        cvl.setSpacing(10)
         self.amb_banner = QtWidgets.QLabel()
         self.amb_banner.setWordWrap(True)
-        self.amb_banner.setStyleSheet("color: #1b1b1b; background: #ffd27a; padding: 4px; border-radius: 3px;")
+        self.amb_banner.setObjectName("warn")
         self.amb_banner.setToolTip(core.AMBIGUITY_HELP)
         self.amb_banner.hide()
         cvl.addWidget(self.amb_banner)
@@ -1216,15 +1369,22 @@ class StudioWindow(QtWidgets.QMainWindow):
         split = QtWidgets.QSplitter(QtCore.Qt.Vertical)
         split.addWidget(centre)
         split.addWidget(self.logbox)
-        split.setStretchFactor(0, 6)
+        self.logbox.setMinimumHeight(48)
+        split.setChildrenCollapsible(False)
+        split.setStretchFactor(0, 8)
         split.setStretchFactor(1, 1)
-        split.setSizes([860, 120])
+        split.setSizes([940, 84])
 
-        main = QtWidgets.QWidget()
-        mh = QtWidgets.QHBoxLayout(main)
-        mh.setContentsMargins(2, 2, 2, 2)
-        mh.addWidget(scroll)
-        mh.addWidget(split, 1)
+        main = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
+        main.setObjectName("mainSplit")
+        main.setChildrenCollapsible(False)
+        main.setHandleWidth(6)
+        main.addWidget(scroll)
+        main.addWidget(split)
+        main.setStretchFactor(0, 0)
+        main.setStretchFactor(1, 1)
+        main.setSizes([360, 1200])
+        self.main_split = main
         self.setCentralWidget(main)
 
         # ---------------- menus ----------------
@@ -1239,6 +1399,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.blip = blipmod.BlipDock(self)
         self.addDockWidget(QtCore.Qt.RightDockWidgetArea, self.blip)
         self.blip.setVisible(self.blip.remembered_visible())
+        self.set_proportions(1600)
+        for pw in self.findChildren(pg.PlotWidget):
+            theme.style_plot(pw, grid=not isinstance(pw, (RDView, SARImageView)))
         m_view = self.menuBar().addMenu("&View")
         m_view.addAction(self.blip.toggleViewAction())
         m_view.addAction(self.blip.reduce_motion_action)
@@ -1266,6 +1429,14 @@ class StudioWindow(QtWidgets.QMainWindow):
         self._scenario_changed()
 
     # ---------------- helpers ----------------
+    def set_proportions(self, width: int):
+        """Split a window of this width between settings, views and Blip: generous on big
+        screens, leaving the plots most of the room on small laptops."""
+        side = int(min(400, max(self._sidebar_min, width * 0.22)))
+        blip = int(min(320, max(220, width * 0.16)))
+        self.main_split.setSizes([side, max(400, width - side - blip)])
+        self.resizeDocks([self.blip], [blip], QtCore.Qt.Horizontal)
+
     def _reset_results(self):
         self.frames = {"A": {}, "B": {}}
         self.scores = {"A": {}, "B": {}}
@@ -1406,12 +1577,13 @@ class StudioWindow(QtWidgets.QMainWindow):
                 it.setTextAlignment(QtCore.Qt.AlignCenter)
                 if (c == 0 and win == "A") or (c == 1 and win == "B"):
                     it.setBackground(QtGui.QColor(GOOD))
+                    it.setForeground(QtGui.QColor(theme.GOOD_TEXT))
                 self.sar_table.setItem(r, c, it)
         if sa and sb:
             th = core.format_sar_table(sa, sb).splitlines()[-1]
             text = core.sar_verdict(sa, sb) + ("\n" + th if th.startswith("theoretical") else "")
             self.sar_verdict.setText(text)
-            self.sar_verdict.setStyleSheet("" if sa.get("has_truth") else "color: #ffd27a;")
+            self.sar_verdict.setStyleSheet("" if sa.get("has_truth") else f"color: {theme.WARN_TEXT};")
 
     def _show_sar(self):
         scene = getattr(self, "sar_scene_obj", None)
@@ -1754,7 +1926,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.show_frame(i)
 
     def _toggle_play(self, on):
-        self.b_play.setText("Pause" if on else "Play")
+        self.b_play.setText("❚❚  Pause" if on else "▶  Play")
         self.timer.start() if on else self.timer.stop()
 
     def _tick(self):
@@ -1914,6 +2086,7 @@ class StudioWindow(QtWidgets.QMainWindow):
                 it.setTextAlignment(QtCore.Qt.AlignCenter)
                 if (c == 0 and win == "A") or (c == 1 and win == "B"):
                     it.setBackground(QtGui.QColor(GOOD))
+                    it.setForeground(QtGui.QColor(theme.GOOD_TEXT))
                 self.track_table.setItem(r, c, it)
         if not (ta or tb) and chain == "B":
             self.track_note.setText("No truth available: the tracks are drawn in the top-down view, but they "
@@ -1956,12 +2129,13 @@ class StudioWindow(QtWidgets.QMainWindow):
                 it.setTextAlignment(QtCore.Qt.AlignCenter)
                 if (c == 0 and win == "A") or (c == 1 and win == "B"):
                     it.setBackground(QtGui.QColor(GOOD))
+                    it.setForeground(QtGui.QColor(theme.GOOD_TEXT))
                 self.table.setItem(r, c, it)
         sa, sb = self.summary["A"], self.summary["B"]
         if sa and sb:
             self.verdict.setText(core.verdict(sa, sb, paired))
             no_truth = not (core.has_truth(sa) or core.has_truth(sb))
-            self.verdict.setStyleSheet("color: #ffd27a;" if no_truth else "")
+            self.verdict.setStyleSheet(f"color: {theme.WARN_TEXT};" if no_truth else "")
         elif self.failed_chains and not self.is_running():
             self.verdict.setText(f"Chain {' and '.join(sorted(self.failed_chains))} failed: no comparison. "
                                  "See the red box on the left and the log.")
@@ -2024,19 +2198,16 @@ class StudioWindow(QtWidgets.QMainWindow):
 
 
 def apply_dark_palette(app: QtWidgets.QApplication):
-    app.setStyle("Fusion")
-    pal = QtGui.QPalette()
-    base, text = QtGui.QColor("#1e2026"), QtGui.QColor("#d0d4dc")
-    for role, col in ((QtGui.QPalette.Window, "#25282f"), (QtGui.QPalette.WindowText, text),
-                      (QtGui.QPalette.Base, base), (QtGui.QPalette.AlternateBase, "#2a2d35"),
-                      (QtGui.QPalette.Text, text), (QtGui.QPalette.Button, "#30343c"),
-                      (QtGui.QPalette.ButtonText, text), (QtGui.QPalette.Highlight, "#3d6fb4"),
-                      (QtGui.QPalette.HighlightedText, "#ffffff"), (QtGui.QPalette.ToolTipBase, "#fffbe6"),
-                      (QtGui.QPalette.ToolTipText, "#111111")):
-        pal.setColor(role, QtGui.QColor(col))
-    pal.setColor(QtGui.QPalette.Disabled, QtGui.QPalette.ButtonText, QtGui.QColor("#6b707a"))
-    pal.setColor(QtGui.QPalette.Disabled, QtGui.QPalette.Text, QtGui.QColor("#6b707a"))
-    app.setPalette(pal)
+    """Apply Studio's theme (kept under this name for existing callers; see :mod:`.theme`)."""
+    theme.apply(app)
+
+
+def _qapp() -> QtWidgets.QApplication:
+    app = QtWidgets.QApplication.instance()
+    if app is None:
+        theme.configure_high_dpi()
+        app = QtWidgets.QApplication(sys.argv[:1])
+    return app
 
 
 def _install_excepthook(win: StudioWindow):
@@ -2092,7 +2263,7 @@ def build_window(scenario=None, plugins=(), spec_a=None, spec_b=None, n_frames=N
 
 def screenshot(path, frame=None, timeout_s: float = 600.0, hard_exit: bool = False, **kw) -> int:
     """Run A vs B offscreen, show a frame, save the window as PNG. Returns an exit code."""
-    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
+    app = _qapp()
     apply_dark_palette(app)
     try:
         win = build_window(**kw)
@@ -2128,7 +2299,7 @@ def screenshot(path, frame=None, timeout_s: float = 600.0, hard_exit: bool = Fal
 
 
 def run_gui(**kw) -> int:
-    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
+    app = _qapp()
     app.setApplicationName("RadarBench Studio")
     apply_dark_palette(app)
     try:
@@ -2136,6 +2307,7 @@ def run_gui(**kw) -> int:
     except Exception as exc:
         print(f"error: could not open the recording: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
+    fit_to_screen(win)
     win.show()
     QtCore.QTimer.singleShot(400, win.blip.maybe_welcome)  # non-modal hello from Blip (first runs only)
     return app.exec()

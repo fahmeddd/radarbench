@@ -595,7 +595,7 @@ if QtWidgets is not None:
             row.addStretch(1)
             v.addLayout(row)
             self.setWidget(body)
-            self.setMinimumWidth(250)
+            self.setMinimumWidth(220)
             self.setAllowedAreas(QtCore.Qt.LeftDockWidgetArea | QtCore.Qt.RightDockWidgetArea
                                  | QtCore.Qt.BottomDockWidgetArea)
 

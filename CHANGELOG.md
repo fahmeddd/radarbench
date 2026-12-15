@@ -8,6 +8,9 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Changed
+- RadarBench Studio has a modern look and fits every screen: one theme (`radarbench.studio.theme`) for widgets and plots, rounded cards, a segmented source picker and a highlighted Run button. The plots reflow from two columns to one scrolling column on narrow windows, the settings column is resizable and never clips its contents, the window opens sized to the screen, table rows follow the font size, and fractional display scaling (125 %, 150 %) stays sharp. It works from 1024 px wide to 4K.
+
 ### Added
 - Vital signs (`radarbench.vitals`): breathing and heart rate from radar phase for CW and FMCW (chest range-bin pick), DC/I-Q-imbalance correction by circle/ellipse fit, arctangent demodulation, breathing-harmonic subtraction, harmonic-sum + autocorrelation rates, sliding-window tracker fused with beat counting, beat-to-beat intervals, quality flag; `ChestMotion`/`ChestTarget`/`ChestEffect` chest simulator. Tutorial 13, docs/vitals.md.
 - Validation on clinical 24 GHz radar data (Schellenberger et al. 2020, CC BY 4.0; `radarbench.validation.vitals_clinical`, own Pan-Tompkins ECG truth): resting heart rate 91 % of 20 s windows within ±5 /min (MAE 1.8), no 2x errors; beat intervals RMSE 60 ms; breathing agrees with a thoracic-impedance reference (no firm truth) in 93 % of windows. Research/education only, not a medical device.

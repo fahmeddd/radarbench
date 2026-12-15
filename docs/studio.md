@@ -106,6 +106,16 @@ radarbench-studio --scenario crowded_street_77ghz --plugin examples/plugins/trim
 radarbench-studio --list     # scenarios and every registered stage, then exit
 ```
 
+**Screen sizes.** Studio opens at a size that fits your screen and works from a
+1024-pixel-wide laptop up to a 4K monitor, including Windows display scaling
+(125 %, 150 %) and Retina Macs:
+
+- On a wide window the plots sit in two columns; on a narrow one they stack in a
+  single column and the area scrolls, so no plot is squeezed into a sliver.
+- Drag the edge between the settings column and the plots to make either wider.
+- Drag the line above the log to give the plots more height.
+- Hide Blip with **View > Blip** for more room.
+
 ---
 
 ## 3. A first comparison (5 minutes)
