@@ -37,6 +37,23 @@ def match_detections(
     """Match each truth target to the nearest detection in (range, velocity).
 
     Distance is normalised by the tolerances, and each detection is used once.
+    Truth is evaluated at mid-frame (``target.at(wf.dwell_time / 2)``) because
+    the range and Doppler FFTs average echoes over the whole dwell, which matches
+    the target's state at the middle of that interval.
+
+    Examples
+    --------
+    >>> import radarbench as orad
+    >>> wf = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6,
+    ...                idle_time=10e-6, sample_rate=10e6, n_samples=256, n_chirps=128)
+    >>> tgt = orad.Target(range=20.0, velocity=3.0, snr_db=20, label="walker")
+    >>> dets = orad.RadarPipeline(wf).process(orad.simulate_frame(wf, [tgt], rng=0)).detections
+    >>> m = orad.match_detections(dets, [tgt.at(wf.dwell_time / 2)])[0]
+    >>> m.matched
+    True
+    >>> # errors are measured minus truth; both are tiny next to one bin (0.195 m, 0.30 m/s)
+    >>> abs(m.range_error) < 0.01, abs(m.velocity_error) < 0.01
+    (True, True)
     """
     results, used = [], set()
     for tgt in truth:
@@ -85,7 +102,31 @@ def summarize(errors: Sequence[float]) -> dict:
 
 
 def report(results_per_frame: Sequence[Sequence[MatchResult]], label: str = "", explain: bool = True) -> str:
-    """Text table of detection rate plus range / velocity / angle error stats per target label."""
+    """Text table of detection rate plus range / velocity / angle error stats per target label.
+
+    Every column carries its unit in the header, and by default a three-line legend
+    below the table says what ``Pd``, ``bias`` and ``rms`` mean (``explain=False``
+    leaves it out, e.g. when printing many tables in a row).
+
+    Truth is evaluated at mid-frame (``target.at(wf.dwell_time / 2)``) because
+    the range and Doppler FFTs average echoes over the whole dwell, matching the
+    target's state at the middle of the frame.
+
+    Examples
+    --------
+    >>> import radarbench as orad
+    >>> wf = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6,
+    ...                idle_time=10e-6, sample_rate=10e6, n_samples=256, n_chirps=128)
+    >>> tgt = orad.Target(range=20.0, velocity=3.0, snr_db=20, label="walker")
+    >>> dets = orad.RadarPipeline(wf).process(orad.simulate_frame(wf, [tgt], rng=0)).detections
+    >>> scores = orad.match_detections(dets, [tgt.at(wf.dwell_time / 2)])
+    >>> print(orad.report([scores]))  # doctest: +ELLIPSIS
+    target            Pd  range bias (m)  range rms (m)  vel bias (m/s)  vel rms (m/s)  ang rms (deg)
+    walker          1.00 ...
+    Pd   = detection rate (fraction of frames in which the target was found)
+    bias = mean error (measured minus truth: systematic offset)
+    rms  = root-mean-square error (typical error size, including scatter)
+    """
     by_label: dict[str, list[MatchResult]] = {}
     for frame in results_per_frame:
         for m in frame:
