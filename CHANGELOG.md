@@ -52,6 +52,7 @@ only fix bugs.
   several radar-equipped cars. Tutorial 12 (beamforming); guides for each new module.
 - `simulate_frame` now emits a `UserWarning` when a target's speed exceeds `wf.max_velocity`, explaining the Doppler phase wrap and the aliased speed `v - 2*v_max*round(v / (2*v_max))`.
 - `plot_range_doppler(..., truth=...)` in `radarbench/plotting.py` to overlay ground-truth targets, labels, matched error lines, and CW truth velocity lines.
+- Tutorial 1 (`docs/tutorials/01_first_frame.md` and `notebooks/01_first_frame.ipynb`): section 6.5 "Try it yourself" hands-on resolution exercise for range bandwidth and chirp count.
 - `radarbench.clutter`: ground (constant-gamma), sea (NRL 2012 by sea state) and rain clutter as simulator effects,
   with Rayleigh/Weibull/log-normal/K statistics, internal-motion Doppler spectra (Gaussian, Billingsley), platform
   motion, radar-equation CNR predictions, MTI improvement factor and CA-CFAR false-alarm rate in K clutter.

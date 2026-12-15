@@ -330,6 +330,90 @@ never averages away.
     1 mm in range and 2 mm/s in velocity, under 1 % of a 0.195 m × 0.30 m/s bin,
     practically a hug. ...echo received.
 
+## 6.5 Try it yourself
+
+From the formulas in section 1, **range resolution** is `ΔR = c / (2 · B)` and
+**velocity resolution** is `Δv = λ / (2 · M · T_c)`. When two targets sit closer
+than one resolution cell, their echoes blend into a single peak; widening the
+sampled bandwidth `B` shrinks `ΔR`, and adding more chirps `M` shrinks `Δv`.
+Zero-padding the FFTs (`range_fft_size`, `doppler_fft_size`) draws extra bins
+between the points without changing `B` or `M`, so you can see where the peaks
+sit as they split.
+
+First, put two walkers about `0.15 m` apart in range and double the chirp
+bandwidth (which doubles the sampled bandwidth `B` from `768 MHz` to `1536 MHz`):
+
+```python
+peds_r = [
+    orad.Target(range=10.0, velocity=2.0, snr_db=20, label="walker A"),
+    orad.Target(range=10.1515, velocity=2.0, snr_db=20, label="walker B"),
+]
+zpad_r = orad.PipelineSettings(range_fft_size=1024)
+merged_r = orad.RadarPipeline(radar, zpad_r).process(orad.simulate_frame(radar, peds_r, rng=0)).detections
+print(f"dR = {radar.range_resolution:.3f} m -> {len(merged_r)} detection: {merged_r[0].range:.3f} m")
+assert len(merged_r) == 1
+
+radar_2bw = orad.FMCW(
+    fc=77e9, bandwidth=2.4e9, chirp_duration=40e-6, idle_time=10e-6,
+    sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=1,
+)
+sep_r = orad.RadarPipeline(radar_2bw, zpad_r).process(orad.simulate_frame(radar_2bw, peds_r, rng=0)).detections
+print(f"dR = {radar_2bw.range_resolution:.3f} m -> {len(sep_r)} detections: "
+      + ", ".join(f"{d.range:.3f} m" for d in sorted(sep_r, key=lambda d: d.range)))
+assert len(sep_r) == 2
+for m in orad.match_detections(sep_r, [p.at(radar_2bw.dwell_time / 2) for p in peds_r],
+                               max_range_error=0.5, max_velocity_error=0.5):
+    assert m.matched
+    assert abs(m.range_error) < 0.3 * radar_2bw.range_resolution
+    assert abs(m.velocity_error) < 0.25 * radar_2bw.velocity_resolution
+```
+
+```text
+dR = 0.195 m -> 1 detection: 10.082 m
+dR = 0.098 m -> 2 detections: 9.985 m, 10.179 m
+```
+
+With the original `ΔR = 0.195 m`, the `0.15 m` spacing fits inside one bin, so
+both walkers merge near `10.08 m`; doubling `bandwidth` halves `ΔR = c / (2 · B)`
+to `0.098 m` and separates the two peaks cleanly.
+
+Next, put two targets `0.2 m/s` apart in velocity and double the number of
+chirps `M` from `128` to `256`:
+
+```python
+peds_v = [
+    orad.Target(range=10.0, velocity=3.0, snr_db=20, label="walker A"),
+    orad.Target(range=10.0, velocity=3.2, snr_db=20, label="walker B"),
+]
+zpad_v = orad.PipelineSettings(doppler_fft_size=512)
+merged_v = orad.RadarPipeline(radar, zpad_v).process(orad.simulate_frame(radar, peds_v, rng=0)).detections
+print(f"dv = {radar.velocity_resolution:.3f} m/s -> {len(merged_v)} detection: {merged_v[0].velocity:.3f} m/s")
+assert len(merged_v) == 1
+
+radar_2m = orad.FMCW(
+    fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
+    sample_rate=10e6, n_samples=256, n_chirps=256, n_rx=1,
+)
+sep_v = orad.RadarPipeline(radar_2m, zpad_v).process(orad.simulate_frame(radar_2m, peds_v, rng=0)).detections
+print(f"dv = {radar_2m.velocity_resolution:.3f} m/s -> {len(sep_v)} detections: "
+      + ", ".join(f"{d.velocity:.3f} m/s" for d in sorted(sep_v, key=lambda d: d.velocity)))
+assert len(sep_v) == 2
+for m in orad.match_detections(sep_v, [p.at(radar_2m.dwell_time / 2) for p in peds_v],
+                               max_range_error=0.5, max_velocity_error=0.5):
+    assert m.matched
+    assert abs(m.range_error) < 0.3 * radar_2m.range_resolution
+    assert abs(m.velocity_error) < 0.25 * radar_2m.velocity_resolution
+```
+
+```text
+dv = 0.303 m/s -> 1 detection: 3.098 m/s
+dv = 0.151 m/s -> 2 detections: 2.976 m/s, 3.224 m/s
+```
+
+With `M = 128` chirps (`Δv = 0.303 m/s`), the `0.2 m/s` difference is smaller
+than one velocity cell and merges near `3.10 m/s`; doubling `M` to `256` halves
+`Δv = λ / (2 · M · T_c)` to `0.151 m/s`, separating both targets.
+
 ## What you did
 
 - Range comes from **time delay**, turned into a **beat frequency** by the
