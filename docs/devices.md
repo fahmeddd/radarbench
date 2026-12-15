@@ -193,6 +193,26 @@ vectors in `tests/test_review.py`).
 | `npy_maps` | CARRADA / RADDet `.npy` maps | rd | sim (CARRADA RD) + doc | axis order, flips and sign from papers, unproven; option | angle axis assumed uniform in sin(angle) |
 | `oxford-radar` | Oxford Radar RobotCar polar scan PNG (Navtech CTS350-X): one row per azimuth, 11 metadata columns (timestamp, sweep counter, valid flag), then 8-bit power per range bin | rd (range-azimuth) | doc (byte-exact PNG, peak range/azimuth vs truth) | no Doppler: `meta["velocity_available"] = False`, velocity NaN, never 0 | azimuth sign and little-endian metadata unproven on a real scan: check a target on the right reads +90 degrees (`azimuth_sign=-1` flips) and timestamps match the file name; invalid (interpolated) rows are masked NaN; needs Pillow |
 
+### Writing detections back to CSV
+
+`radarbench.devices.csv_detections.write_detections_csv(path, frames)` is the
+companion writer to the `csv-detections` reader. Pass a sequence of
+`(t, detections)` pairs, `(t, FrameResult)` pairs, bare `FrameResult`s, or
+`Frame` objects; it writes the same `frame`, `t`, `range_m`, `velocity_mps`,
+`azimuth_deg`, `elevation_deg`, `snr_db` columns (plus `range_std` and
+`velocity_std` whenever detections carry them). Unmeasured quantities such as a
+CW radar's `range` are written as empty fields rather than `0`, so reading the
+file back with `open_recording(path, device="csv-detections")` restores them as
+`NaN` and round-trips finite measurements at full floating-point precision.
+
+```python
+from radarbench.devices import open_recording
+from radarbench.devices.csv_detections import write_detections_csv
+
+write_detections_csv("detections.csv", [(t, res.detections) for t, res in results])
+frames = list(open_recording("detections.csv", device="csv-detections"))
+```
+
 ### Common keys (contract v3)
 
 * `meta["frame_number"]`, `meta["device_convention"]` on every frame.

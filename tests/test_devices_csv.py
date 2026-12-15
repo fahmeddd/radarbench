@@ -10,7 +10,7 @@ import pytest
 
 import radarbench as orad
 from radarbench.devices import get_device, guess_device, open_recording
-from radarbench.devices.csv_detections import CSVDetections
+from radarbench.devices.csv_detections import CSVDetections, write_detections_csv
 
 
 def test_csv_detections_two_targets_three_frames_exact(tmp_path):
@@ -157,3 +157,97 @@ def test_csv_detections_frame_time_is_median_and_stds_reach_detections(tmp_path)
     assert fr.detections[0].range_std == pytest.approx(0.05)
     assert fr.detections[1].velocity_std == pytest.approx(0.04 / 3.6)
     assert fr.detections[2].range_std is None and fr.detections[2].velocity_std is None
+
+
+def test_write_detections_csv_round_trip_simulated_pipeline(tmp_path):
+    wf = orad.FMCW(
+        fc=77e9,
+        bandwidth=1e9,
+        chirp_duration=40e-6,
+        sample_rate=10e6,
+        n_samples=64,
+        n_chirps=32,
+        n_rx=4,
+    )
+    targets = [
+        orad.Target(range=12.0, velocity=-3.0, angle_deg=10.0, snr_db=22.0),
+        orad.Target(range=25.0, velocity=4.5, angle_deg=-15.0, snr_db=20.0),
+    ]
+    pipeline = orad.RadarPipeline(wf)
+    scene = list(orad.simulate_scene(wf, targets, 3, 0.05, rng=7))
+    expected_frames = [(t, pipeline.process(raw)) for t, raw, _ in scene]
+    assert all(len(res.detections) >= 2 for _, res in expected_frames)
+
+    csv_path = tmp_path / "pipeline_out.csv"
+    written = write_detections_csv(csv_path, expected_frames)
+    assert written == csv_path
+    assert guess_device(csv_path) == ["csv-detections"]
+
+    loaded = list(open_recording(csv_path, device="csv-detections"))
+    assert len(loaded) == 3
+
+    for idx, ((want_t, want_res), got_frame) in enumerate(zip(expected_frames, loaded)):
+        assert got_frame.meta["frame_number"] == idx
+        assert got_frame.t == pytest.approx(want_t, abs=1e-9, rel=1e-9)
+        assert len(got_frame.detections) == len(want_res.detections)
+        for want, got in zip(want_res.detections, got_frame.detections):
+            assert got.range == pytest.approx(want.range, abs=1e-9, rel=1e-9)
+            assert got.velocity == pytest.approx(want.velocity, abs=1e-9, rel=1e-9)
+            assert got.angle_deg == pytest.approx(want.angle_deg, abs=1e-9, rel=1e-9)
+            assert got.elevation_deg == pytest.approx(want.elevation_deg, abs=1e-9, rel=1e-9)
+            assert got.snr_db == pytest.approx(want.snr_db, abs=1e-9, rel=1e-9)
+            if want.range_std is None:
+                assert got.range_std is None
+            else:
+                assert got.range_std == pytest.approx(want.range_std, abs=1e-9, rel=1e-9)
+            if want.velocity_std is None:
+                assert got.velocity_std is None
+            else:
+                assert got.velocity_std == pytest.approx(want.velocity_std, abs=1e-9, rel=1e-9)
+
+
+def test_write_detections_csv_cw_preserves_nan_range(tmp_path):
+    wf = orad.CWDoppler(fc=24.125e9, sample_rate=20e3, n_samples=1024, n_rx=2)
+    raw = orad.simulate_frame(wf, [orad.Target(range=15.0, velocity=3.2, snr_db=25.0)], rng=4)
+    res = orad.RadarPipeline(wf).process(raw)
+    assert len(res.detections) >= 1
+    assert all(math.isnan(d.range) for d in res.detections)
+
+    csv_path = tmp_path / "cw_detections.csv"
+    write_detections_csv(csv_path, [(0.25, res.detections)])
+
+    (got_frame,) = list(open_recording(csv_path, device="csv-detections"))
+    assert got_frame.t == pytest.approx(0.25, abs=1e-9)
+    assert got_frame.meta["frame_number"] == 0
+    assert len(got_frame.detections) == len(res.detections)
+    for want, got in zip(res.detections, got_frame.detections):
+        assert math.isnan(got.range)
+        assert got.velocity == pytest.approx(want.velocity, abs=1e-9, rel=1e-9)
+
+
+def test_write_detections_csv_accepts_frames_and_omits_absent_stds(tmp_path):
+    det = orad.Detection(
+        range=18.25,
+        velocity=-1.75,
+        angle_deg=float("nan"),
+        snr_db=19.5,
+        power=89.1,
+        range_bin=0,
+        doppler_bin=0,
+    )
+    csv_path = tmp_path / "no_stds.csv"
+    write_detections_csv(csv_path, [(5, 0.5, [det])])
+
+    with csv_path.open("r", encoding="utf-8", newline="") as fh:
+        header = next(csv.reader(fh))
+    assert "range_std" not in header
+    assert "velocity_std" not in header
+
+    (fr,) = list(open_recording(csv_path, device="csv-detections"))
+    assert fr.meta["frame_number"] == 5
+    assert fr.t == pytest.approx(0.5, abs=1e-9)
+    assert fr.detections[0].range == pytest.approx(18.25, abs=1e-9)
+    assert fr.detections[0].velocity == pytest.approx(-1.75, abs=1e-9)
+    assert math.isnan(fr.detections[0].angle_deg)
+    assert fr.detections[0].range_std is None
+    assert fr.detections[0].velocity_std is None

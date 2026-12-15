@@ -47,7 +47,7 @@ from __future__ import annotations
 import csv
 import math
 from pathlib import Path
-from typing import Iterator
+from typing import Iterable, Iterator
 
 from ..detection import Detection
 from ..pointcloud import PointCloud
@@ -327,3 +327,110 @@ class CSVDetections(Adapter):
                 detections=dets,
                 meta=meta,
             )
+
+
+def _format_float(value: float | None, *, empty_if_nonfinite: bool = True) -> str:
+    if value is None:
+        return ""
+    val = float(value)
+    if not math.isfinite(val):
+        return "" if empty_if_nonfinite else "nan"
+    return repr(val)
+
+
+def _normalize_frame_item(
+    idx: int,
+    item,
+    frame_period: float | None,
+) -> tuple[int, float, list[Detection]]:
+    if isinstance(item, Frame):
+        frame_num = int(item.meta.get("frame_number", idx))
+        return frame_num, float(item.t), list(item.detections or ())
+    if hasattr(item, "detections"):
+        t = idx * float(frame_period) if frame_period is not None else float(idx)
+        return idx, t, list(item.detections or ())
+    if isinstance(item, tuple) and len(item) == 2:
+        t_raw, second = item
+        dets = second.detections if hasattr(second, "detections") else second
+        return idx, float(t_raw), list(dets or ())
+    if isinstance(item, tuple) and len(item) == 3:
+        frame_num, t_raw, third = item
+        dets = third.detections if hasattr(third, "detections") else third
+        return int(frame_num), float(t_raw), list(dets or ())
+    raise TypeError(
+        "each frame must be a (t, detections) pair, (frame, t, detections) triple, "
+        f"Frame, or pipeline FrameResult; got {type(item).__name__}"
+    )
+
+
+def write_detections_csv(
+    path,
+    frames: Iterable,
+    *,
+    frame_period: float | None = None,
+) -> Path:
+    """Write radar detections to a CSV readable by the ``csv-detections`` adapter.
+
+    Parameters
+    ----------
+    path : str or Path
+        Destination CSV file path.
+    frames : iterable
+        Sequence of frames to write. Each entry may be a ``(t, detections)`` pair,
+        a ``(t, FrameResult)`` pair, a ``(frame_number, t, detections)`` triple,
+        a :class:`~radarbench.devices.Frame`, or a
+        :class:`~radarbench.pipeline.FrameResult`.
+    frame_period : float, optional
+        Seconds per frame when ``frames`` holds bare ``FrameResult`` objects
+        without timestamps (defaults to ``float(frame_index)``).
+
+    Returns
+    -------
+    Path
+        Path to the written CSV file.
+    """
+    normalized = [
+        _normalize_frame_item(idx, item, frame_period)
+        for idx, item in enumerate(frames)
+    ]
+
+    all_dets = [det for _, _, dets in normalized for det in dets]
+    include_range_std = any(det.range_std is not None for det in all_dets)
+    include_velocity_std = any(det.velocity_std is not None for det in all_dets)
+
+    fieldnames = [
+        "frame",
+        "t",
+        "range_m",
+        "velocity_mps",
+        "azimuth_deg",
+        "elevation_deg",
+        "snr_db",
+    ]
+    if include_range_std:
+        fieldnames.append("range_std")
+    if include_velocity_std:
+        fieldnames.append("velocity_std")
+
+    out_path = Path(path)
+    with out_path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(fieldnames)
+        for frame_num, t, dets in normalized:
+            t_str = _format_float(t)
+            for det in dets:
+                row = [
+                    str(frame_num),
+                    t_str,
+                    _format_float(det.range),
+                    _format_float(det.velocity),
+                    _format_float(det.angle_deg),
+                    _format_float(det.elevation_deg, empty_if_nonfinite=False),
+                    _format_float(det.snr_db),
+                ]
+                if include_range_std:
+                    row.append(_format_float(det.range_std))
+                if include_velocity_std:
+                    row.append(_format_float(det.velocity_std))
+                writer.writerow(row)
+    return out_path
