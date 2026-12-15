@@ -37,6 +37,7 @@ print(f"range {d.range:.2f} m, velocity {d.velocity:+.2f} m/s, angle {d.angle_de
 | test a detector on real recordings with targets of known truth | [Tutorial 10: injecting synthetic targets](tutorials/10_injection.md) and the [injection guide](injection.md) |
 | see why low targets fade and are placed at the wrong elevation over water | [Tutorial 11: clutter and multipath](tutorials/11_clutter_multipath.md) and the [multipath guide](multipath.md) |
 | shape beams (tapers, nulls), null an interfering radar adaptively, and see why phase-steered beams squint across a chirp | [Tutorial 12: beamforming](tutorials/12_beamforming.md) and the [beamforming guide](beamforming.md) |
+| measure breathing, heart rate and beat intervals from an echo's phase (CW and FMCW), with known truth | [Tutorial 13: vital signs](tutorials/13_vital_signs.md) and the [vital-signs guide](vitals.md) |
 | put the radar on a moving car or rolling boat, with occlusion and changing conditions | [A radar on the move](platform.md) |
 | estimate the radar's own velocity from stationary objects and track in world coordinates | [Ego-motion](egomotion.md) |
 | simulate rotating or electronically scanned radars and track across scans | [Scanning radars](scanning.md) |

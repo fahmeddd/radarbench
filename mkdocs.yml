@@ -48,6 +48,7 @@ nav:
       - Injecting synthetic targets: tutorials/10_injection.md
       - Clutter and multipath: tutorials/11_clutter_multipath.md
       - Beamforming and interference rejection: tutorials/12_beamforming.md
+      - Vital signs: tutorials/13_vital_signs.md
   - Guides:
       - Studio: studio.md
       - Devices and file formats: devices.md
@@ -63,6 +64,7 @@ nav:
       - Scanning radars: scanning.md
       - Beamforming: beamforming.md
       - Interference from other radars: interference.md
+      - Vital signs: vitals.md
       - RadarSimPy simulations: radarsimpy.md
       - RadarBench on real data: validation.md
       - Detection theory: detection_theory.md

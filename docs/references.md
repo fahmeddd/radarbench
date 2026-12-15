@@ -463,3 +463,13 @@ redistributed with RadarBench; download them from their owners under their own l
   doi:10.5281/zenodo.5511912, CC BY 4.0.
 - F. Fioranelli, S. A. Shah, H. Li, A. Shrestha, S. Yang and J. Le Kernec, *Radar signatures of human
   activities*, University of Glasgow, 2019, doi:10.5525/gla.researchdata.848, CC BY 4.0.
+
+## Vital signs
+
+- Droitcour, Boric-Lubecke, Kovacs (2009). Signal-to-noise ratio in Doppler radar system for heart and respiratory rate measurements. IEEE Trans. MTT 57(10).
+- Park, Boric-Lubecke, Lubecke (2007). Arctangent demodulation with DC offset compensation in quadrature Doppler radar receiver systems. IEEE Trans. MTT 55(5).
+- Singh, Gao, Yavari et al. (2013). Data-based quadrature imbalance compensation for a CW Doppler radar system. IEEE Trans. MTT 61(4).
+- Fitzgibbon, Pilu, Fisher (1999). Direct least square fitting of ellipses. IEEE Trans. PAMI 21(5); Halir, Flusser (1998). Numerically stable direct least squares fitting of ellipses. WSCG.
+- Hermes (1988). Measurement of pitch by subharmonic summation. J. Acoust. Soc. Am. 83(1).
+- Pan, Tompkins (1985). A real-time QRS detection algorithm. IEEE Trans. Biomed. Eng. 32(3).
+- Schellenberger, Shi, Steigleder, Malessa, Michler, Hameyer, Neumann, Lurz, Weigel, Ostgathe, Koelpin (2020). A dataset of clinically recorded radar vital signs with synchronised reference sensor signals. Scientific Data 7, 291. doi:10.1038/s41597-020-00629-5; data doi:10.6084/m9.figshare.12186516 (CC BY 4.0).
