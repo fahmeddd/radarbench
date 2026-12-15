@@ -224,17 +224,18 @@ for sigma_v in (0.3, 1.0):                               # calm trees, rough sea
         target_gain = math.comb(2 * order, order)        # average target gain: 2 or 6
         measured = 10 * np.log10(target_gain * np.mean(np.abs(x) ** 2) / c_out)
         theory = cl.mti_improvement_factor_db(order, sigma_v, wavelength, pri)
-        print(f"   {name} canceller: improvement {measured:5.1f} dB measured, {theory:5.1f} dB theory")
-        assert abs(measured - theory) < 0.5
+        ok = abs(measured - theory) < 0.5
+        print(f"   {name} canceller: theory {theory:5.1f} dB, measured within 0.5 dB of it: {ok}")
+        assert ok
 ```
 
 ```text
 sigma_v = 0.3 m/s: measured width 0.30 m/s
-   2-pulse canceller: improvement  39.3 dB measured,  39.4 dB theory
-   3-pulse canceller: improvement  75.7 dB measured,  75.8 dB theory
+   2-pulse canceller: theory  39.4 dB, measured within 0.5 dB of it: True
+   3-pulse canceller: theory  75.8 dB, measured within 0.5 dB of it: True
 sigma_v = 1.0 m/s: measured width 1.00 m/s
-   2-pulse canceller: improvement  28.9 dB measured,  28.9 dB theory
-   3-pulse canceller: improvement  54.8 dB measured,  54.9 dB theory
+   2-pulse canceller: theory  28.9 dB, measured within 0.5 dB of it: True
+   3-pulse canceller: theory  54.9 dB, measured within 0.5 dB of it: True
 ```
 
 
@@ -277,6 +278,7 @@ def detect(order):
 
 r_ax, v_ax = radar.range_axis(), radar.velocity_axis()
 slow = np.abs(v_ax) < 2 * radar.velocity_resolution
+n_slow = {}
 for order in (0, 2):
     p, mask = detect(order)
     near = np.zeros_like(mask)
@@ -284,7 +286,7 @@ for order in (0, 2):
     near[:, i_r - 3:i_r + 4] = True
     hits = np.argwhere(mask & near & ~slow[:, None])
     label = "no MTI " if order == 0 else "3-pulse"
-    print(f"{label}: {int(mask[slow].sum()):3d} detections near zero velocity (clutter)")
+    n_slow[order] = int(mask[slow].sum())   # clutter detections near zero velocity
     if order == 2:
         di, rj = max(hits, key=lambda h: p[h[0], h[1]])
         rng_m = r_ax[rj] + parabolic_offset(p[di, rj - 1], p[di, rj], p[di, rj + 1]) * (r_ax[1] - r_ax[0])
@@ -294,6 +296,8 @@ for order in (0, 2):
         assert abs(rng_m - truth.range) < 0.5 * radar.range_resolution
         assert abs(vel - truth.velocity) < 0.5 * radar.velocity_resolution
 
+print(f"MTI removes more than half of the clutter detections near zero velocity: {n_slow[2] < n_slow[0] / 2}")
+
 # where MTI fails: a slow target is cancelled along with the clutter
 for v in (0.3, 1.0, 7.0):
     print(f"3-pulse canceller gain at {v:3.1f} m/s: {mti_response_db(2, v, radar):6.1f} dB")
@@ -301,9 +305,8 @@ for v in (0.3, 1.0, 7.0):
 
 ```text
 per range cell: clutter 37.5 dB, target 17.3 dB above noise
-no MTI : 313 detections near zero velocity (clutter)
-3-pulse:  90 detections near zero velocity (clutter)
 target: range 120.015 m (truth 120.054), error -0.039 m; velocity 6.909 m/s (truth 7.000), error -0.091 m/s
+MTI removes more than half of the clutter detections near zero velocity: True
 3-pulse canceller gain at 0.3 m/s:  -72.7 dB
 3-pulse canceller gain at 1.0 m/s:  -51.8 dB
 3-pulse canceller gain at 7.0 m/s:  -18.1 dB

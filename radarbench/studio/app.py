@@ -2114,8 +2114,16 @@ def screenshot(path, frame=None, timeout_s: float = 600.0, **kw) -> int:
         win.goto(n_av // 2 if frame is None else frame)
     app.processEvents()
     ok = win.grab().save(str(path))
-    print(("saved " if ok else "FAILED to save ") + str(path))
+    print(("saved " if ok else "FAILED to save ") + str(path), flush=True)
+    # Tidy shutdown: let any worker thread finish and stop timers (Blip's animation)
+    # before the window is destroyed, so Qt never tears down a live thread or timer.
+    if win.worker is not None and win.worker.isRunning():
+        win.worker.wait(10_000)
+    for timer in win.findChildren(QtCore.QTimer):
+        timer.stop()
     win.close()
+    win.deleteLater()
+    app.processEvents()
     return 0 if ok else 1
 
 
