@@ -1,0 +1,283 @@
+"""Generic CSV detection-list reader (range, radial velocity, angles, SNR).
+
+Format overview
+---------------
+Many on-board radar modules and user processing scripts write one row per
+detection in a plain CSV file. With the default column names, a minimal file
+looks like::
+
+    frame,t,range_m,velocity_mps,azimuth_deg,elevation_deg,snr_db
+    0,0.00,12.50,-3.20,4.5,0.0,18.2
+    0,0.00,24.00,1.10,-8.0,0.0,14.7
+    1,0.05,12.34,-3.20,4.5,0.0,18.5
+
+Any subset of those columns may be present (as long as ``range_m`` or
+``velocity_mps``, or their mapped names in ``columns``, exists). Missing
+optional columns default as follows:
+
+* ``frame`` / ``t``: if ``frame`` is absent, consecutive distinct ``t`` values
+  form frames (or everything becomes frame ``0``); if ``t`` is absent, frame
+  timestamps default to ``frame_index * frame_period`` (or ``float(frame)``).
+* ``range_m``: ``nan`` (as for rangeless CW Doppler detections).
+* ``velocity_mps``: ``nan``.
+* ``azimuth_deg``: ``nan`` (the tracker then runs in range-only mode).
+* ``elevation_deg``: ``0.0`` (horizontal plane).
+* ``snr_db``: ``nan``, with ``meta["snr_db_is"] = "none (NaN)"`` added on each
+  frame in accordance with the devices contract.
+
+Sign & hardware check
+---------------------
+RadarBench defines **positive radial velocity as moving away (receding)**.
+By default (``doppler_sign=+1``) the file is assumed to follow that convention;
+pass ``doppler_sign=-1`` when your file records approaching targets as positive.
+``hardware_verified = False``: check on real hardware exports that receding
+objects yield positive velocity and azimuth sign matches right-of-boresight.
+"""
+
+from __future__ import annotations
+
+import csv
+import math
+from pathlib import Path
+from typing import Iterator
+
+from ..detection import Detection
+from ..pointcloud import PointCloud
+from . import Adapter, Frame, register_device
+
+DEFAULT_COLUMNS = {
+    "frame": "frame",
+    "t": "t",
+    "range_m": "range_m",
+    "velocity_mps": "velocity_mps",
+    "azimuth_deg": "azimuth_deg",
+    "elevation_deg": "elevation_deg",
+    "snr_db": "snr_db",
+}
+
+_COLUMN_ALIASES = {
+    "range": "range_m",
+    "velocity": "velocity_mps",
+    "azimuth": "azimuth_deg",
+    "elevation": "elevation_deg",
+    "time": "t",
+    "snr": "snr_db",
+}
+
+RANGE_UNITS = {
+    "m": 1.0,
+    "ft": 0.3048,
+    "cm": 0.01,
+    "mm": 0.001,
+    "yd": 0.9144,
+}
+
+SPEED_UNITS = {
+    "mps": 1.0,
+    "m/s": 1.0,
+    "kmh": 1.0 / 3.6,
+    "km/h": 1.0 / 3.6,
+    "kmph": 1.0 / 3.6,
+    "mph": 0.44704,
+    "fps": 0.3048,
+    "cmps": 0.01,
+}
+
+
+def _resolve_columns(columns: dict[str, str | None] | None) -> dict[str, str | None]:
+    resolved: dict[str, str | None] = dict(DEFAULT_COLUMNS)
+    if columns:
+        for key, col_name in columns.items():
+            canonical = _COLUMN_ALIASES.get(key, key)
+            if canonical not in resolved:
+                raise ValueError(
+                    f"unknown column key {key!r}; expected one of {list(DEFAULT_COLUMNS)}"
+                )
+            resolved[canonical] = col_name
+    return resolved
+
+
+def _parse_float(row: dict[str, str], col: str | None, default: float) -> float:
+    if not col:
+        return default
+    raw = row.get(col)
+    if raw is None:
+        return default
+    s = raw.strip()
+    return float(s) if s else default
+
+
+def _parse_int(value: str, fallback: int) -> int:
+    s = value.strip()
+    if not s:
+        return fallback
+    try:
+        return int(s)
+    except ValueError:
+        return int(float(s))
+
+
+@register_device
+class CSVDetections(Adapter):
+    """Generic CSV detection-list reader -> ``kind="points"`` frames.
+
+    Parameters
+    ----------
+    columns : dict[str, str | None], optional
+        Override default CSV column names (keys: ``frame``, ``t``, ``range_m``,
+        ``velocity_mps``, ``azimuth_deg``, ``elevation_deg``, ``snr_db``).
+    range_unit : str, default ``"m"``
+        Range unit in the CSV (``"m"``, ``"ft"``, ``"cm"``, ``"mm"``, ``"yd"``).
+    speed_unit : str, default ``"mps"``
+        Speed unit in the CSV (``"mps"``, ``"kmh"``, ``"mph"``, ``"fps"``, ...).
+    doppler_sign : {+1, -1}, default ``+1``
+        Use ``+1`` when CSV velocity is already ``+ = receding``, or ``-1`` to
+        negate CSV velocity (e.g. ``+ = approaching`` sensors).
+    frame_period : float, optional
+        Fallback seconds per frame when no ``t`` column is present.
+
+    ``hardware_verified = False``.
+    """
+
+    name = "csv-detections"
+    description = "Generic CSV detection list (range, velocity, angle, SNR per frame)"
+    kind = "points"
+    file_patterns = ("*.csv",)
+    vendor_docs = ("https://www.rfc-editor.org/rfc/rfc4180",)
+    hardware_verified = False
+
+    def matches(self, path) -> bool:
+        if not super().matches(path):
+            return False
+        p = Path(path)
+        if not p.is_file():
+            return False
+        try:
+            with p.open("r", encoding="utf-8-sig", newline="") as fh:
+                reader = csv.reader(fh)
+                for row in reader:
+                    if not row or not any(cell.strip() for cell in row):
+                        continue
+                    headers = {cell.strip() for cell in row}
+                    return "range_m" in headers or "velocity_mps" in headers
+        except (OSError, UnicodeError, csv.Error):
+            return False
+        return False
+
+    def open(
+        self,
+        path,
+        *,
+        columns: dict[str, str | None] | None = None,
+        range_unit: str = "m",
+        speed_unit: str = "mps",
+        doppler_sign: int = 1,
+        frame_period: float | None = None,
+        **_,
+    ) -> Iterator[Frame]:
+        ru = range_unit.strip().lower()
+        su = speed_unit.strip().lower()
+        if ru not in RANGE_UNITS:
+            raise ValueError(f"unsupported range_unit {range_unit!r}; supported: {sorted(RANGE_UNITS)}")
+        if su not in SPEED_UNITS:
+            raise ValueError(f"unsupported speed_unit {speed_unit!r}; supported: {sorted(SPEED_UNITS)}")
+        if doppler_sign not in (-1, 1):
+            raise ValueError(f"doppler_sign must be +1 or -1, got {doppler_sign!r}")
+
+        range_scale = RANGE_UNITS[ru]
+        speed_scale = SPEED_UNITS[su] * doppler_sign
+        colmap = _resolve_columns(columns)
+
+        with Path(path).open("r", encoding="utf-8-sig", newline="") as fh:
+            reader = csv.DictReader(fh)
+            if reader.fieldnames is None:
+                return
+            fieldnames = [name.strip() for name in reader.fieldnames if name is not None]
+            header_set = set(fieldnames)
+
+            active = {k: (v if v in header_set else None) for k, v in colmap.items()}
+            if active["range_m"] is None and active["velocity_mps"] is None:
+                raise ValueError(
+                    f"CSV must contain at least {colmap['range_m']!r} or {colmap['velocity_mps']!r}; "
+                    f"found columns {fieldnames}"
+                )
+
+            grouped: dict[object, list[tuple[float | None, Detection]]] = {}
+            order: list[object] = []
+
+            for raw_row in reader:
+                row = {k.strip(): v for k, v in raw_row.items() if k is not None}
+                if not any((v or "").strip() for v in row.values()):
+                    continue
+
+                t_val = _parse_float(row, active["t"], float("nan"))
+                t_opt = t_val if math.isfinite(t_val) else None
+
+                if active["frame"] is not None and (row.get(active["frame"]) or "").strip():
+                    key: object = ("f", _parse_int(row[active["frame"]], 0))
+                elif t_opt is not None:
+                    key = ("t", t_opt)
+                else:
+                    key = ("f", 0)
+
+                if key not in grouped:
+                    grouped[key] = []
+                    order.append(key)
+
+                rng = _parse_float(row, active["range_m"], float("nan"))
+                if math.isfinite(rng):
+                    rng *= range_scale
+
+                vel = _parse_float(row, active["velocity_mps"], float("nan"))
+                if math.isfinite(vel):
+                    vel *= speed_scale
+
+                az = _parse_float(row, active["azimuth_deg"], float("nan"))
+                el = _parse_float(row, active["elevation_deg"], 0.0)
+                snr = _parse_float(row, active["snr_db"], float("nan"))
+                power = 10.0 ** (snr / 10.0) if math.isfinite(snr) else float("nan")
+
+                grouped[key].append((
+                    t_opt,
+                    Detection(
+                        range=rng,
+                        velocity=vel,
+                        angle_deg=az,
+                        snr_db=snr,
+                        power=power,
+                        range_bin=-1,
+                        doppler_bin=-1,
+                        elevation_deg=el,
+                    ),
+                ))
+
+        convention = (
+            f"CSV detections ({range_unit}, {speed_unit}); "
+            f"v_radarbench = v_csv * {SPEED_UNITS[su]:g} * ({doppler_sign:+d})"
+        )
+        for idx, key in enumerate(order):
+            items = grouped[key]
+            dets = [d for _, d in items]
+            frame_num = key[1] if key[0] == "f" else idx
+            t_candidates = [tv for tv, _ in items if tv is not None]
+            if t_candidates:
+                t = t_candidates[0]
+            elif frame_period is not None:
+                t = idx * float(frame_period)
+            else:
+                t = float(frame_num)
+
+            meta = {
+                "frame_number": frame_num,
+                "device_convention": convention,
+                "doppler_sign": doppler_sign,
+            }
+            if active["snr_db"] is None or all(not math.isfinite(d.snr_db) for d in dets):
+                meta["snr_db_is"] = "none (NaN)"
+
+            yield Frame(
+                t=float(t),
+                points=PointCloud.from_detections(dets, t=float(t), frame=frame_num),
+                detections=dets,
+                meta=meta,
+            )

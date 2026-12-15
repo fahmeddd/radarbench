@@ -13,6 +13,7 @@ only fix bugs.
   saved under the previous names still open.
 
 ### Added
+- `csv-detections` device adapter (`CSVDetections`, kind `"points"`) in `radarbench/devices/csv_detections.py` for generic CSV detection tables with custom column mapping, unit conversion, and `doppler_sign`.
 - `cfar_1d(..., method="log")`, `log_cfar_2d`, and built-in pipeline stage `cfar_method="log"` (log-CFAR / geometric-mean CFAR on log-detected power).
 - `radarbench.platform`: a radar on the move (car, ship with roll/pitch/heave, waypoints, recorded tracks) with
   mounting and lever arm; `simulate_frame(platform=, blockers=)`; targets appearing, disappearing and hidden behind
