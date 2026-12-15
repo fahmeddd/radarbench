@@ -228,24 +228,35 @@ calibrated array unless stated. Velocity is always checked next to range.
 
 ## Known limitations
 
-- **Simulated targets are point scatterers** in white noise: good for checking
-  structure and formulas, not for RCS fluctuation, multipath or real clutter.
-- **No adapter is hardware-verified yet** (see above).
+- **Much is still beta.** Only part of RadarBench has been checked on real recorded data; the main
+  processing chain (pipeline, CFAR, detection, angle finding, tracking) has so far been checked
+  against theory and simulation only. See **[What's proven, and what's beta](https://fahmeddd.github.io/radarbench/maturity/)**.
+- **Only two device readers are hardware-verified:** the MIT coffee-can readers, on MIT's own
+  recordings. Every other reader is beta (see [Supported radars](#supported-radars)).
+- **Simulated targets have a fixed radar cross-section:** point scatterers with no Swerling-style
+  fluctuation. Clutter (ground, sea, rain), two-ray multipath, interference and moving or scanning
+  radars can be added as effects, but their realism has not been compared with real recordings.
 - **Zero-velocity blind zone:** static-clutter removal also deletes anything
   at zero radial velocity — a hovering drone's body, a person crossing exactly
   sideways. Rotor micro-Doppler survives; turn clutter removal off when needed.
-- **Flat antenna element pattern;** MIMO is TDM only (no DDMA / BPM).
+- **Flat antenna element pattern;** MIMO is time-division (TDM) or code-division (PMCW); no DDMA
+  or BPM.
 - **Tracker** works in the range–azimuth plane, does not unwrap aliased
-  velocity, and skips detections without range (CW).
+  velocity (open issue [#23](https://github.com/fahmeddd/radarbench/issues/23)), and skips detections
+  without range (CW).
 - **Range sidelobes:** strong targets show matched-filter or window sidelobes
   (Barker −22 dB, Hann-tapered LFM ≈ −30 dB) that a CFAR can detect as extra
   targets at the target's own speed.
 - **Coffee-can sweep band is a parameter** (default 2.402–2.495 GHz, from the course's scripts): measure
   your unit's sweep; it sets the range scale.
-- **Speed:** pure NumPy. OS-CFAR calibrates its threshold once per process
-  (seconds to tens of seconds), then runs ~0.1 s per 128 × 256 frame; CA-CFAR
-  is faster. SAR uses backprojection (exact, slower than omega-k).
-- **Classifier accuracy** is measured on simulated data only.
+- **Speed:** NumPy by default; the Numba engine (`pip install "radarbench[fast]"`) speeds up OS-CFAR
+  and SAR backprojection, and a GPU engine (CuPy) exists but is beta. OS-CFAR calibrates its
+  threshold once per process (seconds to tens of seconds), then runs ~0.1 s per 128 × 256 frame;
+  CA-CFAR is faster. SAR offers backprojection (exact, slowest), omega-k and polar-format imaging.
+- **Real-data results have weak spots,** all listed on [RadarBench on real data](https://fahmeddd.github.io/radarbench/validation/):
+  telling sitting from standing (Glasgow) is near chance; for two of the ten people in the vital-signs
+  data the heart rate reads about 3 beats/min high in a quarter of windows while marked "good"; and
+  beat-to-beat timing (60 ms RMS) is less precise than the dataset authors' own processing.
 
 ---
 
