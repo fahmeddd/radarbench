@@ -17,10 +17,14 @@ only fix bugs.
 - **Diagnosis of the remaining excess** (docs/validation.md, section 8, round 3): the tail matches theory down
   to 1e-4; beyond it, 41 % of the extra alarms come from a few persistent hot cells (a steady signal from one
   direction at a fixed range and speed, not receiver noise) and 38 % from the reflector columns' neighbours.
-  After the change most of what is left is the persistent signal, which a noise-only rule must handle, not
+  After the change about half of what is left is the persistent signal, which a noise-only rule must handle, not
   CFAR. `cfar_noise.long_term_level`, `GAO_BALANCE_NEIGHBOURS`, `gao_exam3_sequences`, and
   `balance_neighbours=` on the AWR1843 harness functions.
 - A per-cell history ("clutter map") was tried and rejected: it cost 2.7 % of the real detections.
+- **Third TI AWR1843 exam** (`gao_exam3_sequences`: the last two unused recordings of the release), rule written
+  and method frozen before scoring, scored once: 1.06-1.11x at 1e-4 (passes 2x, upper limits included); too
+  small to test 1e-6 (one alarm, 0.6 expected), as stated before scoring. Every exam scoring is listed in the
+  exam log in docs/validation.md.
 - No second radar qualifies yet (round-3 survey of a dozen public datasets in docs/validation.md). CFAR stays
   beta.
 

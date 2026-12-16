@@ -360,3 +360,21 @@ def test_round3_tuning_reproduces():
         assert a["cells"] == 34_654_198 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)
     lo = _ratio(r["labels_only"], "ca", 1e-6)
     assert lo["cells"] == 41_396_608 and lo["false_alarms"] == 90
+
+
+@pytest.mark.realdata
+@pytest.mark.skipif(len(EXAM3) < 2, reason="third-exam recordings not under RADARBENCH_DATA_DIR")
+def test_third_exam_reproduces():
+    """The third final exam (2 recordings, 225 labelled frames), scored once with the frozen round-3 method:
+    1.06-1.11x at 1e-4 (passes 2x, upper limits included) and one alarm at 1e-6 where 0.6 are expected (too few
+    cells to decide 1e-6, as written down before scoring)."""
+    r = N.gao_false_alarms(EXAM3, pfas=(1e-4, 1e-6), looks="balanced", region=N.GAO_REGION_V2,
+                           balance_neighbours=N.GAO_BALANCE_NEIGHBOURS)
+    want = {"ca": (64, 1), "os": (61, 1), "log": (61, 1)}
+    for m, (k4, k6) in want.items():
+        a, b = _ratio(r, m, 1e-4), _ratio(r, m, 1e-6)
+        assert a["cells"] == 575_420 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)
+        assert a["ratio_upper"] < 2.0
+        assert b["ratio_upper"] > 2.0   # undecided at 1e-6: the interval is far too wide
+    assert r["radar_removed"]["cells"] == 120_964
+    assert _ratio(r["labels_only"], "ca", 1e-4)["cells"] == 696_384

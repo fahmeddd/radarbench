@@ -275,20 +275,28 @@ _ENTRIES = [
         "recordings chosen from labels only, scored once: 33.1 million cells) reads CA / OS / log 1.18 / 1.19 / "
         "1.18x at 1e-4, upper 95 % limits 1.21-1.23x, and 2.12 / 2.15 / 2.12x at 1e-6, upper limits 2.63-2.71x; "
         "re-analysed with one fixed detector for the movers (32.3 million cells) 1.18x and 2.10x, and from the "
-        "labels alone (40.8 million cells, unlabelled movers kept in) 1.42x and 22x. The radar's own mover checks "
+        "labels alone (40.8 million cells, unlabelled movers kept in) 1.42x and 22x. Round 3 traced the excess at 1e-6 "
+        "to two places: a few cells at a fixed range and speed that hold a steady signal from one direction (not "
+        "noise; 41 % of the excess) and the columns next to the strong reflectors (38 %); balancing those neighbours "
+        "too (balance_channels(neighbours=2)) brings the tuning data to CA 1.41x, OS and log 1.33x at 1e-6 (upper "
+        "limits 1.70-1.87x) with the same detections; the third exam (the last 2 unused recordings, 0.58 million "
+        "cells, scored once) reads 1.06-1.11x at 1e-4 (upper limits 1.48-1.56x) and is too small to test 1e-6 (1 "
+        "alarm, 0.6 expected). The radar's own mover checks "
         "remove cells that hold many alarms, so they are not independent of the count. Measured looks are a "
         "second-moment approximation (balance the channels too) and can hide a target inside a coherent "
         "echo's column (signal_gate is the opt-in guard). The first exam (round 1) failed on a "
         "car that the old noise-only rule let in. No second radar qualifies: Glasgow 5.8 GHz and Rad-R (cascaded "
         "77 GHz) carry persistent Doppler lines, KTH/SAAB has too few cells (CA 1.53x and log 0.83x at 1e-4), "
         "RaDICaL and ColoRadar are unreachable, RADIal (moving, Doppler-multiplexed) has no rule-defined noise "
-        "cells. On CARRADA maps CA, OS and log land at 0.82-1.06x at 1e-2 and find 99-100 % of labelled objects "
+        "cells; of a dozen more checked in round 3, RT-Pose measures too slow a speed range to leave noise-only "
+        "cells and RaDelft, K-Radar and HuPR need an access request. On CARRADA maps CA, OS and log land at 0.82-1.06x at 1e-2 and find 99-100 % of labelled objects "
         "(chance 44-54 %).",
-        to_prove="The default 1e-6 within 2x, upper 95 % limit included, on an untouched exam (the TI AWR1843 "
-                 "noise's far tail still reads 2.1x), and a second multi-channel raw-data radar from a still "
-                 "platform without persistent spurs and with 10-30 million noise-only cells; then an independent "
-                 "review.",
-        scope="CA, OS and log-CFAR with equalise=True (measured looks, balanced channels) on raw TI AWR1843 77 GHz "
+        to_prove="The default 1e-6 within 2x, upper 95 % limit included, on an untouched exam of 10 million cells "
+                 "or more (the last exam to test it read 2.1x; the round-3 method has not been examined at 1e-6, "
+                 "and the TI AWR1843 release has no unused recordings left, so new recordings are needed), and a "
+                 "second multi-channel raw-data radar from a still platform without persistent spurs and with "
+                 "10-30 million noise-only cells; then an independent review.",
+        scope="CA, OS and log-CFAR with equalise=True (measured looks, balanced channels and their neighbours) on raw TI AWR1843 77 GHz "
               "noise; plain Doppler-only CFAR on KTH/SAAB 77 GHz noise; plain CFAR on CARRADA's archived maps.",
         datasets=("TI AWR1843 raw ADC (Gao et al.)", "KTH/SAAB 77 GHz", "CARRADA 77 GHz maps",
                   "Glasgow 5.8 GHz and Rad-R 77 GHz (tried, unusable for this test)"),
@@ -297,8 +305,11 @@ _ENTRIES = [
             "recordings and scored once on an untouched final exam.",
         evidence_test="tests/test_validation_cfar_noise.py",
         final_exam="TI AWR1843: first exam (5 recordings, round 1, failed, now tuning data); second exam "
-                   "GAO_EXAM2_SEQUENCES (12 recordings, scored once in round 2: passes at 1e-4, fails at 1e-6)",
-        not_covered="1e-6 within 2x on any radar; anything but the TI AWR1843 for equalise, measured looks and "
+                   "GAO_EXAM2_SEQUENCES (12 recordings, scored once in round 2: passes at 1e-4, fails at 1e-6); "
+                   "third exam GAO_EXAM3_SEQUENCES (2 recordings, scored once in round 3: passes at 1e-4, too "
+                   "small to test 1e-6)",
+        not_covered="1e-6 within 2x on any radar; the persistent fixed-cell signals that remain (a noise-only "
+                    "rule question); anything but the TI AWR1843 for equalise, measured looks and "
                     "balancing; detection probability with balancing on real targets; movers that are never "
                     "labelled and never seen by the radar's own checks; GO/SO-CFAR on real data; CARRADA's "
                     "archived maps below 1e-2 (real unlabelled echoes set a floor).",

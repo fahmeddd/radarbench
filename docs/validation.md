@@ -1233,7 +1233,7 @@ exam result): `pms2000` 1.04x / 1.66x at 1e-4 / 1e-6, `css1000` 1.08x / 1.03x, `
 
 The first exam was burned. Its five recordings joined the three method recordings as **tuning
 data** (eight recordings), and a new, untouched exam was chosen. Every exam scoring is logged here:
-first exam scored once (round 1, failed, above); second exam scored once (below), then re-analysed once for reporting only (fixed-detector mover flags and a labels-only bound; not re-scored, no decision changed).
+first exam scored once (round 1, failed, above); second exam scored once (below), then re-analysed once for reporting only (fixed-detector mover flags and a labels-only bound; not re-scored, no decision changed). The full log, with the third exam, is at the end of round 3 below.
 
 **1. A noise-only rule that a moving object cannot fool (rule v2, `GAO_REGION_V2`).** The first
 rule only kept cells 2.5 m from each labelled object. Rule v2 leaves out every cell an object
@@ -1422,17 +1422,18 @@ At 1e-5 (411 alarms, 346.5 expected) the shares are 35 % / 42 % / 22 % / 1 %. Fa
 still reflectors (8-26 m) the receiver's noise keeps the promise. Other ways of cutting the same alarms:
 
 - *By recording:* six of the eight read 1.4x or more; no single recording carries the excess.
-- *By speed:* 2.2x at 4.5-5.5 m/s (where the hot cells are), 1.3-1.5x faster.
+- *By speed:* 2.2x at 4.5-5.5 m/s (where the hot cells are), 1.3-1.45x faster.
 - *By frame:* every alarm at 1e-6 is in a different frame (0.15 frames with two were expected), so
   these are not bursts of interference. At 1e-5, 36 frames hold two or more (13.8 expected).
-- *By channel:* the alarms look like noise across the 8 channels. The strongest beam holds 41 % of a
-  cell's power (median), random noise cells 39 %, and the alarms point in every direction.
+- *By channel:* the alarms look like noise across the 8 channels. The best single direction captures
+  41 % of an alarm cell's power (median; random noise cells: 39 %; an echo from one direction: up
+  to 100 %), and the alarms point in every direction.
 - *Persistence:* 12 of the 54 have a strong cell (above the 1e-3 threshold) within two bins in a
   neighbouring frame; about 5 would by chance. Four of the 12 are hot cells and three sit in the
   reflector columns.
 
-**3. What the hot cells are.** In `pms2000`, `pbms002` and `pbss000` (more weakly in `bms1000` and
-`cms1000`; two recording days) the cells at 3.79 m and -4.9 to -5.1 m/s sit 7-38 % above their ring
+**3. What the hot cells are.** In `pms2000`, `pbms002` and `pbss000` (more weakly in `pms1000` and
+`pcms005`; three recording days) the cells at 3.79 m and -4.9 to -5.1 m/s sit 7-38 % above their ring
 for the whole recording. Their channel pattern is steady: one direction holds 47 % of their power
 (noise: 12.5 %), so it is a real signal arriving from one direction. It does not move: its range
 and speed stay fixed for 30 seconds. It does not line up with the strong still reflector in the same
@@ -1440,7 +1441,7 @@ range bin (alignment 0.11; chance 0.125), so it is not that reflector's own side
 spur or something steady that vibrates or rotates; the data cannot tell which. Either way it is not
 receiver noise, and a CFAR is right to flag it.
 
-The brief for this round said: if most of the excess comes from real, unlabelled objects, stop and
+The plan for this round was: if most of the excess came from real, unlabelled objects, stop and
 fix the noise-only rule instead. Here the persistent signal is 41 % of the excess (not most), and it
 is not a moving object, so round 3 went on with the second cause.
 
@@ -1456,7 +1457,7 @@ main lobe. Neighbours = 2 comes from the window's shape, not from trying values.
 
 Also tried (iteration 1) and **rejected**: a per-cell history (a "clutter map"): each cell's running
 median of its own CFAR statistic over earlier frames, the map divided by it where it is clearly
-raised. It removed 4 of the 8 hot-cell alarms, but the labelled people, cyclist and car were found in
+raised. It removed 4 of the 54 alarms at 1e-6, but the labelled people, cyclist and car were found in
 8,674 of 9,235 object-frames instead of 8,927 (2.7 % fewer): people who walk back and forth at the
 same ranges and speeds look "persistent" too. It would also hide steady real signals, the wrong job
 for a noise test.
@@ -1473,9 +1474,10 @@ Clopper-Pearson and block-bootstrap 95 % intervals):
 From the labels alone (41,396,608 cells, the bound): CA 2.27x → 2.17x at 1e-6. At 1e-4 the change
 adds 4-28 alarms (0.1-0.8 %), well inside the intervals.
 
-After the change, range bin 17 (the hot cells) holds 8 of CA's 49 alarms: 7.7 of the 14.3 extra (54 %).
-**Most of what is left is that persistent signal**, which belongs in the noise-only rule, not in
-CFAR. Everywhere else CA reads 41 alarms where about 34.4 are expected (1.19x).
+After the change, range bin 17 (the hot cells) holds 8 of CA's 49 alarms where 0.5 are expected:
+7.5 of the 14.3 extra (52 %).
+**About half of what is left is that persistent signal**, which belongs in the noise-only rule,
+not in CFAR. Everywhere else CA reads 41 alarms where 34.1 are expected (1.20x).
 
 Checks of the change:
 
@@ -1521,17 +1523,57 @@ before scoring: at 1e-6 about 0.7 alarms are expected, and even zero alarms woul
 flagged columns and two columns either side, measured looks, rule v2 with the fixed-detector checks,
 CA / OS / log, design rates 1e-2 to 1e-6, bootstrap over 1-second blocks. Scored once.
 
-*Not scored yet: this version of the page freezes the method and the scoring rules before the third exam is read.*
+**8. The third exam, scored once** (2026-12-16 15:32 CST, code of the freeze commit 537e28f). Rule v2 with
+the fixed-detector checks leaves 575,420 cells in 225 frames (8 one-second blocks; so few blocks make
+the bootstrap interval rough). Ratio, then the Clopper-Pearson and block-bootstrap 95 % intervals:
+
+| design rate | CA | OS | log |
+|---|---|---|---|
+| 1e-2 | 1.00x | 0.99x | 1.00x |
+| 1e-3 | 0.97x | 0.99x | 0.97x |
+| 1e-4 | 64 / 57.5: **1.11x** (0.86-1.42; 0.61-1.55) | 61: 1.06x (0.81-1.36; 0.61-1.56) | 61: 1.06x (0.81-1.36; 0.59-1.48) |
+| 1e-5 | 9: 1.56x (0.72-2.97) | 9: 1.56x | 8: 1.39x |
+| 1e-6 | 1 / 0.58: 1.74x (0.04-9.68; 0.00-5.34) | 1: 1.74x | 1: 1.74x |
+
+From the labels alone (696,384 cells): CA 1.12x at 1e-4 (0.89-1.40; 0.71-1.49) and 1 alarm at 1e-6
+where 0.7 are expected. The radar's checks removed 120,964 cells holding 14 CA alarms at 1e-4 and none
+at 1e-6.
+
+So **at 1e-4 the third exam passes**, upper limits included (1.48-1.56x for every method), the third
+untouched set in a row to do so. **At 1e-6 it cannot decide anything**: one alarm where 0.6 were
+expected is consistent with anything from 0.04x to 9.7x. As written down before scoring, this exam
+was too small for 1e-6; the 1e-6 promise on this radar stays unproven (round 2's exam: 2.10x).
+
+**Exam log** (every scoring of an exam, in order; none was ever re-scored for pass or fail):
+
+1. First exam (`GAO_EXAM_SEQUENCES`, round 1): scored once; failed (22.4x at 1e-6, a car let in by
+   the old rule). Now tuning data.
+2. Second exam (`GAO_EXAM2_SEQUENCES`, round 2): scored once (2.12x at 1e-6, 1.18x at 1e-4); then
+   re-analysed once for reporting only (fixed-detector flags, labels-only bound; 2.10x). It was not
+   scored with the round-3 method: that would not be an exam any more.
+3. Third exam (`GAO_EXAM3_SEQUENCES`, round 3): scored once (above).
+
+The release has no more unused recordings: **a fourth AWR1843 exam would need new recordings.**
 
 ### Failures, honestly
 
 - **At the default 1e-6 the promise is not kept within 2x on this radar.** The second exam reads
-  2.12–2.15x (upper limits 2.63–2.71x); tuning 1.55–1.61x (upper 1.96–2.08x). The first exam
-  failed for a different reason, a car that the old noise-only rule let in.
-- **At 1e-4 the promise is kept**: the second exam reads 1.18–1.19x, upper limits 1.21–1.23x.
+  2.12–2.15x (upper limits 2.63–2.71x). With round 3's neighbour balancing the tuning data read
+  1.33–1.41x (upper limits 1.70–1.87x), but no exam has tested that: the third exam was too small
+  to say anything at 1e-6 (one alarm, 0.6 expected), and the release has no unused recordings left.
+  The first exam failed for a different reason, a car that the old noise-only rule let in.
+- **At 1e-4 the promise is kept**: the second exam reads 1.18–1.19x (upper limits 1.21–1.23x), the
+  third 1.06–1.11x (upper limits 1.48–1.56x).
+- **About half of the excess left at 1e-6 is not noise.** A few cells at a fixed range and speed (3.79 m,
+  about -5 m/s) hold a steady signal from one direction in several recordings (round 3, part 3).
+  CFAR is right to flag it; it belongs in the noise-only rule. A per-cell history that would have
+  absorbed it cost 2.7 % of the real detections and was rejected.
 - **No second radar can be tested.** The Glasgow and Rad-R radars' fast cells carry persistent
   lines. KTH/SAAB has too few cells. RaDICaL and ColoRadar cannot be reached from here. RADIal
   has no noise-only cells that a fixed physical rule could pick.
+  Round 3 checked a dozen more (part 6): those with raw data either measure too slow a speed range
+  to leave noise-only cells (RT-Pose, 1.2 m/s) or move; RaDelft, K-Radar and HuPR need an access
+  request that only the owner can make.
 - **Rule v2 costs cells**: about half of a busy recording's cells. It still trusts the labels
   and the radar's own detections to find every mover. A mover that is never labelled, never
   flagged below 4.5 m/s, and never flagged twice in a row could still slip through.
@@ -1570,9 +1612,12 @@ looks="balanced", region=GAO_REGION_V2)` on `gao_tuning2_sequences()` and `gao_e
 `label_only_cells`, `reflector_column_diagnosis`, `gao_simulated_false_alarms(reach=True)`,
 `simulated_looks_study` and `radr_capture_summary` (the fixed-detector re-analysis and the
 labels-only bound are the `radar_removed` and `labels_only` entries of `gao_false_alarms`). The checks are in `tests/test_validation_cfar_noise.py` (full counts with
-`RADARBENCH_SLOW=1`) and `tests/test_cfar_looks.py`. The exam recordings are read from
-`$RADARBENCH_DATA_DIR/gao_exam/` and `gao_exam2/` (same layout as `gao_rawadc`; the second set's
-frames are re-saved as compressed MAT files). Full runs take 30–60 minutes per setting on one core.
+`RADARBENCH_SLOW=1`) and `tests/test_cfar_looks.py`. Round 3: `gao_false_alarms(..., looks="balanced",
+region=GAO_REGION_V2, balance_neighbours=GAO_BALANCE_NEIGHBOURS)` on `gao_tuning2_sequences()` and
+`gao_exam3_sequences()`, `long_term_level`, and `gao_object_detections(..., balance_neighbours=2)`; the cause
+table was built from a dump of the tuning maps (scripts kept outside the package). The exam recordings are read from
+`$RADARBENCH_DATA_DIR/gao_exam/`, `gao_exam2/` and `gao_exam3/` (same layout as `gao_rawadc`; the second
+and third sets' frames are re-saved as compressed MAT files; the third holds only its labelled frames). Full runs take 30–60 minutes per setting on one core.
 
 ## 9. Two objects closer than a beamwidth: TI AWR1843, camera truth
 
