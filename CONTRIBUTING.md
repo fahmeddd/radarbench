@@ -34,6 +34,25 @@ mkdocs build --strict                            # the docs site; broken links f
 GitHub runs the same tests on Linux, Windows and macOS with Python 3.10 to 3.13 for every
 pull request, so a change that passes here will almost always pass there.
 
+### Running the tests
+
+Two tiers, chosen with pytest markers (registered in `pyproject.toml`):
+
+```bash
+python -m pytest -q -p no:cacheprovider -m "not slow and not realdata" tests   # fast tier, while you work
+python -m pytest -q -p no:cacheprovider tests                                  # full suite, before you push
+```
+
+- `slow` marks a test that takes more than about 10 s; `realdata` marks a test that needs a
+  downloaded dataset (`RADARBENCH_DATA_DIR`, see `docs/validation.md`) and is skipped without it.
+- CI always runs the **full** suite; the fast tier is only a shortcut for quick iteration.
+- `RADARBENCH_SLOW=1` still switches on the few full-data re-runs that are skipped by default.
+- Real-data checks can reuse the detections of earlier runs: set `RADARBENCH_CACHE_DIR` to a
+  folder and the detection step (FFTs, CFAR, angle) of each recording is saved there and read back
+  next time, bit for bit, so changing the tracker or grouping only re-runs those. Any change to the
+  input files, the settings or the detection code makes it recompute. It is off when the variable
+  is unset; delete the folder to clear it.
+
 ## 3. What a good change looks like
 
 - **Every change comes with a test that checks physics against a prediction**, not just that

@@ -535,6 +535,7 @@ def _mit(*parts):
     return os.path.join(MIT_DIR, *parts)
 
 
+@pytest.mark.realdata
 @needs_mit
 def test_mit_ranging_example():
     rec = cc.open_wav(_mit("ranging_files", "running_outside_20ms.wav"), preset="mit_example", polarity="auto")
@@ -551,6 +552,7 @@ def test_mit_ranging_example():
     assert f["range"][0] > 25 and f["range"][-1] < 10
 
 
+@pytest.mark.realdata
 @needs_mit
 def test_mit_doppler_example():
     rec = cc.open_wav(_mit("doppler_files", "Off of Newton Exit 17.wav"), preset="mit_example")
@@ -561,6 +563,7 @@ def test_mit_doppler_example():
     assert 7 < np.median(v[strong]) < 11 and v[strong].max() < 15  # plausible exit-ramp traffic speeds
 
 
+@pytest.mark.realdata
 @needs_mit
 def test_mit_sar_example_stops():
     rec = cc.open_wav(_mit("sar_files", "towardswarehouse.wav"), preset="mit_example")
@@ -569,6 +572,7 @@ def test_mit_sar_example_stops():
     assert len(stops) > 20 and stops.shape[1] == 882
 
 
+@pytest.mark.realdata
 @needs_mit
 def test_mit_files_through_the_device_readers_are_verified():
     """The coffee-can device readers are marked hardware-verified because, on MIT's own recordings, they

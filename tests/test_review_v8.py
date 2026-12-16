@@ -142,6 +142,7 @@ def _my_r_peaks(ecg, fs):
     return np.unique([p - h + int(np.argmax(x[max(0, p - h):p + h])) for p in keep]) / fs
 
 
+@pytest.mark.realdata
 @needs_data
 @pytest.mark.parametrize("subject", ["GDN0001", "GDN0008", "GDN0010"])
 def test_real_heart_rate_vs_my_ecg_truth(subject):
@@ -167,6 +168,7 @@ def test_real_heart_rate_vs_my_ecg_truth(subject):
     assert np.mean(np.abs(err) > 0.4 * whole) < 0.02  # no octave (2x / half) errors
 
 
+@pytest.mark.realdata
 @needs_data
 def test_their_ecg_truth_matches_mine():
     vc = pytest.importorskip("radarbench.validation.vitals_clinical")

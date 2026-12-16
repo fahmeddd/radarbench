@@ -125,6 +125,7 @@ SEQS = {p.name: p for p in gao.sequences()}
 NEEDED = ("2019_05_09_mlms003", "2019_05_29_pbms007", T.CALIBRATION_SEQUENCE)
 
 
+@pytest.mark.realdata
 @pytest.mark.skipif(not all(s in SEQS for s in NEEDED), reason="Gao multi-object sequences not under RADARBENCH_DATA_DIR")
 def test_real_two_people_closer_than_a_beamwidth():
     """Camera-labelled pairs (2-14 deg apart, same range and speed) in two recordings: ML-refined IAA

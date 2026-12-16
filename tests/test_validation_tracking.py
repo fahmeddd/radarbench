@@ -25,6 +25,7 @@ CSEQ = {p.name: p for p in CA.sequences()}
 HELD_OUT = [n for n in ("2019-09-16-12-55-51", "2020-02-28-13-08-51") if n in CSEQ]
 
 
+@pytest.mark.realdata
 @pytest.mark.skipif(not HELD_OUT, reason="CARRADA held-out sequences not under RADARBENCH_DATA_DIR/carrada")
 @pytest.mark.parametrize("name", HELD_OUT)
 def test_carrada_one_track_per_object_and_few_false_tracks(name):
@@ -54,6 +55,7 @@ GSEQ = {p.name: p for p in G.sequences()}
 CYCLIST = "2019_04_09_bms1000"
 
 
+@pytest.mark.realdata
 @pytest.mark.skipif(CYCLIST not in GSEQ, reason="Gao et al. raw ADC cyclist sequence not present")
 def test_gao_cyclist_one_track_with_camera_velocity():
     """Held out: one track on the cyclist where the detector sees it, radial velocity against the
@@ -145,6 +147,7 @@ def radarscenes_tracking(seq_dir, tracking, max_scenes=None, moving_mps=0.5, on_
     return out
 
 
+@pytest.mark.realdata
 @pytest.mark.skipif(not (RS_SEQ / "radar_data.h5").is_file(), reason="RadarScenes sequence_1 not present")
 def test_radarscenes_cars_one_track_and_fewer_false_tracks():
     """Held out entirely (settings fixed on CARRADA before this was run)."""

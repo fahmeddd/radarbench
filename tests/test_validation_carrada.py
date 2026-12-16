@@ -12,6 +12,7 @@ needs = pytest.mark.skipif(len(SEQS) < 2, reason="CARRADA not under RADARBENCH_D
 NO_CARS = [p for p in SEQS.values() if 3 not in {c for v in V.read_boxes(p).values() for *_, c in v}]
 
 
+@pytest.mark.realdata
 @needs
 def test_noise_averaging_is_measured_consistently():
     """Every sequence's maps average about two dozen looks, not the radar's 8 channels."""
@@ -20,6 +21,7 @@ def test_noise_averaging_is_measured_consistently():
     assert max(ks) - min(ks) <= 3
 
 
+@pytest.mark.realdata
 @needs
 @pytest.mark.skipif(not NO_CARS, reason="no pedestrian/cyclist-only sequence present")
 @pytest.mark.parametrize("method", ["ca", "os", "log"])
@@ -31,6 +33,7 @@ def test_cfar_false_alarm_rate_on_real_noise(method):
     assert r["objects_found"] > 0.97
 
 
+@pytest.mark.realdata
 @needs
 def test_grouping_halves_tracks_per_object():
     seq = SEQS.get("2020-02-28-12-16-05") or next(iter(SEQS.values()))
@@ -43,6 +46,7 @@ def test_grouping_halves_tracks_per_object():
     assert grouped["off_object"] <= 1.15 * raw["off_object"]
 
 
+@pytest.mark.realdata
 @needs
 def test_held_out_noise_averaging_leaves_scored_sequences_out():
     """n_integrated for scored sequences is measured only on the other sequences."""
@@ -54,6 +58,7 @@ def test_held_out_noise_averaging_leaves_scored_sequences_out():
     assert 25 <= V.held_out_n_integrated(scored, SEQS.values(), equalise=True) <= 31
 
 
+@pytest.mark.realdata
 @needs
 @pytest.mark.skipif(not NO_CARS, reason="no pedestrian/cyclist-only sequence present")
 def test_equalised_cfar_is_conservative_on_carrada():
