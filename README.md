@@ -370,8 +370,9 @@ RadarBench builds on other people's work, credited in detail in
   al., and the raw-ADC automotive dataset by Xiangyu Gao et al. (none are included in this repository; see the real-data page for licences).
 - **Contributors:** [ShashankS1011](https://github.com/ShashankS1011) (log-CFAR, CSV
   detection reader, speed-limit warning, truth overlays, report units, doc examples,
-  Tutorial 1 exercise) and [kanalia7355](https://github.com/kanalia7355) (Oxford Radar
-  RobotCar reader). Thank you!
+  Tutorial 1 exercise), [kanalia7355](https://github.com/kanalia7355) (Oxford Radar
+  RobotCar reader) and [madireis](https://github.com/madireis) (CSV detection writer).
+  Thank you!
 
 ## How to cite
 
