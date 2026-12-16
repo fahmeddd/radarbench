@@ -72,3 +72,37 @@ def test_bad_arguments():
         StoneSoupTracker(association="mht")
     with pytest.raises(ValueError):
         StoneSoupTracker(filter="particle")
+
+
+def test_track_ids_are_deterministic():
+    """Ids follow the first timestamp and state, not the memory addresses that order a set."""
+    runs = [[(t.id, round(t.range, 9)) for t in _run("gnn", True)[0]] for _ in range(3)]
+    assert runs[0] == runs[1] == runs[2]
+    assert [i for i, _ in runs[0]] == sorted(i for i, _ in runs[0])
+
+
+@pytest.mark.parametrize("p", [1.0, 2.0])
+def test_gospa_matches_stone_soups_gospa_metric(p):
+    """radarbench.tracking.gospa (alpha = 2) against Stone Soup's own GOSPAMetric on 300 random cases
+    (Stone Soup needs at least one state on each side to find the time)."""
+    import datetime as dt
+
+    from stonesoup.measures import Euclidean
+    from stonesoup.metricgenerator.ospametric import GOSPAMetric
+    from stonesoup.types.state import State
+
+    from radarbench.tracking import gospa
+
+    rng = np.random.default_rng(1)
+    t = dt.datetime(2020, 1, 1)
+    worst = 0.0
+    for _ in range(150):
+        n, m = rng.integers(1, 6), rng.integers(1, 7)
+        X, Y = rng.uniform(0, 6, (n, 2)), rng.uniform(0, 6, (m, 2))
+        for c in (2.0, 3.0):
+            ours = gospa(Y, X, c=c, p=p)["gospa"]
+            theirs = GOSPAMetric(p=p, c=c, measure=Euclidean()).compute_gospa_metric(
+                [State(y.reshape(2, 1), timestamp=t) for y in Y],
+                [State(x.reshape(2, 1), timestamp=t) for x in X])[0].value["distance"]
+            worst = max(worst, abs(ours - theirs))
+    assert worst < 1e-9, worst

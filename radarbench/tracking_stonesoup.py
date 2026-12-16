@@ -233,11 +233,18 @@ class StoneSoupTracker:
         self.tracks -= self.deleter.delete_tracks(self.tracks)
         new = self.initiator.initiate(unused, when)
         self.tracks |= new
-        return [self._view(tr) for tr in self.tracks]
+        return [self._view(tr) for tr in self._ordered()]
 
     @property
     def confirmed_tracks(self) -> list[StoneSoupTrack]:
-        return [self._view(tr) for tr in self.tracks]
+        return [self._view(tr) for tr in self._ordered()]
+
+    def _ordered(self) -> list:
+        """The tracks in a fixed order (first timestamp, then first state), so ids do not depend on the
+        memory addresses that order a Python set."""
+        return sorted(self.tracks, key=lambda tr: (tr.states[0].timestamp,
+                                                   tuple(np.asarray(tr.states[0].state_vector, float).ravel()),
+                                                   len(tr.states)))
 
     def _view(self, tr) -> StoneSoupTrack:
         if tr.id not in self._ids:
