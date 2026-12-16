@@ -54,7 +54,7 @@ from . import interference  # noqa: E402  (other radars as effects; registers mi
 from . import vitals  # noqa: E402  (chest motion through the simulator effects hook)
 from . import maturity  # noqa: E402  (stable / beta status of every part)
 # ---- flat, cv2-style API: the most used functions at top level ------------
-from .ambiguity import ambiguity_function, fold, unwrap
+from .ambiguity import ambiguity_function, fold, unfold_velocity, unwrap
 from .angle import (array_pattern, bartlett_spectrum, covariance, esprit, estimate_angle, estimate_az_el,
                     estimate_n_sources, forward_backward, music_spectrum, mvdr_spectrum, range_angle_map,
                     steering_vector)
