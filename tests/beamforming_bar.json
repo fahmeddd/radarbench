@@ -1,0 +1,81 @@
+{
+  "what": "The bar for bringing the two beta angle/beamforming entries toward stable by porting published, reputable reference methods: 'Angle: separating objects closer than a beamwidth' (radarbench.angle.estimate_angles) and 'Beamforming (adaptive nulling, arrays, beam squint)' (radarbench.beamforming). Written and committed before any port was compared with its reference library and before any ported method was run on real data.",
+  "set": "2026-12-16T17:35-06:00 (CST)",
+  "sources": {
+    "doatools": {"url": "https://github.com/morriswmz/doatools.py", "commit": "9469db201e0418aef6b97583ef54b6fec2769502", "licence": "MIT (Copyright (c) 2018 Mianzhi Wang)", "use": "port", "methods": ["f_bartlett", "f_mvdr", "f_music (MUSIC)", "MinNorm", "RootMUSIC1D", "Esprit1D (LS and TLS, row weights)", "spatial_smooth (forward and forward-backward)", "mdl / aic source counting", "CMLEstimator", "AMLEstimator", "WSFEstimator", "crb_sto_farfield_1d", "crb_det_farfield_1d", "crb_stouc_farfield_1d"]},
+    "acoular": {"url": "https://github.com/acoular/acoular", "version": "26.08 (PyPI acoular 26.8)", "licence": "BSD-3-Clause (Copyright (c) Acoular Development Team)", "use": "port", "methods": ["BeamformerCleansc (CLEAN-SC, Sijtsma 2007), narrowband, with a plane-wave steering vector"]},
+    "pyroomacoustics": {"url": "https://github.com/LCAV/pyroomacoustics", "version": "0.11.0", "licence": "MIT (Copyright (c) 2014-2017 EPFL-LCAV; 2018-2026 Robin Scheibler and pyroomacoustics contributors)", "use": "port SRP-PHAT (narrowband); MUSIC compare-only (a second reference for the MUSIC spectrum)", "methods": ["SRP", "MUSIC"]},
+    "textbooks_and_papers": {"use": "compare-only (equations, no code)", "items": ["Van Trees, Optimum Array Processing (2002)", "Stoica and Moses, Spectral Analysis of Signals (2005)", "Stoica and Nehorai 1989/1990 (CRB)", "Pillai and Kwon 1989; Shan, Wax and Kailath 1985 (smoothing)", "Smith 2005, 'Statistical resolution limits and the complexified Cramer-Rao bound' (resolution theory)", "Paulraj and Kailath 1985 (Toeplitz gain/phase self-calibration of a ULA)", "Weiss and Friedlander 1990 (self-calibration; considered)"]},
+    "gpl_rule": "No GPL code is copied; GPL code may only be compared against. None of the three ported libraries is GPL."
+  },
+  "1_port_correctness": {
+    "rule": "Each ported function gives the reference library's output on the same inputs.",
+    "inputs": "Seeded random scenarios (uniform linear arrays of 4, 8 and 10 elements at half a wavelength; 1 to 3 sources; 1, 9, 27 and 100 snapshots where the method allows; SNR -5 to 30 dB; uncorrelated and coherent sources), stored as golden JSON so the tests run without the libraries; plus data-gated tests that call the libraries when installed; plus the real TI AWR1843 pair snapshots of the a29ca90 harness as inputs to both (data-gated).",
+    "tolerances": {
+      "spectra": "max |port - reference| / max |reference| <= 1e-9",
+      "angles_deg": "|port - reference| <= 1e-6 deg (after both are sorted)",
+      "crb": "relative difference <= 1e-9, every matrix element",
+      "covariance_matrices (smoothing)": "max abs difference / max abs reference <= 1e-12",
+      "source_count": "identical",
+      "ml_estimators (CML, AML, WSF)": "angles within 1e-6 deg from the same start and covariance (same scipy L-BFGS-B call)",
+      "clean_sc_acoular": "same grid points picked, in the same order; map values within 1e-6 relative. Exception to the 1e-9 rule, stated in advance: Acoular stores its CLEAN-SC map in 32-bit floats (np.zeros(..., 'f')), which hold about 7 significant digits; the port keeps 64-bit floats, so 1e-6 relative is the tightest meaningful bar.",
+      "srp_phat_and_music_pyroomacoustics": "spectra within 1e-9 relative on the same grid (pyroomacoustics azimuth phi = 90 deg - RadarBench azimuth)"
+    },
+    "mismatch_rule": "Every mismatch is investigated until it is fixed or explained."
+  },
+  "2_theory": {
+    "array": "8-element uniform linear array, half-wavelength spacing (the AWR1843 virtual array geometry).",
+    "crb_cross_check": "RadarBench's crb_angle_deg (deterministic and stochastic, independent derivation) equals the ported doatools crb_det_farfield_1d / crb_sto_farfield_1d within 1e-9 relative on 20 random scenarios.",
+    "rmse_vs_crb": {
+      "estimators": ["root_music", "esprit", "doatools_root_music", "doatools_esprit", "esprit_tls", "wsf", "aml", "cml", "doatools_music (with grid refinement)"],
+      "scenario_A": "one source at 20 deg, 27 snapshots, SNR 0, 10, 20 dB per element, 400 trials",
+      "scenario_B": "two equal uncorrelated sources at -3 and +5 deg (8 deg apart, about 0.56 beamwidth), 27 snapshots, SNR 10, 20, 30 dB per element, 400 trials",
+      "signals": "complex Gaussian per snapshot (stochastic model), unit-power white Gaussian noise",
+      "bound": "stochastic CRB (crb_sto_farfield_1d)",
+      "threshold_rule": "'Above the threshold SNR' = at an SNR where that estimator resolves at least 95 % of trials (resolved: one estimate per source, each closer to its own truth than half the separation). RMSE is over resolved trials.",
+      "pass": "At every SNR above the threshold: RMSE / CRB <= 1.5 for each source. Each listed estimator must be above threshold at the highest SNR of each scenario. ESPRIT variants are known to be inefficient; they must meet 1.5 too."
+    },
+    "resolution": {
+      "scenario": "two equal uncorrelated sources placed symmetrically about 0 deg, separation 1 to 20 deg in 0.5 deg steps, 27 snapshots, 200 trials per point, SNR 10 and 20 dB per element",
+      "bartlett_theory": "Asymptotic beamscan limit: the smallest separation at which the beamscan spectrum of the exact covariance A P A^H + I has a dip between the two sources (computed numerically).",
+      "bartlett_pass": "The separation at which beamscan resolves 50 % of trials at 20 dB is within +-15 % of the asymptotic limit.",
+      "high_resolution_theory": "Smith (2005) statistical resolution limit: the separation delta at which delta equals the CRB standard deviation of the estimated separation (stochastic CRB of theta2 - theta1).",
+      "high_resolution_pass": "For WSF and AML (asymptotically efficient), the 50 % resolution separation lies between 0.5x and 2x Smith's limit at both SNRs. Reported, no bar: root-MUSIC, ESPRIT, MUSIC, Min-Norm, CLEAN-SC, SRP-PHAT, IAA, IAA + ML."
+    }
+  },
+  "3_real_data": {
+    "radar": "TI AWR1843 raw ADC, Gao et al. (IEEE DataPort doi:10.21227/xm40-jx59), camera truth. Same reader, pipeline, conventions and camera-to-radar map as radarbench.validation.two_target_angle (commit a29ca90).",
+    "recordings_already_used_for_angle (tuning / development)": {
+      "2019_04_09_pms1000": "channel phase calibration fit (a29ca90); single-object angle methods (section 6)",
+      "2019_04_09_bms1000": "single-object angle methods, calibration held-out test (section 6)",
+      "2019_04_09_cms1000": "tracking with angle (section 10)",
+      "2019_05_09_mlms003": "two-object pairs (a29ca90)",
+      "2019_05_29_pbms007": "two-object pairs (a29ca90)",
+      "2019_04_09_pms2000": "two-object pairs (a29ca90)"
+    },
+    "untouched_for_angle": "The other 16 recordings on disk (gao_exam: css1000, pbms002, pbss000, pcms005; gao_exam2: pms3000, mlms000, mlms001, pcms001, bm1s007, cm1s003, pbms004, pcms002, bcms000, mlms006; gao_exam3: cm1s000, cm1s014). All 16 were used as CFAR noise-only exams (section 8: cells with labelled objects removed, no angle computed, no angle scored). No angle method has ever been run on them for scoring. They are untouched for angle, not untouched for everything.",
+    "pair_exam_check (labels only, no radar data processed)": "The a29ca90 pair rule (close_pairs: 2-14 deg apart, range difference < 0.45 m, speed difference < 0.5 m/s, both moving > 0.3 m/s) finds 0 pairs in every one of the 16 untouched recordings. No untouched recording remains for the two-object test. Therefore: (a) two-object separation on real data is scored only on the a29ca90 recordings (mlms003, pbms007, pms2000), which are development data, and is reported, not an exam; (b) the untouched test for the port claim is the independent reviewer's fresh simulated scenario (new seed, array size and source layout chosen by the reviewer), the same way the GNN port did; (c) the untouched recordings are used for single-object angle accuracy and velocity.",
+    "single_object_split_rule": "Among the 16 untouched recordings, keep those with at least one isolated moving object (isolated_objects(labels, step=1): moving > 0.3 m/s, no other labelled object within 1.5 m and 25 deg; labels only). Sort by number of distinct isolated objects, descending, ties by recording name; the 1st, 3rd, 5th, ... are HELD-OUT (used for the default-switch decision), the 2nd, 4th, 6th, ... are the FINAL EXAM (scored once, after the decision, for the chosen default and the old default only).",
+    "held_out": ["2019_05_09_bm1s007", "2019_04_30_mlms001", "2019_05_09_pbms004", "2019_04_30_mlms000", "2019_04_30_pcms001", "2019_05_29_cm1s014", "2019_04_30_cm1s000"],
+    "final_exam": ["2019_04_09_pms3000", "2019_05_29_mlms006", "2019_05_09_pcms002", "2019_04_30_pbms002", "2019_05_29_bcms000", "2019_05_29_pcms005", "2019_05_09_cm1s003"],
+    "no_isolated_objects (unused)": ["2019_04_09_css1000", "2019_04_30_pbss000"],
+    "fixed_choices (no tuning of any ported method on any data)": "Channel phase correction: calibration_from_sequence(pms1000) as in a29ca90. Pairs: the 27 strongest cells of the pair window (a29ca90), 2 sources. Singles: the strongest cell and its 3x3 range-Doppler neighbours inside range +-0.5 m and speed +-0.6 m/s of the truth (as the pipeline's angle stage), 1 source. Every method is called as estimate_angles(x, wf, K, method=m) with all other options at their defaults; the a29ca90 variants (smoothing=True, refine=True) are reported beside them. Camera-to-radar map: radar = b * camera + a per recording, fitted on isolated objects in even label frames with root-MUSIC (forward-backward) as a29ca90 does; singles are scored on odd label frames only; pairs use a map fitted on all isolated objects of that recording (never on the pairs).",
+    "metrics": {
+      "median_angle_error": "Singles: median |estimate - mapped camera angle| (deg), with a 95 % cluster-bootstrap interval over objects (2000 resamples). Chance: the same with each frame's truth taken from the frame 210 label frames (7 s) later. Pairs: median |error| over both angles of frames returning two angles, interval over object pairs.",
+      "separation_rate": "Pairs: fraction of frames resolved by the a29ca90 rule (two answers, each within 3 deg of its own truth, at least half the true separation apart); Wilson interval over frames and cluster-bootstrap interval over object pairs; chance by the a29ca90 random-offset rule.",
+      "false_peak_rate": "Pairs: fraction of frames in which at least one returned angle is more than 7.15 deg (half the 14.3 deg beamwidth) from both true angles. Singles (reported): fraction with |error| > 7.15 deg.",
+      "velocity": "Owner's standing rule. Pairs: per object, the speed of the range-Doppler cell (inside the pair window) where a least-squares two-beam separation toward the two estimated angles puts most of that object's power, minus the object's labelled range rate; median and 95 % cluster interval; baseline: the mean of the two speeds (what a method that cannot separate them would give). Singles: the speed of the strongest cell inside range +-0.5 m and speed +-1.5 m/s of the truth, minus the labelled range rate; chance: truth from 7 s later. Reported, not part of the default-switch rule."
+    }
+  },
+  "4_default_switch_rule": {
+    "current_default": "estimate_angles(snapshots, wf, n_sources) with method='root_music' and no smoothing (its signature default).",
+    "candidates": "Each ported method as estimate_angles(..., method=<name>), all other options default.",
+    "rule": "A candidate becomes the default only if, on the real data of section 3 (held-out singles for the angle error; the a29ca90 pairs for separation and false peaks): its median angle error is no worse (point value <= the default's), its separation rate is no worse (>=), its false-peak rate is no worse (<=), AND it is strictly better on at least one of the three with non-overlapping 95 % intervals (cluster intervals). If several qualify, the one with the highest separation rate wins (then the lowest median error). Otherwise the current default stays.",
+    "if_switched": "The old method stays selectable (method='root_music') and beta; CHANGELOG gets a 'Changed (behaviour change)' section saying how to switch back; old tests about RadarBench's own method are pinned to method='root_music'; others are re-baselined with reasons.",
+    "final_exam_after_decision": "The chosen default and the old default are scored once on the final-exam singles."
+  },
+  "5_scope_wording (proposed, to be confirmed by the results)": {
+    "angle_separation": "Stable as verified ports of doatools (MUSIC, root-MUSIC, ESPRIT, Min-Norm, CML, AML, WSF, CRB), Acoular (CLEAN-SC) and pyroomacoustics (SRP-PHAT) methods on uniform linear arrays; RMSE at the Cramer-Rao bound in simulation; real-data accuracy and two-object separation on TI AWR1843 reported, not claimed.",
+    "beamforming": "Expected to stay beta: no reference implementation of adaptive nulling with real array data and a known interferer was found; CLEAN-SC is a source-mapping method, not adaptive nulling."
+  }
+}

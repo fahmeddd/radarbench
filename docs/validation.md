@@ -2566,6 +2566,118 @@ and `tracking_scores.radarscenes_track_scores(sequences, tracking)` for RadarSce
 `track_gospa`. Tests: `tests/test_validation_tracking.py`, the Stone Soup cross-check
 `tests/test_validation_tracking_stonesoup.py` and `tests/test_tracking_scores.py`.
 
+## 11. Verified ports of published angle methods (doatools, Acoular, pyroomacoustics)
+
+### Why this test
+
+Sections 6 and 9 check RadarBench's *own* angle code. The owner asked for something stronger: take
+methods from reputable, published open-source libraries, port them into RadarBench with credit, prove
+the port gives exactly the library's answers, and then see whether any of them beats RadarBench's
+default on real data. The same recipe made Stone Soup's GNN tracker the default (section 10).
+
+A few words first (each is explained further in [angle finding](angle_finding.md)):
+
+* **Steering vector.** A wave from angle θ reaches each antenna with a phase that grows along the
+  array: element at position x gets `exp(j 2π x sin θ / λ)`. The list of those phases is the steering
+  vector `a(θ)`. Every angle method asks "which `a(θ)` best explains the phases I measured?"
+* **Beamscan (Bartlett).** Undo each candidate's phases and add the antennas: power `a^H R a`, where
+  `R` (the covariance) is the average of `x x^H` over snapshots. Robust, but two objects closer than
+  one beamwidth (about λ ÷ array length, 14.3° here) merge into one peak.
+* **MVDR (Capon).** For each direction, the weights that pass that direction with gain 1 and let
+  through as little else as possible: power `1 / (a^H R^-1 a)`. Sharper, but sensitive to errors.
+* **MUSIC, root-MUSIC, Min-Norm.** With K objects and N antennas, `R` has K large eigenvalues and
+  N - K small ones (noise). The eigenvectors of the small ones (the *noise subspace*) are exactly
+  perpendicular to every object's steering vector, so MUSIC looks for directions where `a(θ)` is
+  perpendicular to them. That geometry, not the beamwidth, limits resolution. Root-MUSIC solves the
+  same condition as polynomial roots (no grid); Min-Norm uses one special vector of the noise subspace.
+* **ESPRIT.** The array minus its last antenna and the array minus its first see each object with the
+  same amplitude, shifted in phase by `exp(j 2π d sin θ / λ)`; the shifts, and so the angles, come out
+  of a small eigenvalue problem.
+* **Maximum likelihood (CML, AML) and WSF.** Search for the set of angles that best explains all the
+  data at once (CML: least leftover power; AML: the statistically best fit for random signals; WSF: a
+  weighted fit to the signal subspace that is as accurate, faster). They need a starting guess.
+* **CLEAN-SC** (from acoustics). Find the strongest beamscan peak, remove everything spatially
+  coherent with it from `R`, repeat. Good at a weak source next to a strong one; it does not beat the
+  beamwidth for two equal ones.
+* **SRP-PHAT** (from acoustics). Beamscan after setting every antenna sample's magnitude to 1 (the
+  "phase transform"), so only phases count.
+* **Cramér–Rao bound (CRB).** The smallest error spread any unbiased method can reach for a given
+  array, SNR and number of snapshots. A method whose error is near the CRB cannot be beaten by much.
+* **Coherent sources and smoothing.** Two echoes of the same pulse (a target and its reflection, or
+  two parts of one object) keep a fixed phase relation, so together they look like *one* odd source and
+  `R` has only one large eigenvalue. Spatial smoothing averages the covariances of overlapping
+  sub-arrays; the shift changes the two echoes' relative phase from sub-array to sub-array, which
+  restores one eigenvalue per source, at the price of a shorter effective array.
+
+### The bar (set 16 December 2026, 17:35 CST, before any comparison)
+
+Machine-readable copy: `tests/beamforming_bar.json` (committed before any port was compared with its
+library and before any ported method ran on real data).
+
+**Sources and licences.**
+
+| method | source | licence | port or compare-only |
+|---|---|---|---|
+| Bartlett, MVDR, MUSIC, Min-Norm, root-MUSIC, ESPRIT (LS, TLS, row weights), spatial smoothing, MDL/AIC, CML, AML, WSF, CRB (deterministic, stochastic, stochastic-uncorrelated) | doatools.py (Mianzhi Wang), commit 9469db2 | MIT | port |
+| CLEAN-SC | Acoular 26.08 | BSD-3-Clause | port (narrowband, plane-wave steering) |
+| SRP-PHAT | pyroomacoustics 0.11.0 | MIT | port (narrowband) |
+| MUSIC | pyroomacoustics 0.11.0 | MIT | compare-only (second reference) |
+| Spatial smoothing, forward-backward averaging | Shan, Wax & Kailath 1985; Pillai & Kwon 1989 | papers | compare-only (equations) |
+| Toeplitz gain/phase self-calibration | Paulraj & Kailath 1985 | paper | equations (no code exists to copy) |
+| Theory: CRB, resolution | Van Trees 2002; Stoica & Moses 2005; Stoica & Nehorai 1989/1990; Smith 2005 | books, papers | compare-only |
+
+No GPL code is copied.
+
+**1. Port correctness.** On seeded random scenarios (4-, 8- and 10-element arrays, 1-3 sources,
+1-100 snapshots, −5 to 30 dB, uncorrelated and coherent) and on the real TI pair snapshots: spectra
+within 1e-9 relative, angles within 1e-6°, CRBs within 1e-9 relative, the same source counts, ML
+estimators within 1e-6° from the same start. One exception, stated now: Acoular keeps its CLEAN-SC map
+in 32-bit floats (about 7 digits), so CLEAN-SC must pick the same grid points in the same order with
+values within 1e-6 relative. Every mismatch is investigated until fixed or explained.
+
+**2. Theory (simulation, 8-element half-wavelength array).** RadarBench's own CRB equals doatools' to
+1e-9. One source at 20° (0, 10, 20 dB) and two equal uncorrelated sources at −3° and +5° (8° apart,
+10, 20, 30 dB), 27 snapshots, 400 trials: wherever an estimator resolves at least 95 % of trials,
+its RMSE is at most 1.5x the stochastic CRB (root-MUSIC, ESPRIT, the doatools ports, ESPRIT-TLS, WSF,
+AML, CML, MUSIC with refinement), and each is above that threshold at the highest SNR. Resolution:
+beamscan's 50 % resolution separation within ±15 % of the exact asymptotic limit (where the spectrum
+of the true covariance loses its dip); WSF and AML between 0.5x and 2x Smith's statistical resolution
+limit (the separation equal to the CRB spread of the separation) at 10 and 20 dB.
+
+**3. Real data (TI AWR1843, camera truth).**
+
+* *Already used for angle (development):* pms1000 (calibration fit), bms1000, cms1000, and the
+  a29ca90 pair recordings mlms003, pbms007, pms2000.
+* *Untouched for angle:* the other 16 recordings. All 16 were CFAR noise-only exams (section 8), where
+  labelled objects are cut out and no angle is computed; no angle method was ever scored on them.
+* *Checked from the labels alone, before any scoring:* the a29ca90 pair rule finds **no** pairs in any
+  of the 16. **No untouched recording remains for the two-object test.** So two-object separation is
+  scored only on the a29ca90 recordings (development data, reported, not an exam), and the untouched
+  test for the port claim is the independent reviewer's fresh simulated scenario, as for the GNN port.
+* *Single objects (angle accuracy and velocity):* the 14 untouched recordings with isolated moving
+  objects, sorted by their number of objects (ties by name), alternate between **held-out** (bm1s007,
+  mlms001, pbms004, mlms000, pcms001, cm1s014, cm1s000: used for the decision) and **final exam**
+  (pms3000, mlms006, pcms002, pbms002, bcms000, pcms005, cm1s003: scored once, after the decision, for
+  the chosen default and the old one).
+* *Fixed beforehand, never tuned:* the a29ca90 channel phase correction (from pms1000), 27-cell pair
+  snapshots, 3 × 3-cell single snapshots, the a29ca90 camera-to-radar map (singles: fitted on even
+  frames, scored on odd frames), library default settings for every ported method.
+* *Metrics:* median angle error with a 95 % cluster-bootstrap interval over objects (or object pairs),
+  with chance; two-object separation rate (a29ca90 rule) with chance; false-peak rate (an answer more
+  than half a beamwidth, 7.15°, from both truths); velocity against the labelled range rate for the same
+  objects (pairs: separate the two by least squares toward the estimated angles and take each one's
+  strongest speed cell; baseline: the mean speed).
+
+**4. Default-switch rule.** The current default is `estimate_angles(x, wf, K)` (root-MUSIC, no
+smoothing). A ported method becomes the default only if its median angle error is no worse, its
+separation rate no worse and its false-peak rate no worse, **and** it is strictly better on at least
+one of them with non-overlapping 95 % intervals. Otherwise the default stays.
+
+**5. Scope (proposed).** Angle separation: "stable as verified ports of doatools, Acoular and
+pyroomacoustics methods on uniform linear arrays; at the CRB in simulation; real-data accuracy and
+separation on TI AWR1843 reported, not claimed". Beamforming (adaptive nulling): expected to stay beta,
+since no reference implementation with real array data and a known interferer was found.
+
 ---
 
 ## Summary
