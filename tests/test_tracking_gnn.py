@@ -218,3 +218,47 @@ def test_assignment_without_scipy_gives_the_same_optimum(monkeypatch):
         r1, c1 = solve_assignment(c)
         assert list(r1) == list(range(c.shape[0])) and np.isfinite(c[r1, c1]).all()
         assert c[r1, c1].sum() == pytest.approx(c[r0, c0].sum(), abs=1e-12)
+
+
+# ---------------------------------------------------------------------------- the default tracker
+
+def test_gnn_is_the_default_tracker_and_ours_stays_selectable():
+    import radarbench as rb
+    from radarbench.tracking import Tracker
+    from radarbench.tracking_gnn import DEFAULT_TRACKER, make_tracker
+    assert DEFAULT_TRACKER == "gnn" and isinstance(make_tracker(), GNNTracker) and rb.GNNTracker is GNNTracker
+    assert type(make_tracker("radarbench")) is Tracker and type(make_tracker("classic")) is Tracker
+    t = GNNTracker()   # the defaults are the configuration verified against Stone Soup (TI comparison settings)
+    from radarbench.validation import tracking_scores as TS
+    ref = TS.gnn_factory("ti")()
+    assert {k: getattr(t, k) for k in ("sigma_a", "range_std", "angle_std", "velocity_std", "min_points", "gate",
+                                       "init_max_misses", "max_misses", "cross_velocity_std", "use_angle")} == \
+        {k: getattr(ref, k) for k in ("sigma_a", "range_std", "angle_std", "velocity_std", "min_points", "gate",
+                                      "init_max_misses", "max_misses", "cross_velocity_std", "use_angle")}
+    with pytest.raises(TypeError, match="tracker='radarbench'"):
+        make_tracker("gnn", confirm_hits=3)
+    with pytest.raises(ValueError):
+        make_tracker("kalman")
+
+
+def test_use_angle_auto_follows_the_radar():
+    a = GNNTracker(use_angle="auto")
+    a.update([], 0.0)
+    assert a.use_angle == "auto"
+    a.update([Detection(10.0, 1.0, float("nan"), 20.0, 1.0, 0, 0)], 0.1)
+    assert a.use_angle is False and len(a.holding) == 1
+    b = GNNTracker(use_angle="auto")
+    b.update([Detection(10.0, 1.0, 5.0, 20.0, 1.0, 0, 0)], 0.0)
+    assert b.use_angle is True
+
+
+def test_bench_and_studio_default_to_gnn():
+    from radarbench.bench import SCENARIOS, run_chain
+    from radarbench.studio import core
+    run = run_chain(SCENARIOS["street_77ghz"], max_frames=8, track=True)
+    assert run.tracks and all(type(t).__name__ == "GNNTrack" for fr in run.tracks for t in fr)
+    assert core.ChainSpec().tracker == "gnn" and isinstance(core.ChainTracker().tracker, GNNTracker)
+    assert core.parse_chain_arg("association=jpda").tracker == "radarbench"
+    assert core.parse_chain_arg("tracker=classic").tracker == "radarbench"
+    with pytest.raises(ValueError):
+        core.parse_chain_arg("tracker=magic")

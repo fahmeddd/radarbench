@@ -429,8 +429,8 @@ def test_run_chain_tracks_and_scores_a_cartesian_car():
     car = orad.CartesianTarget(x=-10, y=30, vx=6, vy=-1, rcs=10, label="car")
     hw = orad.RadarHardware(tx_power_w=0.016, tx_gain_db=10, rx_gain_db=10, noise_figure_db=14, system_loss_db=3)
     sc = Scenario("one_car", "one car", radar, [car], hw, n_frames=20, frame_period=0.1, seed=3)
-    kw = dict(sigma_a=2.0, range_std=0.15, angle_std_deg=1.0, velocity_std=0.1, motion="imm", confirm_hits=3,
-              scorer={"max_distance": 2.0})
+    kw = dict(tracker="radarbench", sigma_a=2.0, range_std=0.15, angle_std_deg=1.0, velocity_std=0.1, motion="imm",
+              confirm_hits=3, scorer={"max_distance": 2.0})   # pinned: RadarBench's IMM tracker
     run = run_chain(sc, track=kw)
     assert run.summary["pd"] == 1.0
     t = run.summary["tracking"]

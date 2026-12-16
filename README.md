@@ -165,7 +165,8 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) | **stable** |
 | `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z), grouping one object's detections (`cluster_detections`) | **stable** |
 | `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | *beta* |
-| `tracking` | EKF multi-target tracker using Doppler, alpha–beta filter; optional merging of one object's tracks, sidelobe blanking and a range-rate test | *beta* |
+| `tracking_gnn` | **the default tracker**: global nearest neighbour tracker ported from the Stone Soup tracking framework (no extra package needed; same tracks as Stone Soup, checked frame by frame on real data) | *beta* (verified port) |
+| `tracking` | RadarBench's own EKF multi-target tracker (optional: fewer false tracks), alpha–beta filter; merging of one object's tracks, sidelobe blanking, IMM, JPDA | *beta* |
 | `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | **stable** |
 | `sar` | synthetic-aperture imaging by backprojection | **stable** |
 | `ambiguity` | staggered-PRF unwrapping, ambiguity function | **stable** |
@@ -183,6 +184,24 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `studio` | RadarBench Studio desktop app (A/B testing); its numbers come from the library parts it calls | *alpha* |
 
 ---
+
+### Which tracker should I use?
+
+Two trackers turn detections into tracks. **The default is the GNN tracker** (`tracker="gnn"`,
+`radarbench.tracking_gnn.GNNTracker`), a port of the Stone Soup tracking framework's global nearest
+neighbour tracker. It keeps hold of more objects, people especially, but makes more fake tracks.
+**RadarBench's own tracker** (`tracker="radarbench"`, `radarbench.Tracker`, beta) makes fewer fake tracks
+and fewer duplicate tracks per car, but loses more people. On the untouched round-3 CARRADA exam
+(4 sequences, same detections):
+
+| | pedestrians covered | cyclists | cars | fake tracks per frame | tracks per car |
+|---|---|---|---|---|---|
+| GNN (default) | 0.88 | 0.89 | 0.94 | 0.33 | 1.69 |
+| RadarBench (`carrada.ROBUST_TRACKING`) | 0.73 | 0.87 | 0.87 | 0.20 | 1.00 |
+
+Neither meets the absolute bars (0.90 coverage, 0.1 fake tracks per frame). Pick the GNN when missing
+an object is worse than a fake track; pick RadarBench's tracker when fake tracks and duplicates are
+worse. Details: [tracking guide, section 11e](https://github.com/fahmeddd/radarbench/blob/main/docs/tracking.md).
 
 ## Supported radars
 
@@ -386,6 +405,10 @@ RadarBench builds on other people's work, credited in detail in
   (MIT license), for its documented data format.
 - **OpenRadar** by PreSense, whose TI DCA1000 data format we studied; our
   reader is an independent implementation.
+- **Stone Soup**, the Stone Soup tracking framework (https://github.com/dstl/Stone-Soup,
+  MIT licence): `radarbench.tracking_gnn` is a port of its global nearest neighbour
+  tracker (version 1.9.1), adapted with credit; its licence notice is in
+  [THIRD_PARTY_LICENSES](https://github.com/fahmeddd/radarbench/blob/main/THIRD_PARTY_LICENSES).
 - **Published measurements** used by the simulators (Barbosa et al.,
   Semkin et al., Ritchie et al. / UCL NetRAD, Pennycuick, MITRE gait studies)
   and the **textbooks** behind the standard methods (Richards, Skolnik,

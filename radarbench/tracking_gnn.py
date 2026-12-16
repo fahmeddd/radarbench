@@ -268,8 +268,12 @@ class GNNTracker:
 
     ``update(detections, t)`` takes a list of :class:`radarbench.Detection` and a time in seconds and
     returns the confirmed tracks as :class:`GNNTrack`. The parameters mean the same as those of
-    :class:`radarbench.tracking_stonesoup.StoneSoupTracker` (same defaults), which this reproduces for
-    ``association="gnn", filter="ekf"``:
+    :class:`radarbench.tracking_stonesoup.StoneSoupTracker`, which this reproduces for
+    ``association="gnn", filter="ekf"``. This is RadarBench's **default tracker**. Its defaults are the
+    configuration verified against Stone Soup on the TI AWR1843 recordings (``sigma_a=2``,
+    ``range_std=0.1``, ``angle_std_deg=1``, ``velocity_std=0.1``, ``min_points=5``, the rest as Stone
+    Soup's wrapper; ``tracking_scores.gnn_factory("ti")``); the noise values are only used for detections
+    that do not carry their own uncertainties.
 
     * ``sigma_a`` (m/s^2): random acceleration of the constant-velocity model.
     * ``range_std`` (m), ``angle_std_deg``, ``velocity_std`` (m/s): measurement noise, used when a
@@ -280,13 +284,15 @@ class GNNTracker:
     * ``init_max_misses``: frames without an update after which a held track is dropped.
     * ``max_misses``: a confirmed track ends after ``max_misses + 1`` frames without an update.
     * ``cross_velocity_std`` (m/s): starting spread of the velocity across the line of sight.
-    * ``use_angle``: False for range-Doppler data (state [range, range rate]).
+    * ``use_angle``: False for range-Doppler data (state [range, range rate]); ``"auto"`` decides at the
+      first frame with a usable detection (with angle if any detection has one). Detections without
+      range (CW Doppler radars) cannot be tracked by this tracker; use ``make_tracker("radarbench")``.
     """
 
-    def __init__(self, sigma_a: float = 2.0, range_std: float = 1.0, angle_std_deg: float = 1.5,
-                 velocity_std: float = 0.3, *, association: str = "gnn", filter: str = "ekf",
-                 use_angle: bool = True, gate: float = 11.34, min_points: int = 3, init_max_misses: int = 2,
-                 max_misses: int = 3, cross_velocity_std: float = 15.0, **_ignored):
+    def __init__(self, sigma_a: float = 2.0, range_std: float = 0.1, angle_std_deg: float = 1.0,
+                 velocity_std: float = 0.1, *, association: str = "gnn", filter: str = "ekf",
+                 use_angle: bool = True, gate: float = 11.34, min_points: int = 5, init_max_misses: int = 2,
+                 max_misses: int = 3, cross_velocity_std: float = 15.0):
         if association != "gnn":
             raise ValueError("GNNTracker ports Stone Soup's GNN only (association='gnn')")
         if filter != "ekf":
@@ -296,9 +302,10 @@ class GNNTracker:
         self.use_angle, self.gate, self.min_points = use_angle, gate, min_points
         self.init_max_misses, self.max_misses, self.cross_velocity_std = init_max_misses, max_misses, cross_velocity_std
         self.q = sigma_a ** 2
-        dof = 3 if use_angle else 2
-        p_gate = min(max(chi2_cdf(gate, 3), 1e-9), 1 - 1e-9)
-        self.missed_distance = math.sqrt(chi2_ppf(p_gate, dof))
+        if use_angle not in (True, False, "auto"):
+            raise ValueError("use_angle must be True, False or 'auto'")
+        if use_angle != "auto":
+            self._set_angle(use_angle)
         self.tracks: list[_Track] = []      # confirmed
         self.holding: list[_Track] = []     # held (tentative)
         self._ids: dict[int, int] = {}
@@ -306,6 +313,12 @@ class GNNTracker:
         self.last_assignments: dict = {}
 
     # ---- detections -----------------------------------------------------------------------
+    def _set_angle(self, use_angle: bool) -> None:
+        self.use_angle = bool(use_angle)
+        dof = 3 if self.use_angle else 2
+        p_gate = min(max(chi2_cdf(self.gate, 3), 1e-9), 1 - 1e-9)
+        self.missed_distance = math.sqrt(chi2_ppf(p_gate, dof))
+
     def _measurements(self, detections):
         """(index, z, R, detection) for each usable detection, as ``StoneSoupTracker._to_ss``/``_model``."""
         out = []
@@ -420,6 +433,11 @@ class GNNTracker:
     def update(self, detections, t: float) -> list[GNNTrack]:
         """Advance to time ``t`` (s), ingest ``detections``, return the confirmed tracks."""
         now = time_us(t)
+        if self.use_angle == "auto":   # decided once, by the first frame with a usable detection
+            usable = [d for d in detections if math.isfinite(d.range) and math.isfinite(d.velocity)]
+            if not usable:
+                return []
+            self._set_angle(any(math.isfinite(d.angle_deg) for d in usable))
         meas = self._measurements(detections)
         self._frames += 1
         # confirmed tracks: GNN on all detections
@@ -484,3 +502,28 @@ class GNNTracker:
         perm = [2, 0, 3, 1]
         return GNNTrack(self._ids[key], r, rv, math.degrees(math.atan2(s, b)), state,
                         p[np.ix_(perm, perm)], tr.n_states, source=tr)
+
+
+#: Tracker names accepted by :func:`make_tracker` (and ``tracker=`` in the bench and Studio): ``"gnn"``,
+#: this port of Stone Soup's GNN tracker (the default), and ``"radarbench"``, RadarBench's own
+#: :class:`radarbench.tracking.Tracker` (beta: fewer false tracks and duplicates, loses more people).
+TRACKERS = ("gnn", "radarbench")
+DEFAULT_TRACKER = "gnn"
+
+
+def make_tracker(tracker: str = DEFAULT_TRACKER, **kwargs):
+    """A new tracker by name: :class:`GNNTracker` for ``"gnn"`` (the default) or
+    :class:`radarbench.tracking.Tracker` for ``"radarbench"`` (also ``"classic"``), with ``kwargs``.
+    For ``"gnn"``, ``use_angle`` defaults to ``"auto"`` (angle used when the radar measures it)."""
+    name = {"classic": "radarbench"}.get(tracker, tracker)
+    if name == "gnn":
+        kwargs.setdefault("use_angle", "auto")
+        try:
+            return GNNTracker(**kwargs)
+        except TypeError as e:
+            raise TypeError(f"{e}. GNNTracker (the default tracker) does not take these settings; for "
+                            "RadarBench's own tracker pass tracker='radarbench'") from None
+    if name == "radarbench":
+        from .tracking import Tracker
+        return Tracker(**kwargs)
+    raise ValueError(f"tracker must be one of {TRACKERS}, not {tracker!r}")

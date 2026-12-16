@@ -8,6 +8,42 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Changed (behaviour change: the default tracker)
+- **The default tracker is now the Stone Soup GNN port** (`radarbench.tracking_gnn.GNNTracker`), with
+  exactly the settings verified against Stone Soup (`sigma_a=2`, `range_std=0.1`, `angle_std_deg=1`,
+  `velocity_std=0.1`, `min_points=5`). It applies to `bench.run_chain` / `bench.compare` with
+  `track=True` or a `track` dict without `"tracker"`, RadarBench Studio (new `tracker` chain key and
+  "Tracker" box; GUI, batch and CLI) and the new `radarbench.make_tracker()`. It keeps hold of more objects,
+  people especially, but makes more fake tracks: on the round-3 CARRADA exam pedestrians 0.88 vs 0.73
+  covered, 0.33 vs 0.20 fake tracks per frame, 1.69 vs 1.00 tracks per car.
+- **To get the old tracker back:** `track={"tracker": "radarbench", ...}` in the bench (a `track` dict
+  with RadarBench-only settings such as `confirm_hits` and no `"tracker"` now raises a `TypeError` saying
+  so), `--b tracker=radarbench` in Studio (setting `association=` or `motion=` also selects it),
+  `radarbench.make_tracker("radarbench")`, or `radarbench.Tracker(...)`, which is unchanged. RadarBench's
+  tracker stays beta, now described as the optional low-false-track tracker. The validation harnesses keep
+  it as their default (their frozen settings files describe it); pass `tracker="gnn"` there.
+- `GNNTracker(use_angle="auto")` (used by `make_tracker`) decides from the first usable frame whether the
+  radar measures angle. The GNN tracker needs range; CW Doppler-only radars need `tracker="radarbench"`.
+
+### Added (GNN tracker ported from Stone Soup)
+- **`radarbench.tracking_gnn.GNNTracker`**: a NumPy port (SciPy optional) of the Stone Soup tracking
+  framework's GNN pipeline, version 1.9.1 (MIT licence; adapted with credit, notice in the file header and
+  in the new `THIRD_PARTY_LICENSES`, which the sdist and wheel now ship): constant-velocity EKF with the
+  same finite-difference Jacobian and bearing wrapping, Mahalanobis gating with `missed_distance`,
+  `GNNWith2DAssignment`, `MultiMeasurementInitiator` and `UpdateTimeStepsDeleter`. Same `update(detections, t)`
+  call and track fields as `StoneSoupTracker`; no `stonesoup` package needed; 20-40x faster.
+- **Equivalence with real Stone Soup**, bar committed before any comparison
+  (`tests/gnn_port_equivalence_bar.json`): with identical detections the port gave the same tracks,
+  assignments, states and covariances, bit for bit, on every CARRADA, TI AWR1843 and RadarScenes sequence of
+  the parity runs, so every score equals Stone Soup's. `radarbench.validation.gnn_equivalence` (lockstep
+  comparison), golden reference `tests/gnn_port_golden.json` (`benchmarks/gnn_port_golden.py`), tests
+  `tests/test_tracking_gnn.py` (no Stone Soup needed) and `tests/test_validation_tracking_gnn.py` (real data).
+- **`tracker="gnn"`** in `carrada.track_quality`, `raw_adc_awr1843.run_chain` and `tracking_scores.ti_scores`,
+  `tracker_factory="gnn"` / `"stonesoup"` in `carrada_scores` and `radarscenes_track_scores`;
+  `tracking_scores.gnn_factory`, `tracker_factory`. Defaults unchanged.
+- New maturity entry (beta; scope "stable as a verified port of Stone Soup's GNN tracker"), real-data
+  results in docs/validation.md section 10, and when to use which tracker in docs/tracking.md, section 11e.
+
 ### Added (tracking round 3: the people coverage gap)
 - **`Tracker(confirm_window=None)`**: M hits at any time; a tentative track ends only after
   `tentative_max_misses` misses in a row. Opt-in; default unchanged.

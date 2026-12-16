@@ -3,6 +3,11 @@
 !!! warning "Beta"
     Checked so far: Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA (pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six RadarScenes classes (cars 0.68 vs 0.75, pedestrians 0.61 vs 0.80). A candidate frozen beforehand (carrada.PARITY_TRACKING: 3-of-5, confirmed_first, report_misses=1) passes 19 of 20 RadarScenes tests but fails pedestrian coverage there (0.73 vs 0.80) and on CARRADA (0.78 vs 0.89), and tracks per object on two TI recordings. RadarBench has fewer false tracks (CARRADA 0.12 vs 0.28 per frame, RadarScenes 0.62 vs 0.94 per scan), fewer tracks per object and a lower GOSPA than Stone Soup everywhere. Neither meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground (cluster_detections space="xy", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers duplicates, false tracks and GOSPA on RadarScenes. Round 3 found, on 12 tuning sequences, that the people gap is a confirmation-timing effect (tracks on people not yet confirmed), not missing detections; a candidate confirming at 4 hits at any time (carrada.ANYWINDOW_TRACKING) raised people coverage on an untouched CARRADA exam set (pedestrians 0.73 to 0.81, cyclists 0.87 to 0.89 = Stone Soup) but still fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes final exam has not run (download blocked). Not yet proven: Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); an independent review. See [what's proven, and what's not yet](maturity.md).
 
+**Default tracker (since 16 December 2026):** the GNN tracker ported from the Stone Soup tracking
+framework, `radarbench.tracking_gnn.GNNTracker` ([section 11e](#11e-the-gnn-tracker-ported-from-stone-soup-the-default)).
+RadarBench's own tracker, explained on most of this page, stays available as `radarbench.Tracker` or
+`tracker="radarbench"`: fewer false tracks and duplicates, but it loses more people.
+
 This guide explains what `radarbench.tracking` does and *why*, starting from
 nothing. If you have done [Tutorial 4](tutorials/04_tracking.md) you have
 already used the tracker; this page opens the box. Every idea here is a
@@ -563,6 +568,83 @@ coverage per class within 0.02 of Stone Soup's (or better), false tracks at most
 most 1.05 × Stone Soup's, tracks per object at most 0.05 more, and velocity bias no more than 0.05 m/s
 worse. The absolute bars (90 % coverage, 0.1 false tracks per frame) are still reported. Details in
 [RadarBench on real data, section 10](validation.md#the-bar-for-stable-parity-with-stone-soup-gnn-set-16-december-2026-before-the-parity-results).
+
+## 11e. The GNN tracker ported from Stone Soup (the default)
+
+*Credit: `radarbench.tracking_gnn` is adapted from the Stone Soup tracking framework
+(https://github.com/dstl/Stone-Soup, version 1.9.1, MIT licence). Its copyright notice is at the top
+of the file and in `THIRD_PARTY_LICENSES`.*
+
+The Stone Soup backend of section 11d needs the `stonesoup` package. `GNNTracker` is the same tracker
+rewritten with NumPy alone (SciPy, if installed, solves the assignment exactly as Stone Soup does), so
+anyone can run it. **It is RadarBench's default tracker**: `bench.run_chain(..., track=True)`, RadarBench
+Studio and `radarbench.make_tracker()` use it. Its default settings are exactly the configuration
+verified against Stone Soup on the TI recordings (`sigma_a=2`, `range_std=0.1`, `angle_std_deg=1`,
+`velocity_std=0.1`, `min_points=5`).
+
+```python
+import radarbench as rb
+
+trk = rb.make_tracker()                 # the default: rb.GNNTracker() with the verified settings
+old = rb.make_tracker("radarbench")     # RadarBench's own tracker (beta), same as rb.Tracker()
+tracks = trk.update(detections, t)      # same call for both
+```
+
+To get the old default back: `bench.run_chain(..., track={"tracker": "radarbench", ...})`, Studio
+`--b tracker=radarbench` (setting `association=` or `motion=` selects it too) or the "Tracker" box in
+the Studio window, or construct `radarbench.Tracker(...)` directly. The validation harnesses
+(`carrada.track_quality`, `raw_adc_awr1843.run_chain`, `tracking_scores.*`) keep RadarBench's tracker as
+their default, because their frozen settings files describe it; pass `tracker="gnn"` (or
+`tracker_factory="gnn"`) there. The GNN tracker needs range: for CW Doppler-only radars use
+RadarBench's tracker.
+
+**What it does, from first principles.** It repeats the steps of sections 2-8, in Stone Soup's way:
+
+1. *Predict* every track with a constant-velocity Kalman filter: move it by velocity x time, and grow
+   its uncertainty because the object may have accelerated.
+2. *Predict the measurement*: bearing, range and range rate (Doppler) that the radar would report.
+   These are curved functions of position and velocity, so the *extended* Kalman filter uses their
+   local slopes (the Jacobian), found as Stone Soup finds them: by nudging each state component by a
+   tiny step and watching the output change.
+3. *Gate*: for every track and detection, the Mahalanobis distance (the miss divided by its expected
+   spread, section 4). A detection further than `missed_distance` is not a candidate for that track.
+4. *Assign* with GNN (global nearest neighbour, section 5): the one-to-one pairing of tracks with
+   detections, or with "not seen this frame", whose total distance is smallest. "Not seen" costs
+   `missed_distance`, so a track only takes a detection that fits better than missing it would.
+5. *Update* each paired track with the Kalman gain (section 6); an unpaired one keeps its prediction.
+6. *Manage tracks*: a detection no track took starts a *held* track; it is confirmed after `min_points`
+   updates (its first detection counts as one), at any time, and dropped after `init_max_misses` frames
+   without one. A confirmed track ends after `max_misses + 1` frames without an update.
+
+Bearings wrap: +179° and −179° are 2° apart. Every angle difference is wrapped into [−180°, 180°),
+exactly where Stone Soup wraps it.
+
+**Is it really the same tracker?** Yes, to the last bit on all the data we have: on 21 CARRADA sequences,
+3 TI AWR1843 recordings (two groupings each) and the RadarScenes sequences of the parity runs, both
+trackers were fed identical detections and compared frame by frame. Every track, every assignment,
+every state and every covariance matched exactly (the bar allowed 1e-6), so every score is identical. It
+runs about 20-40 times faster than Stone Soup. Details in
+[RadarBench on real data, section 10](validation.md#a-port-of-stone-soups-gnn-tracker-the-equivalence-bar-set-16-december-2026-before-any-comparison).
+
+**Which tracker should I use?** The GNN tracker (the default) keeps hold of more objects, people
+especially, but makes more fake tracks. RadarBench's tracker makes fewer fake tracks and duplicates but
+loses more people. On the untouched round-3 CARRADA exam (4 sequences, identical detections):
+
+| tracker | pedestrians covered | cyclists | cars | fake tracks per frame | tracks per car |
+|---|---|---|---|---|---|
+| GNN (default) | 0.877 | 0.894 | 0.944 | 0.333 | 1.69 |
+| RadarBench (`carrada.ROBUST_TRACKING`) | 0.734 | 0.868 | 0.873 | 0.198 | 1.00 |
+
+| you want | use | why |
+|---|---|---|
+| the most frames covered, especially people | `GNNTracker` (the default) | it confirms after 5 updates at any time, so people and cyclists are covered sooner; on CARRADA held-out pedestrians 0.89 vs 0.66 |
+| few false tracks, one track per car | `radarbench.Tracker` (`tracker="radarbench"`, with `carrada.ROBUST_TRACKING`) | merging, sidelobe blanking and M-of-N confirmation cut false tracks to about half of GNN's and give about 1.0-1.2 tracks per car instead of 1.6-2.0 |
+| a reference result that others can reproduce with a published framework | `GNNTracker` (or `StoneSoupTracker`) | it is Stone Soup's GNN tracker, so results compare directly with Stone Soup's |
+| range-Doppler data with merging, IMM manoeuvre models or JPDA | `radarbench.Tracker` | the port is the GNN + EKF configuration only |
+
+Neither tracker meets the absolute bars on the held-out data (coverage ≥ 0.90 and ≤ 0.1 false tracks
+per frame): the GNN tracker misses the false-track bar by 3x or more, RadarBench's tracker misses the
+coverage bar for people.
 
 ## 12. Parameter cheat sheet
 

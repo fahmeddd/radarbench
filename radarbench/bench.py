@@ -575,8 +575,8 @@ def _iter_chains(source, settings_list, max_frames, warmup, warmup_ms: list | No
 
 
 def _tracking_parts(track):
-    """``track`` (True or a dict of Tracker kwargs, optional key ``"scorer"`` for
-    TrackScorer kwargs) -> (tracker kwargs, scorer kwargs), or None when off."""
+    """``track`` (True or a dict of tracker kwargs, optional keys ``"tracker"`` for the tracker's name
+    and ``"scorer"`` for TrackScorer kwargs) -> (tracker kwargs, scorer kwargs), or None when off."""
     if track is None or track is False:
         return None
     if track is True:
@@ -584,8 +584,8 @@ def _tracking_parts(track):
     if isinstance(track, dict):
         kw = dict(track)
         return kw, dict(kw.pop("scorer", {}) or {})
-    raise TypeError("track must be False, True, or a dict of Tracker keyword arguments "
-                    "(optionally with 'scorer': {...} for TrackScorer)")
+    raise TypeError("track must be False, True, or a dict of tracker keyword arguments "
+                    "(optionally with 'tracker': 'gnn' or 'radarbench' and 'scorer': {...} for TrackScorer)")
 
 
 def _tracking_truth(source, all_truth):
@@ -607,8 +607,11 @@ def _run_many(source, settings_list, max_frames, keep_frames, progress, stop, wa
     if parts is not None:
         import copy
 
-        from .tracking import Tracker, TrackScorer
-        trackers = [Tracker(**parts[0]) for _ in settings_list]
+        from .tracking import TrackScorer
+        from .tracking_gnn import DEFAULT_TRACKER, make_tracker
+        kw = dict(parts[0])
+        name = kw.pop("tracker", DEFAULT_TRACKER)
+        trackers = [make_tracker(name, **kw) for _ in settings_list]
         scorers = [TrackScorer(**parts[1]) for _ in settings_list]
     n_total = getattr(source, "n_frames", None)
     if max_frames is not None:
@@ -667,8 +670,9 @@ def run_chain(source, settings=None, *, max_frames: int | None = None, keep_fram
     ``stop()`` returning True ends the run early (``run.stopped`` is then True).
     ``warmup``: process dwell 0 once untimed first, so one-off set-up costs
     (cached threshold tables ...) do not distort ``mean_ms``.
-    ``track``: True (default :class:`~radarbench.tracking.Tracker`) or a dict of Tracker
-    keyword arguments (plus optional ``"scorer": {...}`` for
+    ``track``: True (the default tracker, :class:`~radarbench.tracking_gnn.GNNTracker`, the port of
+    Stone Soup's GNN tracker) or a dict of tracker keyword arguments (plus optional ``"tracker":
+    "radarbench"`` for RadarBench's own :class:`~radarbench.tracking.Tracker`, and ``"scorer": {...}`` for
     :class:`~radarbench.tracking.TrackScorer`) also runs a tracker on each dwell's
     detections and scores the tracks against truth: OSPA/GOSPA, ID switches,
     fragmentations, purity, false tracks, time to confirm, and track position,

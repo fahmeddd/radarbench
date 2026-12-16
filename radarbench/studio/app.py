@@ -103,7 +103,7 @@ class ABWorker(QtCore.QThread):
         self.period = period
         self.dwell = float(getattr(getattr(source, "waveform", None), "dwell_time", 0.0) or 0.0)
         self.targets = getattr(source, "targets", None)
-        self.trackers = {c: core.ChainTracker(sp.association, sp.motion) for c, sp in self.specs.items()}
+        self.trackers = {c: core.ChainTracker(sp.association, sp.motion, tracker=sp.tracker) for c, sp in self.specs.items()}
 
     def _explain(self, exc, chain) -> str:
         kinds = core.custom_kinds(self.specs[chain]) if chain in self.specs else \
@@ -160,7 +160,7 @@ class ABWorker(QtCore.QThread):
         self.all_truth.emit(list(res["runs"][0].all_truth))
 
     def _run_separately(self):
-        self.trackers = {c: core.ChainTracker(sp.association, sp.motion) for c, sp in self.specs.items()}
+        self.trackers = {c: core.ChainTracker(sp.association, sp.motion, tracker=sp.tracker) for c, sp in self.specs.items()}
         for chain in ("A", "B"):
             if self._stop:
                 return
@@ -248,10 +248,13 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.dwin.setCurrentText("hann")
         self._row(form, "Range window", self.rwin, "range_window")
         self._row(form, "Doppler window", self.dwin, "doppler_window")
+        self.tracker_kind = QtWidgets.QComboBox()
+        self.tracker_kind.addItems(["gnn", "radarbench"])
         self.assoc, self.motion = QtWidgets.QComboBox(), QtWidgets.QComboBox()
         self.assoc.addItems(["gnn", "jpda", "nn"])
         self.motion.addItems(["cv", "ct", "imm", "adaptive"])
-        for label, wdg, key in (("Tracker association", self.assoc, "association"),
+        for label, wdg, key in (("Tracker", self.tracker_kind, "tracker"),
+                                ("Tracker association", self.assoc, "association"),
                                 ("Tracker motion", self.motion, "motion")):
             wdg.setToolTip(core.TRACKER_HELP[key])
             lab = QtWidgets.QLabel(label)
@@ -259,7 +262,7 @@ class ChainPanel(QtWidgets.QGroupBox):
             form.addRow(lab, wdg)
         self._form = form
         self._radar_widgets = [*self.combos.values(), self.pfa, w, self.os_k, self.rwin, self.dwin,
-                               self.guard_d.parentWidget(), self.assoc, self.motion]
+                               self.guard_d.parentWidget(), self.tracker_kind, self.assoc, self.motion]
         # ---- SAR imaging controls (shown only in SAR mode) ----
         self.sar_method = QtWidgets.QComboBox()
         self.sar_method.setToolTip(SAR_HELP_UI["method"])
@@ -353,7 +356,8 @@ class ChainPanel(QtWidgets.QGroupBox):
             pfa=pfa, guard=(self.guard_d.value(), self.guard_r.value()),
             train=(self.train_d.value(), self.train_r.value()), os_k_frac=self.os_k.value(),
             range_window=self.rwin.currentText(), doppler_window=self.dwin.currentText(),
-            association=self.assoc.currentText(), motion=self.motion.currentText())
+            association=self.assoc.currentText(), motion=self.motion.currentText(),
+            tracker=self.tracker_kind.currentText())
 
     def set_spec(self, spec: core.ChainSpec):
         for kind, cb in self.combos.items():
@@ -366,6 +370,7 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.os_k.setValue(spec.os_k_frac)
         self.rwin.setCurrentText(spec.range_window)
         self.dwin.setCurrentText(spec.doppler_window)
+        self.tracker_kind.setCurrentText(spec.tracker)
         self.assoc.setCurrentText(spec.association)
         self.motion.setCurrentText(spec.motion)
 
