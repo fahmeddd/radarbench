@@ -1,7 +1,7 @@
 # A radar on the move: platforms, frames and changing scenes
 
 !!! warning "Beta"
-    Checked so far: Geometry and Doppler of a moving or rotating radar match theory in simulation. Not yet proven: A real moving-radar recording with ground truth (e.g. vehicle odometry). See [what's proven, and what's beta](maturity.md).
+    Checked so far: Geometry and Doppler of a moving or rotating radar match theory in simulation. Not yet proven: A real moving-radar recording with ground truth (e.g. vehicle odometry). See [what's proven, and what's not yet](maturity.md).
 
 Most radar examples put the radar on a tripod. Real radars ride on cars, ships,
 drones and aircraft. `radarbench.platform` describes **where the radar is, how

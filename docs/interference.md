@@ -1,7 +1,7 @@
 # Interference: when other radars share your street
 
 !!! warning "Beta"
-    Checked so far: Burst timing and ghost positions match theory; removal measured in simulation. Not yet proven: A real recording with a second radar nearby. See [what's proven, and what's beta](maturity.md).
+    Checked so far: Burst timing and ghost positions match theory; removal measured in simulation. Not yet proven: A real recording with a second radar nearby. See [what's proven, and what's not yet](maturity.md).
 
 `radarbench.interference` simulates *other* radars transmitting near yours and
 gives you the standard tools to clean up afterwards. Every number it produces is

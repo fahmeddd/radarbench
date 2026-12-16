@@ -1,7 +1,7 @@
 # Synthetic target injection
 
 !!! warning "Beta"
-    Checked so far: Injected targets come out at the injected range and velocity in simulation. Not yet proven: Inject into a real recording and compare with a real target of the same kind. See [what's proven, and what's beta](maturity.md).
+    Checked so far: Injected targets come out at the injected range and velocity in simulation. Not yet proven: Inject into a real recording and compare with a real target of the same kind. See [what's proven, and what's not yet](maturity.md).
 
 **In one sentence:** take a real recording from your radar, add the echo of a
 pretend target whose range, speed, angle and strength you chose, and see whether

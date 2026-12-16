@@ -1,19 +1,30 @@
-"""What is proven in RadarBench, and what is still beta.
+"""What is proven in RadarBench, what is not yet, and the evidence for each part.
 
-The rule
---------
-A part is **stable** when its results have been checked against real recorded data with a known
-truth or a published reference (the evidence is on the "RadarBench on real data" page,
-``docs/validation.md``), or when it is pure mathematics checked against published closed-form
-results (a formula is either right or wrong; there is no real-world behaviour left to prove).
+The ladder
+----------
+Every part of RadarBench sits on one of three levels, and each level is earned by evidence anyone
+can check:
 
-Everything else is **beta**: it has been checked against theory and against RadarBench's own
-simulator, with range *and* velocity compared to the truth, but nobody has yet run it on a real
-radar's recording and compared it with an independent truth. Beta does not mean "probably wrong";
-it means "not yet proven outside simulation". Each beta entry says what would prove it.
+* **alpha** -- "exists and runs; don't trust its numbers yet". There is code, and tests that it runs
+  and handles basic cases, but no claim that it matches theory or reality.
+* **beta** -- "matches theory; not yet proven on real data". Quantitative tests against theory, or
+  against a simulation whose truth is known, each with a stated tolerance, pass in CI. Any real-data
+  results so far are reported, even when they miss the bar.
+* **stable** -- "proven on real radar data, within a stated scope". Everything beta needs, plus all
+  ten of the boxes in :data:`STABLE_BOXES` (a bar written before the results, real data with an
+  independent truth, chance levels, held-out scoring, an untouched final-exam dataset, confidence
+  intervals, velocity against truth, a test that re-runs the evidence, an independent review, and a
+  stated scope).
 
-Every device reader is beta until a real file from that radar has been read and a known target has
-come out at the right range *and* velocity (``hardware_verified`` on the adapter class).
+Pure mathematics and bookkeeping (detection theory, the radar equation, ambiguity functions, codes,
+metrics, the registry and other tooling) have no real-world behaviour left to prove: they earn
+stable against closed-form or published results instead of boxes 2-7, and say so with
+``evidence_type="maths"``.
+
+A stable entry whose boxes have not all been ticked yet carries ``pending_reaudit=True`` and lists
+the boxes still open in ``unmet``; the docs page shows it as "Stable -- re-audit pending", never as
+plain stable. The flag is temporary: each such entry is either re-audited (and the boxes ticked) or
+moved down a level.
 
 Use :func:`status` to look one up, :func:`table` for the full list (the docs page
 ``docs/maturity.md`` is generated from it: ``python -m radarbench.maturity > docs/maturity.md``).
@@ -22,152 +33,396 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-STABLE = "stable"
+ALPHA = "alpha"
 BETA = "beta"
+STABLE = "stable"
+LEVELS = (ALPHA, BETA, STABLE)
+
+MATHS = "maths"          # closed-form or published results; boxes 2-7 do not apply
+REAL_DATA = "real data"  # recorded radar data with an independent truth
+SIMULATION = "simulation"
+
+#: The ten boxes a non-maths part must tick to be stable (numbered as in ``unmet``).
+STABLE_BOXES = {
+    1: "A written bar (what counts as passing), set before the results were seen.",
+    2: "Real recorded data, with a truth that does not come from the radar itself (camera, ECG, GPS, "
+       "measured geometry), or a published reference result.",
+    3: "A chance level printed beside every score (what guessing would get).",
+    4: "Held-out scoring for anything that was tuned: settings chosen on one set of recordings, scored "
+       "on others.",
+    5: "At least one untouched final-exam dataset, used only once, for the final score.",
+    6: "Sample counts and 95 % confidence intervals, counted over truly independent samples.",
+    7: "Speed (velocity) compared with the truth wherever the data has it.",
+    8: "A test that re-runs the evidence whenever the data is present.",
+    9: "An independent review that re-derived the headline numbers.",
+    10: "A stated scope, plus what is not covered.",
+}
+MATHS_BOXES = (1, 8, 9, 10)  # the boxes a maths entry still needs
 
 
 @dataclass(frozen=True)
 class Maturity:
-    """One part of RadarBench, its status, and the evidence (or what is missing)."""
+    """One part of RadarBench, its level, and the evidence (or what is missing).
+
+    ``status`` is the level (``"alpha"``, ``"beta"`` or ``"stable"``; also readable as ``level``).
+    """
 
     name: str        # what a user would call it
     where: str       # module, class or page
-    status: str      # "stable" or "beta"
-    evidence: str    # stable: what proves it; beta: what has been checked so far
-    to_prove: str = ""  # beta only: what would move it to stable
+    status: str      # "alpha", "beta" or "stable"
+    evidence: str    # what has been checked so far (stable: what proves it)
+    to_prove: str = ""            # alpha/beta: what would move it up a level
+    scope: str = ""               # what the claim covers (radar types, conditions)
+    bar: str = ""                 # the pass mark, in words
+    datasets: tuple = ()          # recordings (or references) the evidence comes from
+    evidence_test: str = ""       # test file or node id that re-runs the evidence
+    final_exam: str = ""          # the untouched dataset used only for the final score
+    reviewed: str | None = None   # who re-derived the headline numbers, and when
+    not_covered: str = ""         # what the claim does not cover
+    evidence_type: str = ""       # "real data", "maths" or "simulation"
+    pending_reaudit: bool = False  # stable, but some boxes not yet ticked (shown on the docs page)
+    unmet: tuple = ()             # the box numbers (STABLE_BOXES) still open
 
+    @property
+    def level(self) -> str:
+        return self.status
+
+
+def _stable_pending(name, where, evidence, *, scope, datasets, test, not_covered, bar="",
+                    unmet=(1, 5, 6, 9), evidence_type=REAL_DATA):
+    """A part labelled stable before the ten-box ladder existed: kept stable for now, shown as
+    "re-audit pending" with the boxes that are not (yet) ticked."""
+    return Maturity(name, where, STABLE, evidence, scope=scope, bar=bar, datasets=tuple(datasets),
+                    evidence_test=test, not_covered=not_covered, evidence_type=evidence_type,
+                    pending_reaudit=True, unmet=tuple(unmet))
+
+
+def _maths(name, where, evidence, *, scope, test, not_covered, bar="", unmet=(1, 9)):
+    """Pure maths or tooling: stable against closed-form or published results (boxes 2-7 do not
+    apply). ``unmet`` lists the remaining boxes (1, 8, 9, 10) not yet ticked."""
+    return Maturity(name, where, STABLE, evidence, scope=scope, bar=bar, evidence_test=test,
+                    not_covered=not_covered, evidence_type=MATHS, pending_reaudit=bool(unmet),
+                    unmet=tuple(unmet))
 
 _ENTRIES = [
     # ------------------------------------------------------------------ proven on real data
-    Maturity("FMCW waveform model", "radarbench.waveforms.FMCW", STABLE,
-             "Real FMCW recordings at 77 GHz (KTH/SAAB), 5.8 GHz (Glasgow) and 2.4 GHz (MIT coffee-can): a fixed "
-             "reflector's Doppler is unbiased to 3 mm/s (1/50 of a velocity bin)."),
-    Maturity("CW Doppler waveform model", "radarbench.waveforms.CWDoppler", STABLE,
-             "Clinical 24 GHz CW recordings (vital signs vs ECG) and the MIT coffee-can radar's Doppler mode."),
-    Maturity("Signal processing (windows, FFTs, static-clutter removal)", "radarbench.processing", STABLE,
-             "Used on every real recording above; fixed-reflector Doppler bias 3 mm/s (KTH/SAAB)."),
-    Maturity("Micro-Doppler spectrograms, features and classifiers", "radarbench.microdoppler", STABLE,
-             "KTH/SAAB people/birds/multirotors/reflector: balanced accuracy 0.85 per 15 ms, 0.96 per second; "
-             "Glasgow activities 0.62 (people the classifier never saw)."),
-    Maturity("Machine-learning datasets and classifiers", "radarbench.ml", STABLE,
-             "Classifiers scored on KTH/SAAB, Glasgow and RadarScenes (road users, balanced accuracy 0.73)."),
-    Maturity("Ego-motion (the radar's own speed)", "radarbench.egomotion", STABLE,
-             "RadarScenes: median error 1-2 cm/s per scan; four radars combined, no scan off by more than 0.5 m/s; "
-             "stationary/moving per detection agrees with the dataset in 97-99 %."),
-    Maturity("Vital signs (breathing, heart rate)", "radarbench.vitals", STABLE,
-             "Clinical 24 GHz radar vs ECG: 91 % of 20 s windows within 5 beats/min, no double-rate errors. "
-             "Research and education only, not a medical device."),
-    Maturity("MIT coffee-can radar (WAV reader and processing)", "radarbench.coffeecan", STABLE,
-             "MIT's own ranging, Doppler and SAR recordings reproduce MIT's published figures."),
-    Maturity("SAR imaging (rail SAR)", "radarbench.sar", STABLE,
-             "MIT's coffee-can SAR recording reproduces MIT's published image (7 of 8 bright spots within 2 ft)."),
-    Maturity("Real-data validation", "radarbench.validation", STABLE,
-             "This is the evidence: every number on the real-data page comes from it."),
+    _stable_pending(
+        "FMCW waveform model", "radarbench.waveforms.FMCW",
+        "Real FMCW recordings at 77 GHz (KTH/SAAB), 5.8 GHz (Glasgow) and 2.4 GHz (MIT coffee-can): a fixed "
+        "reflector's Doppler is unbiased to 3 mm/s (1/50 of a velocity bin).",
+        scope="Sawtooth FMCW chirps at 2.4-77 GHz; range and Doppler of fixed and moving reflectors.",
+        datasets=("KTH/SAAB 77 GHz", "Glasgow 5.8 GHz", "MIT coffee-can 2.4 GHz"),
+        test="tests/test_validation_real.py::test_kth_doppler_sign_and_velocity",
+        not_covered="Triangle and stepped chirps on real hardware; chirp non-linearity; very long ranges."),
+    _stable_pending(
+        "CW Doppler waveform model", "radarbench.waveforms.CWDoppler",
+        "Clinical 24 GHz CW recordings (vital signs vs ECG) and the MIT coffee-can radar's Doppler mode.",
+        scope="Continuous-wave Doppler radars (24 GHz clinical, 2.4 GHz coffee-can): Doppler and phase.",
+        datasets=("Clinical 24 GHz CW vital-signs recordings", "MIT coffee-can 2.4 GHz"),
+        test="tests/test_vitals.py::test_real_all_recordings_pooled",
+        not_covered="Range (a CW radar measures none); fast targets far from the recorded speeds."),
+    _stable_pending(
+        "Signal processing (windows, FFTs, static-clutter removal)", "radarbench.processing",
+        "Used on every real recording above; fixed-reflector Doppler bias 3 mm/s (KTH/SAAB).",
+        scope="Windows, range and Doppler FFTs and static-clutter removal as used in the real-data checks.",
+        datasets=("KTH/SAAB 77 GHz", "TI AWR1843 raw ADC (Gao et al.)"),
+        test="tests/test_validation_real.py::test_kth_doppler_sign_and_velocity",
+        not_covered="Settings far from the defaults (e.g. no window, extreme zero-padding) on real data."),
+    _stable_pending(
+        "Micro-Doppler spectrograms, features and classifiers", "radarbench.microdoppler",
+        "KTH/SAAB people/birds/multirotors/reflector: balanced accuracy 0.85 per 15 ms, 0.96 per second; "
+        "Glasgow activities 0.62 (people the classifier never saw).",
+        scope="Spectrogram features and the shipped classifiers on the two datasets named.",
+        datasets=("KTH/SAAB 77 GHz", "Glasgow 5.8 GHz"),
+        test="tests/test_validation_real.py::test_kth_classification_recording_disjoint",
+        not_covered="Other radars, ranges and classes; sit vs stand on Glasgow is near chance."),
+    _stable_pending(
+        "Machine-learning datasets and classifiers", "radarbench.ml",
+        "Classifiers scored on KTH/SAAB, Glasgow and RadarScenes (road users, balanced accuracy 0.73).",
+        scope="The shipped feature sets and classifiers, with recording-, person- or object-disjoint splits.",
+        datasets=("KTH/SAAB 77 GHz", "Glasgow 5.8 GHz", "RadarScenes 77 GHz"),
+        test="tests/test_validation_real.py::test_radarscenes_cluster_classification_beats_chance",
+        not_covered="Deep-learning models; precision on rare classes (two-wheelers 0.11 on RadarScenes)."),
+    _stable_pending(
+        "Ego-motion (the radar's own speed)", "radarbench.egomotion",
+        "RadarScenes: median error 1-2 cm/s per scan; four radars combined, no scan off by more than 0.5 m/s; "
+        "stationary/moving per detection agrees with the dataset in 97-99 %.",
+        scope="A car-mounted radar (or four) on public roads, against the car's own odometry.",
+        datasets=("RadarScenes 77 GHz",),
+        test="tests/test_validation_real.py::test_radarscenes_ego_velocity_vs_odometry",
+        not_covered="Scenes with few stationary reflectors; aircraft or boats; elevation."),
+    _stable_pending(
+        "Vital signs (breathing, heart rate)", "radarbench.vitals",
+        "Clinical 24 GHz radar vs ECG: 91 % of 20 s windows within 5 beats/min, no double-rate errors. "
+        "Research and education only, not a medical device.",
+        scope="Resting adults at close range, 24 GHz CW, heart rate against ECG.",
+        datasets=("Clinical 24 GHz CW vital-signs recordings (ECG truth)",),
+        test="tests/test_vitals.py::test_real_all_recordings_pooled",
+        not_covered="Moving people, other frequencies, breathing rate (only a reference estimate exists), "
+                    "any medical use."),
+    _stable_pending(
+        "MIT coffee-can radar (WAV reader and processing)", "radarbench.coffeecan",
+        "MIT's own ranging, Doppler and SAR recordings reproduce MIT's published figures.",
+        scope="WAV recordings from MIT's coffee-can radar course kit.",
+        datasets=("MIT coffee-can course recordings (published figures as reference)",),
+        test="tests/test_coffeecan.py::test_mit_ranging_example",
+        not_covered="Home-built kits that differ from MIT's (other ramp shapes, sample rates are simulated only)."),
+    _stable_pending(
+        "SAR imaging (rail SAR)", "radarbench.sar",
+        "MIT's coffee-can SAR recording reproduces MIT's published image (7 of 8 bright spots within 2 ft).",
+        scope="Rail (straight-line) SAR at 2.4 GHz from the MIT recording; other geometries in simulation.",
+        datasets=("MIT coffee-can SAR recording (published image as reference)",),
+        test="tests/test_coffeecan.py::test_mit_sar_example_stops",
+        not_covered="Airborne or spaceborne SAR, autofocus (PGA) on real data, moving-target imaging."),
+    _maths(
+        "Real-data validation", "radarbench.validation",
+        "This is the evidence: every number on the real-data page comes from it. Its scoring helpers "
+        "(confidence intervals, chance levels, matching) are bookkeeping checked by hand-worked examples.",
+        scope="Loading the public datasets and scoring RadarBench against their truth.",
+        test="tests/test_validation_tools.py",
+        not_covered="Whether a given dataset's own truth is right (each section of docs/validation.md says "
+                    "how good its truth is)."),
     # ------------------------------------------------------------------ pure maths, checked against theory
-    Maturity("Detection theory (Swerling, ROC, required SNR)", "radarbench.detection_theory", STABLE,
-             "Pure maths: matches published closed-form results and Monte-Carlo simulation."),
-    Maturity("Radar equation and link budget", "radarbench.budget", STABLE,
-             "Pure maths: matches the radar equation and published Albersheim/Shnidman results."),
-    Maturity("Ambiguity function and staggered-PRF unwrapping", "radarbench.ambiguity", STABLE,
-             "Pure maths: matches closed-form ambiguity functions and the Chinese-remainder unwrapping."),
-    Maturity("Pulse-compression codes", "radarbench.waveforms.codes", STABLE,
-             "Pure maths: sidelobe levels match the published values for each code family."),
-    Maturity("Truth matching and scores", "radarbench.metrics / radarbench.bench", STABLE,
-             "Pure bookkeeping, checked by hand-worked examples."),
-    Maturity("Simulator (point targets)", "radarbench.simulate", STABLE,
-             "Echo delay, Doppler and phase match closed-form physics for every waveform; it is the reference "
-             "the other parts are tested against."),
-    Maturity("Plugin registry, plotting, RadarBench's own file format", "radarbench.registry / plotting / "
-             "devices.native", STABLE, "Tooling with no physical claim; round-trip tested."),
-    Maturity("This stable / beta registry", "radarbench.maturity", STABLE,
-             "Bookkeeping; tests keep it consistent with the code, the docs banners and the README."),
-    Maturity("Speed-ups: NumPy reference and Numba engine", "radarbench.accel", STABLE,
-             "Same results as the plain-NumPy reference (bit-exact selections, ~1e-9 relative sums), checked in CI "
-             "with Numba installed."),
-    # ------------------------------------------------------------------ beta: theory and simulation only
-    Maturity("Processing chain (raw frame to detections)", "radarbench.pipeline", STABLE,
-             "Real raw ADC from a TI AWR1843 car radar (Gao et al.), default settings, against camera-derived truth: "
-             "a pedestrian found in 100 % of frames and a held-out cyclist in 79 % (chance 22 % and 0.4 %); range "
-             "within ~0.4 m (camera depth is coarse), angle within 1-3.5 deg, Doppler within 0.04 m/s of the "
-             "labelled range rate with the right sign in 94-97 % of moving frames."),
-    Maturity("CFAR detectors", "radarbench.cfar", BETA,
-             "False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real 77 GHz radar maps "
-             "(CARRADA, 8 sequences, 36 million scored cells outside the labelled objects), CA, OS and log-CFAR "
-             "false-alarm at 0.82-1.06x their design rate of 1e-2 when told the maps' noise averaging, measured from "
-             "the same maps (estimate_n_integrated: 23-24 looks; 3 looks off moves CA to 0.65x or 1.11x), and find "
-             "99-100 % of labelled objects (chance 44-54 %). At design rates of 1e-3 and 1e-4 they read 2-4x and "
-             "14-27x: real unlabelled echoes (sidelobes, micro-Doppler, ghosts) put a floor near 1-3e-3 under the "
-             "rate. The default CA-CFAR also finds real people and cyclists in raw TI AWR1843 data.",
-             "False-alarm rate at strict settings (1e-4 down to the default 1e-6) on real noise-only data, such as "
-             "a recording pointed at open sky or an absorber, with the noise averaging known in advance."),
-    Maturity("Peak grouping and sub-bin interpolation", "radarbench.detection", STABLE,
-             "Part of the chain checked on real raw TI AWR1843 data (see the processing-chain entry): range, angle and "
-             "Doppler of real people and cyclists agree with camera-derived truth."),
-    Maturity("Angle finding (beamscan, MVDR, MUSIC, ESPRIT, ...)", "radarbench.angle", STABLE,
-             "All nine methods (Bartlett, FFT, beamscan, MVDR, MUSIC, IAA, root-MUSIC, ESPRIT, unitary ESPRIT) run on "
-             "the same real detections from raw TI AWR1843 data (8-element array) agree with camera-derived angles: "
-             "100 % of pedestrian frames within 8 deg with median error -1.8 to -2.9 deg, cyclist 77-78 % "
-             "(chance 16 % and 2 %). ESPRIT's extra ~1 deg came from the board's uncalibrated receivers and goes "
-             "away with channel calibration. Each scene holds one object: separating close objects is a separate "
-             "(beta) entry."),
-    Maturity("Angle: separating objects closer than a beamwidth", "radarbench.angle.estimate_angles", BETA,
-             "MUSIC, root-MUSIC, ESPRIT, IAA and maximum-likelihood refinement resolve close sources and approach the "
-             "Cramer-Rao bound in simulation.",
-             "A real recording of two reflectors (or people) closer than one beamwidth, at measured angles."),
-    Maturity("Beamforming (adaptive nulling, arrays, beam squint)", "radarbench.beamforming", BETA,
-             "Nulls, gains and the Reed-Mallett-Brennan rule match theory in simulation.",
-             "A real array recording with a known interferer or target directions."),
-    Maturity("Point clouds from raw data", "radarbench.pointcloud", BETA,
-             "Positions and velocities match the truth in simulation (classifying real point clouds is stable, "
-             "see the ML entry).",
-             "Point clouds from a real raw recording compared with measured target positions."),
-    Maturity("Tracking (EKF, IMM, adaptive, alpha-beta)", "radarbench.tracking", BETA,
-             "On raw TI AWR1843 data the tracker follows a pedestrian (99 %) and a cyclist with radial velocity within "
-             "0.06 m/s of the labelled range rate. Grouping each object's detections first (cluster_detections) cuts "
-             "tracks per person from 7.7 to 1.5. On CARRADA (8 sequences, range-Doppler only, every mover labelled), "
-             "grouping takes tracks per object from 1.2-4.4 to 0.8-2.0 and tracks on no labelled object from 0.3-7.9 "
-             "to 0.3-2.6 per frame, tracking 71-95 % of objects.",
-             "One track per object for extended objects too (cars still get about two), objects crossing at near-zero "
-             "radial speed (hidden by the static-scene notch), and tracking with angle on a fully labelled recording."),
-    Maturity("Channel calibration", "radarbench.calibration", STABLE,
-             "Recovers known gain and phase errors in simulation. On real raw TI AWR1843 data a phase calibration "
-             "fitted on one recording (a walking person, camera angle as reference) and applied unchanged to another "
-             "(a cyclist) brings ESPRIT into line with the other eight angle methods (median gap to Bartlett 0.73 deg "
-             "to 0.10 deg)."),
-    Maturity("Clutter models (ground, sea, rain)", "radarbench.clutter", BETA,
-             "Strength and statistics match published models; realism against real clutter not checked.",
-             "Compare simulated clutter statistics with a real clutter recording."),
-    Maturity("Multipath (two-ray)", "radarbench.multipath", BETA,
-             "Fade pattern matches the textbook two-ray model.",
-             "A real low-elevation target over water or ground showing the predicted fades."),
-    Maturity("Interference from other radars, and its removal", "radarbench.interference", BETA,
-             "Burst timing and ghost positions match theory; removal measured in simulation.",
-             "A real recording with a second radar nearby."),
-    Maturity("Moving and scanning radars", "radarbench.platform / radarbench.scanning", BETA,
-             "Geometry and Doppler of a moving or rotating radar match theory in simulation.",
-             "A real moving-radar recording with ground truth (e.g. vehicle odometry)."),
-    Maturity("Synthetic target injection", "radarbench.inject", BETA,
-             "Injected targets come out at the injected range and velocity in simulation.",
-             "Inject into a real recording and compare with a real target of the same kind."),
-    Maturity("TDM-MIMO FMCW waveform model", "radarbench.waveforms.TDMMIMO", STABLE,
-             "Real raw data from a TI AWR1843 (2 transmitters x 4 receivers): angles within 1-3.5 deg and Doppler "
-             "within 0.04 m/s of camera-derived truth, including the transmitters' time-division phase correction."),
-    Maturity("Pulsed, stepped-frequency and PMCW waveforms", "radarbench.waveforms", BETA,
-             "Checked against theory and the simulator; no real recording from these radar types yet.",
-             "A real recording from each radar type with a known target."),
-    Maturity("Raw-file readers and live DCA1000 capture", "radarbench.datasets / radarbench.live / "
-             "radarbench.aeris10", BETA,
-             "Tested on files and network packets built byte for byte from the vendors' documents.",
-             "Read a real file (or stream) and find a known target at the right range and velocity."),
-    Maturity("RadarSimPy bridge", "radarbench.devices.radarsimpy", BETA,
-             "Tested on arrays built in RadarSimPy's documented layout; RadarSimPy itself is never imported.",
-             "Run check_convention() with a real RadarSimPy install."),
-    Maturity("GPU speed-up (CuPy engine)", "radarbench.accel._cupy", BETA,
-             "Written to match the NumPy reference; never run on a real NVIDIA GPU in CI.",
-             "Run the backend tests on a machine with an NVIDIA GPU and CuPy installed."),
-    Maturity("RadarBench Studio (desktop app)", "radarbench.studio", BETA,
-             "Automated tests on Windows, Mac and Linux; layout checked at screen sizes from 1024 px to 4K.",
-             "Use by real people on their own computers; report what breaks."),
+    _maths(
+        "Detection theory (Swerling, ROC, required SNR)", "radarbench.detection_theory",
+        "Pure maths: matches published closed-form results and Monte-Carlo simulation.",
+        scope="Swerling 0-4 detection probabilities, ROC curves and required SNR.",
+        test="tests/test_detection_theory.py",
+        not_covered="Real targets whose fluctuation follows none of the Swerling models."),
+    _maths(
+        "Radar equation and link budget", "radarbench.budget",
+        "Pure maths: matches the radar equation and published Albersheim/Shnidman results.",
+        scope="Monostatic radar equation, losses, Albersheim and Shnidman approximations.",
+        test="tests/test_detection_theory.py",
+        not_covered="Whether a real radar's losses match the numbers you put in."),
+    _maths(
+        "Ambiguity function and staggered-PRF unwrapping", "radarbench.ambiguity",
+        "Pure maths: matches closed-form ambiguity functions and the Chinese-remainder unwrapping.",
+        scope="Ambiguity functions of the shipped waveforms; range/velocity unwrapping with staggered PRFs.",
+        test="tests/test_waveforms_v2.py",
+        not_covered="Hardware effects (phase noise, non-linear chirps) on the ambiguity function."),
+    _maths(
+        "Pulse-compression codes", "radarbench.waveforms.codes",
+        "Pure maths: sidelobe levels match the published values for each code family.",
+        scope="Barker, polyphase and other shipped code families: autocorrelation and sidelobes.",
+        test="tests/test_radars.py",
+        not_covered="Transmitter distortion of the code on real hardware."),
+    _maths(
+        "Truth matching and scores", "radarbench.metrics / radarbench.bench",
+        "Pure bookkeeping, checked by hand-worked examples.",
+        scope="Matching detections and tracks to truth, and the scores computed from the matches.",
+        test="tests/test_metrics_report.py",
+        not_covered="Whether a chosen gate size suits a given radar (the user picks it)."),
+    _maths(
+        "Simulator (point targets)", "radarbench.simulate",
+        "Echo delay, Doppler and phase match closed-form physics for every waveform; it is the reference "
+        "the other parts are tested against.",
+        scope="Point targets: delay, Doppler, phase, array response and receiver noise.",
+        test="tests/test_simulate_timing.py",
+        not_covered="Extended objects, real clutter and hardware imperfections (separate beta parts)."),
+    _maths(
+        "Plugin registry, plotting, RadarBench's own file format", "radarbench.registry / plotting / "
+        "devices.native",
+        "Tooling with no physical claim; round-trip tested.",
+        scope="Registering stages, drawing figures, writing and reading RadarBench's own files.",
+        test="tests/test_plotting_truth.py",
+        not_covered="Nothing physical: these parts make no claim about radar data."),
+    _maths(
+        "This alpha / beta / stable registry", "radarbench.maturity",
+        "Bookkeeping; tests keep it consistent with the code, the docs banners and the README.",
+        scope="The level, evidence and missing boxes of every part, and the pages generated from them.",
+        test="tests/test_maturity.py",
+        not_covered="Whether each entry's evidence is right: that is the independent review's job (box 9)."),
+    _maths(
+        "Speed-ups: NumPy reference and Numba engine", "radarbench.accel",
+        "Same results as the plain-NumPy reference (bit-exact selections, ~1e-9 relative sums), checked in CI "
+        "with Numba installed.",
+        scope="The Numba engine against the NumPy reference on the same inputs.",
+        test="tests/test_accel.py",
+        not_covered="The GPU (CuPy) engine, which is alpha."),
+    # ------------------------------------------------------------------ the processing chain
+    _stable_pending(
+        "Processing chain (raw frame to detections)", "radarbench.pipeline",
+        "Real raw ADC from a TI AWR1843 car radar (Gao et al.), default settings, against camera-derived truth: "
+        "a pedestrian found in 100 % of frames and a held-out cyclist in 79 % (chance 22 % and 0.4 %); range "
+        "within ~0.4 m (camera depth is coarse), angle within 1-3.5 deg, Doppler within 0.04 m/s of the "
+        "labelled range rate with the right sign in 94-97 % of moving frames. A bug that gave TDM-MIMO "
+        "detections a range uncertainty of up to ~1e12 m was fixed in December 2026 (CHANGELOG, Fixed).",
+        scope="77 GHz TDM-MIMO FMCW (TI AWR1843), default settings, people and cyclists within 25 m.",
+        datasets=("TI AWR1843 raw ADC, Gao et al. (camera truth)",),
+        test="tests/test_validation_raw_adc.py::test_cyclist_held_out_accuracy",
+        not_covered="Other radars' raw data; cars (only 55 moving frames); crowded scenes."),
+    Maturity(
+        "CFAR detectors", "radarbench.cfar", BETA,
+        "False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real raw noise from a "
+        "TI AWR1843 (34.8 million noise-only cells, 8 looks known from the channel count), equalised CA, OS and "
+        "log-CFAR (equalise=True) read 1.00x their design rate at 1e-2, 1.04-1.05x at 1e-3, 1.12-1.14x at "
+        "1e-4, 1.31-1.34x at 1e-5 and 1.81-1.93x at the default 1e-6 (95 % upper limits 2.32-2.45x); on an "
+        "untouched repeat recording 1.10x at 1e-4 and 1.66x (0.90-2.78x) at 1e-6. Plain CFAR on the same noise "
+        "reads 6.85x at 1e-4 and 33.8x at 1e-6 (the noise floor is uneven across range). A second radar "
+        "(KTH/SAAB): CA 1.53x and log 0.83x at 1e-4; 1e-6 cannot be reached there (too few cells). On CARRADA "
+        "maps CA, OS and log land at 0.82-1.06x at 1e-2 and find 99-100 % of labelled objects (chance 44-54 %).",
+        to_prove="The default 1e-6 within 2x (upper 95 % limit included) on a second radar's raw noise, scored "
+                 "on an untouched final-exam recording, and an independent review of the numbers.",
+        scope="CA, OS and log-CFAR with equalise=True on 77 GHz FMCW noise (TI AWR1843, KTH/SAAB, CARRADA).",
+        datasets=("TI AWR1843 raw ADC (Gao et al.)", "KTH/SAAB 77 GHz", "CARRADA 77 GHz maps"),
+        bar="Measured false-alarm rate within 2x of the design rate, upper 95 % limit included, at every "
+            "design rate down to the default 1e-6, on raw noise from more than one radar.",
+        evidence_test="tests/test_validation_cfar_noise.py",
+        not_covered="1e-6 on any radar but one; GO/SO-CFAR on real data; CARRADA's archived maps below 1e-2 "
+                    "(real unlabelled echoes set a floor).",
+        evidence_type=REAL_DATA),
+    _stable_pending(
+        "Peak grouping and sub-bin interpolation", "radarbench.detection",
+        "Part of the chain checked on real raw TI AWR1843 data (see the processing-chain entry): range, angle and "
+        "Doppler of real people and cyclists agree with camera-derived truth.",
+        scope="As the processing chain: TI AWR1843, people and cyclists.",
+        datasets=("TI AWR1843 raw ADC, Gao et al. (camera truth)",),
+        test="tests/test_validation_raw_adc.py::test_pedestrian_conventions_and_accuracy",
+        not_covered="Whether the reported per-detection uncertainty matches real scatter (simulation only); "
+                    "extended objects, where one object gives several peaks."),
+    _stable_pending(
+        "Angle finding (beamscan, MVDR, MUSIC, ESPRIT, ...)", "radarbench.angle",
+        "All nine methods (Bartlett, FFT, beamscan, MVDR, MUSIC, IAA, root-MUSIC, ESPRIT, unitary ESPRIT) run on "
+        "the same real detections from raw TI AWR1843 data (8-element array) agree with camera-derived angles: "
+        "100 % of pedestrian frames within 8 deg with median error -1.8 to -2.9 deg, cyclist 77-78 % "
+        "(chance 16 % and 2 %). ESPRIT's extra ~1 deg came from the board's uncalibrated receivers and goes "
+        "away with channel calibration. Each scene holds one object: separating close objects is a separate "
+        "(beta) entry.",
+        scope="One object per range-Doppler cell, 8-element virtual array (TI AWR1843).",
+        datasets=("TI AWR1843 raw ADC, Gao et al. (camera truth)",),
+        test="tests/test_validation_raw_adc.py::test_every_angle_method_matches_the_camera",
+        not_covered="Two or more objects in one cell (beta entry below); elevation; other arrays."),
+    Maturity(
+        "Angle: separating objects closer than a beamwidth", "radarbench.angle.estimate_angles", BETA,
+        "MUSIC, root-MUSIC, ESPRIT, IAA and maximum-likelihood refinement resolve close sources and approach the "
+        "Cramer-Rao bound in simulation. On real raw TI AWR1843 recordings with several people and cyclists "
+        "(camera truth): 246 pairs in 234 frames from 19 distinct object pairs, median 5.5 deg apart (the beam is "
+        "14.3 deg wide). Both angles within 3 deg: Bartlett 0.01, MVDR 0.10, MUSIC 0.23, root-MUSIC 0.48, ESPRIT "
+        "0.54, unitary ESPRIT 0.60, IAA 0.11, IAA + split-start ML refinement (refine=True) 0.64 (95 % CI "
+        "0.58-0.70; 0.43-0.78 counting object pairs as the independent unit); chance 0.07 or less. Needs a "
+        "channel phase calibration (fitted on a different recording) and 27-cell snapshots; with the default "
+        "3x3 cells IAA + ML reaches 0.35. One recording (pbms007) only about 0.2.",
+        to_prove="An untouched final-exam recording, many more independent object pairs (19 now), the default "
+                 "snapshot size, and a truth better than the camera (only 64 % of single objects are within "
+                 "3 deg of it).",
+        scope="Two objects in one range-Doppler neighbourhood, 2-14 deg apart, 8-element array (TI AWR1843).",
+        datasets=("TI AWR1843 raw ADC multi-object recordings, Gao et al. (camera truth)",),
+        evidence_test="tests/test_validation_two_target_angle.py",
+        not_covered="Counting the objects (MDL over-counts people); three or more objects; other arrays.",
+        evidence_type=REAL_DATA),
+    Maturity(
+        "Beamforming (adaptive nulling, arrays, beam squint)", "radarbench.beamforming", BETA,
+        "Nulls, gains and the Reed-Mallett-Brennan rule match theory in simulation.",
+        to_prove="A real array recording with a known interferer or target directions.",
+        evidence_test="tests/test_beamforming.py", evidence_type=SIMULATION),
+    Maturity(
+        "Point clouds from raw data", "radarbench.pointcloud", BETA,
+        "Positions and velocities match the truth in simulation (classifying real point clouds is stable, "
+        "see the ML entry).",
+        to_prove="Point clouds from a real raw recording compared with measured target positions.",
+        evidence_test="tests/test_radars.py", evidence_type=SIMULATION),
+    Maturity(
+        "Tracking (EKF, IMM, adaptive, alpha-beta)", "radarbench.tracking", BETA,
+        "In simulation, extended-object merging, sidelobe birth blanking and the range-rate test behave as "
+        "designed (all three are off by default). On real data, with settings chosen on three CARRADA sequences "
+        "and scored on others: about one track per object (1.00-1.17) except buses and trucks (1.6-1.9, "
+        "RadarScenes); tracks on no labelled object near cars 0.04-0.07 per frame on CARRADA (was 0.6-2.6). "
+        "Where the detector sees the object, coverage is 90-96 % for most CARRADA objects but 61-71 % for "
+        "several pedestrian and cyclist sequences, 52-81 % by class on RadarScenes, and 30 % for the car in "
+        "the TI AWR1843 recordings (96-99 % for the person and the cyclist there). Track radial velocity "
+        "within 0.02-0.05 m/s of the camera's range rate (TI AWR1843), sign right 95-97 %. The range-rate "
+        "test never fired on real data.",
+        to_prove="Coverage of at least 90 % for people and cyclists where the detector sees them (61-71 % in "
+                 "several sequences now), one track per bus or truck (1.6-1.9 now), objects crossing at "
+                 "near-zero radial speed, range_rate_check shown useful on real data, and an untouched "
+                 "final-exam recording.",
+        scope="Range-Doppler(-angle) tracking of people, cyclists and cars from a fixed or car-mounted 77 GHz radar.",
+        datasets=("CARRADA 77 GHz", "TI AWR1843 raw ADC, Gao et al. (camera truth)", "RadarScenes 77 GHz"),
+        bar="About one track per object (at most 1.2), at least 90 % of the frames where the detector sees "
+            "the object tracked, false tracks well below the old tracker's, velocity within 0.15 m/s of an "
+            "independent truth.",
+        evidence_test="tests/test_validation_tracking.py",
+        not_covered="Crossing objects hidden by the static-scene notch; large vehicles; crowded scenes.",
+        evidence_type=REAL_DATA),
+    _stable_pending(
+        "Channel calibration", "radarbench.calibration",
+        "Recovers known gain and phase errors in simulation. On real raw TI AWR1843 data a phase calibration "
+        "fitted on one recording (a walking person, camera angle as reference) and applied unchanged to another "
+        "(a cyclist) brings ESPRIT into line with the other eight angle methods (median gap to Bartlett 0.73 deg "
+        "to 0.10 deg).",
+        scope="Receiver phase calibration of a TI AWR1843 board from a recording with camera angles.",
+        datasets=("TI AWR1843 raw ADC, Gao et al. (camera truth)",),
+        test="tests/test_validation_raw_adc.py::test_calibration_fitted_on_one_recording_fixes_esprit_on_another",
+        not_covered="Gain calibration on real data; other boards; drift over temperature or time."),
+    Maturity(
+        "Clutter models (ground, sea, rain)", "radarbench.clutter", BETA,
+        "Strength and statistics match published models; realism against real clutter not checked.",
+        to_prove="Compare simulated clutter statistics with a real clutter recording.",
+        evidence_test="tests/test_clutter.py", evidence_type=SIMULATION),
+    Maturity(
+        "Multipath (two-ray)", "radarbench.multipath", BETA,
+        "Fade pattern matches the textbook two-ray model.",
+        to_prove="A real low-elevation target over water or ground showing the predicted fades.",
+        evidence_test="tests/test_multipath.py", evidence_type=SIMULATION),
+    Maturity(
+        "Interference from other radars, and its removal", "radarbench.interference", BETA,
+        "Burst timing and ghost positions match theory; removal measured in simulation.",
+        to_prove="A real recording with a second radar nearby.",
+        evidence_test="tests/test_interference.py", evidence_type=SIMULATION),
+    Maturity(
+        "Moving and scanning radars", "radarbench.platform / radarbench.scanning", BETA,
+        "Geometry and Doppler of a moving or rotating radar match theory in simulation.",
+        to_prove="A real moving-radar recording with ground truth (e.g. vehicle odometry).",
+        evidence_test="tests/test_platform.py", evidence_type=SIMULATION),
+    Maturity(
+        "Synthetic target injection", "radarbench.inject", BETA,
+        "Injected targets come out at the injected range and velocity in simulation.",
+        to_prove="Inject into a real recording and compare with a real target of the same kind.",
+        evidence_test="tests/test_inject.py", evidence_type=SIMULATION),
+    _stable_pending(
+        "TDM-MIMO FMCW waveform model", "radarbench.waveforms.TDMMIMO",
+        "Real raw data from a TI AWR1843 (2 transmitters x 4 receivers): angles within 1-3.5 deg and Doppler "
+        "within 0.04 m/s of camera-derived truth, including the transmitters' time-division phase correction.",
+        scope="2-transmitter TDM-MIMO on a TI AWR1843.",
+        datasets=("TI AWR1843 raw ADC, Gao et al. (camera truth)",),
+        test="tests/test_validation_raw_adc.py::test_pedestrian_conventions_and_accuracy",
+        not_covered="Three or more transmitters on real data; Doppler-division or code-division MIMO."),
+    Maturity(
+        "Pulsed, stepped-frequency and PMCW waveforms", "radarbench.waveforms", BETA,
+        "Checked against theory and the simulator; no real recording from these radar types yet.",
+        to_prove="A real recording from each radar type with a known target.",
+        evidence_test="tests/test_waveforms_v2.py", evidence_type=SIMULATION),
+    # ------------------------------------------------------------------ alpha: runs, numbers not yet trusted
+    Maturity(
+        "Raw-file readers (flat binary, TI DCA1000 files, AERIS-10)", "radarbench.datasets / radarbench.aeris10",
+        ALPHA,
+        "Tested on files built byte for byte from the vendors' documents; never on a real file.",
+        to_prove="Beta: a test that a file built from the documents puts a simulated target at the right range "
+                 "and velocity with a stated tolerance. Stable: read a real file and find a known target at "
+                 "the right range and velocity (including its sign).",
+        evidence_test="tests/test_devices_datasets.py"),
+    Maturity(
+        "Live DCA1000 capture", "radarbench.live", ALPHA,
+        "Tested on network packets built byte for byte from TI's documents; never on a real capture board.",
+        to_prove="Capture from a real DCA1000 board and find a known target at the right range and velocity.",
+        evidence_test="tests/test_toolbox.py"),
+    Maturity(
+        "RadarSimPy bridge", "radarbench.devices.radarsimpy", ALPHA,
+        "Tested on arrays built in RadarSimPy's documented layout; RadarSimPy itself is never imported.",
+        to_prove="Run check_convention() with a real RadarSimPy install, and compare a target's range and "
+                 "velocity with RadarBench's own simulator.",
+        evidence_test="tests/test_radarsimpy_adapter.py"),
+    Maturity(
+        "GPU speed-up (CuPy engine)", "radarbench.accel._cupy", ALPHA,
+        "Written to match the NumPy reference; never run on a real NVIDIA GPU in CI.",
+        to_prove="Run the backend tests on a machine with an NVIDIA GPU and CuPy installed.",
+        evidence_test="tests/test_accel.py"),
+    Maturity(
+        "RadarBench Studio (desktop app)", "radarbench.studio", BETA,
+        "Automated tests on Windows, Mac and Linux; layout checked at screen sizes from 1024 px to 4K.",
+        to_prove="Use by real people on their own computers; report what breaks.",
+        evidence_test="tests/test_studio.py"),
 ]
 
 ENTRIES: tuple[Maturity, ...] = tuple(_ENTRIES)
@@ -178,15 +433,22 @@ BETA_PAGES = {
     "clutter.md": "radarbench.clutter", "multipath.md": "radarbench.multipath",
     "interference.md": "radarbench.interference", "platform.md": "radarbench.platform",
     "scanning.md": "radarbench.scanning", "injection.md": "radarbench.inject",
-    "tracking.md": "radarbench.tracking", "radarsimpy.md": "radarbench.devices.radarsimpy",
-    "studio.md": "radarbench.studio", "devices.md": "radarbench.devices",
+    "tracking.md": "radarbench.tracking",
+    "studio.md": "radarbench.studio",
     "tutorials/03_angle_point_clouds.md": "radarbench.pointcloud", "tutorials/04_tracking.md": "radarbench.tracking",
-    "tutorials/07_real_recordings.md": "radarbench.devices", "tutorials/08_studio_plugin.md": "radarbench.studio",
+    "tutorials/08_studio_plugin.md": "radarbench.studio",
     "tutorials/10_injection.md": "radarbench.inject", "tutorials/11_clutter_multipath.md": "radarbench.clutter",
     "tutorials/12_beamforming.md": "radarbench.beamforming",
 }
 
+#: Docs pages whose main subject is an alpha part: each carries an "Alpha" banner (checked by the tests).
+ALPHA_PAGES = {
+    "radarsimpy.md": "radarbench.devices.radarsimpy", "devices.md": "radarbench.devices",
+    "tutorials/07_real_recordings.md": "radarbench.devices",
+}
+
 BANNER_START = '!!! warning "Beta"'
+ALPHA_BANNER_START = '!!! danger "Alpha"'
 
 
 def _entry_for(where: str) -> Maturity:
@@ -198,17 +460,22 @@ def _entry_for(where: str) -> Maturity:
 
 
 def banner(where: str, prefix: str = "") -> str:
-    """The Markdown "Beta" banner for a docs page about ``where`` (``prefix`` = path back to docs/)."""
+    """The Markdown "Beta" or "Alpha" banner for a docs page about ``where`` (``prefix`` = path back to
+    docs/)."""
+    link = f"See [what's proven, and what's not yet]({prefix}maturity.md)."
     if where == "radarbench.devices":
         devs = device_entries()
-        n = sum(e.status == BETA for e in devs)
-        text = (f"{n} of {len(devs)} device readers have not yet read a real file from their radar (so far only "
-                "the MIT coffee-can readers have). Check range *and* velocity, including its sign, on a known "
-                "target before trusting one.")
-    else:
-        e = _entry_for(where)
-        text = f"Checked so far: {e.evidence} Not yet proven: {e.to_prove}"
-    return f"{BANNER_START}\n    {text} See [what's proven, and what's beta]({prefix}maturity.md).\n"
+        n = sum(e.status == ALPHA for e in devs)
+        text = (f"{n} of {len(devs)} device readers have not yet read a real file from their radar (so "
+                "far only the MIT coffee-can readers have), so don't trust their numbers yet. Check range *and* "
+                "velocity, including its sign, on a known target before relying on one.")
+        return f"{ALPHA_BANNER_START}\n    {text} {link}\n"
+    e = _entry_for(where)
+    if e.status == ALPHA:
+        text = f"This runs, but don't trust its numbers yet. Checked so far: {e.evidence} Next: {e.to_prove}"
+        return f"{ALPHA_BANNER_START}\n    {text} {link}\n"
+    text = f"Checked so far: {e.evidence} Not yet proven: {e.to_prove}"
+    return f"{BANNER_START}\n    {text} {link}\n"
 
 
 _VERIFIED_EVIDENCE = {
@@ -220,7 +487,8 @@ _VERIFIED_EVIDENCE = {
 
 
 def device_entries() -> list[Maturity]:
-    """One entry per registered device reader: beta until ``hardware_verified`` is True."""
+    """One entry per registered device reader: alpha until ``hardware_verified`` is True (a real file
+    from that radar has been read and a known target found at the right range and velocity)."""
     from .devices import list_devices, get_device
     out = []
     for item in list_devices():
@@ -230,13 +498,21 @@ def device_entries() -> list[Maturity]:
         dev = get_device(name)
         ok = bool(getattr(dev, "hardware_verified", False))
         cls_name = dev.__name__ if isinstance(dev, type) else type(dev).__name__
-        out.append(Maturity(
-            f"Device reader: {name}", f"radarbench.devices ({cls_name})",
-            STABLE if ok else BETA,
-            _VERIFIED_EVIDENCE.get(name, "Checked on a real file from this radar.") if ok else
-            "Tested on files built byte for byte from the documented format; never on a real file.",
-            "" if ok else "Read a real file from this radar and find a known target at the right range and "
-                          "velocity (including the velocity's sign)."))
+        if ok:
+            out.append(_stable_pending(
+                f"Device reader: {name}", f"radarbench.devices ({cls_name})",
+                _VERIFIED_EVIDENCE.get(name, "Checked on a real file from this radar."),
+                scope="Files recorded by this radar, read with the documented settings.",
+                datasets=("MIT coffee-can course recordings",),
+                test="tests/test_coffeecan.py::test_mit_files_through_the_device_readers_are_verified",
+                not_covered="Recordings made with settings other than the documented ones."))
+        else:
+            out.append(Maturity(
+                f"Device reader: {name}", f"radarbench.devices ({cls_name})", ALPHA,
+                "Tested on files built byte for byte from the documented format; never on a real file.",
+                "Read a real file from this radar and find a known target at the right range and velocity "
+                "(including the velocity's sign).",
+                evidence_test="tests/test_devices_contract_v3.py"))
     return out
 
 
@@ -245,7 +521,7 @@ def all_entries() -> list[Maturity]:
 
 
 def status(name: str) -> str:
-    """``"stable"`` or ``"beta"`` for a module, class or device name (e.g. ``"tracking"``,
+    """``"stable"``, ``"beta"`` or ``"alpha"`` for a module, class or device name (e.g. ``"tracking"``,
     ``"radarbench.cfar"``, ``"FMCW"``, ``"ti-dca1000"``). Unknown names raise ``KeyError``."""
     key = name.lower().removeprefix("radarbench.")
     for e in all_entries():
@@ -260,37 +536,97 @@ def is_beta(name: str) -> bool:
     return status(name) == BETA
 
 
+def is_alpha(name: str) -> bool:
+    return status(name) == ALPHA
+
+
+def stable_label(e: Maturity) -> str:
+    """How a stable entry is shown: plain "Stable", or "Stable -- re-audit pending" with its open boxes."""
+    if not e.pending_reaudit:
+        return "Stable"
+    boxes = ", ".join(str(b) for b in e.unmet)
+    return f"**Stable — re-audit pending** (box{'es' if len(e.unmet) > 1 else ''} {boxes} not yet ticked)"
+
+
+def _cell(text: str) -> str:
+    return (text or "—").replace("|", "/")
+
+
 def table() -> str:
     """The Markdown page ``docs/maturity.md``."""
     lines = [
-        "# What's proven, and what's beta",
+        "# What's proven, and what's not yet",
         "",
-        "RadarBench marks every part as **stable** or **beta**:",
+        "Every part of RadarBench sits on one of three levels. Each level is earned by evidence that",
+        "anyone can check, not by how finished the code feels.",
         "",
-        "- **Stable**: checked against real recorded data with a known truth or a published reference (see",
-        "  [RadarBench on real data](validation.md)), or pure mathematics checked against published",
-        "  closed-form results.",
-        "- **Beta**: checked against theory and RadarBench's simulator, with range *and* velocity compared",
-        "  to the truth, but not yet run on a real radar's recording and compared with an independent",
-        "  truth. Beta does not mean \"probably wrong\"; it means \"not yet proven outside simulation\".",
+        "| Level | In one line | What it takes |",
+        "|---|---|---|",
+        "| **Alpha** | Exists and runs; don't trust its numbers yet. | Code, and tests that it runs and "
+        "handles basic cases. No claim that it matches theory or reality. |",
+        "| **Beta** | Matches theory; not yet proven on real data. | Tests that compare its numbers with "
+        "theory, or with a simulation whose right answer is known, each with a stated tolerance, passing in "
+        "CI. Real-data results so far are reported even when they miss the bar. |",
+        "| **Stable** | Proven on real radar data, within a stated scope. | Everything beta needs, plus all "
+        "ten boxes below. |",
         "",
-        "Each beta part says what would prove it. If you have the hardware or data to do that check,",
-        "please [open an issue](https://github.com/fahmeddd/radarbench/issues/new/choose): that is the",
-        "most valuable contribution there is.",
+        "Beta does not mean \"probably wrong\": it means \"not yet proven outside simulation\". A",
+        "*simulation* is a computer-made recording where we know the right answer because we put it",
+        "there; *real data* is a recording from an actual radar, where the right answer has to come",
+        "from somewhere else.",
         "",
-        "In Python: `radarbench.maturity.status(\"tracking\")` returns `\"stable\"` or `\"beta\"`.",
+        "## The ten boxes a part must tick to be stable",
+        "",
+        "Each box closes one way a result can fool us.",
+        "",
+    ]
+    why = {
+        1: "Deciding what counts as a pass *after* seeing the numbers lets any result look like a pass.",
+        2: "If the radar grades its own homework, its mistakes agree with themselves.",
+        3: "A score only means something next to what guessing would get.",
+        4: "Settings tuned on a recording fit that recording's quirks; only other recordings show the truth.",
+        5: "Every look at a test set nudges choices toward it; one set kept sealed until the end stays honest.",
+        6: "Ten frames of the same person are not ten people: the interval must count independent things.",
+        7: "A radar measures speed directly, so speed must be checked too, not just position.",
+        8: "Evidence that cannot be re-run cannot be checked again after the code changes.",
+        9: "Someone who did not write the code must get the same headline numbers.",
+        10: "Proven for 77 GHz car radars is not proven for everything; the limits must be written down.",
+    }
+    for k, text in STABLE_BOXES.items():
+        lines.append(f"{k}. **{text}** {why[k]}")
+    lines += [
+        "",
+        "**Pure maths and tooling** (detection theory, the radar equation, ambiguity functions, codes,",
+        "scoring bookkeeping, the registry) make no claim about the real world, so boxes 2-7 do not apply:",
+        "they are checked against closed-form or published results instead, and are marked *maths* below.",
+        "",
+        "**Re-audit pending.** These levels were introduced in December 2026. Parts that were already",
+        "called stable keep that label until each is re-audited, but every box they have not yet ticked",
+        "is listed beside them. Read \"Stable — re-audit pending\" as \"strong evidence, not yet the full",
+        "ten boxes\". Each will either earn the boxes or move down a level.",
+        "",
+        "Each beta and alpha part says what would move it up. If you have the hardware or data to do",
+        "that check, please [open an issue](https://github.com/fahmeddd/radarbench/issues/new/choose):",
+        "that is the most valuable contribution there is.",
+        "",
+        "In Python: `radarbench.maturity.status(\"tracking\")` returns `\"alpha\"`, `\"beta\"` or `\"stable\"`.",
         "This page is generated from `radarbench/maturity.py`.",
         "",
     ]
-    for title, st in (("Stable", STABLE), ("Beta", BETA)):
+    for title, st in (("Stable", STABLE), ("Beta", BETA), ("Alpha", ALPHA)):
         rows = [e for e in all_entries() if e.status == st]
         lines += [f"## {title} ({len(rows)})", ""]
         if st == STABLE:
-            lines += ["| Part | Where | Evidence |", "|---|---|---|"]
-            lines += [f"| {e.name} | `{e.where}` | {e.evidence} |" for e in rows]
+            lines += ["| Part | Where | Status | Evidence | Scope; not covered | Evidence type; re-run by |",
+                      "|---|---|---|---|---|---|"]
+            lines += [f"| {e.name} | `{e.where}` | {stable_label(e)} | {_cell(e.evidence)} | "
+                      f"{_cell(e.scope)} Not covered: {_cell(e.not_covered)} | {e.evidence_type}; "
+                      f"`{e.evidence_test}` |" for e in rows]
         else:
-            lines += ["| Part | Where | Checked so far | What would prove it |", "|---|---|---|---|"]
-            lines += [f"| {e.name} | `{e.where}` | {e.evidence} | {e.to_prove} |" for e in rows]
+            lines += ["| Part | Where | Checked so far | What would move it up | Re-run by |",
+                      "|---|---|---|---|---|"]
+            lines += [f"| {e.name} | `{e.where}` | {_cell(e.evidence)} | {_cell(e.to_prove)} | "
+                      f"`{e.evidence_test or '—'}` |" for e in rows]
         lines.append("")
     return "\n".join(lines)
 

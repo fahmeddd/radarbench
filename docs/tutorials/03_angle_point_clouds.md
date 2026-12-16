@@ -1,7 +1,7 @@
 # Tutorial 3: angle finding and point clouds
 
 !!! warning "Beta"
-    Checked so far: Positions and velocities match the truth in simulation (classifying real point clouds is stable, see the ML entry). Not yet proven: Point clouds from a real raw recording compared with measured target positions. See [what's proven, and what's beta](../maturity.md).
+    Checked so far: Positions and velocities match the truth in simulation (classifying real point clouds is stable, see the ML entry). Not yet proven: Point clouds from a real raw recording compared with measured target positions. See [what's proven, and what's not yet](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/03_angle_point_clouds.ipynb)
 

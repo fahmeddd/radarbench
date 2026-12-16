@@ -1,7 +1,7 @@
 # Tutorial 2: range-Doppler maps and CFAR detection, from first principles
 
 !!! warning "Beta"
-    Checked so far: False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real 77 GHz radar maps (CARRADA, 8 sequences, 36 million scored cells outside the labelled objects), CA, OS and log-CFAR false-alarm at 0.82-1.06x their design rate of 1e-2 when told the maps' noise averaging, measured from the same maps (estimate_n_integrated: 23-24 looks; 3 looks off moves CA to 0.65x or 1.11x), and find 99-100 % of labelled objects (chance 44-54 %). At design rates of 1e-3 and 1e-4 they read 2-4x and 14-27x: real unlabelled echoes (sidelobes, micro-Doppler, ghosts) put a floor near 1-3e-3 under the rate. The default CA-CFAR also finds real people and cyclists in raw TI AWR1843 data. Not yet proven: False-alarm rate at strict settings (1e-4 down to the default 1e-6) on real noise-only data, such as a recording pointed at open sky or an absorber, with the noise averaging known in advance. See [what's proven, and what's beta](../maturity.md).
+    Checked so far: False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real raw noise from a TI AWR1843 (34.8 million noise-only cells, 8 looks known from the channel count), equalised CA, OS and log-CFAR (equalise=True) read 1.00x their design rate at 1e-2, 1.04-1.05x at 1e-3, 1.12-1.14x at 1e-4, 1.31-1.34x at 1e-5 and 1.81-1.93x at the default 1e-6 (95 % upper limits 2.32-2.45x); on an untouched repeat recording 1.10x at 1e-4 and 1.66x (0.90-2.78x) at 1e-6. Plain CFAR on the same noise reads 6.85x at 1e-4 and 33.8x at 1e-6 (the noise floor is uneven across range). A second radar (KTH/SAAB): CA 1.53x and log 0.83x at 1e-4; 1e-6 cannot be reached there (too few cells). On CARRADA maps CA, OS and log land at 0.82-1.06x at 1e-2 and find 99-100 % of labelled objects (chance 44-54 %). Not yet proven: The default 1e-6 within 2x (upper 95 % limit included) on a second radar's raw noise, scored on an untouched final-exam recording, and an independent review of the numbers. See [what's proven, and what's not yet](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/02_range_doppler_cfar.ipynb)
 
@@ -337,6 +337,55 @@ for k in (4, orad.cfar.estimate_n_integrated(smooth)):
 On real 77 GHz maps from the CARRADA dataset this measures 23–24 looks (not
 the radar's 8 channels), and with that K the CFAR false-alarms at 0.82–1.06x
 its design rate of 1e-2 (stricter settings could not be tested there). See [RadarBench on real data](../validation.md#7-cfar-false-alarms-and-false-tracks-carrada-77-ghz-maps).
+
+### When the noise floor is not flat across range
+
+CFAR guesses the noise under the cell it is testing from the cells around it. That only works
+if the noise level is the same (or changes slowly) across those neighbours. On real radars it
+often is not, *along range*:
+
+- the receiver's **anti-alias filter** (a filter that removes frequencies above what the ADC can
+  sample) rolls the noise floor off by several dB over the last few range bins;
+- **leakage** (transmitted signal reaching the receiver directly) lifts the floor near zero range;
+- a strong still object's **phase noise** (tiny random jitter in its echo's phase) smears its
+  energy over every velocity in its range column, painting a vertical stripe on the map.
+
+The training window spans many range columns, so beside such an edge or stripe it averages
+quiet and loud columns together, gets the wrong noise level, and false-alarms more than asked.
+
+`equalise=True` fixes this with one observation: inside one range column the noise is the same at
+every velocity, and real targets fill only a few velocity cells. So the **median over Doppler** of
+each column is a good measure of that column's floor (a median ignores a few strong values).
+CFAR divides the map by it, which makes the floor flat, and then runs as usual. That median is
+itself a little noisy, and at very strict settings a few per cent of threshold error matters, so
+CFAR also measures how noisy it is (`orad.cfar.gain_log_variance`) and raises its threshold by
+exactly the amount that noise needs.
+
+```python
+rng = np.random.default_rng(1)
+floor = np.ones(256)
+floor[200:] = 10 ** (-np.linspace(0, 6, 56) / 10)   # filter roll-off: -6 dB over the last 56 bins
+floor[3] = 4.0                                      # a leakage stripe near zero range
+maps = rng.gamma(8, 1 / 8, (6, 128, 256)) * floor   # 8 channels summed, uneven floor
+for eq in (False, True):
+    rate = np.mean([orad.ca_cfar_2d(m, pfa=1e-3, n_integrated=8, equalise=eq).mask.mean() for m in maps])
+    print(f"equalise={eq!s:5}: false-alarm rate {rate:.5f} (asked for 0.00100)")
+assert rate < 1.3e-3
+```
+
+```text
+equalise=False: false-alarm rate 0.00391 (asked for 0.00100)
+equalise=True : false-alarm rate 0.00104 (asked for 0.00100)
+```
+
+On real raw noise from a TI AWR1843 car radar (34.8 million cells with no object in them), plain
+CA-CFAR reads 6.9x its design rate at 1e-4 and 34x at the library's default 1e-6; with
+`equalise=True` it reads 1.1x and 1.8–1.9x. That last number is still not within 2x once its
+uncertainty is counted, and 1e-6 was reachable on one radar only, so CFAR stays beta. See
+[RadarBench on real data](../validation.md#8-cfar-on-real-receiver-noise-ti-awr1843-and-kthsaab).
+Use `equalise=True` on real data whose Doppler axis has 16 rows or more; when you measure
+`n_integrated` from such maps, use `estimate_n_integrated(maps, equalise=True)` so both see the
+same flattened map.
 
 !!! tip blip "Blip's challenge"
     A false alarm! The horror. Try `pfa=1e-3` instead of `1e-6` on the noise-only

@@ -1991,11 +1991,11 @@ class StudioWindow(QtWidgets.QMainWindow):
         beta = _reader_is_beta(p, dev)
         self.rec_label.setText(f"{Path(p.path).name}\n{FileDialog.KIND_LABELS[p.kind]}"
                                f"{' - ' + dev if dev else ''} - {stages}{sign}"
-                               + ("\nBeta reader: not yet checked on a real file from this radar" if beta else ""))
+                               + ("\nAlpha reader: not yet checked on a real file from this radar" if beta else ""))
         self.src_file.setChecked(True)
         self.log(f"recording ready: {p.path}")
         if beta:
-            self.log("note: this device reader is beta - it was tested on files built from the vendor's "
+            self.log("note: this device reader is alpha - it was tested on files built from the vendor's "
                      "documents, not yet on a real recording. Check range and velocity (and its sign) on a "
                      "known target before trusting it. See docs/maturity.md.")
         self.blip_event("recording", name=Path(p.path).name)

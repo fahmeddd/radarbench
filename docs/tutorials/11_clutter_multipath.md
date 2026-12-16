@@ -1,7 +1,7 @@
 # Tutorial 11: clutter and multipath
 
 !!! warning "Beta"
-    Checked so far: Strength and statistics match published models; realism against real clutter not checked. Not yet proven: Compare simulated clutter statistics with a real clutter recording. See [what's proven, and what's beta](../maturity.md).
+    Checked so far: Strength and statistics match published models; realism against real clutter not checked. Not yet proven: Compare simulated clutter statistics with a real clutter recording. See [what's proven, and what's not yet](../maturity.md).
 <!-- BEGIN clutter sections (clutter-engineer) -->
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/11_clutter_multipath.ipynb)

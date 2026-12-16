@@ -1,7 +1,7 @@
 # Multipath: when the ground or the sea acts as a mirror
 
 !!! warning "Beta"
-    Checked so far: Fade pattern matches the textbook two-ray model. Not yet proven: A real low-elevation target over water or ground showing the predicted fades. See [what's proven, and what's beta](maturity.md).
+    Checked so far: Fade pattern matches the textbook two-ray model. Not yet proven: A real low-elevation target over water or ground showing the predicted fades. See [what's proven, and what's not yet](maturity.md).
 
 This guide explains, from first principles, what happens when a radar looks at a
 target low over a flat surface (sea, a lake, a field, a car park), and how

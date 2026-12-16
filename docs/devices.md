@@ -1,7 +1,7 @@
 # Supported radars and recording formats
 
-!!! warning "Beta"
-    20 of 22 device readers have not yet read a real file from their radar (so far only the MIT coffee-can readers have). Check range *and* velocity, including its sign, on a known target before trusting one. See [what's proven, and what's beta](maturity.md).
+!!! danger "Alpha"
+    20 of 22 device readers have not yet read a real file from their radar (so far only the MIT coffee-can readers have), so don't trust their numbers yet. Check range *and* velocity, including its sign, on a known target before relying on one. See [what's proven, and what's not yet](maturity.md).
 
 radarbench reads data from many radars through **device adapters**
 (`radarbench/devices/`). Each adapter turns one product's files or stream into

@@ -119,7 +119,7 @@ tutorial in your browser with nothing to install (the notebooks in
 | 4 | [Tracking](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/04_tracking.md) *(beta)* | alpha–beta and Kalman filters, recovering 2-D velocity | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/04_tracking.ipynb) |
 | 5 | [Micro-Doppler classification](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/05_micro_doppler.md) | rotor blade-tip speed and flashes, spectrograms, a classifier | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/05_micro_doppler.ipynb) |
 | 6 | [The MIT coffee-can radar](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/06_coffee_can.md) | Doppler, ranging and SAR modes from sound-card WAV files | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/06_coffee_can.ipynb) |
-| 7 | [Reading a real recording](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/07_real_recordings.md) *(beta)* | AERIS-10, TI DCA1000 and CW-module WAV files, known-target checks | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/07_real_recordings.ipynb) |
+| 7 | [Reading a real recording](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/07_real_recordings.md) *(alpha)* | AERIS-10, TI DCA1000 and CW-module WAV files, known-target checks | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/07_real_recordings.ipynb) |
 | 8 | [Writing a Studio plug-in](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/08_studio_plugin.md) *(beta)* | A/B testing a new CFAR against the stock one | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/08_studio_plugin.ipynb) |
 | 9 | [Synthetic aperture radar (SAR)](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/09_sar.md) | images from a moving radar: backprojection vs omega-k, moving targets, autofocus | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/09_sar.ipynb) |
 | 10 | [Injecting synthetic targets](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/10_injection.md) *(beta)* | add known-truth targets to a real recording; score detection, range AND velocity; Pd vs SNR; ADC clipping | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/10_injection.ipynb) |
@@ -131,16 +131,26 @@ tutorial in your browser with nothing to install (the notebooks in
 
 ## Module map
 
-**Stable** = checked on real recorded data with a known truth or a published reference, or pure maths
-checked against published results. *Beta* = checked against theory and simulation only, not yet on a real
-radar's recording. Details and what would prove each part: **[What's proven, and what's beta](https://fahmeddd.github.io/radarbench/maturity/)**.
+Every part sits on one of three levels, each earned by checkable evidence:
+
+- *Alpha* = exists and runs; don't trust its numbers yet (it has tests that it runs, nothing more).
+- *Beta* = matches theory; not yet proven on real data (its numbers are checked against theory or a
+  simulation whose right answer is known, with a stated tolerance).
+- **Stable** = proven on real radar data within a stated scope, by ten checks (a pass mark written
+  before the results, truth independent of the radar, chance levels, held-out and final-exam data,
+  confidence intervals, velocity vs truth, a re-runnable test, an independent review, a stated scope),
+  or pure maths checked against published results.
+
+The ladder is new (December 2026): every part marked **stable** below is still *re-audit pending*,
+meaning some of the ten boxes are not yet ticked; the maturity page lists which, part by part.
+Details and what would move each part up: **[What's proven, and what's not yet](https://fahmeddd.github.io/radarbench/maturity/)**.
 
 | Module | What's in it | Status |
 |---|---|---|
 | `waveforms` | `FMCW`, `TDMMIMO`, `Pulsed` (+ `RectPulse`, `LFMPulse`, `NLFMPulse`, `PhaseCodedPulse`, `barker`, `frank`, `p4`), `SteppedFrequency`, `PMCW` (Hadamard code-division MIMO), `CWDoppler`; `codes` (P1/P2/P3, Zadoff-Chu, minimum-sidelobe binary, m-sequences), least-squares `MismatchedFilter`; arrays `ula`, `ura` | FMCW, CW, TDM-MIMO: **stable**; pulsed, stepped, PMCW: *beta* |
 | `processing` | windows (Hann … Taylor, Chebyshev, Kaiser), static-clutter notch, MTI cancellers, Doppler, range–Doppler | **stable** |
-| `cfar` | CA, OS, GO, SO and log detectors, 1-D and 2-D, thresholds from exact Pfa maths, noise averaging measured from a map (`estimate_n_integrated`) | *beta* |
-| `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement, Cramér–Rao bound, MDL source counting, beam patterns | **stable** (separating close objects: *beta*) |
+| `cfar` | CA, OS, GO, SO and log detectors, 1-D and 2-D, thresholds from exact Pfa maths, noise averaging measured from a map (`estimate_n_integrated`), range-floor equalisation for uneven noise (`equalise=True`) | *beta* |
+| `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement (with split starts for close pairs), Cramér–Rao bound, MDL source counting, beam patterns | **stable** (separating close objects: *beta*) |
 | `beamforming` | adaptive beamformers (MVDR, LCMV, sidelobe canceller), sparse arrays, beam squint vs true time delay | *beta* |
 | `clutter`, `multipath`, `interference` | ground, sea and rain clutter; two-ray multipath; other radars as interferers and ways to remove them | *beta* |
 | `platform`, `scanning` | a radar on a moving vehicle; a rotating or scanning antenna | *beta* |
@@ -148,12 +158,12 @@ radar's recording. Details and what would prove each part: **[What's proven, and
 | `vitals` | breathing and heart rate from echo phase (research and education only, not a medical device) | **stable** |
 | `inject` | add simulated targets with known truth to a real recording | *beta* |
 | `validation` | the real-data checks behind the stable tags | **stable** |
-| `maturity` | the stable / beta status of every part, and its evidence | **stable** |
-| `accel` | optional Numba and GPU engines for the heaviest loops (GPU engine beta) | **stable** |
+| `maturity` | the alpha / beta / stable level of every part, its evidence and the boxes still open | **stable** |
+| `accel` | optional Numba and GPU engines for the heaviest loops | **stable** (GPU engine: *alpha*) |
 | `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) | **stable** |
 | `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z), grouping one object's detections (`cluster_detections`) | **stable** |
 | `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | *beta* |
-| `tracking` | EKF multi-target tracker using Doppler, alpha–beta filter | *beta* |
+| `tracking` | EKF multi-target tracker using Doppler, alpha–beta filter; optional merging of one object's tracks, sidelobe blanking and a range-rate test | *beta* |
 | `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | **stable** |
 | `sar` | synthetic-aperture imaging by backprojection | **stable** |
 | `ambiguity` | staggered-PRF unwrapping, ambiguity function | **stable** |
@@ -165,8 +175,8 @@ radar's recording. Details and what would prove each part: **[What's proven, and
 | `registry` | register your own clutter / CFAR / angle / detection-filter stage | **stable** |
 | `bench` | score a chain against truth (Pd, false alarms, range / velocity / angle RMSE), A/B compare | **stable** |
 | `metrics` | match detections and tracks to truth; range, velocity and angle errors | **stable** |
-| `devices` | adapters for real radars and datasets (see below) | coffee-can: **stable**; others *beta* |
-| `datasets`, `coffeecan`, `aeris10`, `live` | raw-file readers, MIT coffee-can radar, AERIS-10 stream, live DCA1000 capture | coffeecan: **stable**; others *beta* |
+| `devices` | adapters for real radars and datasets (see below) | coffee-can: **stable**; others *alpha* |
+| `datasets`, `coffeecan`, `aeris10`, `live` | raw-file readers, MIT coffee-can radar, AERIS-10 stream, live DCA1000 capture | coffeecan: **stable**; others *alpha* |
 | `plotting` | range–Doppler, range–angle, spectrograms, RTI, SAR, point clouds, tracks | **stable** |
 | `studio` | RadarBench Studio desktop app (A/B testing) | *beta* |
 
@@ -249,22 +259,36 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
 | Heart rate on real people (clinical 24 GHz CW vs ECG) | — | — | 91 % of 20 s windows within 5 beats/min, no double-rate errors |
 | Full chain on real raw ADC (TI AWR1843 vs camera truth) | pedestrian found 100 % of frames (chance 22 %), held-out cyclist 79 % (chance 0.4 %); within ~0.4 m | Doppler within 0.04 m/s of the labelled range rate, sign right 94–97 % | angle within 1–3.5° |
 | Angle methods on real raw ADC (same data) | — | — | all nine (Bartlett to ESPRIT) within −1.1 to −2.9° of the camera; a calibration fitted on one recording cuts ESPRIT's extra offset from 0.73° to 0.10° on another |
-| Tracking on real raw ADC, detections grouped first | 1.5 tracks per walking person (was 7.7), tracked in 99 % of frames | track velocity within 0.06 m/s of the labelled range rate | — |
+| Tracking on real raw ADC, detections grouped first (`uncertainty="spread"`) | 1.2 tracks per walking person (5.5 ungrouped), tracked in 100 % of frames | track velocity within 0.03 m/s of the labelled range rate | — |
 | CFAR false alarms on real 77 GHz maps (CARRADA) | CA / OS / log: 0.86x / 0.88x / 1.06x the design rate of 1e-2, with the maps' noise averaging measured from the data | — | 99–100 % of labelled movers found (chance 52–54 %) |
+| CFAR on real raw receiver noise (TI AWR1843, 34.8 M noise-only cells), `equalise=True` *(beta)* | CA / OS / log: 1.12–1.14x the design rate at 1e-4, 1.81–1.93x at the default 1e-6 (95 % upper limit 2.3–2.5x); plain CFAR 6.9x and 34x | — | untouched repeat recording: 1.10x at 1e-4, 1.66x (0.90–2.78) at 1e-6 |
+| Two objects closer than a beamwidth, real raw ADC vs camera *(beta)* | 246 pairs (19 distinct object pairs), median 5.5° apart, beam 14.3° | — | both angles within 3°: IAA + split-start ML 0.64 (95 % CI 0.58–0.70), ESPRIT 0.54, MUSIC 0.23, Bartlett 0.01; chance ≤ 0.07 |
+| Tracking with merging and sidelobe blanking, CARRADA / TI AWR1843 / RadarScenes *(beta)* | 1.00–1.17 tracks per object (buses, trucks 1.6–1.9); false tracks near cars 0.04–0.07 per frame (was 0.6–2.6) | TI: within 0.02–0.05 m/s of the camera's range rate, sign right 95–97 % | coverage below the 90 % bar for several people/cyclist sequences (61–71 %), RadarScenes (52–81 %) and the TI car (30 %) |
 
 ---
 
 ## Known limitations
 
-- **Much is still beta.** Only part of RadarBench has been checked on real recorded data. The main
-  processing chain, the angle methods and channel calibration have now been checked on real 77 GHz
-  data (TI AWR1843 raw ADC with camera truth); the camera truth is coarse (tenths of a metre), and
-  separating two objects closer than a beamwidth is still checked only in simulation. CFAR stays beta:
-  on real CARRADA maps it hits its design false-alarm rate at 1e-2, but stricter settings (the default
-  is 1e-6) could not be tested, because real unlabelled echoes dominate below about 1e-3. The tracker is beta: grouping detections first gives about one track per
-  person, but cars still get about two. See **[What's proven, and what's beta](https://fahmeddd.github.io/radarbench/maturity/)**.
+- **Much is still beta or alpha, and "stable" is being re-audited.** Only part of RadarBench has been
+  checked on real recorded data. The main processing chain, the angle methods and channel calibration
+  have been checked on real 77 GHz data (TI AWR1843 raw ADC with camera truth); the camera truth is
+  coarse (tenths of a metre). None of the stable parts has yet had an untouched final-exam dataset or
+  an independent review that re-derived its numbers, so each is marked *re-audit pending*.
+- **CFAR is beta.** With `equalise=True` it holds its design false-alarm rate within about 1.1x down to
+  1e-4 on one radar's raw noise, but at the default 1e-6 it reads 1.8–1.9x (upper 95 % limit past 2x),
+  1e-6 has been measured on one radar only, and without `equalise=True` an uneven noise floor makes it
+  run 7–34x hot.
+- **Separating two objects closer than a beamwidth is beta.** On real recordings the best method gets
+  both angles within 3° for 64 % of pairs, but only with a channel calibration and larger snapshots than
+  the default, from just 19 distinct object pairs; source counting (MDL) over-counts people.
+- **The tracker is beta.** With merging and sidelobe blanking it makes about one track per object, but
+  buses and trucks still get 1.6–1.9, and it follows people and cyclists in only 61–71 % of the frames
+  where the detector sees them in several sequences (the bar is 90 %). Grouping must use
+  `cluster_detections(uncertainty="spread")`: with each echo's own few-cm range error, the tracker
+  drops a walking person in about 1 frame in 5.
 - **Only two device readers are hardware-verified:** the MIT coffee-can readers, on MIT's own
-  recordings. Every other reader is beta (see [Supported radars](#supported-radars)).
+  recordings. Every other reader, the live DCA1000 capture, the RadarSimPy bridge and the GPU engine
+  are alpha: they run, but have never met real hardware (see [Supported radars](#supported-radars)).
 - **Simulated targets have a fixed radar cross-section:** point scatterers with no Swerling-style
   fluctuation. Clutter (ground, sea, rain), two-ray multipath, interference and moving or scanning
   radars can be added as effects, but their realism has not been compared with real recordings.
@@ -284,7 +308,7 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
 - **Coffee-can sweep band is a parameter** (default 2.402–2.495 GHz, from the course's scripts): measure
   your unit's sweep; it sets the range scale.
 - **Speed:** NumPy by default; the Numba engine (`pip install "radarbench[fast]"`) speeds up OS-CFAR
-  and SAR backprojection, and a GPU engine (CuPy) exists but is beta. OS-CFAR calibrates its
+  and SAR backprojection, and a GPU engine (CuPy) exists but is alpha. OS-CFAR calibrates its
   threshold once per process (seconds to tens of seconds), then runs ~0.1 s per 128 × 256 frame;
   CA-CFAR is faster. SAR offers backprojection (exact, slowest), omega-k and polar-format imaging.
 - **Real-data results have weak spots,** all listed on [RadarBench on real data](https://fahmeddd.github.io/radarbench/validation/):

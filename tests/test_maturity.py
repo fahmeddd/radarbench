@@ -1,4 +1,4 @@
-"""The stable/beta tags stay honest and consistent everywhere they appear."""
+"""The alpha/beta/stable levels stay honest and consistent everywhere they appear."""
 import pkgutil
 import re
 from pathlib import Path
@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_every_top_level_module_has_a_status():
-    """A new module must be classified (stable or beta) before it ships."""
+    """A new module must be classified (alpha, beta or stable) before it ships."""
     covered = set()
     for e in mat.all_entries():
         for w in e.where.replace("(", "/").split("/"):
@@ -27,15 +27,83 @@ def test_every_top_level_module_has_a_status():
     for m in pkgutil.iter_modules(radarbench.__path__):
         if m.name.startswith("_") or m.name in skip:
             continue
-        assert m.name in covered, f"radarbench.{m.name} has no stable/beta entry in radarbench/maturity.py"
+        assert m.name in covered, f"radarbench.{m.name} has no maturity entry in radarbench/maturity.py"
 
 
-def test_statuses_are_only_stable_or_beta_and_beta_says_what_would_prove_it():
+def test_levels_are_alpha_beta_or_stable_and_lower_levels_say_what_would_move_them_up():
     for e in mat.all_entries():
-        assert e.status in (mat.STABLE, mat.BETA), e
+        assert e.status in mat.LEVELS, e
+        assert e.level == e.status
         assert e.evidence.strip(), e.name
-        if e.status == mat.BETA:
-            assert e.to_prove.strip(), f"{e.name}: a beta entry must say what would prove it"
+        if e.status != mat.STABLE:
+            assert e.to_prove.strip(), f"{e.name}: an alpha or beta entry must say what would move it up"
+            assert not e.pending_reaudit and not e.unmet, f"{e.name}: only a stable entry can await re-audit"
+
+
+def _filled(e, field):
+    v = getattr(e, field)
+    return bool(v.strip()) if isinstance(v, str) else bool(v)
+
+
+REAL_DATA_FIELDS = ("scope", "bar", "datasets", "evidence_test", "final_exam", "reviewed", "not_covered")
+MATHS_FIELDS = ("scope", "bar", "evidence_test", "reviewed", "not_covered")
+
+
+def test_every_stable_entry_ticks_its_boxes_or_shows_re_audit_pending():
+    """Stable means all ten boxes (maths: boxes 1, 8, 9, 10 against closed-form results). An entry
+    labelled stable before the ladder existed may carry pending_reaudit=True, but must then list the
+    open boxes, which the docs page prints beside it; it still states its scope, what is not
+    covered and the test that re-runs its evidence."""
+    for e in mat.all_entries():
+        if e.status != mat.STABLE:
+            continue
+        assert e.evidence_type in (mat.MATHS, mat.REAL_DATA), f"{e.name}: say whether the evidence is maths"
+        need = MATHS_FIELDS if e.evidence_type == mat.MATHS else REAL_DATA_FIELDS
+        missing = [f for f in need if not _filled(e, f)]
+        if e.pending_reaudit:
+            assert e.unmet, f"{e.name}: re-audit pending must list the boxes still open"
+            boxes = mat.MATHS_BOXES if e.evidence_type == mat.MATHS else tuple(mat.STABLE_BOXES)
+            assert set(e.unmet) <= set(boxes), (e.name, e.unmet)
+            for f in ("scope", "evidence_test", "not_covered"):
+                assert _filled(e, f), f"{e.name}: {f} is required even while re-audit is pending"
+            if e.evidence_type == mat.REAL_DATA:
+                assert _filled(e, "datasets"), e.name
+            # an open box 5 or 9 means no final exam / no review may be claimed
+            if 5 in e.unmet:
+                assert not e.final_exam, e.name
+            if 9 in e.unmet:
+                assert e.reviewed is None, e.name
+        else:
+            assert not missing, f"{e.name}: stable needs {missing} (or pending_reaudit=True with the open boxes)"
+            assert not e.unmet, e.name
+
+
+def test_re_audit_pending_is_visible_on_the_docs_page():
+    page = (ROOT / "docs" / "maturity.md").read_text(encoding="utf-8")
+    for e in mat.all_entries():
+        if e.pending_reaudit:
+            row = next(ln for ln in page.splitlines() if ln.startswith(f"| {e.name} |"))
+            assert "re-audit pending" in row and mat.stable_label(e) in row, e.name
+
+
+def test_every_named_evidence_test_exists():
+    for e in mat.all_entries():
+        if e.status in (mat.BETA, mat.STABLE):
+            assert e.evidence_test, f"{e.name}: name the test that re-runs the evidence"
+        if not e.evidence_test:
+            continue
+        path, _, node = e.evidence_test.partition("::")
+        f = ROOT / path
+        assert f.is_file(), f"{e.name}: evidence test {path} does not exist"
+        if node:
+            assert re.search(rf"^def {re.escape(node)}\(", f.read_text(encoding="utf-8"), re.M), \
+                f"{e.name}: {node} not found in {path}"
+
+
+def test_maths_entries_declare_their_evidence_type():
+    for where in ("detection_theory", "budget", "ambiguity", "codes", "metrics", "registry", "maturity"):
+        e = next(x for x in mat.all_entries() if where in x.where)
+        assert e.evidence_type == mat.MATHS, e.name
 
 
 def test_device_status_follows_hardware_verified():
@@ -44,15 +112,16 @@ def test_device_status_follows_hardware_verified():
         name = item[0]
         if name == "radarbench":
             continue
-        want = mat.STABLE if getattr(get_device(name), "hardware_verified", False) else mat.BETA
+        want = mat.STABLE if getattr(get_device(name), "hardware_verified", False) else mat.ALPHA
         assert mat.status(name) == want, name
     # only readers proven on real files are verified: today, the two coffee-can readers
     assert mat.status("coffeecan-ranging") == mat.STABLE and mat.status("coffeecan-doppler") == mat.STABLE
-    assert mat.status("ti-dca1000") == mat.BETA
+    assert mat.status("ti-dca1000") == mat.ALPHA
 
 
 @pytest.mark.parametrize("name,expected", [
     ("tracking", "beta"), ("radarbench.cfar", "beta"), ("pipeline", "stable"), ("detection", "stable"),
+    ("live", "alpha"), ("radarsimpy", "alpha"), ("_cupy", "alpha"), ("aeris10", "alpha"),
     ("TDMMIMO", "stable"), ("angle", "stable"), ("calibration", "stable"),
     ("studio", "beta"), ("FMCW", "stable"), ("CWDoppler", "stable"), ("egomotion", "stable"),
     ("vitals", "stable"), ("microdoppler", "stable"), ("detection_theory", "stable"),
@@ -66,21 +135,24 @@ def test_unknown_name_raises():
         mat.status("no_such_part")
 
 
-def test_every_beta_page_carries_the_banner_and_no_stable_page_does():
-    for page, where in mat.BETA_PAGES.items():
-        assert mat.status(where.removeprefix("radarbench.")) == mat.BETA or where == "radarbench.devices", page
-        text = (ROOT / "docs" / page).read_text(encoding="utf-8")
-        assert mat.BANNER_START in text, f"docs/{page} is about a beta part but has no Beta banner"
+def test_every_beta_or_alpha_page_carries_its_banner_and_no_stable_page_does():
+    for pages, level, start in ((mat.BETA_PAGES, mat.BETA, mat.BANNER_START),
+                                (mat.ALPHA_PAGES, mat.ALPHA, mat.ALPHA_BANNER_START)):
+        for page, where in pages.items():
+            assert mat.status(where.removeprefix("radarbench.")) == level or where == "radarbench.devices", page
+            text = (ROOT / "docs" / page).read_text(encoding="utf-8")
+            assert start in text, f"docs/{page} is about a {level} part but has no {level} banner"
     for page in ("vitals.md", "egomotion.md", "coffeecan.md", "sar.md", "detection_theory.md", "ml.md"):
-        assert mat.BANNER_START not in (ROOT / "docs" / page).read_text(encoding="utf-8"), page
+        text = (ROOT / "docs" / page).read_text(encoding="utf-8")
+        assert mat.BANNER_START not in text and mat.ALPHA_BANNER_START not in text, page
 
 
 def test_banners_match_the_registry():
     """Banner text is generated: when an entry changes, the pages must be regenerated (re-insert the banner)."""
-    for page, where in mat.BETA_PAGES.items():
+    for page, where in {**mat.BETA_PAGES, **mat.ALPHA_PAGES}.items():
         text = (ROOT / "docs" / page).read_text(encoding="utf-8")
         want = mat.banner(where, "../" if "/" in page else "").rstrip("\n")
-        assert want in text, f"docs/{page}: Beta banner is out of date with radarbench/maturity.py"
+        assert want in text, f"docs/{page}: banner is out of date with radarbench/maturity.py"
 
 
 def test_maturity_page_is_up_to_date():
@@ -99,3 +171,5 @@ def test_readme_module_map_agrees_with_the_registry():
             continue  # mixed rows, written out by hand
         want = mat.status(name)
         assert (want == "stable") == ("**stable**" in cell), f"README module map row {name!r}: {cell!r} vs {want}"
+        if want != "stable":
+            assert f"*{want}*" in cell, f"README module map row {name!r}: {cell!r} vs {want}"

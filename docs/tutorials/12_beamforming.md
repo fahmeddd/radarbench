@@ -1,7 +1,7 @@
 # Tutorial 12: beamforming, and how to hear past another radar
 
 !!! warning "Beta"
-    Checked so far: Nulls, gains and the Reed-Mallett-Brennan rule match theory in simulation. Not yet proven: A real array recording with a known interferer or target directions. See [what's proven, and what's beta](../maturity.md).
+    Checked so far: Nulls, gains and the Reed-Mallett-Brennan rule match theory in simulation. Not yet proven: A real array recording with a known interferer or target directions. See [what's proven, and what's not yet](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/12_beamforming.ipynb)
 
