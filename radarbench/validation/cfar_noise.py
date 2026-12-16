@@ -851,6 +851,80 @@ def glasgow_doppler_line_db(path, region: dict | None = None) -> float:
     return float(10 * np.log10(prof.max() / np.median(prof)))
 
 
+# ----------------------------------------------------------------------------- simulation: looks= options
+
+def simulated_looks_study(seed: int = 5) -> dict:
+    """Detection and false alarms of the ``looks`` options in simulation (independent review, December 2026).
+
+    8 channels of white noise through a Hann Doppler FFT (256 x 128 cells). Cases, in this order
+    (one random stream, so the numbers repeat exactly):
+
+    * ``pd_unequal``: one channel 2x in amplitude (4x power) in columns 50-59, a point target in each
+      (per-channel SNR 1.5 per cell), 150 maps, design 1e-4;
+    * ``pd_normal``: the same target in ordinary columns 80-89;
+    * ``pd_coherent_column``: a weak echo spread along column 70 and seen alike by every channel (a
+      small drone's body line inside its own rotor-spread column) plus the point target there, 200 maps;
+    * ``fa_unequal`` / ``fa_normal``: false-alarm ratio at 1e-3 in those columns, no target, 60 maps.
+
+    Each gives the value for ``channels`` (8 looks), ``measured``, ``balanced``, and both again with
+    ``signal_gate=0.5`` (``*_gate``).
+    """
+    from radarbench import cfar as C
+    rng = np.random.default_rng(seed)
+    K, NC, NR = 8, 256, 128
+    w = np.hanning(NC)
+    rho = window_power_correlation(w, 16)
+    modes = ("channels", "measured", "balanced", "measured_gate", "balanced_gate")
+
+    def frame(sc, tgt_cols, snr, spread=None):
+        x = (rng.standard_normal((K, NC, NR)) + 1j * rng.standard_normal((K, NC, NR))) / np.sqrt(2) * sc[:, None, :]
+        X = np.fft.fftshift(np.fft.fft(x * w[None, :, None], axis=1), axes=1)
+        st = np.exp(1j * rng.uniform(0, 2 * np.pi, K))
+        if spread is not None:
+            col, amp = spread
+            X[:, :, col] += amp * st[:, None] * np.exp(1j * rng.uniform(0, 2 * np.pi, NC))[None, :] * np.sqrt(np.sum(w ** 2))
+        for c in tgt_cols:
+            X[:, 64, c] += np.sqrt(snr * np.sum(w ** 2)) * st * np.exp(1j * rng.uniform(0, 2 * np.pi))
+        return X
+
+    def masks(X0, pfa):
+        out = {}
+        for m in modes:
+            X = X0
+            g = 0.5 if m.endswith("_gate") else None
+            if m.startswith("balanced"):
+                lk0 = C.effective_looks(X, rho_doppler=rho, signal_gate=g)
+                X = C.balance_channels(X, lk0[0] < K)
+            P = (np.abs(X) ** 2).sum(0)
+            lk = None if m == "channels" else C.effective_looks(X, rho_doppler=rho, signal_gate=g)
+            out[m] = C.ca_cfar_2d(P, (2, 2), (4, 8), pfa=pfa, n_integrated=K, looks=lk, cell_efficiency=0.7,
+                                  equalise=True).mask
+        return out
+
+    def pd(sc, cols, snr, spread=None, n=150, pfa=1e-4):
+        d = dict.fromkeys(modes, 0)
+        for _ in range(n):
+            for m, mk in masks(frame(sc, cols, snr, spread), pfa).items():
+                d[m] += int(mk[64, cols].sum())
+        return {m: v / (n * len(cols)) for m, v in d.items()}
+
+    def fa(sc, cols, n=60, pfa=1e-3):
+        d = dict.fromkeys(modes, 0)
+        for _ in range(n):
+            for m, mk in masks(frame(sc, [], 0), pfa).items():
+                d[m] += int(mk[:, cols].sum())
+        return {m: v / (n * NC * len(cols)) / pfa for m, v in d.items()}
+
+    sc = np.ones((K, NR))
+    sc[0, 50:60] = 2.0
+    ones = np.ones((K, NR))
+    out = {"pd_unequal": pd(sc, list(range(50, 60)), 1.5), "pd_normal": pd(ones, list(range(80, 90)), 1.5),
+           "pd_coherent_column": pd(ones, [70], 1.5, spread=(70, 0.7), n=200)}
+    out["fa_unequal"] = fa(sc, list(range(50, 60)))
+    out["fa_normal"] = fa(ones, list(range(80, 90)))
+    return out
+
+
 # ----------------------------------------------------------------------------- Rad-R (tried, December 2026)
 
 def radr_capture_summary(path, capture: str, step: int = 4) -> dict:

@@ -288,21 +288,30 @@ EXAM2 = N.gao_exam2_sequences()
 @pytest.mark.realdata
 @pytest.mark.skipif(len(TUNING2) < 8, reason="round-2 tuning recordings not under RADARBENCH_DATA_DIR")
 def test_round2_tuning_reproduces():
-    """Round 2 tuning (8 recordings, rule v2, balanced channels): the counts on the page."""
+    """Round 2 tuning (8 recordings, rule v2 with the fixed-detector radar checks, balanced channels):
+    the counts on the page, the cells the radar's checks removed, and the labels-only bound."""
     r = N.gao_false_alarms(TUNING2, pfas=(1e-4, 1e-6), looks="balanced", region=N.GAO_REGION_V2)
-    want = {"ca": (3781, 58), "os": (3870, 56), "log": (3790, 58)}
+    want = {"ca": (3626, 54), "os": (3715, 53), "log": (3635, 54)}
     for m, (k4, k6) in want.items():
         a, b = _ratio(r, m, 1e-4), _ratio(r, m, 1e-6)
-        assert a["cells"] == 36_032_768 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)
+        assert a["cells"] == 34_654_198 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)
+    assert r["radar_removed"]["cells"] == 6_742_410 and r["radar_removed"]["hits"]["ca"][1e-6] == 40
+    lo = _ratio(r["labels_only"], "ca", 1e-6)
+    assert lo["cells"] == 41_396_608 and lo["false_alarms"] == 94
 
 
 @SLOW
 @pytest.mark.realdata
 @pytest.mark.skipif(len(EXAM2) < 12, reason="second-exam recordings not under RADARBENCH_DATA_DIR")
 def test_second_exam_reproduces():
-    """The second final exam as scored once (passes 2x at 1e-4, fails at 1e-6)."""
+    """The second final exam, re-analysed for reporting with the fixed-detector radar checks (the
+    first scoring, with flags from the balanced map, gave 33,065,490 cells and CA 3,890 / 70 alarms
+    at 1e-4 / 1e-6; code of commit cf1aebd). Passes 2x at 1e-4, fails at 1e-6, also labels-only."""
     r = N.gao_false_alarms(EXAM2, pfas=(1e-4, 1e-6), looks="balanced", region=N.GAO_REGION_V2)
-    want = {"ca": (3890, 70), "os": (3935, 71), "log": (3895, 70)}
+    want = {"ca": (3803, 68), "os": (3847, 69), "log": (3809, 68)}
     for m, (k4, k6) in want.items():
         a, b = _ratio(r, m, 1e-4), _ratio(r, m, 1e-6)
-        assert a["cells"] == 33_065_490 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)
+        assert a["cells"] == 32_309_460 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)
+    assert r["radar_removed"]["cells"] == 8_476_684 and r["radar_removed"]["hits"]["ca"][1e-6] == 832
+    lo4, lo6 = _ratio(r["labels_only"], "ca", 1e-4), _ratio(r["labels_only"], "ca", 1e-6)
+    assert lo4["cells"] == 40_786_144 and (lo4["false_alarms"], lo6["false_alarms"]) == (5782, 900)

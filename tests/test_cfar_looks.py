@@ -190,3 +190,19 @@ def test_signal_gate_keeps_a_coherent_echo_column_at_k():
         gated = C.effective_looks(c, rho_doppler=rho, signal_gate=0.5)
         assert plain[0, 70] < 8 and gated[0, 70] == 8
         assert plain[0, 30] < 8 and gated[0, 30] == plain[0, 30]
+
+
+def test_matched_gamma_under_corrects_the_far_tail():
+    """Why looks= alone is not enough for unequal channels: one channel at 4x and seven at 1x has
+    K_eff = 121 / 23 = 5.26 and the same mean as Gamma(5.26), but its true tail at the Gamma
+    threshold is 1.4x / 5.4x / 27x the design rate at 1e-2 / 1e-4 / 1e-6."""
+    st = pytest.importorskip("scipy.stats")
+    integrate = pytest.importorskip("scipy.integrate")
+
+    def sf_true(t):   # P(4 E + Gamma(7) > t)
+        f = lambda y: st.gamma.pdf(y, 7) * np.exp(-(t - y) / 4)  # noqa: E731
+        return st.gamma.sf(t, 7) + integrate.quad(f, 0, t, limit=200)[0]
+
+    ke = 121 / 23
+    got = [sf_true(st.gamma.isf(p, ke, scale=11 / ke)) / p for p in (1e-2, 1e-4, 1e-6)]
+    assert np.allclose(got, [1.41, 5.38, 27.3], rtol=0.02), got

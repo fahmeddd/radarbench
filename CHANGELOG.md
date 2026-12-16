@@ -32,6 +32,13 @@ only fix bugs.
   sees. A second, untouched exam of 12 recordings (`gao_exam2_sequences`), scored once: 1.18x at 1e-4 (passes
   2x, upper limit included), 2.12x at 1e-6 (fails). `radr_capture_summary` and `reflector_column_diagnosis`.
 
+- **Review fixes (CFAR)**: the real-noise harness takes its mover flags from one fixed detector on the
+  un-balanced map, so every method is scored on the same cells, and reports the cells the radar's own checks
+  removed (with their alarms) and a labels-only bound; `effective_looks(signal_gate=)` (opt-in) keeps K in a
+  column whose excess is spread over all channels, so a target inside a coherent echo's column is not hidden;
+  `looks=` is documented as a second-moment approximation that under-corrects unequal channels (use it with
+  `balance_channels`); `simulated_looks_study`.
+
 ### Not changed: CFAR stays beta
 - The first exam failed (an approaching car leaked into the noise-only cells); the second passes at 1e-4 but
   reads 2.1x at 1e-6 (upper limit 2.6x). No second radar qualifies: the Glasgow 5.8 GHz and Rad-R 77 GHz radars'
