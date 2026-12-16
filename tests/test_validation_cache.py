@@ -226,3 +226,24 @@ def test_partial_run_saves_nothing(monkeypatch, tmp_path):
     next(gen)
     gen.close()
     assert entries(tmp_path) == []
+
+
+def test_unrelated_plugins_do_not_switch_the_cache_off(monkeypatch, gao_seq, tmp_path, count_pipeline):
+    """A stage registered elsewhere (here one that cannot be hashed) only matters if this run can use it:
+    under its own name it is ignored; under a name the settings select, the run skips the cache."""
+    from radarbench import registry
+
+    class Opaque:                                       # a callable with no source code to hash
+        def __call__(self, power, ctx):
+            return power > np.inf
+
+    monkeypatch.setenv(K.ENV_VAR, str(tmp_path / "cache"))
+    registry.register("cfar", "_cache_test_opaque", Opaque())
+    try:
+        G.run_chain(gao_seq, track=False)
+        G.run_chain(gao_seq, track=False)
+        assert count_pipeline["n"] == 6 and len(entries(tmp_path / "cache")) == 1
+        G.run_chain(gao_seq, track=False, settings=rb.PipelineSettings(cfar_method="_cache_test_opaque"))
+        assert count_pipeline["n"] == 12 and len(entries(tmp_path / "cache")) == 1
+    finally:
+        registry.unregister("cfar", "_cache_test_opaque")

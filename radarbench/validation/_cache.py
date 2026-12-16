@@ -23,7 +23,8 @@ Only when *everything* that produced it is the same. The entry's name is a SHA-2
 * the source code of every RadarBench module that can feed a detection, i.e. the whole package except
   the tracker, the desktop app, the plotting helpers and the validation harnesses (whose detection
   functions are covered by the previous point);
-* every registered processing stage (so a plugin registered under a built-in name is noticed);
+* the processing stages registered under the built-in names and under any name in ``params`` (so a
+  plugin that replaces a built-in, or that the settings select, is hashed too);
 * RadarBench's version, the active compute backend, and the Python, NumPy and SciPy versions.
 
 One limit: code *outside* RadarBench reached through another module (a plugin stage calling a helper
@@ -194,15 +195,39 @@ def package_digest() -> str:
     return _package_sources()
 
 
-def _environment() -> list:
+def _strings(x, out: set) -> set:
+    if isinstance(x, str):
+        out.add(x)
+    elif isinstance(x, dict):
+        for k, v in x.items():
+            _strings(k, out), _strings(v, out)
+    elif isinstance(x, (list, tuple, set, frozenset)):
+        for v in x:
+            _strings(v, out)
+    elif dataclasses.is_dataclass(x) and not isinstance(x, type):
+        for f in dataclasses.fields(x):
+            _strings(getattr(x, f.name), out)
+    return out
+
+
+def _stages(params) -> dict:
+    """The registered stages a run can reach: every built-in name (whatever is registered under it
+    now) and every name that appears as a string in ``params``. Other plugins cannot be used by it."""
+    from radarbench import registry
+    names = _strings(params, set())
+    return {k: {n: e.func for n, e in registry._REGISTRY[k].items() if n in registry._BUILTINS[k] or n in names}
+            for k in registry.KINDS}
+
+
+def _environment(params=None) -> list:
     import radarbench
-    from radarbench import accel, registry
+    from radarbench import accel
     try:
         import scipy
         scipy_v = scipy.__version__
     except ImportError:
         scipy_v = None
-    stages = {k: {n: e.func for n, e in registry._REGISTRY[k].items()} for k in registry.KINDS}
+    stages = _stages(params)
     return [radarbench.__version__, accel.get_backend(), sys.version, platform.machine(), np.__version__,
             scipy_v, package_digest(), _canon(stages)]
 
@@ -218,7 +243,7 @@ def _file_fingerprints(frames) -> list:
 
 def entry_key(tag: str, frames, params=None, code: Iterable[Callable] = ()) -> str:
     """The SHA-256 name of a cache entry (raises :class:`Uncacheable`)."""
-    desc = [FORMAT, tag, _file_fingerprints(frames), _canon(params), [_canon(f) for f in code], _environment()]
+    desc = [FORMAT, tag, _file_fingerprints(frames), _canon(params), [_canon(f) for f in code], _environment(params)]
     return hashlib.sha256(json.dumps(desc, separators=(",", ":")).encode()).hexdigest()
 
 
