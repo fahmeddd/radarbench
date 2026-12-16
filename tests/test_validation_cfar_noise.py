@@ -240,3 +240,41 @@ def test_awr1843_final_exam_reproduces():
     for m, (k4, k6) in want.items():
         a, b = _ratio(r, m, 1e-4), _ratio(r, m, 1e-6)
         assert a["cells"] == 34_968_752 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)
+
+
+def test_reach_guard_geometry():
+    """Rule v2: a slow person only removes the +-2.5 m gap; a car at 5 m/s removes every speed from
+    its nearest possible echo range outwards (u = 3 s + 0.5 is beyond the unambiguous speed), and
+    nothing closer than that."""
+    va = np.linspace(-8.0, 8.0, 255)
+    ra = np.arange(128) * 0.2233
+    reg = N.GAO_REGION_V2
+    slow = N.reach_excluded([(10.0, 0.5, 0.5)], va, ra, reg)        # u = 2.0 m/s
+    fast_rows = np.abs(va) >= 4.5
+    assert not slow[fast_rows][:, np.abs(ra - 10.0) >= 2.5].any()
+    assert slow[:, np.abs(ra - 10.0) < 2.5].all()
+    car = N.reach_excluded([(18.0, 5.0, 2.5)], va, ra, reg)
+    assert car[:, ra >= 13.0].all() and not car[:, ra < 13.0 - 1e-9].any()
+    walker = N.reach_excluded([(10.0, 1.5, 0.5)], va, ra, reg)      # u = 5.0 m/s: only |v| <= 5 beyond 7 m
+    beyond = ra >= 7.0 + 1e-9
+    assert walker[np.abs(va) <= 5.0][:, beyond].all() and not walker[np.abs(va) > 5.0][:, beyond & (np.abs(ra - 10) >= 2.5)].any()
+    nan = N.reach_excluded([(10.0, float("nan"), 0.5)], va, ra, reg)  # unknown speed: every speed
+    assert nan[:, ra >= 7.0 + 1e-9].all()
+
+
+def test_label_speeds_from_positions():
+    labels = {f: [(0, 2, 10.0 + 0.1 * f, 0.0)] for f in range(40)}   # 0.1 m per frame = 3 m/s
+    sp = N.label_speeds(labels)
+    assert np.isclose(sp[20][0], 3.0)
+
+
+def test_persistent_movers_need_consistent_motion():
+    """A flag that moves by v dt between neighbouring frames is a real object; flags that do not
+    line up (independent noise alarms) are not."""
+    cur = {"fid": ("s", 10), "flags": np.array([[3.0, 6.0], [12.0, -5.0]])}
+    nxt = {"fid": ("s", 11), "flags": np.array([[3.2, 6.1], [20.0, 5.0]])}      # 3.0 + 6 / 30 = 3.2
+    far = {"fid": ("s", 13), "flags": np.array([[3.2, 6.1]])}                    # not a neighbour
+    got = N._persistent_movers(cur, None, nxt)
+    assert [g[:2] for g in got] == [(3.0, 6.0)]
+    assert N._persistent_movers(cur, None, far) == []
+    assert N._persistent_movers(cur, {"fid": ("t", 9), "flags": cur["flags"]}, None) == []

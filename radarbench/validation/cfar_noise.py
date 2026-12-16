@@ -82,8 +82,21 @@ GAO_SEQUENCES = ("2019_04_09_bms1000", "2019_04_09_cms1000", "2019_04_09_pms1000
 #: failed, mostly because pcms005's approaching car leaks past the range gap into the scored cells.
 GAO_EXAM_SEQUENCES = ("2019_04_09_pms2000", "2019_04_09_css1000", "2019_04_30_pbms002", "2019_04_30_pbss000",
                       "2019_05_29_pcms005")
+#: Second final exam (round 2, December 2026): every recording of the release whose radar data had never entered a
+#: CFAR rate, with at least 600 labelled frames, chosen from labels only before any of their radar data was read.
+#: Read from ``<root>/gao_exam2/Automotive/`` (frames re-saved as compressed MAT files) or ``gao_rawadc/Automotive/``.
+GAO_EXAM2_SEQUENCES = ("2019_04_09_pms3000", "2019_04_30_mlms000", "2019_04_30_mlms001", "2019_04_30_pcms001",
+                       "2019_05_09_bm1s007", "2019_05_09_cm1s003", "2019_05_09_mlms003", "2019_05_09_pbms004",
+                       "2019_05_09_pcms002", "2019_05_29_bcms000", "2019_05_29_mlms006", "2019_05_29_pbms007")
+#: Round 2 tuning set: the first tuning recordings plus the burned first exam.
+GAO_TUNING2_SEQUENCES = GAO_SEQUENCES[:3] + GAO_EXAM_SEQUENCES
 GAO_REGION = {"v_min": 4.5, "r_min": 1.5, "r_max": 26.0, "object_gap_m": 2.5}
 GAO_BLOCK_FRAMES = 30   # bootstrap unit: 1 s of frames
+#: Noise-only rule v2 ("reach guard", December 2026, after the first final exam failed on an approaching
+#: car): every cell a labelled or detected object could put echo energy into is left out, see
+#: :func:`reach_excluded`. Parameters fixed before any rate was computed with them.
+GAO_REGION_V2 = dict(GAO_REGION, rule="reach", speed_factor=3.0, speed_margin=0.5, half_length={0: 0.5},
+                     default_half_length=2.5, label_frames=(5, 2), assoc_m=3.0, mover_v_low=2.0)
 GLASGOW_REGION = {"v_min": 8.0, "range_bins": (10, 118)}
 GLASGOW_TUNING_SUBSETS = (1, 2, 3, 4, 5, 6)
 GLASGOW_EXAM_SUBSET = 7
@@ -198,6 +211,32 @@ def gao_exam_sequences(root=None) -> list[Path]:
     return [found[n] for n in GAO_EXAM_SEQUENCES if n in found]
 
 
+def _find_sequences(names, extra_dirs, root=None) -> list[Path]:
+    import os
+
+    from . import raw_adc_awr1843 as G
+    root = root if root is not None else os.environ.get("RADARBENCH_DATA_DIR")
+    found = {p.name: p for p in G.sequences(root) if p.name in names}
+    if root:
+        for d in extra_dirs:
+            extra = Path(root) / d / "Automotive"
+            if extra.is_dir():
+                for p in sorted(extra.iterdir()):
+                    if p.name in names and (p / "radar_raw_frame").is_dir():
+                        found.setdefault(p.name, p)
+    return [found[n] for n in names if n in found]
+
+
+def gao_tuning2_sequences(root=None) -> list[Path]:
+    """The round-2 tuning recordings (:data:`GAO_TUNING2_SEQUENCES`) that are present."""
+    return _find_sequences(GAO_TUNING2_SEQUENCES, ("gao_exam",), root)
+
+
+def gao_exam2_sequences(root=None) -> list[Path]:
+    """The second final exam's recordings (:data:`GAO_EXAM2_SEQUENCES`) that are present."""
+    return _find_sequences(GAO_EXAM2_SEQUENCES, ("gao_exam2",), root)
+
+
 def _gao_setup():
     """Pipeline, ring, K, per-method cell efficiencies and the Doppler correlation of the default chain."""
     import radarbench as rb
@@ -216,6 +255,106 @@ def _gao_setup():
     return pipe, guard, train, wf.n_rx, len(C.ring_offsets(guard, train)), effs, rho_d
 
 
+def label_speeds(labels: dict, frames=(5, 2), assoc_m: float = 3.0, fps: float = 30.0) -> dict:
+    """Ground speed (m/s) of every labelled object, from its label positions over time.
+
+    For object i in frame f: the nearest label of the same class within ``assoc_m`` in frames
+    f +- frames[0] and f +- frames[1]; the largest displacement rate found (label jitter can only
+    make it larger, which makes the guard more cautious). NaN where no partner is found (then the
+    object counts as able to reach every speed). Track ids are not used: in this release they
+    are not reliable from frame to frame.
+    """
+    out = {}
+    for f, objs in labels.items():
+        sp = []
+        for _tid, c, px, py in objs:
+            best = None
+            for g in (f - frames[0], f + frames[0], f - frames[1], f + frames[1]):
+                o = labels.get(g)
+                if not o:
+                    continue
+                d = [math.hypot(px - qx, py - qy) for _t, cc, qx, qy in o if cc == c]
+                if d and min(d) <= assoc_m:
+                    v = min(d) * fps / abs(g - f)
+                    best = v if best is None else max(best, v)
+            sp.append(float("nan") if best is None else best)
+        out[f] = sp
+    return out
+
+
+def reach_excluded(objects, va, ra, reg: dict) -> np.ndarray:
+    """Cells (Doppler, range) that the given objects could put echo energy into (rule v2).
+
+    ``objects``: (range m, ground speed m/s, half length m) each. From first principles: an object
+    moving at ground speed s has no part moving faster than about 3 s (a swinging foot, the top of
+    a wheel), so its echoes, multipath ones included, stay within radial speeds |v| <= u = 3 s +
+    0.5 m/s, folded by Doppler aliasing (u beyond the unambiguous speed reaches every speed). Its
+    nearest echo comes from its nearest part, r - half length, less the usual 2.5 m gap; a path
+    reflected via the object is longer, never shorter, so nothing it causes appears closer. The
+    region beyond that range, at the reachable speeds, is excluded; so is the +-2.5 m gap.
+    """
+    va = np.asarray(va, float)
+    ra = np.asarray(ra, float)
+    v_unamb = float(np.max(np.abs(va))) + 0.5 * float(np.median(np.diff(np.sort(va))))
+    ex = np.zeros((len(va), len(ra)), bool)
+    for r, s, hl in objects:
+        ex |= (np.abs(ra - r) < reg["object_gap_m"])[None, :]
+        u = np.inf if not np.isfinite(s) else reg["speed_factor"] * s + reg["speed_margin"]
+        speeds = np.ones(len(va), bool) if u >= v_unamb else np.abs(va) <= u
+        ex |= speeds[:, None] & (ra >= r - hl - reg["object_gap_m"])[None, :]
+    return ex
+
+
+def _default_flags(power, pipe, exclude, effs, v_low: float) -> np.ndarray:
+    """(range m, velocity m/s) of every cell the default CFAR (equalised CA, 1e-6) flags at |v| >= ``v_low``."""
+    from radarbench import cfar as C
+    va, ra = pipe.velocity_axis, pipe.range_axis
+    s = pipe.settings
+    res = C.ca_cfar_2d(power, tuple(s.cfar_guard), tuple(s.cfar_train), pfa=1e-6, n_integrated=8, exclude=exclude,
+                       cell_efficiency=effs["ca"], equalise=True)
+    hit = res.mask & (np.abs(va) >= v_low)[:, None]
+    if exclude is not None:
+        hit &= ~exclude
+    d, r = np.nonzero(hit)
+    return np.column_stack([ra[r], va[d]]) if len(d) else np.zeros((0, 2))
+
+
+def _guard_band_movers(flags, label_ranges, reg) -> list:
+    """Unlabelled movers seen by the radar itself just below the scored band: flags at ``mover_v_low`` <=
+    |v| < v_min further than the gap from every label; one object (unknown class) per flagged range."""
+    out = {}
+    for r, v in flags:
+        if abs(v) >= reg["v_min"] or any(abs(r - lr) < reg["object_gap_m"] for lr in label_ranges):
+            continue
+        out[r] = max(out.get(r, 0.0), abs(v))
+    return [(r, s, reg["default_half_length"]) for r, s in out.items()]
+
+
+def _persistent_movers(cur, prev, nxt, fps: float = 30.0, tol_r: float = 0.5, tol_v: float = 0.5,
+                       half_length: float = 2.5) -> list:
+    """Flags of this frame that a flag in the previous or next frame of the same recording confirms: within
+    ``tol_r`` of r + v dt (either sign convention) and ``tol_v`` of v. Thermal false alarms do not move
+    consistently from frame to frame; real objects do. Each confirmed flag becomes an object of unknown
+    class with ground speed |v|."""
+    out = []
+    f = cur["flags"]
+    if len(f) == 0:
+        return out
+    for other in (prev, nxt):
+        if other is None or other["fid"][0] != cur["fid"][0] or abs(other["fid"][1] - cur["fid"][1]) != 1:
+            continue
+        g = other["flags"]
+        if len(g) == 0:
+            continue
+        dt = (other["fid"][1] - cur["fid"][1]) / fps
+        for r, v in f:
+            dv = np.abs(g[:, 1] - v) <= tol_v
+            dr = np.minimum(np.abs(g[:, 0] - (r + v * dt)), np.abs(g[:, 0] - (r - v * dt))) <= tol_r
+            if np.any(dv & dr):
+                out.append((float(r), abs(float(v)), half_length))
+    return out
+
+
 def gao_false_alarms(seq_dirs, methods=("ca", "os", "log"), pfas=PFAS, equalise: bool = True,
                      step: int = 1, max_frames: int | None = None, region: dict | None = None,
                      looks: str = "channels", block: int = GAO_BLOCK_FRAMES) -> dict:
@@ -232,34 +371,46 @@ def gao_false_alarms(seq_dirs, methods=("ca", "os", "log"), pfas=PFAS, equalise:
     """
     from . import raw_adc_awr1843 as G
     reg = dict(GAO_REGION, **(region or {}))
+    reach = reg.get("rule") == "reach"
 
     def source(pipe):
         va, ra = pipe.velocity_axis, pipe.range_axis
         base = (np.abs(va)[:, None] >= reg["v_min"]) & (ra >= reg["r_min"])[None, :] & (ra <= reg["r_max"])[None, :]
         for seq in seq_dirs:
             labels = G.read_labels(seq)
+            speeds = label_speeds(labels, reg["label_frames"], reg["assoc_m"]) if reach else None
             all_files = sorted(Path(seq, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))
             for fi in list(range(len(all_files)))[::step][:max_frames]:
                 f = all_files[fi]
-                lab = labels.get(int(f.stem) - G.CONVENTIONS["frame_offset"])  # label frame matching this radar frame
+                key = int(f.stem) - G.CONVENTIONS["frame_offset"]  # label frame matching this radar frame
+                lab = labels.get(key)
                 if not lab:
                     continue
                 score = base.copy()
-                for _tid, _cls, px, py in lab:
-                    score &= ~(np.abs(ra - math.hypot(px, py)) < reg["object_gap_m"])[None, :]
-                yield (seq.name, fi // block), G.read_frame(f), score
+                if reach:
+                    objs = [(math.hypot(px, py), sp, reg["half_length"].get(c, reg["default_half_length"]))
+                            for (_t, c, px, py), sp in zip(lab, speeds[key])]
+                    score &= ~reach_excluded(objs, va, ra, reg)
+                    yield (seq.name, fi // block), G.read_frame(f), score, [o[0] for o in objs], (seq.name, int(f.stem))
+                else:
+                    for _tid, _cls, px, py in lab:
+                        score &= ~(np.abs(ra - math.hypot(px, py)) < reg["object_gap_m"])[None, :]
+                    yield (seq.name, fi // block), G.read_frame(f), score, None, (seq.name, int(f.stem))
 
-    out = _gao_count(source, methods, pfas, equalise, looks)
+    out = _gao_count(source, methods, pfas, equalise, looks, reg if reach else None)
     out.update({"region": reg, "block_frames": block})
     return out
 
 
 def gao_simulated_false_alarms(n_frames: int, methods=("ca", "os", "log"), pfas=PFAS, equalise: bool = True,
-                               looks: str = "channels", seed: int = 0, block: int = GAO_BLOCK_FRAMES) -> dict:
+                               looks: str = "channels", seed: int = 0, block: int = GAO_BLOCK_FRAMES,
+                               reach: bool = False) -> dict:
     """The same count on simulated receiver noise: complex white Gaussian noise in the AWR1843 raw
     layout (4 receivers x 510 chirps x 128 samples) through the same default pipeline, scored in the
     same speed and range region. Here the noise really is Gamma(8) in every cell, so every ratio
-    should be 1 within its interval, with or without measured looks."""
+    should be 1 within its interval, with or without measured looks. ``reach=True`` also runs the
+    radar-based parts of rule v2 (guard-band and persistent movers), which on pure noise should
+    remove almost nothing."""
     rng = np.random.default_rng(seed)
 
     def source(pipe):
@@ -268,18 +419,31 @@ def gao_simulated_false_alarms(n_frames: int, methods=("ca", "os", "log"), pfas=
         score = (np.abs(va)[:, None] >= reg["v_min"]) & (ra >= reg["r_min"])[None, :] & (ra <= reg["r_max"])[None, :]
         for i in range(n_frames):
             raw = (rng.standard_normal((4, 510, 128)) + 1j * rng.standard_normal((4, 510, 128))) / np.sqrt(2)
-            yield ("sim", i // block), raw, score
+            yield ("sim", i // block), raw, score, None, ("sim", i)
 
-    return _gao_count(source, methods, pfas, equalise, looks)
+    out = _gao_count(source, methods, pfas, equalise, looks, GAO_REGION_V2 if reach else None)
+    out["cells_offered"] = n_frames * int(score_cells_per_frame())
+    return out
 
 
-def _gao_count(source, methods, pfas, equalise: bool, looks: str) -> dict:
-    """Count false alarms over the frames ``source(pipe)`` yields as (unit, raw frame, scored-cell mask)."""
+def score_cells_per_frame() -> int:
+    """Cells per frame in :data:`GAO_REGION` before any object is excluded (the default pipeline's axes)."""
+    pipe = _gao_setup()[0]
+    va, ra = pipe.velocity_axis, pipe.range_axis
+    reg = GAO_REGION
+    return int(((np.abs(va)[:, None] >= reg["v_min"]) & (ra >= reg["r_min"])[None, :] & (ra <= reg["r_max"])[None, :]).sum())
+
+
+def _gao_count(source, methods, pfas, equalise: bool, looks: str, reach_reg: dict | None = None) -> dict:
+    """Count false alarms over the frames ``source(pipe)`` yields as (unit, raw frame, scored-cell mask,
+    label ranges, frame id). With ``reach_reg`` (rule v2) the radar's own detections of unlabelled movers
+    also remove their reachable cells: flags just below the scored band (:func:`_guard_band_movers`) and
+    flags that move consistently between neighbouring frames (:func:`_persistent_movers`)."""
     from radarbench import cfar as C
-    if looks not in ("channels", "measured"):
-        raise ValueError("looks must be 'channels' or 'measured'")
-    pipe, guard, train, k_int, n_ring, effs, rho_d = _gao_setup()
-    effs = {m: effs[m] for m in methods}
+    if looks not in ("channels", "measured", "balanced"):
+        raise ValueError("looks must be 'channels', 'measured' or 'balanced'")
+    pipe, guard, train, k_int, n_ring, all_effs, rho_d = _gao_setup()
+    effs = {m: all_effs[m] for m in methods}
     alphas = {m: _alphas(m, n_ring, effs[m], k_int, pfas) for m in methods}
     fns = {"ca": C.ca_cfar_2d, "os": C.os_cfar_2d, "log": C.log_cfar_2d}
     notch = pipe._notch
@@ -289,19 +453,38 @@ def _gao_count(source, methods, pfas, equalise: bool, looks: str) -> dict:
     cells_by_col = np.zeros(len(pipe.range_axis), int)
     units: dict = {}
     cells = frames = adj = cols = 0
-    for unit, raw, score in source(pipe):
-        fr = pipe.process(raw)
-        power = fr.power
+    movers = persistent = 0
+    va, ra = pipe.velocity_axis, pipe.range_axis
+
+    def prepared():
+        for unit, raw, score, label_ranges, fid in source(pipe):
+            fr = pipe.process(raw)
+            power = fr.power
+            cube = fr.rd_cube
+            if looks == "balanced":   # balance the channels in the columns with too few looks, then measure again
+                lk0 = C.effective_looks(cube, exclude, k_int, rho_doppler=rho_d)
+                if np.any(lk0 < k_int):
+                    cube = C.balance_channels(cube, lk0[0] < k_int, exclude)
+                    power = (cube.real ** 2 + cube.imag ** 2).sum(axis=0)
+            rec = {"unit": unit, "score": score, "power": power, "cube": cube, "fid": fid,
+                   "label_ranges": label_ranges or []}
+            if reach_reg is not None:
+                rec["flags"] = _default_flags(power, pipe, exclude, all_effs, reach_reg["mover_v_low"])
+            yield rec
+
+    def score_frame(rec):
+        nonlocal cells, frames, adj, cols
+        power, cube, score = rec["power"], rec["cube"], rec["score"]
         lk = None
-        if looks == "measured":
-            lk = C.effective_looks(fr.rd_cube, exclude, k_int, rho_doppler=rho_d)
+        if looks in ("measured", "balanced"):
+            lk = C.effective_looks(cube, exclude, k_int, rho_doppler=rho_d)
             adj += int((lk < k_int).sum())
             cols += lk.size
         # equalise=True raises alpha by exp(b s2 / 2) to allow for the noise of the column gains
         # (see radarbench.cfar._equalised); the same factor is applied here for every pfa, so one
         # CFAR pass per method serves all of them (tests check this against the detector's mask)
         s2 = C.gain_log_variance(power, exclude) if equalise else 0.0
-        u = units.setdefault(unit, {"cells": 0, **{m: dict.fromkeys(pfas, 0) for m in methods}})
+        u = units.setdefault(rec["unit"], {"cells": 0, **{m: dict.fromkeys(pfas, 0) for m in methods}})
         cidx = np.nonzero(score)[1]
         for m in methods:
             res = fns[m](power, guard, train, pfa=pfas[0], n_integrated=k_int, exclude=exclude,
@@ -316,15 +499,30 @@ def _gao_count(source, methods, pfas, equalise: bool, looks: str) -> dict:
                 counts[m][p] += k
                 u[m][p] += k
                 by_col[m][p] += np.bincount(cidx[hit], minlength=len(by_col[m][p]))
-        cells_by_col += score.sum(axis=0)
+        cells_by_col[:] += score.sum(axis=0)
         n = int(score.sum())
         cells += n
         u["cells"] += n
         frames += 1
+
+    it = prepared()
+    prev, cur = None, next(it, None)
+    while cur is not None:
+        nxt = next(it, None)
+        if reach_reg is not None:
+            mv = _guard_band_movers(cur["flags"], cur["label_ranges"], reach_reg)
+            pm = _persistent_movers(cur, prev, nxt)
+            movers += len(mv)
+            persistent += len(pm)
+            if mv or pm:
+                cur["score"] = cur["score"] & ~reach_excluded(mv + pm, va, ra, reach_reg)
+        score_frame(cur)
+        prev, cur = cur, nxt
     uc = [u["cells"] for u in units.values()]
     out = {m: summarise(counts[m], cells, {p: [u[m][p] for u in units.values()] for p in pfas}, uc) for m in methods}
     out.update({"n_integrated": k_int, "frames": frames, "equalise": equalise, "looks": looks,
-                "columns_adjusted": adj / cols if cols else 0.0,
+                "columns_adjusted": adj / cols if cols else 0.0, "detected_movers": movers,
+                "persistent_movers": persistent,
                 "hits_by_column": {m: {p: v.tolist() for p, v in d.items()} for m, d in by_col.items()},
                 "units": {f"{k[0]}:{k[1]}": {"cells": u["cells"], **{m: u[m] for m in methods}} for k, u in units.items()},
                 "cells_by_column": cells_by_col.tolist()})
@@ -334,6 +532,52 @@ def _gao_count(source, methods, pfas, equalise: bool, looks: str) -> dict:
 #: Range columns of the strong static reflectors in the three method recordings (5.1-5.8 m and
 #: 17.6-18.5 m): their noise has fewer looks than 8 (see :func:`radarbench.cfar.effective_looks`).
 GAO_REFLECTOR_COLUMNS = (23, 24, 25, 26, 79, 80, 81, 82, 83)
+
+
+def reflector_column_diagnosis(seq_dirs, columns=(24, 25, 81, 82), control=(40, 60, 100, 110), step: int = 15) -> dict:
+    """What makes the strong reflectors' columns run hot: their fast-speed noise, channel by channel.
+
+    For every ``step``-th frame and each column: the 8 virtual channels' noise power (relative to their
+    mean), the 8 x 8 noise covariance of the scored speed rows, its largest eigenvalue over the mean
+    one, how much of that top eigenvector sits on a single channel (``top_on_one_channel``: 1/8 if
+    spread evenly, 1 if one channel), and how well it lines up with the reflector's own channel
+    vector at zero speed (``align_with_reflector``; ~1 for phase noise or leakage of the reflector,
+    which every channel sees through the same steering phases). Returns per-group percentiles
+    (10, 50, 90) and the median per-channel power in dB.
+    """
+    import radarbench as rb
+
+    from . import raw_adc_awr1843 as G
+    pipe = _gao_setup()[0]
+    raw_pipe = rb.RadarPipeline(G.waveform(), rb.PipelineSettings(max_detections=1, static_clutter_removal=False,
+                                                                  clutter="none"))
+    fast = np.abs(pipe.velocity_axis) >= GAO_REGION["v_min"]
+    zero = int(np.argmin(np.abs(raw_pipe.velocity_axis)))
+    acc = {k: {"chan": [], "top_eig_over_mean": [], "top_on_one_channel": [], "align_with_reflector": [],
+               "looks": []} for k in ("reflector", "control")}
+    for seq in seq_dirs:
+        for f in sorted(Path(seq, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))[::step]:
+            raw = G.read_frame(f)
+            cube = pipe.process(raw).rd_cube
+            z0 = raw_pipe.process(raw).rd_cube[:, zero, :]
+            for k, cc in (("reflector", columns), ("control", control)):
+                for c in cc:
+                    x = cube[:, fast, c]
+                    R = x @ x.conj().T / x.shape[1]
+                    p = np.real(np.diag(R))
+                    w, V = np.linalg.eigh(R)
+                    e1 = V[:, -1]
+                    a = z0[:, c] / np.linalg.norm(z0[:, c])
+                    acc[k]["chan"].append(p / p.mean())
+                    acc[k]["top_eig_over_mean"].append(w[-1] / w.mean())
+                    acc[k]["top_on_one_channel"].append(float(np.max(np.abs(e1) ** 2)))
+                    acc[k]["align_with_reflector"].append(float(abs(np.vdot(a, e1)) ** 2))
+                    acc[k]["looks"].append(float(w.sum() ** 2 / (w ** 2).sum()))
+    out = {}
+    for k, d in acc.items():
+        out[k] = {q: np.percentile(v, [10, 50, 90]).round(3).tolist() for q, v in d.items() if q != "chan"}
+        out[k]["channel_power_db"] = np.round(10 * np.log10(np.median(np.array(d["chan"]), axis=0)), 2).tolist()
+    return out
 
 
 def column_share(result: dict, method: str, pfa: float, columns=GAO_REFLECTOR_COLUMNS) -> dict:
@@ -545,6 +789,40 @@ def glasgow_doppler_line_db(path, region: dict | None = None) -> float:
     r0, r1 = reg["range_bins"]
     prof = np.mean([p[rows, r0:r1].mean(axis=1) for p in pm], axis=0)
     return float(10 * np.log10(prof.max() / np.median(prof)))
+
+
+# ----------------------------------------------------------------------------- Rad-R (tried, December 2026)
+
+def radr_capture_summary(path, capture: str, step: int = 4) -> dict:
+    """Why the Rad-R cascaded 77 GHz radar (Hugging Face ``radr-anon-2026/radr``, ``training_cache.h5``,
+    CC BY 4.0) cannot supply noise-only cells: maps of one capture (Tx 0, 16 receivers, 64 chirps x
+    256 samples; Hann windows, static clutter removed, powers of the 16 receivers added), every
+    ``step``-th frame. Returns the Doppler profile's highest row over its median (dB, averaged over
+    range bins 20-235), the strongest range bin of the moving power over the median bin (dB), and
+    the share of non-zero-speed cells more than 13 dB (20x) above the map's median. On thermal
+    noise the first two are well under 1 dB and the share is ~1e-8.
+    """
+    import h5py
+    with h5py.File(path, "r") as f:
+        cap = np.asarray(f["capture"]).astype(str)
+        idx = np.flatnonzero(cap == capture)[::step]
+        wr, wd = np.hanning(256), np.hanning(64)
+        maps = []
+        for i in idx:
+            x = f["iq"][i].astype(np.complex128)           # (chirp, sample, receiver)
+            x = x - x.mean(axis=1, keepdims=True)
+            r = np.fft.fft(x * wr[None, :, None], axis=1)
+            r = r - r.mean(axis=0, keepdims=True)           # static clutter removal
+            d = np.fft.fftshift(np.fft.fft(r * wd[:, None, None], axis=0), axes=0)
+            maps.append((np.abs(d) ** 2).sum(axis=-1))
+    p = np.array(maps)[:, :, 20:236]
+    moving = np.r_[0:28, 36:64]
+    dprof = p.mean(axis=(0, 2))
+    rprof = np.median(p[:, moving], axis=(0, 1))
+    fl = np.median(p)
+    return {"maps": len(idx), "doppler_line_db": float(10 * np.log10(dprof.max() / np.median(dprof))),
+            "range_bump_db": float(10 * np.log10(rprof.max() / np.median(rprof))),
+            "share_above_20x": float((p[:, moving] / fl > 20).mean())}
 
 
 def format_table(name: str, result: dict, methods) -> str:

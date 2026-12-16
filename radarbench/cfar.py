@@ -994,6 +994,44 @@ def effective_looks(cube: np.ndarray, exclude: np.ndarray | None = None, n_integ
     return looks[None, :]
 
 
+def balance_channels(cube: np.ndarray, columns, exclude: np.ndarray | None = None, trim: float = 3.0) -> np.ndarray:
+    """Give every channel the same noise level in the chosen range columns, before powers are added.
+
+    Why: where :func:`effective_looks` finds fewer looks than channels on raw TI AWR1843 data (the
+    columns of strong still reflectors), the noise's main direction sits mostly on one channel (82 %
+    of it, median over frames, against 33 % in other columns) and does not line up with the
+    reflector's own channel vector, so it is one channel carrying extra noise, not the reflector's
+    phase noise or leakage, which every channel would share
+    (:func:`radarbench.validation.cfar_noise.reflector_column_diagnosis`). A sum of K exponentials with unequal
+    means has a heavier tail than Gamma(K). Dividing each channel by its own noise level in that
+    column (the median of its power over the column's Doppler cells, rows in ``exclude`` and cells
+    above ``trim`` x the column's median summed power left out, as in :func:`effective_looks`)
+    makes the K terms equal again. Each channel's amplitude is scaled by sqrt(mean level / its
+    level), so the column keeps its overall level. Only ``columns`` (bool or index array over
+    range) are touched. Returns a new (channels, Doppler, range) cube; measure the looks again on
+    it before passing ``looks=``.
+    """
+    x = np.array(cube, copy=True)
+    n_ch, n_d, n_r = x.shape
+    cols = np.zeros(n_r, bool)
+    cols[np.asarray(columns).reshape(-1)] = True
+    if n_ch < 2 or not cols.any():
+        return x
+    pc = x.real ** 2 + x.imag ** 2
+    p = pc.sum(axis=0)
+    use = np.ones((n_d, n_r), bool) if exclude is None else ~np.broadcast_to(np.asarray(exclude, bool), (n_d, n_r))
+    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        med = np.nanmedian(np.where(use, p, np.nan), axis=0)
+        use = use & (p < trim * med[None, :])
+        lvl = np.nanmedian(np.where(use[None], pc, np.nan), axis=1)        # (channels, range)
+    ok = cols & np.all(np.isfinite(lvl) & (lvl > 0), axis=0) & (use.sum(axis=0) >= MIN_EQUALISE_ROWS)
+    if ok.any():
+        g = np.sqrt(lvl[:, ok].mean(axis=0, keepdims=True) / lvl[:, ok])
+        x[:, :, ok] *= g[:, None, :]
+    return x
+
+
 def _alpha_map(n_map: np.ndarray, fn) -> np.ndarray:
     """Evaluate alpha once per distinct training-cell count."""
     out = np.full(n_map.shape, np.inf)

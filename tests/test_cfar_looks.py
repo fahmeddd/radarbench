@@ -118,3 +118,30 @@ def test_looks_pass_through_equalise():
     looks[0, 50] = 6.0
     c = C.ca_cfar_2d(p, GUARD, TRAIN, pfa=1e-3, n_integrated=8, equalise=True, looks=looks)
     assert np.all(c.threshold[:, 50] > a.threshold[:, 50]) and np.allclose(c.threshold[:, 49], a.threshold[:, 49])
+
+
+def test_balance_channels_restores_looks_and_rate():
+    """One channel 4x noisier in a few columns (looks ~5.3 there): measured looks alone raise the
+    threshold; balancing the channels first brings the looks back to ~8 and the rate to design,
+    without touching other columns."""
+    rho = window_power_correlation(np.hanning(255), 8)
+    rng = np.random.default_rng(11)
+    cols = np.array([30, 31, 70, 71])
+    pfa, hits_raw, hits_bal, cells = 1e-3, 0, 0, 0
+    for c in _cube(8, seed=5):
+        c = c.copy()
+        c[3][:, cols] *= 2.0                         # channel 3: 4x the noise power there
+        c[3][:, cols] *= np.exp(1j * rng.uniform(0, 2 * np.pi, (255, len(cols))))
+        lk = C.effective_looks(c, rho_doppler=rho)
+        assert np.all(lk[0, cols] < 7)
+        b = C.balance_channels(c, lk[0] < 8)
+        assert np.array_equal(b[:, :, 0], c[:, :, 0])
+        lkb = C.effective_looks(b, rho_doppler=rho)
+        assert np.mean(lkb[0, cols] == 8) >= 0.5
+        p_raw = (np.abs(c) ** 2).sum(0)
+        p_bal = (np.abs(b) ** 2).sum(0)
+        hits_raw += int(C.ca_cfar_2d(p_raw, GUARD, TRAIN, pfa=pfa, n_integrated=8, equalise=True).mask[:, cols].sum())
+        hits_bal += int(C.ca_cfar_2d(p_bal, GUARD, TRAIN, pfa=pfa, n_integrated=8, equalise=True, looks=lkb).mask[:, cols].sum())
+        cells += 255 * len(cols)
+    assert hits_raw / cells / pfa > 1.8
+    assert 0.5 < hits_bal / cells / pfa < 1.5, hits_bal / cells / pfa
