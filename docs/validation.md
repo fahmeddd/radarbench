@@ -1149,6 +1149,9 @@ Checks of the change:
 
 ### The bar (written before the results)
 
+*Changed on 16 Dec 2026 by the owner, after the exams: see "Scope change" below round 3. The text
+here is the bar as first written.*
+
 Measured false-alarm rate within 2x of design at 1e-4 and at 1e-6, with the upper 95 % limit
 also within 2x, on raw receiver noise from at least two different radars; the method fixed on
 tuning recordings, then scored once on an untouched final-exam recording set per radar.
@@ -1565,6 +1568,70 @@ was too small for 1e-6; the 1e-6 promise on this radar stays unproven (round 2's
 
 The release has no more unused recordings: **a fourth AWR1843 exam would need new recordings.**
 
+### Scope change (16 Dec 2026, owner decision): the stable bar moves to 1e-3, 1e-4 and 1e-5
+
+**The new bar.** The measured false-alarm rate must be within 2x of the design rate, upper 95 % limit
+included (the larger of the Clopper-Pearson and block-bootstrap limits), at **1e-3, 1e-4 and 1e-5**.
+The result at 1e-6 is still measured and **reported, but no longer required**. Every other stable box
+stays as it was: two different radars, the method fixed on tuning recordings, and an untouched exam
+scored once. The bar above, "written before the results", is kept as it was so the history stays
+readable.
+
+**Why.** A design rate is a promise *per cell*, and a map has many cells. The default AWR1843 map has
+255 speed bins x 128 range bins = 32,640 cells, so the number of false alarms per frame is roughly
+32,640 x the design rate:
+
+| design rate | false alarms per frame (32,640 cells) | at 30 frames per second |
+|---|---|---|
+| 1e-3 | about 33 | about 1,000 per second |
+| 1e-4 | about 3 | about 100 per second |
+| 1e-5 | about 1 every 3 frames | about 10 per second |
+| 1e-6 | about 1 every 31 frames | about 1 per second |
+
+RadarBench is mostly used on short-range radars (a few to a few hundred metres) with a tracker after
+the CFAR. A tracker only believes an object after it has been seen in several frames in a row at
+consistent positions, and single noise alarms almost never line up like that, so such systems
+typically run their CFAR at about 1e-4 to 1e-5 and let the tracker remove the rest: a lower
+threshold finds weaker objects. A design rate of 1e-6 is the convention of long-range surveillance
+radars, which have far more cells per scan and often report detections without a tracker. So 1e-3 to
+1e-5 is where RadarBench's promise matters most.
+
+**This change came after the exams.** It was decided after seeing the second exam fail at 1e-6. The
+results at 1e-3 and 1e-5 were part of the second exam's grid of design rates, written down and scored
+once with the rest (nothing was chosen using them), and the third exam was scored before this change.
+Still, a bar moved after a failure deserves suspicion; judge for yourself.
+
+**The evidence under the new bar** (TI AWR1843; ratio, then the Clopper-Pearson and block-bootstrap
+95 % intervals):
+
+| exam | design rate | CA | OS | log |
+|---|---|---|---|---|
+| second (12 recordings, round-2 method, scored once; fixed-detector re-analysis, 32,309,460 cells) | 1e-3 | 1.05x (1.04-1.06; 1.04-1.07) | 1.07x (1.06-1.08; 1.05-1.08) | 1.06x (1.05-1.07; 1.04-1.08) |
+| | 1e-4 | 1.18x (1.14-1.22; 1.13-1.22) | 1.19x (1.15-1.23; 1.15-1.23) | 1.18x (1.14-1.22; 1.13-1.23) |
+| | 1e-5 | 1.23x (1.11-1.36; 1.11-1.35) | 1.28x (1.15-1.40; 1.14-1.41) | 1.24x (1.12-1.37; 1.11-1.37) |
+| third (2 recordings, round-3 method, scored once; 575,420 cells) | 1e-3 | 0.97x (0.90-1.06; 0.87-1.06) | 0.99x (0.91-1.07; 0.88-1.10) | 0.97x (0.89-1.05; 0.86-1.07) |
+| | 1e-4 | 1.11x (0.86-1.42; 0.61-1.55) | 1.06x (0.81-1.36; 0.61-1.56) | 1.06x (0.81-1.36; 0.59-1.48) |
+| | 1e-5 | 1.56x (0.72-2.97; 0.14-3.47) | 1.56x (0.72-2.97) | 1.39x (0.60-2.74) |
+
+The second exam's first scoring (flags from the balanced map, 33,065,490 cells) read 1.22x / 1.27x /
+1.23x at 1e-5, upper limits 1.35-1.40x. So **on this radar the new bar is met by the second exam at
+all three rates, upper limits included (at most 1.41x)**. The third exam agrees at 1e-3 and 1e-4 and
+is **undecided at 1e-5**: with 5.8 alarms expected its interval reaches 3x. The second exam was scored
+with round 2's method; round 3's neighbour balancing changes the tuning counts at 1e-3 to 1e-5 by
+under 1 %.
+
+**The caveat, plainly.** This pass leans on the radar's own mover checks (rule v2's flags of movers the
+labels missed) to leave out cells holding moving or reflecting things. From the labels alone the
+second exam reads 1.08x at 1e-3 and 1.42x at 1e-4 (upper limit 1.62x, still a pass) but **3.43x at
+1e-5** (3.25-3.61; 2.11-5.04): a fail. Those removed cells hold real movers the labels miss, or alarms
+the checks removed because they were alarms; the data cannot tell the two apart.
+
+**At 1e-6: reported, not validated.** The second exam gives 2.10x (upper limit 2.67x); the round-3
+method is not exam-tested there (the third exam was too small).
+
+**Status: still beta.** The box left open is a second, different radar: no reachable public dataset
+qualifies (round 3, part 6). The access-request options are RaDelft, K-Radar and HuPR.
+
 ### Failures, honestly
 
 - **At the default 1e-6 the promise is not kept within 2x on this radar.** The second exam reads
@@ -1609,10 +1676,11 @@ The release has no more unused recordings: **a fourth AWR1843 exam would need ne
 - **CARRADA's archived maps can't pin strict rates:** with K = 28 measured on other sequences
   (held out), the equalised CFAR is conservative there, but unlabelled echoes still set a floor.
 
-So CFAR **stays beta**. To become stable it needs 1e-6 within 2x (upper limit included) on an
-untouched exam, and a second radar: a multi-channel raw-data recording, from a still radar, with
-no persistent spurs, and with at least ~10 million (better ~30 million) noise-only cells. Then
-an independent review.
+So CFAR **stays beta**. Under the bar as changed on 16 Dec 2026 (1e-3, 1e-4 and 1e-5 within 2x,
+upper limit included; 1e-6 reported only), this radar's second exam passes, leaning on the radar's own
+mover checks. To become stable CFAR still needs a second radar: a multi-channel raw-data recording,
+from a still radar, with no persistent spurs, and with at least ~10 million (better ~30 million)
+noise-only cells, scored once on an untouched exam. Then an independent review.
 
 Reproduce: `radarbench.validation.cfar_noise`. Round 1: `gao_false_alarms` (tuning:
 `gao_sequences()`; first exam: `gao_exam_sequences()`, `looks="measured"`), `column_share`,

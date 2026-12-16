@@ -8,6 +8,16 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Changed (CFAR stable bar, 16 Dec 2026, owner decision)
+- **The CFAR stable bar is now 1e-3, 1e-4 and 1e-5** (measured false-alarm rate within 2x of design, upper 95 %
+  limit included); 1e-6 is reported, not required. Why: RadarBench is mostly used on short-range radars with a
+  tracker after CFAR, which typically run at 1e-4 to 1e-5 (on a 32,640-cell map, 1e-5 is about one false alarm
+  every 3 frames); 1e-6 is the long-range surveillance convention. The change was decided after seeing the
+  second exam fail at 1e-6; its 1e-3 and 1e-5 results were part of that exam's pre-registered grid. Under the new
+  bar the TI AWR1843 second exam passes (at most 1.41x), but only with the radar's own mover checks (labels alone:
+  3.43x at 1e-5); the third exam is undecided at 1e-5. 1e-6: reported, not validated (2.10x). CFAR stays beta:
+  a second, different radar is still missing.
+
 ### Added (CFAR round 3: where the last alarms at 1e-6 come from)
 - **`cfar.balance_channels(..., neighbours=)`** (opt-in; the default 0 is unchanged). The range FFT's Hann
   window spreads one receiver's extra noise from a strong reflector's column into the two columns on each side,
