@@ -86,7 +86,7 @@ def read_labels(seq_dir) -> dict[int, list[tuple[int, int, float, float]]]:
     for f in Path(seq_dir, "text_labels").glob("*.csv"):
         rows = [ln.split(",") for ln in f.read_text().strip().splitlines() if ln.strip()]
         if rows:
-            out[int(f.stem)] = [(int(r[0]), int(r[1]), float(r[2]), float(r[3])) for r in rows]
+            out[int(f.stem)] = [(int(float(r[0])), int(float(r[1])), float(r[2]), float(r[3])) for r in rows]
     return out
 
 

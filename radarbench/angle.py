@@ -737,7 +737,9 @@ def estimate_angles(snapshots, wf, n_sources: int, method: str = "root_music", *
     :func:`spatial_smoothing` (forward-backward included). ``forward_backward``
     alone applies only :func:`forward_backward`. IAA ignores both (it does not need them).
     ``refine=True`` polishes the result of any method with :func:`ml_refine`
-    (deterministic maximum likelihood started from the method's answer);
+    (deterministic maximum likelihood started from the method's answer, and also
+    from "split" starts that undo a merged peak; the best-fitting result is kept,
+    see :func:`_ml_refine_best`);
     recommended with IAA, whose peaks for sources closer than a beamwidth are
     pulled toward each other, and with ESPRIT (about 1.3x the CRB on its own).
     Beamscan peaks more than :data:`BEAMSCAN_SIDELOBE_DB` below the strongest are
@@ -762,7 +764,7 @@ def estimate_angles(snapshots, wf, n_sources: int, method: str = "root_music", *
     elif forward_backward and method != "iaa":
         if ula is None:
             raise ValueError("forward-backward averaging needs a uniform linear array")
-        cov = forward_backward(cov)
+        cov = _forward_backward(cov)
     if method in GRIDLESS_METHODS:
         if ula is None:
             raise ValueError(f"{method} needs a uniform linear array; use 'music' or 'iaa' for this geometry")
@@ -771,7 +773,7 @@ def estimate_angles(snapshots, wf, n_sources: int, method: str = "root_music", *
             est = fn(cov, n_sources, spacing=d, wavelength=lam)
         else:
             est = esprit(cov, n_sources, _SimpleULA(n, d, lam))
-        return ml_refine(snapshots, wf, est) if refine and len(est) else est
+        return _ml_refine_best(snapshots, wf, est) if refine and len(est) else est
     if grid_deg is None:
         lim = wf.unambiguous_angle_deg
         grid_deg = np.arange(-lim, lim + 1e-9, 0.1)
@@ -798,7 +800,59 @@ def estimate_angles(snapshots, wf, n_sources: int, method: str = "root_music", *
         # weaker source is masked too - an inherent limit of the conventional beam).
         level = np.interp(peaks, grid_deg, spec)
         peaks = peaks[level >= level.max() * 10 ** (-BEAMSCAN_SIDELOBE_DB / 10)]
-    return ml_refine(snapshots, wf, peaks) if refine and len(peaks) else peaks
+    return _ml_refine_best(snapshots, wf, peaks) if refine and len(peaks) else peaks
+
+
+def ml_residual(snapshots, wf, angles_deg) -> float:
+    """Deterministic maximum-likelihood cost of a set of source angles.
+
+    The received power the angles *cannot* explain: ``trace(P_perp(A) R)``, where
+    ``A`` holds their steering vectors and ``P_perp(A)`` removes everything in the
+    span of ``A``. Smaller is a better fit; :func:`ml_refine` minimises it.
+    """
+    r = covariance(np.atleast_2d(np.asarray(snapshots)))
+    return _ml_cost(r, wf, np.atleast_1d(np.asarray(angles_deg, dtype=float)))
+
+
+def _ml_cost(r, wf, angles):
+    a = cfg_steering(wf, angles).T  # (N, K)
+    q, _ = np.linalg.qr(a)
+    return float(np.real(np.trace(r)) - np.real(np.einsum("nk,nm,mk->", q.conj(), r, q)))
+
+
+def _ml_refine_best(snapshots, wf, init_deg) -> np.ndarray:
+    """:func:`ml_refine` from the method's answer AND from "split" starts; keep the best fit.
+
+    Why: two sources closer than a beamwidth often show up in a spectrum (IAA,
+    MUSIC) as ONE merged peak in the middle, plus a spurious second peak from
+    noise or a sidelobe far away. ML refinement only searches locally, so started
+    from that answer it keeps the spurious angle. A "split" start replaces one
+    answer by two angles a quarter beamwidth either side of another answer (where
+    a merged pair would be). All starts are refined, and the one whose angles
+    leave the least unexplained power (:func:`ml_residual`) wins - the
+    maximum-likelihood choice, so a genuinely distant second source still wins
+    when it explains the data better.
+    """
+    th = np.sort(np.asarray(init_deg, dtype=float))
+    starts = [th]
+    if len(th) >= 2:
+        bw = wf.angle_resolution_deg if np.isfinite(wf.angle_resolution_deg) else 5.0
+        lim = wf.unambiguous_angle_deg
+        r = covariance(np.atleast_2d(np.asarray(snapshots)))
+        for i in range(len(th)):
+            others = [j for j in range(len(th)) if j != i]
+            # drop the other answer that explains least (its removal raises the cost least)
+            drop = min(others, key=lambda j: _ml_cost(r, wf, np.delete(th, j)))
+            keep = np.delete(th, [i, drop])
+            split = np.clip(th[i] + np.array([-0.25, 0.25]) * bw, -lim, lim)
+            starts.append(np.sort(np.r_[keep, split]))
+    best, best_cost = None, np.inf
+    for s0 in starts:
+        est = ml_refine(snapshots, wf, s0)
+        c = ml_residual(snapshots, wf, est)
+        if c < best_cost - 1e-12 * abs(best_cost if np.isfinite(best_cost) else 1.0):
+            best, best_cost = est, c
+    return best
 
 
 def ml_refine(snapshots, wf, init_deg, n_sweeps: int = 4, half_width_deg: float | None = None) -> np.ndarray:
@@ -828,9 +882,7 @@ def ml_refine(snapshots, wf, init_deg, n_sweeps: int = 4, half_width_deg: float 
     lim = wf.unambiguous_angle_deg
 
     def residual(angles):
-        a = cfg_steering(wf, angles).T  # (N, K)
-        q, _ = np.linalg.qr(a)
-        return float(np.real(np.trace(r)) - np.real(np.einsum("nk,nm,mk->", q.conj(), r, q)))
+        return _ml_cost(r, wf, angles)
 
     for sweep in range(int(n_sweeps)):  # coarse: one angle at a time
         step = hw / (10 * 2 ** sweep)
