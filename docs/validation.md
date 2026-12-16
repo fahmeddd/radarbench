@@ -1611,22 +1611,146 @@ top: "Stable by parity with Stone Soup GNN on these datasets; does not yet meet 
 `PRIORITY_TRACKING` or a grouping change) can only be the one judged if a new final-exam settings file is
 frozen for it first.
 
+### Round 2 (16 December 2026): grouping, and parity with Stone Soup GNN
+
+**Grouping splits objects.** Before tracking, the echoes of one object are grouped into one detection
+(`cluster_detections`). RadarScenes labels every point with its object, so splits and joins can be counted
+exactly (`benchmarks/grouping_split_study.py`, tuning sequence_1):
+
+| grouping | groups per car | cars split | groups per large vehicle | groups joining two objects |
+|---|---|---|---|---|
+| default: range 1 m, Doppler 2 m/s, angle 10°, seeded | 2.30 | 71 % | 6.30 | 6 of 48 042 |
+| on the ground (`space="xy"`), seeded, 3 m | 1.51 | 39 % | 3.59 | 1 of 41 734 |
+| on the ground, chained, 3 m | 1.22 | 17 % | 1.87 | 2 of 39 142 |
+
+The default rule almost never joins two objects, but it splits most cars, because a 1 m range gap is far
+shorter than a car, and a fixed angle gap means 0.9 m at 5 m range but 8.7 m at 50 m. The new opt-in
+`cluster_detections(space="xy", xy_gap=...)` measures the gap on the ground in metres (plus Doppler), and
+can widen each pair's gap by their own position errors (`noise_sigmas`). Chained groups split least, but
+on a long vehicle seen at an angle they collect a wide spread of Doppler and their centre jumps from scan
+to scan, which lost tracks; seeded 3 m groups were chosen on the tuning data. Tuning sequence_1, robust
+tracker, old → ground-plane grouping: car coverage .810 → .809, tracks per car 1.05 → 1.02,
+large vehicles .708 → .669 covered with 1.92 → 1.50 tracks each, false tracks 0.331 → 0.295 per scan,
+GOSPA 1.757 → 1.658. Held-out numbers are in the parity tables below (rows "+ xy").
+
+**What limits RadarScenes coverage** (tuning sequence_1; diagnosis scripts not in the repo, so no counts
+here). Nearly every scan in which a car has moving detections also has a grouped detection on it, so grouping
+loses little. Of the scans the trackers then miss, by far the largest share is
+the object's first scans (a young track still being confirmed). Smaller shares are detections taken by
+a neighbouring object's track, detections blanked as sidelobes, coasting tracks no longer reported, and
+births suppressed next to a track that missed.
+
+**False tracks by cause** (tuning sequence_1, the classification from round 1): the largest bucket was
+confirmed tracks coasting without detections. That was fixed at its cause by `report_misses`. Next come
+tracks on a labelled object's points with the wrong Doppler (split pieces and limb echoes), then tracks
+on static-world points. Static returns are already removed using the car's own motion: the harness
+keeps only detections whose ego-motion-compensated Doppler (`vr_compensated`, from the dataset) exceeds
+0.5 m/s. The rest come from points whose compensation leaves them above that threshold. Raising it is
+part of the frozen scoring, so it was not changed.
+
+**The pedestrian gap to Stone Soup on CARRADA.** On the tuning sequences, Stone Soup GNN covers only a
+handful of visible frames that RadarBench misses (coverage .979 / .975 / .933 against .964 / .961 / .907
+for pedestrians / cyclists / cars). Nearly all of them are a young track that Stone Soup confirms ("5 updates in any window") while RadarBench's 5-of-6 rule
+dropped it after two misses. Sidelobe blanking and merging cost the tuning pedestrians nothing. The much
+larger held-out gap (below) therefore has no counterpart in the tuning data, and could not be diagnosed
+without using held-out data for choices.
+
+**A parity candidate.** Scored against Stone Soup GNN on the tuning data only, 3-of-5 confirmation with
+`confirmed_first` and `report_misses=1` (`carrada.PARITY_TRACKING`) passed every parity test on CARRADA
+tuning and every test on RadarScenes sequence_1 except "other"-class coverage (0.839 vs limit 0.872; 3
+objects). It was frozen in `tests/tracking_final_exam_settings_parity.json` before any held-out scoring.
+
+**Parity on held-out data, identical detections.** *Default* = the settings frozen for the final exam;
+*candidate* = `PARITY_TRACKING`; Stone Soup GNN with confirmation after 5 updates
+(`tracking_scores.stonesoup_factory`). 95 % intervals in brackets, chance level in parentheses. Velocity:
+median error against the truth (CARRADA: box Doppler; TI: camera; RadarScenes: labelled points).
+Re-run by `tests/test_validation_tracking_parity.py`.
+
+*CARRADA held-out (5 sequences).* Stone Soup JPDA gave the same coverage as GNN (pedestrians .887,
+cyclists .935, cars .930), 0.291 false tracks per frame and GOSPA 1.351.
+
+| | default | candidate | Stone Soup GNN | parity limit (from SS) |
+|---|---|---|---|---|
+| coverage pedestrian | .661 [.64, .67] (.19) | .781 [.77, .79] (.20) | .887 [.88, .90] (.18) | ≥ .867 |
+| coverage cyclist | .863 [.71, .91] (.12) | .908 [.86, .93] (.12) | .935 [.83, 1.0] (.14) | ≥ .915 |
+| coverage car | .908 [.87, .93] (.00) | .962 [.93, .98] (.00) | .930 [.90, .96] (.02) | ≥ .910 |
+| tracks per object ped / cyc / car | 1.00 / 1.00 / 1.06 | 1.00 / 1.03 / 1.17 | 1.00 / 1.00 / 1.57 | ≤ SS + 0.05 |
+| false tracks per frame | 0.119 [.08, .17] | 0.175 [.12, .23] | 0.278 [.18, .39] | ≤ 0.306 |
+| GOSPA | 1.003 [.89, 1.12] | 1.096 [.95, 1.25] | 1.346 [1.10, 1.63] | ≤ 1.413 |
+| velocity error ped / cyc / car, m/s | +0.11 / +0.09 / +0.01 | +0.16 / +0.11 / +0.03 | +0.16 / +0.13 / +0.00 | within 0.05 of SS |
+| **parity** | **fails** coverage of all three classes | **fails** pedestrian and cyclist coverage | | |
+
+*TI AWR1843 (camera truth), coverage (chance) / tracks per object / GOSPA\* / velocity error vs camera.*
+
+| recording | default | candidate | Stone Soup GNN | default + xy | Stone Soup GNN + xy |
+|---|---|---|---|---|---|
+| pedestrian | .987 [.96, 1.0] (.30) / 1.06 / 1.60 / −0.02 [−0.13, 0.09] | .991 (.30) / 1.11 / 2.42 / −0.03 | .607 [.47, .73] (.12) / 1.08 / 5.23 / −0.03 | .987 (.30) / 1.06 / 0.80 / −0.03 | .998 (.31) / 1.06 / 3.46 / −0.05 |
+| cyclist | .958 [.92, .99] (.004) / 1.08 / 2.15 / +0.05 [−0.13, 0.23] | .970 (.005) / 1.21 / 3.43 / +0.05 | .343 [.22, .47] (.005) / 1.13 / 5.80 / +0.08 | .964 (.005) / 1.00 / 1.40 / +0.02 | .979 (.007) / 1.00 / 4.20 / +0.04 |
+| car | .297 [.21, .40] (.14) / 1.04 / 1.98 / (7 frames) | .589 (.30) / 1.14 / 2.83 / (18) | .049 [.00, .11] (.04) / 1.00 / 5.39 / (0) | .670 [.57, .76] (.19) / 1.00 / 1.09 / (38) | .809 [.70, .90] (.33) / 1.00 / 4.24 / (38) |
+| **parity** | default **passes** on all three | candidate **fails** tracks per object (cyclist 1.21 vs ≤ 1.18, car 1.14 vs ≤ 1.05) | | default + xy vs SS + xy: passes pedestrian and cyclist, **fails** car coverage (.670 vs ≥ .789) | |
+
+\*One labelled object per recording: tracks on other real things count as false.
+
+*RadarScenes held-out (sequences 10 and 100).*
+
+| | default | candidate | Stone Soup GNN | parity limit | default + xy |
+|---|---|---|---|---|---|
+| coverage car (chance .03–.04) | .684 [.65, .72] | .766 [.74, .79] | .752 [.72, .78] | ≥ .732 | .676 [.64, .71] |
+| coverage large vehicle | .751 [.69, .81] | .838 [.79, .87] | .798 [.74, .85] | ≥ .778 | .743 [.68, .80] |
+| coverage pedestrian | .609 [.56, .65] | .725 [.67, .77] | .801 [.75, .83] | ≥ .781 | .586 [.52, .64] |
+| coverage pedestrian group | .720 [.61, .78] | .808 [.73, .85] | .827 [.74, .86] | ≥ .807 | .732 [.63, .79] |
+| coverage two-wheeler | .668 [.52, .77] | .799 [.69, .88] | .703 [.57, .80] | ≥ .683 | .686 [.57, .77] |
+| coverage other | .545 [.39, .70] | .679 [.56, .83] | .625 [.37, .77] | ≥ .605 | .535 [.35, .69] |
+| tracks per car / large vehicle | 1.09 / 1.59 | 1.19 / 1.74 | 1.63 / 2.89 | ≤ SS + 0.05 | 1.04 / 1.39 |
+| false tracks per scan | 0.619 [.56, .68] | 0.754 [.68, .83] | 0.938 [.85, 1.03] | ≤ 1.032 | 0.576 [.52, .64] |
+| GOSPA | 3.685 [3.38, 3.98] | 3.956 [3.63, 4.28] | 5.079 [4.66, 5.52] | ≤ 5.333 | 3.487 [3.19, 3.77] |
+| velocity error, car, m/s | +0.003 | +0.003 | +0.002 | within 0.05 of SS | +0.002 |
+| **parity** | **fails** coverage of all six classes | **fails** pedestrian coverage only (19 of 20 tests pass) | | | |
+
+*RadarScenes held-out, both trackers fed the ground-plane grouping (seeded, 3 m):* Stone Soup GNN + xy
+covers cars .734 [.70, .77], large vehicles .766, pedestrians .760, pedestrian groups .834, two-wheelers
+.712 and other .577, with 1.16 tracks per car, 0.775 [.70, .85] false tracks per scan and GOSPA 3.868
+[3.56, 4.18]. Grouping on the ground cuts Stone Soup's false tracks and duplicates even more than
+RadarBench's (0.938 → 0.775 per scan; tracks per car 1.63 → 1.16). Default + xy against Stone Soup + xy:
+**fails** coverage for all six classes and the velocity bias of "other" (0.054 vs ≤ 0.051 m/s); passes
+false tracks (0.576), tracks per object and GOSPA (3.487).
+
+**Verdict.**
+- **Neither tracker meets the absolute bars** (coverage ≥ 0.90, ≤ 0.1 false tracks) on CARRADA held-out
+  or RadarScenes. Stone Soup GNN has more false tracks than RadarBench everywhere (CARRADA 0.28 vs 0.12
+  per frame, RadarScenes 0.94 vs 0.62 per scan).
+- **The default tracker does not reach parity.** It fails coverage on CARRADA (3 classes) and RadarScenes
+  (6 classes), and passes on TI AWR1843.
+- **The candidate does not reach parity either.** It fails pedestrian coverage on CARRADA (.781 vs .867)
+  and RadarScenes (.725 vs .781), cyclist coverage on CARRADA, and tracks per object on two TI recordings.
+- **Where each wins.** RadarBench wins on tracks per object, false tracks and GOSPA on every dataset, and
+  on coverage on TI with the default grouping. Stone Soup wins on coverage on CARRADA and RadarScenes,
+  above all for pedestrians.
+- **Ground-plane grouping helps both trackers** on TI (car coverage .297 → .670 for RadarBench, .049 →
+  .809 for Stone Soup), and on RadarScenes it lowers RadarBench's duplicates, false tracks and GOSPA, at
+  1–2 points of coverage for some classes.
+
+Tracking stays **beta**. The final exam has not run either: RadarScenes is still blocked (Zenodo 403,
+retried 16 December 2026). Pedestrians are the class that fails parity on two datasets, and the only
+mechanism found for them on tuning data is confirmation timing. A fair next step needs a new tuning set
+with pedestrians near other movers. Using these held-out sequences for that would be tuning on the test.
+
 ### The ten boxes for stable (status, December 2026)
 
 | box | status |
 |---|---|
-| 1. Bar written before the results | met: 90 % coverage where the detector saw the object, at most 0.1 false tracks per frame, about one track per object, velocity within 0.15 m/s of independent truth |
+| 1. Bar written before the results | met as a written bar: parity with Stone Soup GNN (set 16 December 2026, before the parity results); **not passed** on CARRADA or RadarScenes held-out (above). The absolute bars (90 % coverage, 0.1 false tracks) are also not met |
 | 2. Real data with independent truth | met: TI AWR1843 with camera positions; CARRADA and RadarScenes labels were made partly with the radar (consistency only) |
 | 3. Chance level beside every score | met for coverage on all three datasets (table rows above) |
 | 4. Held-out scoring | met: settings chosen on 3 CARRADA sequences and RadarScenes sequence_1; scored on 5 CARRADA sequences, 3 TI recordings, RadarScenes 10 and 100 |
-| 5. Untouched final exam, used once | **not met**: frozen, but the data cannot be downloaded here |
+| 5. Untouched final exam, used once | **not met**: two settings files frozen (default, and the parity candidate), but the data cannot be downloaded here |
 | 6. Counts and 95 % intervals over independent units | met: cluster bootstrap by object pass / labelled object / time block; counts in the tables |
 | 7. Velocity against truth | met as reporting: TI pedestrian −0.02 and cyclist +0.05 m/s against the camera, intervals above; the TI car has too few moving frames |
-| 8. A test that re-runs the evidence | met: `tests/test_validation_tracking.py`, `tests/test_validation_tracking_priority.py`, `tests/test_tracking_scores.py`, `tests/test_validation_tracking_stonesoup.py` |
+| 8. A test that re-runs the evidence | met: `tests/test_validation_tracking.py`, `tests/test_validation_tracking_priority.py`, `tests/test_validation_tracking_parity.py` (its RadarScenes Stone Soup part, about 2 hours, runs with `RADARBENCH_RUN_LONG=1`), `tests/test_tracking_scores.py`, `tests/test_validation_tracking_stonesoup.py` |
 | 9. Independent review | not done |
 | 10. Scope and what is not covered | met: see the maturity entry |
 
-And the bar itself (box 1) is **not passed**: coverage and false tracks miss it as listed above.
+And the bar itself (box 1) is **not passed**: parity with Stone Soup GNN fails on CARRADA and RadarScenes held-out, and the absolute coverage and false-track bars are missed as listed above.
 
 Reproduce (with the data under `RADARBENCH_DATA_DIR`; `RADARBENCH_CACHE_DIR` makes re-runs faster):
 `radarbench.validation.tracking_scores.carrada_scores(sequences, tracking)` for the CARRADA tables

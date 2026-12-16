@@ -8,6 +8,20 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (tracking round 2: grouping, parity with Stone Soup)
+- **Tracking bar for stable is now parity with Stone Soup GNN** on identical detections (set before the
+  results; tracking only). Coverage per class within 0.02, false tracks at most 1.10 x, tracks per object
+  at most +0.05, GOSPA at most 1.05 x, velocity bias at most 0.05 m/s worse; on every held-out dataset and
+  the final exam. Not met: the default tracker fails coverage on CARRADA and RadarScenes held-out; tracking
+  stays beta. See docs/validation.md, section 10.
+- **`cluster_detections(space="xy", xy_gap=..., noise_sigmas=...)`**: opt-in grouping by distance on the
+  ground (metres) and Doppler, optionally widened by each detection's position error. The default rule
+  splits most RadarScenes cars into 2+ groups; on the TI AWR1843 car, coverage rises from 0.30 to 0.67.
+- **`tracking_scores.parity_check`, `PARITY`, `stonesoup_factory`**; `carrada.PARITY_TRACKING` (a candidate,
+  frozen in `tests/tracking_final_exam_settings_parity.json` before held-out scoring);
+  `benchmarks/grouping_split_study.py`; `tests/test_validation_tracking_parity.py` (realdata, slow; its
+  Stone Soup RadarScenes part runs with `RADARBENCH_RUN_LONG=1`).
+
 ### Added (tracking: confirmation and reporting rules)
 - **`Tracker(confirmed_first=True)`**: track-priority association. Confirmed tracks are paired with
   detections first and tentative tracks share the rest, so a young duplicate track can no longer take the

@@ -85,6 +85,11 @@ def test_radarscenes_parity():
     ss = TS.radarscenes_track_scores(seqs, default, tracker_factory=TS.stonesoup_factory("radarscenes"))
     assert failures(ours, ss) == RS_OURS_FAIL
     assert failures(cand, ss) == RS_CAND_FAIL
+    xy = {"tracker": FROZEN["tracker"], "cluster": XY}
+    ours_xy = TS.radarscenes_track_scores(seqs, xy)
+    ss_xy = TS.radarscenes_track_scores(seqs, xy, tracker_factory=TS.stonesoup_factory("radarscenes"))
+    assert round(ss_xy["false_per_scan"][0], 3) == 0.775 and round(ss_xy["gospa"][0], 3) == 3.868
+    assert ("false_tracks", "") not in failures(ours_xy, ss_xy) and ("gospa", "") not in failures(ours_xy, ss_xy)
     # the choice of the candidate, on the tuning sequence only (docs: "A parity candidate")
     tune = TS.radarscenes_dir("sequence_1")
     c_t = TS.radarscenes_track_scores(tune, CA.PARITY_TRACKING)

@@ -1,7 +1,7 @@
 # Multi-target tracking, from first principles
 
 !!! warning "Beta"
-    Checked so far: One track per object (1.00-1.09 for people, cyclists and cars; buses and trucks 1.6-1.9). GOSPA (one number per frame for track distance, missed objects and false tracks; lower is better) on the same detections: CARRADA held-out 1.00 vs Stone Soup GNN 1.35, old tracker 1.56; JPDA compared on the tuning sequences only. Velocity against the camera (TI AWR1843, independent truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Coverage where the detector saw the object is below the 90 % bar for CARRADA held-out pedestrians and cyclists (0.66 / 0.86), the TI car (0.30) and RadarScenes (tuning 0.81, held out 0.61-0.72); false tracks are above the 0.1 bar on CARRADA held-out (0.119 per frame) and RadarScenes (0.62 per scan). Two new opt-in rules (confirmed tracks take their detections first; coasting tracks are reported for at most one missed frame), with 4-of-5 confirmation (carrada.PRIORITY_TRACKING), raise held-out coverage (CARRADA pedestrians 0.70, cyclists 0.88, cars 0.93; TI car 0.38; RadarScenes 0.66-0.76) and cut RadarScenes false tracks to 0.48 per scan, but still miss both bars. Score-based and clutter-map confirmation were no better than M-of-N at the same false-track rate (benchmarks/tracking_confirmation_study.py). The final-exam dataset has not been run (download blocked; settings and scoring frozen in tests/tracking_final_exam_settings.json). Not yet proven: Coverage of at least 90 % for people and cyclists where the detector sees them (70-88 % on CARRADA held-out with PRIORITY_TRACKING) with at most 0.1 false tracks per frame (0.12 on CARRADA, 0.48 on RadarScenes now), which on this evidence needs better detection and grouping rather than another confirmation rule; one track per bus or truck (1.6-1.9 now); objects crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); an independent review. See [what's proven, and what's not yet](maturity.md).
+    Checked so far: Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA (pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six RadarScenes classes (cars 0.68 vs 0.75, pedestrians 0.61 vs 0.80). A candidate frozen beforehand (carrada.PARITY_TRACKING: 3-of-5, confirmed_first, report_misses=1) passes 19 of 20 RadarScenes tests but fails pedestrian coverage there (0.73 vs 0.80) and on CARRADA (0.78 vs 0.89), and tracks per object on two TI recordings. RadarBench has fewer false tracks (CARRADA 0.12 vs 0.28 per frame, RadarScenes 0.62 vs 0.94 per scan), fewer tracks per object and a lower GOSPA than Stone Soup everywhere. Neither meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground (cluster_detections space="xy", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers duplicates, false tracks and GOSPA on RadarScenes. The final exam has not run (download blocked). Not yet proven: Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); an independent review. See [what's proven, and what's not yet](maturity.md).
 
 This guide explains what `radarbench.tracking` does and *why*, starting from
 nothing. If you have done [Tutorial 4](tutorials/04_tracking.md) you have
@@ -453,6 +453,16 @@ unlabelled echoes next to cars. The trade-off is in the gaps: wider gaps give fe
 but sometimes swallow a weak object next to a strong one. Cars, longer than the
 default 1 m range gap, still get about two tracks; the next section deals with
 them.
+
+**Grouping on the ground (`space="xy"`, opt-in).** The default rule measures gaps in range (1 m),
+Doppler (2 m/s) and angle (10°). An angle gap is a different distance at every range: 10° is 0.9 m
+at 5 m but 8.7 m at 50 m, so a car close by falls apart into several groups while two cars far away
+can join. And a 1 m range gap is much shorter than a car. On RadarScenes the default rule splits most
+cars into two or more groups. `cluster_detections(dets, space="xy", xy_gap=3.0)` measures the gap on
+the ground in metres (plus Doppler). `noise_sigmas=k` widens each pair's gap by k standard deviations
+of their own position errors, because two echoes can only be judged as close as they are measured.
+On the TI AWR1843 car this lifted coverage from 30 % to 67 %. Numbers for every dataset are in
+[RadarBench on real data, section 10](validation.md#round-2-16-december-2026-grouping-and-parity-with-stone-soup-gnn).
 
 ## 11c. Parts, ghosts and spurs
 
