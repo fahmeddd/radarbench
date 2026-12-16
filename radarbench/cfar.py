@@ -378,7 +378,8 @@ N_INTEGRATED_MAX = 300
 
 
 def estimate_n_integrated(power: np.ndarray, *, window: tuple[int, int] = (9, 21),
-                          exclude: np.ndarray | None = None, wrap: tuple[bool, bool] = (True, False)) -> int:
+                          exclude: np.ndarray | None = None, wrap: tuple[bool, bool] = (True, False),
+                          equalise: bool = False) -> int:
     """How many independent looks a noise power map averages, measured from the map itself.
 
     First principles: the power in one complex FFT cell of pure noise is
@@ -408,10 +409,20 @@ def estimate_n_integrated(power: np.ndarray, *, window: tuple[int, int] = (9, 21
     correlates neighbouring cells but does not change each cell's distribution, so
     it does not bias this estimate. Returns an integer from 1 to
     :data:`N_INTEGRATED_MAX`.
+
+    ``equalise=True`` measures the maps as a CFAR with ``equalise=True`` sees them
+    (each map's range columns divided by :func:`range_floor_gain`). Use it when the
+    CFAR will equalise: a map whose columns wobble in level looks rougher (fewer
+    looks) before equalising than after.
     """
     p = np.asarray(power, dtype=float)
     if p.ndim < 2:
         raise ValueError("power must have at least two axes (Doppler, range)")
+    if equalise:
+        flat = p.reshape(-1, *p.shape[-2:])
+        ex2 = None if exclude is None else np.broadcast_to(np.asarray(exclude, dtype=bool), p.shape).reshape(flat.shape)
+        p = np.stack([m / range_floor_gain(m, None if ex2 is None else ex2[i]) for i, m in enumerate(flat)]
+                     ).reshape(p.shape)
     def local_mean(x):
         for axis, w, wr in ((-2, window[0], wrap[0]), (-1, window[1], wrap[1])):
             half = max(int(w) // 2, 1)
@@ -451,6 +462,117 @@ def estimate_n_integrated(power: np.ndarray, *, window: tuple[int, int] = (9, 21
         else:
             hi = mid
     return lo if abs(_log_gamma_iqr(lo) - iqr) <= abs(_log_gamma_iqr(hi) - iqr) else hi
+
+
+MIN_EQUALISE_ROWS = 16
+"""Fewest usable Doppler rows :func:`range_floor_gain` needs to measure a range column's floor."""
+
+
+def range_floor_gain(power: np.ndarray, exclude: np.ndarray | None = None) -> np.ndarray:
+    """Relative noise floor of every range column of a (Doppler, range) power map, shape ``(1, n_range)``.
+
+    First principles: a CFAR estimates the noise of the cell under test from the
+    cells around it, so it assumes the noise level is the same, or changes only
+    smoothly, across its training window. On real radars it often is not, *along
+    range*: the receiver's anti-alias filter rolls the noise floor off by several dB
+    over a few range bins near the band edge, the transmit-to-receive leakage lifts
+    it near zero range, and a strong static reflector's phase noise lifts its own
+    range column at *every* Doppler (a vertical stripe on the map). The training
+    ring spans many range columns, so in such a column it averages in quieter
+    neighbours, the noise estimate comes out low, and false alarms climb (raw TI
+    AWR1843 data: 7x the design rate at 1e-4, 34x at 1e-6).
+
+    The fix uses what the Doppler axis already tells us: within one range column the
+    noise is the same at every velocity, and real targets fill only a few Doppler
+    cells. So the **median over Doppler** of each column measures that column's
+    floor and is barely moved by targets. Dividing the map by it (scaled so the
+    typical column keeps its level) makes the floor flat across range before the
+    CFAR runs. Rows marked in ``exclude`` (e.g. the zero-velocity rows a clutter
+    filter emptied) are left out of the median; a column with fewer than
+    :data:`MIN_EQUALISE_ROWS` usable rows (or a non-positive median) gets gain 1.
+    """
+    p = np.asarray(power, dtype=float)
+    if p.ndim != 2:
+        raise ValueError("power must be a 2-D (Doppler, range) map")
+    if exclude is None:
+        use = np.ones(p.shape, bool)
+    else:
+        use = ~np.broadcast_to(np.asarray(exclude, dtype=bool), p.shape)
+    n_use = use.sum(axis=0)
+    with np.errstate(invalid="ignore"):
+        med = np.nanmedian(np.where(use, p, np.nan), axis=0) if n_use.any() else np.full(p.shape[1], np.nan)
+    ok = (n_use >= MIN_EQUALISE_ROWS) & np.isfinite(med) & (med > 0)
+    gain = np.ones(p.shape[1])
+    if ok.any():
+        gain[ok] = med[ok] / np.median(med[ok])
+    return gain[None, :]
+
+
+def gain_log_variance(power: np.ndarray, exclude: np.ndarray | None = None, block: int = 8) -> float:
+    """Variance of the log of :func:`range_floor_gain`'s per-column estimate, measured from the map.
+
+    Why it matters: each column's floor is a median of a finite number of noisy cells, so it is
+    off by a few per cent at random. Dividing by it multiplies the cell under test by that random
+    error, and far out in the tail (1e-6) a few per cent of threshold is a lot of false-alarm rate
+    (Gamma(8) noise, 4 % error: ~1.4x). Knowing the error's size lets the CFAR allow for it.
+
+    How (no noise model needed): split the Doppler rows into two interleaved halves (alternating
+    blocks of ``block`` rows, so both halves span all speeds and neighbouring, correlated rows stay
+    together), take each column's median in each half, and look at how much the two disagree:
+    ``var(ln m1 - ln m2) = 2 var(half) = 4 var(full)``. A robust (median-based) estimate of that
+    variance ignores the few columns where a target sits in one half only. Returns 0.0 when there
+    are too few usable rows or columns.
+    """
+    p = np.asarray(power, dtype=float)
+    use = np.ones(p.shape, bool) if exclude is None else ~np.broadcast_to(np.asarray(exclude, bool), p.shape)
+    half = (np.arange(p.shape[0]) // max(int(block), 1)) % 2 == 0
+    meds = []
+    for h in (half, ~half):
+        u = use & h[:, None]
+        with np.errstate(invalid="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            m = np.nanmedian(np.where(u, p, np.nan), axis=0)
+        m[u.sum(axis=0) < MIN_EQUALISE_ROWS // 2] = np.nan
+        meds.append(m)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        d = np.log(meds[0]) - np.log(meds[1])
+    d = d[np.isfinite(d)]
+    if len(d) < 8:
+        return 0.0
+    return float(np.median(d * d) / 0.454936 / 4.0)   # 0.4549 = median of chi-square(1)
+
+
+def _equalised(fn, power, exclude, **kw) -> CFARResult:
+    """Run 2-D CFAR ``fn`` on the range-floor-equalised map; report threshold and noise in the
+    original units.
+
+    The per-column gain is itself a little noisy (:func:`gain_log_variance`, variance s2 of its
+    log). Near the threshold the false-alarm rate falls as alpha^-b (b measured from this
+    detector's own alpha(pfa) function), so a lognormal error of the threshold raises the mean
+    rate by exp(b^2 s2 / 2). Raising alpha by exp(b s2 / 2) cancels that exactly."""
+    g = range_floor_gain(power, exclude)
+    s2 = gain_log_variance(power, exclude)
+    res = fn(power / g, exclude=exclude, equalise=False, dequantise_mode=None, **kw)
+    if s2 > 0:
+        gd, gr = kw["guard"]
+        od, orr = gd + kw["train"][0], gr + kw["train"][1]
+        n_full = (2 * od + 1) * (2 * orr + 1) - (2 * gd + 1) * (2 * gr + 1)
+        k_int, eff, pfa = kw["n_integrated"], kw["cell_efficiency"], kw["pfa"]
+        if fn is os_cfar_2d:
+            k = max(1, min(n_full, int(round(kw["k_frac"] * n_full))))
+            alpha_fn = lambda q: _alpha_os_eff(n_full, k, q, k_int, eff)  # noqa: E731
+        elif fn is log_cfar_2d:
+            alpha_fn = lambda q: alpha_log(_eff(n_full, eff), q, k_int)  # noqa: E731
+        else:
+            alpha_fn = lambda q: alpha_ca(_eff(n_full, eff), q, k_int)  # noqa: E731
+        b = math.log(4.0) / math.log(alpha_fn(pfa / 2) / alpha_fn(pfa * 2))   # cached after the first map
+        c = math.exp(0.5 * b * s2)
+        res.threshold = res.threshold * c
+        res.alpha = np.asarray(res.alpha) * c if np.ndim(res.alpha) else float(res.alpha) * c
+    res.mask = (power / g) > res.threshold
+    res.threshold = res.threshold * g
+    res.noise = res.noise * g
+    return res
 
 
 def _pad_axis(x: np.ndarray, pad: int, axis: int, wrap: bool) -> np.ndarray:
@@ -718,6 +840,7 @@ def ca_cfar_2d(
     min_train_fraction: float = MIN_TRAIN_FRACTION,
     cell_efficiency: float = 1.0,
     dequantise_mode="auto",
+    equalise: bool = False,
 ) -> CFARResult:
     """2-D cell-averaging CFAR on a (Doppler, range) power map.
 
@@ -740,8 +863,19 @@ def ca_cfar_2d(
 
     ``dequantise_mode``: an integer-valued map (FPGA output) is dithered first
     (see :func:`dequantise`); the mask then refers to the dithered map.
+
+    ``equalise=True`` first flattens the noise floor across range (each range
+    column divided by its median over Doppler, :func:`range_floor_gain`), so a
+    filter roll-off, leakage near zero range or a strong reflector's phase-noise
+    stripe does not drag the noise estimate low. ``threshold`` and ``noise`` are
+    returned in the original units. Recommended on real raw data with a Doppler
+    axis of 16 rows or more; measure ``n_integrated`` on equalised maps too
+    (:func:`estimate_n_integrated` with ``equalise=True``).
     """
     power = dequantise(power, dequantise_mode)
+    if equalise:
+        return _equalised(ca_cfar_2d, power, exclude, guard=guard, train=train, pfa=pfa, n_integrated=n_integrated,
+                          wrap=wrap, min_train_fraction=min_train_fraction, cell_efficiency=cell_efficiency)
     gd, gr = guard
     od, orr = gd + train[0], gr + train[1]
 
@@ -785,17 +919,21 @@ def os_cfar_2d(
     min_train_fraction: float = MIN_TRAIN_FRACTION,
     cell_efficiency: float = 1.0,
     dequantise_mode="auto",
+    equalise: bool = False,
 ) -> CFARResult:
     """2-D ordered-statistic CFAR: noise = k-th smallest training cell.
 
     ``k_frac`` picks k as a fraction of the training cells (0.75 is common).
     ``exclude``, ``min_train_fraction`` and ``cell_efficiency`` work as in
-    :func:`ca_cfar_2d` (for OS, alpha uses the k-th of N_eff cells, k scaled alike). Processed one Doppler row at a
+    :func:`ca_cfar_2d` (for OS, alpha uses the k-th of N_eff cells, k scaled alike), and so does ``equalise``. Processed one Doppler row at a
     time to keep memory small. The selection itself runs in :mod:`radarbench.accel`
     (NumPy by default; the optional Numba backend reuses each cell's neighbour and is
     several times faster), with identical results on every backend.
     """
     power = dequantise(power, dequantise_mode)
+    if equalise:
+        return _equalised(os_cfar_2d, power, exclude, guard=guard, train=train, pfa=pfa, k_frac=k_frac, n_integrated=n_integrated,
+                          wrap=wrap, min_train_fraction=min_train_fraction, cell_efficiency=cell_efficiency)
     gd, gr = guard
     td, tr = train
     od, orr = gd + td, gr + tr
@@ -842,6 +980,7 @@ def log_cfar_2d(
     min_train_fraction: float = MIN_TRAIN_FRACTION,
     cell_efficiency: float = 1.0,
     dequantise_mode="auto",
+    equalise: bool = False,
 ) -> CFARResult:
     """2-D log-CFAR on a (Doppler, range) power map: CA-CFAR on log power.
 
@@ -851,9 +990,12 @@ def log_cfar_2d(
     arithmetic cell averaging, reducing masking of weaker targets nearby while
     maintaining the requested ``pfa`` in Gamma(K) noise. ``exclude``,
     ``min_train_fraction``, ``cell_efficiency`` and ``dequantise_mode`` work
-    as in :func:`ca_cfar_2d`.
+    as in :func:`ca_cfar_2d`, and so does ``equalise``.
     """
     power = dequantise(power, dequantise_mode)
+    if equalise:
+        return _equalised(log_cfar_2d, power, exclude, guard=guard, train=train, pfa=pfa, n_integrated=n_integrated,
+                          wrap=wrap, min_train_fraction=min_train_fraction, cell_efficiency=cell_efficiency)
     log_p = np.log(np.maximum(power, _LOG_FLOOR))
     gd, gr = guard
     od, orr = gd + train[0], gr + train[1]

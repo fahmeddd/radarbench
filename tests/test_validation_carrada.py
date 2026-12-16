@@ -39,3 +39,27 @@ def test_grouping_halves_tracks_per_object_and_false_tracks():
     assert grouped["on_object"] < 0.7 * raw["on_object"]
     assert grouped["off_object"] <= raw["off_object"]
     assert grouped["object_tracked"] > raw["object_tracked"] - 0.03
+
+
+@needs
+def test_held_out_noise_averaging_leaves_scored_sequences_out():
+    """n_integrated for scored sequences is measured only on the other sequences."""
+    scored = NO_CARS[:2] or list(SEQS.values())[:1]
+    k = V.held_out_n_integrated(scored, SEQS.values())
+    assert 20 <= k <= 28
+    with pytest.raises(ValueError):
+        V.held_out_n_integrated(SEQS.values(), SEQS.values())
+    assert 25 <= V.held_out_n_integrated(scored, SEQS.values(), equalise=True) <= 31
+
+
+@needs
+@pytest.mark.skipif(not NO_CARS, reason="no pedestrian/cyclist-only sequence present")
+def test_equalised_cfar_is_conservative_on_carrada():
+    """With held-out K and equalisation, CA-CFAR on the archived maps runs *below* its design rate
+    at 1e-3 (about 0.5x: the maps' tail is lighter than the Gamma model, see docs/validation.md);
+    without equalisation it runs over 2x hot, from stripes along range."""
+    eq = V.false_alarm_rate(NO_CARS[:2], "ca", 1e-3, n_integrated="held_out", fast_only=True, equalise=True)
+    plain = V.false_alarm_rate(NO_CARS[:2], "ca", 1e-3, n_integrated="held_out", fast_only=True)
+    assert 0.3 < eq["ratio"] < 1.0, eq
+    assert plain["ratio"] > 1.8, plain
+    assert eq["objects_found"] > eq["objects_found_chance"] + 0.8

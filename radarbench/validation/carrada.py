@@ -41,7 +41,16 @@ own range rows.
 The maps are smoother than raw 8-channel noise: the archive's processing averages further, and
 :func:`radarbench.cfar.estimate_n_integrated` measures 23-24 looks on every sequence. The CFAR must be
 told this (``n_integrated``); told 8, it guards against much spikier noise than is there and runs far
-below its design rate.
+below its design rate. To keep the scored maps out of that choice, ``n_integrated="held_out"``
+measures it on the *other* sequences only (:func:`held_out_n_integrated`).
+
+Strict settings. The maps' noise floor has stripes along range (whole range columns a little
+louder or quieter, at every speed), most of all at the first and last few columns. A plain CFAR
+runs 14x hot at 1e-4 because of them; ``equalise=True`` (:func:`radarbench.cfar.range_floor_gain`)
+removes them, after which the CFAR runs *below* design (held-out K = 28: 0.66x at 1e-2, 0.28x at
+1e-4, no false alarm in 7.5 million cells at 1e-6): the archived maps' far tail is lighter than any
+Gamma model with the same spread, which an undocumented processing step could explain. So CARRADA shows the CFAR does not run hot, but cannot
+pin its rate at strict settings; the raw-data checks in :mod:`radarbench.validation.cfar_noise` do.
 """
 from __future__ import annotations
 
@@ -92,19 +101,36 @@ def read_boxes(seq_dir) -> dict[int, list[tuple[int, int, int, int, int]]]:
     return {int(k): [(*b, c) for b, c in zip(v["boxes"], v["labels"])] for k, v in raw.items()}
 
 
-def estimate_n_integrated(seq_dir, step: int = 15) -> int:
-    """The number of averaged looks in this sequence's maps (every ``step``-th frame)."""
-    return _estimate_n_integrated(str(Path(seq_dir).resolve()), step)
+def estimate_n_integrated(seq_dir, step: int = 15, equalise: bool = False) -> int:
+    """The number of averaged looks in this sequence's maps (every ``step``-th frame).
+
+    ``equalise=True`` measures it on range-floor-equalised maps, as a CFAR run with
+    ``equalise=True`` sees them (see :func:`radarbench.cfar.range_floor_gain`)."""
+    return _estimate_n_integrated(str(Path(seq_dir).resolve()), step, bool(equalise))
 
 
 @lru_cache(maxsize=64)
-def _estimate_n_integrated(seq_dir: str, step: int) -> int:
+def _estimate_n_integrated(seq_dir: str, step: int, equalise: bool = False) -> int:
     from radarbench.cfar import estimate_n_integrated as est
     files = sorted((Path(seq_dir) / "range_doppler_raw").glob("*.npy"))[::step]
     stack = np.stack([np.load(f).T for f in files])
     ex = np.zeros((N_DOPPLER, N_RANGE), bool)
     ex[ZERO_ROWS] = True
-    return est(stack, exclude=ex)
+    return est(stack, exclude=ex, equalise=equalise)
+
+
+def held_out_n_integrated(scored, pool, equalise: bool = False) -> int:
+    """The number of averaged looks measured *without* the scored sequences: the median of
+    :func:`estimate_n_integrated` over the sequences in ``pool`` that are not in ``scored``.
+
+    Measuring it on the same maps that are then scored would let the scored cells choose their
+    own threshold (circular); the radar and its processing are the same in every sequence, so the
+    other sequences give an independent value."""
+    names = {Path(s).name for s in scored}
+    ks = [estimate_n_integrated(s, equalise=equalise) for s in pool if Path(s).name not in names]
+    if not ks:
+        raise ValueError("no held-out sequence to measure n_integrated on")
+    return int(round(float(np.median(ks))))
 
 
 def _object_masks(boxes, shape, margin=(3, 4)):
@@ -122,15 +148,19 @@ def _object_masks(boxes, shape, margin=(3, 4)):
 
 
 def false_alarm_rate(seq_dirs, method: str = "ca", pfa: float = 1e-3, n_integrated: int | str = "auto",
-                     fast_only: bool = False, **cfar_kw) -> dict:
+                     fast_only: bool = False, equalise: bool = False, **cfar_kw) -> dict:
     """Measured false-alarm rate of a 2-D CFAR outside the labelled objects.
 
     ``method``: ``"ca"``, ``"os"`` or ``"log"``. ``n_integrated="auto"`` measures it per sequence
-    (:func:`estimate_n_integrated`). Cells within 3 Doppler rows and 4 range cells of a box, and the
+    (:func:`estimate_n_integrated`) on the scored maps themselves; ``"held_out"`` measures it on
+    every *other* sequence under ``RADARBENCH_DATA_DIR`` (:func:`held_out_n_integrated`), which
+    keeps the scored cells out of the choice. ``equalise`` is passed to the CFAR (and to the
+    measurement of ``n_integrated``). Cells within 3 Doppler rows and 4 range cells of a box, and the
     zero-velocity rows, are not scored. ``fast_only`` scores only cells faster than about 8 m/s,
     which no pedestrian or cyclist reaches (use it on sequences without cars).
 
-    Returns ``measured``, ``design`` (= ``pfa``), ``ratio``, ``cells`` (scored), ``share_object_rows``
+    Returns ``measured``, ``design`` (= ``pfa``), ``ratio``, ``cells`` (scored), ``false_alarms``,
+    ``ci95`` (exact 95 % interval of the measured rate), ``n_integrated``, ``share_object_rows``
     (fraction of false alarms in a labelled object's range columns: sidelobes and micro-Doppler),
     ``objects_found`` (fraction of boxes holding at least one detection) and ``objects_found_chance``:
     the same for each box moved 16 Doppler rows (6.7 m/s) away, into cells that hold no object. A
@@ -140,13 +170,19 @@ def false_alarm_rate(seq_dirs, method: str = "ca", pfa: float = 1e-3, n_integrat
     from radarbench import cfar as C
     fn = {"ca": C.ca_cfar_2d, "os": C.os_cfar_2d, "log": C.log_cfar_2d}[method]
     fa = tested = near_rows = found = found_chance = n_obj = 0
+    held = held_out_n_integrated(seq_dirs, sequences(), equalise) if n_integrated == "held_out" else None
+    used = []
     for s in seq_dirs:
-        k_int = estimate_n_integrated(s) if n_integrated == "auto" else int(n_integrated)
+        if n_integrated == "auto":
+            k_int = estimate_n_integrated(s, equalise=equalise)
+        else:
+            k_int = held if held is not None else int(n_integrated)
+        used.append(k_int)
         for k, boxes in read_boxes(s).items():
             p = read_map(s, k)
             if p is None:
                 continue
-            res = fn(p, pfa=pfa, n_integrated=k_int, wrap=(True, False), **cfar_kw)
+            res = fn(p, pfa=pfa, n_integrated=k_int, wrap=(True, False), equalise=equalise, **cfar_kw)
             lab, near, rows = _object_masks(boxes, p.shape)
             for r0, d0, r1, d1, _c in boxes:
                 n_obj += 1
@@ -163,8 +199,10 @@ def false_alarm_rate(seq_dirs, method: str = "ca", pfa: float = 1e-3, n_integrat
             fa += int(m.sum())
             tested += int(score.sum())
             near_rows += int((m & rows).sum())
+    from .cfar_noise import rate_ci
     measured = fa / max(tested, 1)
     return {"method": method, "design": pfa, "measured": measured, "ratio": measured / pfa, "cells": tested,
+            "false_alarms": fa, "ci95": rate_ci(fa, tested), "n_integrated": sorted(set(used)),
             "share_object_rows": near_rows / max(fa, 1), "objects_found": found / max(n_obj, 1),
             "objects_found_chance": found_chance / max(n_obj, 1)}
 
