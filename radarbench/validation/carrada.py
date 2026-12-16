@@ -268,3 +268,161 @@ def track_sequence(seq_dir, cluster: dict | None = None, pfa: float = 1e-3, n_in
             "object_tracked": float(np.mean(tracked)) if tracked else float("nan"),
             "exactly_one": float(np.mean(one)) if one else float("nan"),
             "off_object": float(np.mean(off)) if off else float("nan")}
+
+
+# ----------------------------------------------------------------- tracking quality (tracker v2 checks)
+
+#: Tracker and grouping settings scored by :func:`track_quality` as "robust": extended-object merging
+#: and sidelobe birth blanking of :class:`radarbench.Tracker`, a stricter confirmation (5 hits in the
+#: first 6 frames instead of 3 of 5), and grouping that tells the tracker how uncertain a group's
+#: centre is. Chosen on 2019-09-16-12-52-12,
+#: 2019-09-16-13-11-12 and 2020-02-28-12-16-05; the other five sequences are held out.
+ROBUST_TRACKING = {"tracker": {"confirm_hits": 5, "confirm_window": 6, "merge_range": 5.0, "merge_velocity": 1.0,
+                               "sidelobe_db": 6.0},
+                   "cluster": {"uncertainty": "spread"}}
+TUNING_SEQUENCES = ("2019-09-16-12-52-12", "2019-09-16-13-11-12", "2020-02-28-12-16-05")
+
+
+def incompletely_labelled_frames(seq_dir) -> set[int]:
+    """Frames in which the camera sees an annotated object outside the frames it was annotated in.
+
+    The archive's ``data_seq_ref.json`` lists, per sequence, the objects that were annotated and
+    from which frame to which frame; ``labels.json`` lists the objects the camera tracker sees in
+    each frame. Where an annotated object is in view outside its annotated span, it is really there
+    but has no box, so a track on it would wrongly count as false.
+    """
+    seq_dir = Path(seq_dir)
+    ref_f, lab_f = seq_dir.parent / "data_seq_ref.json", seq_dir / "labels.json"
+    if not (ref_f.is_file() and lab_f.is_file()):
+        return set()
+    ref = json.loads(ref_f.read_text()).get(seq_dir.name)
+    seen = json.loads(lab_f.read_text()).get(seq_dir.name, {})
+    if not ref:
+        return set()
+    span = {i: (int(a) if a else -1, int(b) if b else 10**9)
+            for i, a, b in zip(ref["instances"], ref["min_frame_boundaries"], ref["max_frame_boundaries"])}
+    return {int(f) for f, inst in seen.items()
+            if any(i in span and not span[i][0] <= int(f) <= span[i][1] for i in inst)}
+
+
+def label_consistency(seq_dir, half_window: int = 3) -> dict:
+    """Do the boxes' range changes agree with their Doppler? Per box seen in +-``half_window``
+    frames (one box per frame only), the box centre's range rate against the box's Doppler centre,
+    on boxes faster than 0.5 m/s: ``sign_agrees`` and ``median_diff`` (m/s). A low agreement
+    means the labels' velocity cannot be used even as a consistency reference."""
+    v_ax, r_ax = axes()
+    boxes = read_boxes(seq_dir)
+    dt = CONVENTIONS["frame_period_s"]
+    one = {k: b[0] for k, b in boxes.items() if len(b) == 1}
+    rr, dv = [], []
+    for k, (r0, d0, r1, d1, _c) in one.items():
+        a, b = one.get(k - half_window), one.get(k + half_window)
+        if a is None or b is None:
+            continue
+        ra, rb = np.mean(r_ax[[a[0], a[2]]]), np.mean(r_ax[[b[0], b[2]]])
+        v = float(np.mean(v_ax[[d0, d1]]))
+        if abs(v) > 0.5:
+            rr.append((rb - ra) / (2 * half_window * dt))
+            dv.append(v)
+    rr, dv = np.array(rr), np.array(dv)
+    return {"boxes": len(rr), "sign_agrees": float(np.mean(np.sign(rr) == np.sign(dv))) if len(rr) else float("nan"),
+            "median_diff": float(np.median(rr - dv)) if len(rr) else float("nan")}
+
+
+def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_integrated: int | str = "auto",
+                  margin_m: float = 1.0, margin_mps: float = 1.0, static_mps: float = 0.84) -> dict:
+    """Tracks per object, coverage, false tracks and velocity, per class, on one sequence.
+
+    ``tracking``: ``{"tracker": Tracker keyword arguments, "cluster": cluster_detections keyword
+    arguments or None}``; None = :data:`ROBUST_TRACKING`; ``{"tracker": {}, "cluster": {}}`` is the
+    old default (grouping, no new tests). The tracker runs in range-and-velocity mode (the maps
+    have no angle). A track is *on* a box when it lies inside the box widened by ``margin_m`` and
+    ``margin_mps``.
+
+    Per class (``pedestrian``, ``cyclist``, ``car``):
+
+    * ``boxes``: labelled object-frames; ``tracked_all``: fraction with a track on them.
+    * ``visible``: object-frames whose box holds at least one CFAR detection (outside the static
+      rows): the detector saw it, so the tracker could. ``tracked``: fraction of those with a track.
+    * ``tracks_per_object``: mean number of tracks on an object, over the frames where it has one.
+    * ``velocity_error_median`` and ``velocity_sign_agrees``: the on-box track nearest the box's
+      Doppler centre against that centre, boxes faster than 0.5 m/s. The boxes were made partly
+      from the radar, so this is consistency with radar-derived labels, not independent truth.
+
+    False tracks: confirmed tracks on no box, counted in every labelled frame. ``false_per_frame``
+    excludes tracks slower than ``static_mps`` (2 Doppler cells): CARRADA labels only moving road
+    users, so a track that slow sits on the static scene (or its edge), which is not labelled
+    but is real. ``false_per_frame_complete`` also leaves out the frames from
+    :func:`incompletely_labelled_frames` (an annotated object in view without a box).
+    ``false_half_range`` counts, among the false tracks, those at half the range *and* half the
+    velocity of a box (within 1.5 m and 0.6 m/s), a pattern seen in some sequences (a ghost, or a
+    label placed on one). ``false_track_frames_per_minute`` = per frame x frames per minute (a false
+    track seen for 2 s counts about 19 times); ``false_tracks_started_per_minute`` counts each
+    false track once: distinct track ids ever on no box, per minute of labelled frames.
+    """
+    import radarbench as rb
+    cfg = ROBUST_TRACKING if tracking is None else tracking
+    k_int = estimate_n_integrated(seq_dir) if n_integrated == "auto" else int(n_integrated)
+    boxes = read_boxes(seq_dir)
+    incomplete = incompletely_labelled_frames(seq_dir)
+    v_ax, r_ax = axes()
+    trk = rb.Tracker(**{"sigma_a": 2.0, "range_std": 0.1, "velocity_std": 0.2, "use_angle": False,
+                        **cfg.get("tracker", {})})
+    cluster = cfg.get("cluster")
+    frames = sorted(int(f.stem) for f in (Path(seq_dir) / "range_doppler_raw").glob("*.npy"))
+    per = {c: {"n": [], "vis": [], "v": []} for c in CLASSES}
+    false_n, false_c, half, n_fr, n_fr_c, false_ids = 0, 0, 0, 0, 0, set()
+    for k in frames:
+        raw = detections(read_map(seq_dir, k), k_int, pfa)
+        dets = raw if cluster is None else rb.cluster_detections(raw, **{**cluster, "angle_gap_deg": None})
+        tracks = trk.update(dets, k * CONVENTIONS["frame_period_s"])
+        if k not in boxes:
+            continue
+        tr = np.array([(t.range, t.radial_velocity) for t in tracks], float).reshape(-1, 2)
+        ids = [t.id for t in tracks]
+        dr = np.array([(d.range, d.velocity) for d in raw], float).reshape(-1, 2)
+        used = np.zeros(len(tr), bool)
+        centres = []
+        for r0, d0, r1, d1, c in boxes[k]:
+            rr, vv = np.sort(r_ax[[r0, r1]]), np.sort(v_ax[[d0, d1]])
+            g = ((tr[:, 0] >= rr[0] - margin_m) & (tr[:, 0] <= rr[1] + margin_m)
+                 & (tr[:, 1] >= vv[0] - margin_mps) & (tr[:, 1] <= vv[1] + margin_mps))
+            used |= g
+            seen = bool(np.any((dr[:, 0] >= rr[0] - 0.1) & (dr[:, 0] <= rr[1] + 0.1)
+                               & (dr[:, 1] >= vv[0] - 0.05) & (dr[:, 1] <= vv[1] + 0.05)))
+            vc = float(np.mean(vv))
+            centres.append((float(np.mean(rr)), vc))
+            per[c]["n"].append(int(g.sum()))
+            per[c]["vis"].append(seen)
+            if g.any() and abs(vc) > 0.5:
+                j = np.flatnonzero(g)[np.argmin(np.abs(tr[g, 1] - vc))]
+                per[c]["v"].append((tr[j, 1], vc))
+        off = ~used & (np.abs(tr[:, 1]) >= static_mps)
+        n_fr += 1
+        false_n += int(off.sum())
+        false_ids.update(i for i, o in zip(ids, off) if o)
+        for r, v in tr[off]:
+            half += any(abs(2 * r - rc) < 1.5 and abs(2 * v - vc) < 0.6 for rc, vc in centres)
+        if k not in incomplete:
+            n_fr_c += 1
+            false_c += int(off.sum())
+    per_min = 60.0 / CONVENTIONS["frame_period_s"]
+    out = {"sequence": Path(seq_dir).name, "frames": n_fr, "frames_complete": n_fr_c,
+           "false_per_frame": false_n / max(n_fr, 1), "false_per_frame_complete": false_c / max(n_fr_c, 1),
+           "false_half_range_per_frame": half / max(n_fr, 1)}
+    out["false_track_frames_per_minute"] = out["false_per_frame"] * per_min
+    out["false_tracks_started_per_minute"] = len(false_ids) / max(n_fr / per_min, 1e-9)
+    for c, d in per.items():
+        if not d["n"]:
+            continue
+        n, vis = np.array(d["n"]), np.array(d["vis"])
+        v = np.array(d["v"], float).reshape(-1, 2)
+        out[CLASSES[c]] = {
+            "boxes": len(n), "visible": int(vis.sum()), "tracked_all": float(np.mean(n >= 1)),
+            "tracked": float(np.mean(n[vis] >= 1)) if vis.any() else float("nan"),
+            "tracks_per_object": float(n[n >= 1].mean()) if (n >= 1).any() else float("nan"),
+            "velocity_frames": len(v),
+            "velocity_error_median": float(np.median(v[:, 0] - v[:, 1])) if len(v) else float("nan"),
+            "velocity_sign_agrees": float(np.mean(np.sign(v[:, 0]) == np.sign(v[:, 1]))) if len(v) else float("nan"),
+        }
+    return out
