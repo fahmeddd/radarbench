@@ -224,6 +224,16 @@ def detections(p: np.ndarray, n_integrated: int, pfa: float = 1e-3):
     return out
 
 
+def _map_detections(seq_dir, frames, n_integrated: int, pfa: float):
+    """``(frame, :func:`detections` on its map)`` per frame, in order. Saved on disk and reused when
+    ``RADARBENCH_CACHE_DIR`` is set (see :mod:`radarbench.validation._cache`)."""
+    from ._cache import frame_detections
+    files = [(k, Path(seq_dir) / "range_doppler_raw" / f"{int(k):06d}.npy") for k in frames]
+    return frame_detections("carrada.detections", files, lambda k: detections(read_map(seq_dir, k), n_integrated, pfa),
+                            params={"n_integrated": int(n_integrated), "pfa": pfa},
+                            code=(_map_detections, detections, read_map, axes))
+
+
 def track_sequence(seq_dir, cluster: dict | None = None, pfa: float = 1e-3, n_integrated: int | str = "auto",
                    margin_m: float = 1.0, margin_mps: float = 1.0) -> dict:
     """Run CFAR, optional grouping and the tracker (range and velocity only) over every frame,
@@ -244,8 +254,7 @@ def track_sequence(seq_dir, cluster: dict | None = None, pfa: float = 1e-3, n_in
     trk = rb.Tracker(sigma_a=2.0, range_std=0.1, velocity_std=0.2, use_angle=False)
     frames = sorted(int(f.stem) for f in (Path(seq_dir) / "range_doppler_raw").glob("*.npy"))
     on, tracked, one, off = [], [], [], []
-    for k in frames:
-        dets = detections(read_map(seq_dir, k), k_int, pfa)
+    for k, dets in _map_detections(seq_dir, frames, k_int, pfa):
         if cluster is not None:
             dets = rb.cluster_detections(dets, **{**cluster, "angle_gap_deg": None})
         tracks = trk.update(dets, k * CONVENTIONS["frame_period_s"])
@@ -372,8 +381,7 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
     frames = sorted(int(f.stem) for f in (Path(seq_dir) / "range_doppler_raw").glob("*.npy"))
     per = {c: {"n": [], "vis": [], "v": []} for c in CLASSES}
     false_n, false_c, half, n_fr, n_fr_c, false_ids = 0, 0, 0, 0, 0, set()
-    for k in frames:
-        raw = detections(read_map(seq_dir, k), k_int, pfa)
+    for k, raw in _map_detections(seq_dir, frames, k_int, pfa):
         dets = raw if cluster is None else rb.cluster_detections(raw, **{**cluster, "angle_gap_deg": None})
         tracks = trk.update(dets, k * CONVENTIONS["frame_period_s"])
         if k not in boxes:

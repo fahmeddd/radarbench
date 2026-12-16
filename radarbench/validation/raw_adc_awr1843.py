@@ -118,16 +118,11 @@ def run_chain(seq_dir, track: bool = True, max_frames: int | None = None, cluste
     """
     import radarbench as rb
     from dataclasses import replace
-    wf = waveform()
-    pipe = rb.RadarPipeline(wf, settings)
     trk = (rb.Tracker(**{"sigma_a": 2.0, "range_std": 0.1, "angle_std_deg": 1.0, "velocity_std": 0.1, **(tracker or {})})
            if track else None)
     files = sorted(Path(seq_dir, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))[:max_frames]
     dets, tracks = {}, {}
-    for f in files:
-        k = int(f.stem)
-        res = pipe.process(read_frame(f))
-        raw = res.detections
+    for k, raw in _pipeline_detections(files, settings):
         if max_range_std is not None:
             raw = [replace(d, range_std=None) if d.range_std is not None and d.range_std > max_range_std else d
                    for d in raw]
@@ -137,6 +132,18 @@ def run_chain(seq_dir, track: bool = True, max_frames: int | None = None, cluste
             tr = trk.update(found, k / FPS)
             tracks[k] = np.array([(t.range, t.radial_velocity, t.angle_deg, t.age) for t in tr]).reshape(-1, 4)
     return ChainResult(dets, tracks)
+
+
+def _pipeline_detections(files, settings=None):
+    """``(frame number, detections of the standard pipeline)`` per frame file, in order. Saved on disk
+    and reused when ``RADARBENCH_CACHE_DIR`` is set (see :mod:`radarbench.validation._cache`)."""
+    import radarbench as rb
+    from ._cache import frame_detections
+    pipe = rb.RadarPipeline(waveform(), settings)
+    by_id = {int(f.stem): f for f in files}
+    return frame_detections("raw_adc_awr1843.run_chain", by_id.items(),
+                            lambda k: pipe.process(read_frame(by_id[k])).detections,
+                            params=settings, code=(_pipeline_detections, read_frame, waveform))
 
 
 def truth(labels: dict, x_sign: int = CONVENTIONS["x_sign"]) -> dict[int, tuple[float, float, float]]:
