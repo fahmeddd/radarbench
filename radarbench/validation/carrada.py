@@ -417,6 +417,8 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
     tracks with ``id``, ``range`` and ``radial_velocity``, e.g.
     :class:`radarbench.tracking_stonesoup.StoneSoupTracker`) used instead of building
     :class:`radarbench.Tracker` from ``tracking["tracker"]``; ``tracking["cluster"]`` still applies.
+    ``tracker="gnn"`` uses :class:`radarbench.tracking_gnn.GNNTracker` (the port of Stone Soup's GNN
+    tracker) with the comparison settings of ``tracking_scores.gnn_factory("carrada")``.
 
     ``details=True`` adds ``"records"``, the per-frame raw material for pooling sequences and for
     bootstrap intervals (:mod:`radarbench.validation.tracking_scores`): ``boxes`` as (class, frame,
@@ -431,6 +433,10 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
     boxes = read_boxes(seq_dir)
     incomplete = incompletely_labelled_frames(seq_dir)
     v_ax, r_ax = axes()
+    if isinstance(tracker, str):
+        from .tracking_scores import tracker_factory
+        make = tracker_factory("carrada", tracker)
+        tracker = None if make is None else make()
     trk = tracker if tracker is not None else rb.Tracker(
         **{"sigma_a": 2.0, "range_std": 0.1, "velocity_std": 0.2, "use_angle": False, **cfg.get("tracker", {})})
     cluster = cfg.get("cluster")

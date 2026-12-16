@@ -13,7 +13,7 @@ dynamic = ["version"]
 description = "Open-source radar toolkit: a Python toolkit for pulsed, FMCW, MIMO and CW radars: simulation, processing, CFAR, beamforming, 3-D point clouds, micro-Doppler, SAR, tracking, device readers and the Studio A/B workbench."
 readme = "README.md"
 license = "MIT"                 # SPDX licence expression
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_LICENSES"]
 authors = [{name = "Fahim Ahmed"}]
 maintainers = [{name = "Fahim Ahmed"}]
 requires-python = ">=3.10"

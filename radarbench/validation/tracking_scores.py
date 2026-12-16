@@ -117,8 +117,9 @@ def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=No
     """:func:`radarbench.validation.carrada.track_quality` pooled over ``seq_dirs``, with intervals.
 
     ``tracker_factory()`` (optional) makes a fresh ready tracker per sequence (e.g. a
-    :class:`radarbench.tracking_stonesoup.StoneSoupTracker`); otherwise ``tracking`` builds
-    RadarBench's tracker. Other keyword arguments go to ``track_quality``.
+    :class:`radarbench.tracking_stonesoup.StoneSoupTracker`); a name from :data:`TRACKER_CHOICES`
+    (``"gnn"``, ``"stonesoup"``) picks the comparison settings (:func:`tracker_factory`); otherwise
+    ``tracking`` builds RadarBench's tracker. Other keyword arguments go to ``track_quality``.
 
     Returns per class: ``coverage`` and ``tracks_per_object`` as (value, low, high) by object pass,
     ``chance``, ``visible``, ``passes``, and the track velocity against the boxes' Doppler centre
@@ -127,6 +128,7 @@ def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=No
     over the completely labelled frames, by ``block_s`` time blocks within each sequence.
     """
     from . import carrada as CA
+    tracker_factory = _resolve(tracker_factory, "carrada")
     period = CA.CONVENTIONS["frame_period_s"]
     bsize = max(1, int(round(block_s / period)))
     boxes, chance, frames, vel = [], [], [], []
@@ -173,11 +175,15 @@ def ti_scores(seq_dir, tracker=None, *, cluster: dict | None = None, block_s: fl
     tracks per object, GOSPA and velocity against the camera (``velocity_error_ci``: the median error
     with a time-block interval, over ``velocity_frames`` frames where the object moves radially).
 
-    ``tracker``: Tracker keyword arguments (default :data:`raw_adc_awr1843.ROBUST_TRACKER`) or a ready
-    tracker object. ``cluster`` defaults to ``{"uncertainty": "spread"}``.
+    ``tracker``: Tracker keyword arguments (default :data:`raw_adc_awr1843.ROBUST_TRACKER`), a ready
+    tracker object, or ``"gnn"`` / ``"stonesoup"`` for a fresh one with the comparison settings
+    (:func:`tracker_factory`). ``cluster`` defaults to ``{"uncertainty": "spread"}``.
     """
     from . import raw_adc_awr1843 as G
     tracker = G.ROBUST_TRACKER if tracker is None else tracker
+    if isinstance(tracker, str):
+        make = tracker_factory("ti", tracker)
+        tracker = G.ROBUST_TRACKER if make is None else make()
     cluster = {"uncertainty": "spread"} if cluster is None else cluster
     res = G.run_chain(seq_dir, cluster=cluster, tracker=tracker)
     lab = G.read_labels(seq_dir)
@@ -217,7 +223,8 @@ def radarscenes_track_scores(seq_dirs, tracking: dict | None = None, *, tracker_
     * Detections whose ego-compensated radial velocity (``vr_compensated``) is above ``moving_mps``
       are tracked with their range, azimuth and measured Doppler; ``tracking`` defaults to
       :data:`radarbench.validation.carrada.ROBUST_TRACKING` on top of :data:`RS_TRACKER_BASE`, one
-      tracker per radar (``tracker_factory()`` makes a ready tracker object instead).
+      tracker per radar (``tracker_factory()`` makes a ready tracker object instead; ``"gnn"`` or
+      ``"stonesoup"`` picks one with the comparison settings, :func:`tracker_factory`).
     * An object counts in a scan when it has a moving detection there. A track is *on* it within
       ``on_m`` of one of its points and ``on_mps`` of their median Doppler. Coverage = share of such
       object-scans with a track on the object; interval units: labelled objects.
@@ -233,6 +240,7 @@ def radarscenes_track_scores(seq_dirs, tracking: dict | None = None, *, tracker_
     """
     from . import carrada as CA
     tracking = CA.ROBUST_TRACKING if tracking is None else tracking
+    tracker_factory = _resolve(tracker_factory, "radarscenes")
     dirs = [seq_dirs] if isinstance(seq_dirs, (str, os.PathLike)) else list(seq_dirs)
     rec, chance, fr = [], [], []
     for sd in dirs:
@@ -408,12 +416,47 @@ def parity_check(ours: dict, theirs: dict, rules: dict | None = None) -> list[di
     return rows
 
 
+def _comparison_settings(dataset: str) -> dict:
+    """Noise settings of the Stone Soup comparisons per dataset (same as RadarBench's tracker there)."""
+    return {"carrada": dict(sigma_a=2.0, range_std=0.1, velocity_std=0.2, use_angle=False),
+            "ti": dict(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1),
+            "radarscenes": dict(RS_TRACKER_BASE)}[dataset]
+
+
 def stonesoup_factory(dataset: str, association: str = "gnn"):
     """A function making a fresh Stone Soup tracker with the settings used for the comparisons in
     docs/validation.md (``dataset`` = "carrada", "ti" or "radarscenes"): same noise as RadarBench's tracker
     on that dataset, confirmation after 5 updates. Needs the optional ``stonesoup`` package."""
     from radarbench.tracking_stonesoup import StoneSoupTracker
-    kw = {"carrada": dict(sigma_a=2.0, range_std=0.1, velocity_std=0.2, use_angle=False),
-          "ti": dict(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1),
-          "radarscenes": dict(RS_TRACKER_BASE)}[dataset]
+    kw = _comparison_settings(dataset)
     return lambda: StoneSoupTracker(**kw, association=association, min_points=5)
+
+
+def gnn_factory(dataset: str):
+    """Like :func:`stonesoup_factory` (GNN), but making :class:`radarbench.tracking_gnn.GNNTracker`, the
+    port of the same Stone Soup pipeline, which needs no extra package."""
+    from radarbench.tracking_gnn import GNNTracker
+    kw = _comparison_settings(dataset)
+    return lambda: GNNTracker(**kw, min_points=5)
+
+
+#: Tracker names accepted wherever the scoring functions take a tracker factory.
+TRACKER_CHOICES = ("radarbench", "gnn", "stonesoup")
+
+
+def tracker_factory(dataset: str, tracker: str = "radarbench"):
+    """The tracker factory for ``tracker`` on ``dataset``: None for RadarBench's own tracker (the
+    default: the scoring functions build it from their ``tracking`` settings), :func:`gnn_factory` for
+    ``"gnn"`` (the port of Stone Soup's GNN tracker) and :func:`stonesoup_factory` for ``"stonesoup"``
+    (the real Stone Soup, optional package)."""
+    if tracker == "radarbench":
+        return None
+    if tracker == "gnn":
+        return gnn_factory(dataset)
+    if tracker == "stonesoup":
+        return stonesoup_factory(dataset)
+    raise ValueError(f"tracker must be one of {TRACKER_CHOICES}, not {tracker!r}")
+
+
+def _resolve(factory, dataset: str):
+    return tracker_factory(dataset, factory) if isinstance(factory, str) else factory
