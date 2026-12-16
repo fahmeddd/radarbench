@@ -258,3 +258,18 @@ def test_hand_over_deletes_the_weaker_partner_once():
     counts = Counter(tr.id for tr in trk.deleted_tracks)
     assert max(counts.values()) == 1, counts
     assert all(tr.status == "deleted" for tr in trk.deleted_tracks)
+
+
+def test_confirm_window_none_keeps_a_flickering_object():
+    """An object detected in frames 0,1,3,4,6 (two scattered misses): 5-of-6 drops its track at the second
+    miss and starts again; with no window it is confirmed at its 5th hit. Two misses in a row still end it."""
+    seen = [0, 1, 3, 4, 6, 7, 9, 10]
+    frames = [[det(30 - 3.0 * k * DT, -3.0)] if k in seen else [] for k in range(12)]
+    old = run(range_tracker(confirm_hits=5, confirm_window=6), frames)
+    new = run(range_tracker(confirm_hits=5, confirm_window=None), frames)
+    assert not any(old[:8]) and new[6]               # confirmed at the 5th hit (frame 6) only without a window
+    noise = [[det(10.0, 1.0)], [det(10.1, 1.0)], [], [], [det(10.4, 1.0)]]   # two misses in a row: gone
+    trk = range_tracker(confirm_hits=3, confirm_window=None)
+    run(trk, noise)
+    assert all(t.hits < 3 for t in trk.tracks) and not trk.confirmed_tracks
+    assert rb.Tracker().confirm_window == 5

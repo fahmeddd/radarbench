@@ -71,6 +71,7 @@ from __future__ import annotations
 
 import functools
 import math
+import sys
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Sequence
@@ -522,6 +523,13 @@ class Tracker:
         N of the M-of-N rule. A tentative track is deleted as soon as M hits in
         its first N frames are impossible, or after ``tentative_max_misses``
         consecutive misses. (3-of-5 with 2 consecutive misses is the old rule.)
+        ``None`` (opt-in): no window. A tentative track is confirmed at its M-th
+        hit whenever that comes, and ends only after ``tentative_max_misses``
+        misses in a row (Stone Soup's MultiMeasurementInitiator works this way).
+        Why: a weak, flickering echo (a walking person) is often missed in two
+        scattered frames out of six; a fixed window then throws away a real
+        object's track and starts again from zero, while a false alarm rarely
+        survives two misses in a row anyway.
     association : {"gnn", "jpda", "nn"}
         ``"gnn"``: optimal one-to-one assignment (Hungarian algorithm, each
         assignment costs ``d^2 - gate``, so leaving a track unassigned costs the
@@ -663,7 +671,7 @@ class Tracker:
 
     def __init__(self, sigma_a: float = 3.0, range_std: float = 1.0, angle_std_deg: float = 1.5,
                  velocity_std: float = 0.3, gate: float = 11.34, confirm_hits: int = 3,
-                 max_misses: int = 3, cross_velocity_std: float = 15.0, *, confirm_window: int = 5,
+                 max_misses: int = 3, cross_velocity_std: float = 15.0, *, confirm_window: int | None = 5,
                  tentative_max_misses: int = 2, association: str = "gnn", motion="cv",
                  turn_rate_std: float = 0.2, pd: float = 0.9, clutter_density: float = 1e-3,
                  birth_density: float | None = None, use_angle: bool = True, jpda_max_hypotheses: int = 20000,
@@ -683,7 +691,8 @@ class Tracker:
         self._thr[3] = gate
         self._thr_ex_cache: dict[tuple[float, int], float] = {}  # see _exclusion_threshold
         self.confirm_hits = confirm_hits
-        self.confirm_window = max(confirm_window, confirm_hits)
+        # None: no window (M hits at any time while alive; see the docstring)
+        self.confirm_window = sys.maxsize if confirm_window is None else max(confirm_window, confirm_hits)
         self.tentative_max_misses = tentative_max_misses
         self.max_misses = max_misses
         self.cross_velocity_std = cross_velocity_std
