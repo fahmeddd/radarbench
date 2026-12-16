@@ -40,8 +40,12 @@ def test_carrada_one_track_per_object_and_few_false_tracks(name):
         assert n["tracked"] >= o["tracked"] - 0.10, (cls, n, o)
         # radial velocity against the box's Doppler (radar-derived labels: a consistency check)
         assert abs(n["velocity_error_median"]) < 0.3 and n["velocity_sign_agrees"] > 0.95, (cls, n)
+        # chance level: the same tracks against boxes half the sequence away
+        assert n["tracked"] > n["tracked_chance"] + 0.3, (cls, n)
     assert new["false_per_frame_complete"] < 0.6 * old["false_per_frame_complete"]
     assert new["false_per_frame_complete"] <= 0.15
+    # GOSPA (localisation + missed + false in one number, lower is better): 1.17 vs 2.69 and 0.87 vs 1.25
+    assert new["gospa"] < 0.8 * old["gospa"], (new["gospa"], old["gospa"])
 
 
 def test_incomplete_label_frames_need_the_archive_metadata(tmp_path):
@@ -62,6 +66,7 @@ def test_gao_cyclist_one_track_with_camera_velocity():
     lab = G.read_labels(GSEQ[CYCLIST])
     tw = G.tracked_where_detected(res.detections, res.tracks, lab)
     assert tw["tracks_per_object"] <= 1.2 and tw["tracked"] >= 0.9, tw
+    assert tw["tracked_chance"] < 0.05, tw  # tracks held against the truth 7 s later
     s = G.score(res.tracks, lab, kind="tracks")
     assert abs(s["velocity_error_median"]) < 0.15 and s["velocity_sign_agrees"] > 0.9, s
     assert G.track_counts(res.tracks, lab)["tracks_per_frame"] < 3.0  # was 9.3 with the old tracker
