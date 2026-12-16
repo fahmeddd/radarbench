@@ -1,0 +1,15 @@
+{
+  "purpose": "Frozen settings for a second tracker candidate (carrada.PARITY_TRACKING), to be judged against Stone Soup GNN under the parity bar (docs/validation.md section 10). Written and committed before this candidate was scored on any held-out data or on the exam sequences. The original file, tracking_final_exam_settings.json, stays frozen for the default (robust) settings.",
+  "frozen_on": "2026-12-16",
+  "chosen_by": "Parity with Stone Soup GNN on the tuning data only (CARRADA 2019-09-16-12-52-12, 2019-09-16-13-11-12, 2020-02-28-12-16-05; RadarScenes sequence_1). On tuning it passes every parity test except RadarScenes 'other'-class coverage (0.839 vs limit 0.872; 3 objects).",
+  "tracker": {"sigma_a": 2.0, "range_std": 0.15, "angle_std_deg": 1.5, "velocity_std": 0.1,
+              "confirm_hits": 3, "confirm_window": 5, "merge_range": 5.0, "merge_velocity": 1.0, "sidelobe_db": 6.0,
+              "confirmed_first": true, "report_misses": 1},
+  "cluster": {"uncertainty": "spread"},
+  "scoring_function": "radarbench.validation.tracking_scores.radarscenes_track_scores",
+  "comparison": "radarbench.validation.tracking_scores.stonesoup_factory('radarscenes') on the same detections, rules radarbench.validation.tracking_scores.PARITY via parity_check",
+  "scoring": {"moving_mps": 0.5, "on_m": 2.0, "on_mps": 2.0, "static_m": 1.0, "gospa_cutoff_m": 3.0, "gospa_p": 1,
+              "chance_shift": 200, "units_for_bootstrap": "labelled object (track_id), 2000 resamples; false tracks and GOSPA by 2-s time blocks"},
+  "exam_sequences": ["sequence_2", "sequence_77", "sequence_131"],
+  "exam_sequences_note": "the same untouched sequences as tracking_final_exam_settings.json; still not downloadable here (Zenodo 403)"
+}

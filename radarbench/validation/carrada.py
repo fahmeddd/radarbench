@@ -298,6 +298,12 @@ TUNING_SEQUENCES = ("2019-09-16-12-52-12", "2019-09-16-13-11-12", "2020-02-28-12
 PRIORITY_TRACKING = {"tracker": {**ROBUST_TRACKING["tracker"], "confirm_hits": 4, "confirm_window": 5,
                                  "confirmed_first": True, "report_misses": 1},
                      "cluster": dict(ROBUST_TRACKING["cluster"])}
+#: Candidate for the parity bar (docs/validation.md, section 10): ROBUST_TRACKING with 3-of-5 confirmation,
+#: ``confirmed_first`` and ``report_misses=1``, chosen against Stone Soup GNN on the tuning data only and
+#: frozen in tests/tracking_final_exam_settings_parity.json before any held-out scoring. Not the default.
+PARITY_TRACKING = {"tracker": {**ROBUST_TRACKING["tracker"], "confirm_hits": 3, "confirm_window": 5,
+                               "confirmed_first": True, "report_misses": 1},
+                   "cluster": dict(ROBUST_TRACKING["cluster"])}
 
 
 def incompletely_labelled_frames(seq_dir) -> set[int]:
