@@ -340,13 +340,15 @@ _ENTRIES = [
         evidence_test="tests/test_radars.py", evidence_type=SIMULATION),
     Maturity(
         "Tracking (EKF, IMM, adaptive, alpha-beta)", "radarbench.tracking", BETA,
-        "tracking: beta. One track per object (1.00-1.09 for people, cyclists and cars; buses/trucks 1.6-1.9) "
-        "and GOSPA at or below Stone Soup GNN/JPDA and the old tracker on the same detections (CARRADA "
-        "held-out 1.00 vs 1.35 / 1.56). Not stable: coverage where the detector saw the object is below 90% "
-        "for CARRADA held-out pedestrians/cyclists (0.66/0.86), the TI car (0.30) and RadarScenes "
-        "(0.61-0.81), mainly the 5-hit confirmation delay on briefly seen objects. CARRADA held-out false "
-        "tracks are 0.119 per frame (bar 0.1). Final-exam dataset not yet run (download blocked; settings "
-        "frozen in tests/tracking_final_exam_settings.json).",
+        "One track per object (1.00-1.09 for people, cyclists and cars; buses and trucks 1.6-1.9). GOSPA (one "
+        "number per frame for track distance, missed objects and false tracks; lower is better) on the same "
+        "detections: CARRADA held-out 1.00 vs Stone Soup GNN 1.35, old tracker 1.56; JPDA compared on the "
+        "tuning sequences only. Coverage where the detector saw the object is below the 90 % bar for CARRADA "
+        "held-out pedestrians and cyclists (0.66 / 0.86; Stone Soup GNN covers those pedestrians better, "
+        "0.89), the TI car (0.30) and RadarScenes (tuning 0.81, held out 0.61-0.72), mainly because a new "
+        "track needs 5 hits before it is reported and many objects are seen only briefly. CARRADA held-out "
+        "false tracks: 0.119 per frame (bar 0.1). The final-exam dataset has not been run yet (download "
+        "blocked; settings and scoring frozen in tests/tracking_final_exam_settings.json).",
         to_prove="Coverage of at least 90 % for people and cyclists where the detector sees them (66-86 % on "
                  "CARRADA held-out now), one track per bus or truck (1.6-1.9 now), objects crossing at "
                  "near-zero radial speed, range_rate_check shown useful on real data, and an untouched "
@@ -363,9 +365,8 @@ _ENTRIES = [
         "Stone Soup tracking backend (optional cross-check)", "radarbench.tracking_stonesoup", BETA,
         "In simulation, two moving targets among clutter each get one track (GNN and JPDA, with and without "
         "angle): range within 0.5 m, radial velocity within 0.3 m/s and angle within 2 deg of the truth; "
-        "clutter alone confirms no track. On the same real detections as RadarBench's tracker (CARRADA, TI "
-        "AWR1843) it gives more false tracks and more tracks per car, as expected without extended-object "
-        "merging or sidelobe blanking.",
+        "clutter alone confirms no track; ids do not depend on set order. RadarBench's GOSPA matches Stone "
+        "Soup's own GOSPAMetric (tested here). (Its use as a real-data cross-check is reported under tracking.)",
         to_prove="Only a cross-check, not a replacement for radarbench.tracking: it would need its own real-data "
                  "bar and evidence (it was not finished on RadarScenes, too slow here).",
         evidence_test="tests/test_tracking_stonesoup.py", evidence_type=SIMULATION),

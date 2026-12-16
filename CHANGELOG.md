@@ -16,10 +16,16 @@ only fix bugs.
 - **GOSPA and chance-level coverage** in `carrada.track_quality` and `raw_adc_awr1843` (`track_gospa`,
   `tracked_chance`). GOSPA is one number per frame: how far tracks sit from objects plus a fixed penalty per
   missed object and per false track. The chance level is the coverage the same tracks score against the truth
-  of another moment. `run_chain` and `track_quality` now accept a ready tracker object as `tracker=`.
+  of another moment (CARRADA: half the sequence away, over the boxes the detector saw there; TI AWR1843: 7 s
+  later; RadarScenes: 200 scans later). `run_chain` and `track_quality` now accept a ready tracker object as
+  `tracker=`.
+- **`radarbench.validation.tracking_scores`**: the scoring behind the tracking tables in docs/validation.md,
+  pooled over recordings with 95 % cluster-bootstrap intervals (`bootstrap_ratio`, `carrada_scores`,
+  `ti_scores`, `radarscenes_track_scores`, the last also named by the frozen final-exam settings).
 - **Opt-in detection cache** (`RADARBENCH_CACHE_DIR`): the real-data checks save each recording's detections
-  once and reuse them, bit for bit, while the inputs, settings and detection code are unchanged. Off unless
-  the variable is set.
+  once and reuse them, bit for bit, while the inputs, settings and detection code are unchanged. The code is
+  hashed as loaded in memory, and the cache turns itself off if a package file changed after import. Off
+  unless the variable is set.
 - **`slow` and `realdata` test tiers** (pytest markers). `python -m pytest -m "not slow and not realdata" tests`
   is the quick everyday run; see CONTRIBUTING.md, "Running the tests".
 

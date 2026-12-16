@@ -47,15 +47,17 @@ python -m pytest -q -p no:cacheprovider tests                                  #
   downloaded dataset (`RADARBENCH_DATA_DIR`, see `docs/validation.md`) and is skipped without it.
   The slow list is in `tests/conftest.py`, chosen from `python -m pytest --durations=0`.
 - How long they take (measured December 2026 on a 2-core machine, with the datasets present):
-  the fast tier runs 1665 tests in about 5.5 minutes; the full suite runs 1799 tests in about
-  31 minutes, most of it in the real-data checks.
+  the fast tier runs about 1680 tests in 5.5-6.5 minutes; the full suite runs about 1810 tests in
+  31-39 minutes, most of it in the real-data checks (timings vary with the machine's load).
 - CI always runs the **full** suite; the fast tier is only a shortcut for quick iteration.
 - `RADARBENCH_SLOW=1` still switches on the few full-data re-runs that are skipped by default.
 - Real-data checks can reuse the detections of earlier runs: set `RADARBENCH_CACHE_DIR` to a
   folder and the detection step (FFTs, CFAR, angle) of each recording is saved there and read back
   next time, bit for bit, so changing the tracker or grouping only re-runs those. Any change to the
   input files, the settings or the detection code makes it recompute. It is off when the variable
-  is unset; delete the folder to clear it.
+  is unset; delete the folder to clear it. If you edit a RadarBench file while Python is running (in a
+  notebook, say), the cache switches itself off until you restart Python, because the code in memory
+  would no longer match the files.
 
 ## 3. What a good change looks like
 
