@@ -82,12 +82,45 @@ def kaiser_window(n: int, beta: float = 8.6) -> np.ndarray:
     return np.kaiser(n, beta)
 
 
+def _cosine_sum_window(n: int, coeffs) -> np.ndarray:
+    """Symmetric cosine-sum window: sum_k (-1)^k a_k cos(2 pi k m / (n-1)), m = 0..n-1.
+
+    The coefficients are the published 4-term values, so the window is built
+    from the formula alone (no SciPy needed).
+    """
+    if n < 2:
+        return np.ones(n)
+    m = np.arange(n)
+    x = 2 * np.pi * m / (n - 1)
+    return sum(((-1) ** k) * a * np.cos(k * x) for k, a in enumerate(coeffs))
+
+
+def blackmanharris_window(n: int) -> np.ndarray:
+    """4-term Blackman-Harris window (Harris 1978): highest sidelobe about -92 dB.
+
+    Coherent gain 0.359 and noise-equivalent bandwidth 2.00 bins; the price is a
+    main peak about 2.0 bins wide, so use it when a weak target sits next to a
+    very strong one.
+    """
+    return _cosine_sum_window(n, (0.35875, 0.48829, 0.14128, 0.01168))
+
+
+def nuttall_window(n: int) -> np.ndarray:
+    """4-term Nuttall window (Nuttall 1981, continuous first derivative): sidelobes about -98 dB.
+
+    Coherent gain 0.364 and noise-equivalent bandwidth 1.98 bins.
+    """
+    return _cosine_sum_window(n, (0.3635819, 0.4891775, 0.1365995, 0.0106411))
+
+
 _WINDOWS = {
     "rect": np.ones,
     "hann": np.hanning,
     "hanning": np.hanning,
     "hamming": np.hamming,
     "blackman": np.blackman,
+    "blackmanharris": blackmanharris_window,
+    "nuttall": nuttall_window,
     "taylor": taylor_window,
     "chebyshev": chebyshev_window,
     "kaiser": kaiser_window,
@@ -97,8 +130,8 @@ _WINDOWS = {
 def get_window(name, n: int) -> np.ndarray:
     """Return a length-n window.
 
-    ``name`` is a string ('rect', 'hann', 'hamming', 'blackman', 'taylor',
-    'chebyshev', 'kaiser'), a tuple with parameters such as ``('taylor', 5, 40)``
+    ``name`` is a string ('rect', 'hann', 'hamming', 'blackman', 'blackmanharris',
+    'nuttall', 'taylor', 'chebyshev', 'kaiser'), a tuple with parameters such as ``('taylor', 5, 40)``
     (nbar, sidelobe dB), ``('chebyshev', 80)`` or ``('kaiser', 6)``, an explicit
     array, or None (no window).
     """
