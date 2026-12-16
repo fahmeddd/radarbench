@@ -24,13 +24,13 @@ def _maps(K, rng, targets=True, shape=(6, 64, 256)):
 @pytest.mark.parametrize("K", [1, 4, 8, 24, 64])
 def test_estimate_n_integrated_on_clean_noise(K):
     est = C.estimate_n_integrated(_maps(K, np.random.default_rng(K), targets=False))
-    assert est == pytest.approx(K, rel=0.06, abs=1)
+    assert est == pytest.approx(K, rel=0.05, abs=1)
 
 
 @pytest.mark.parametrize("K", [1, 8, 24])
 def test_estimate_n_integrated_with_targets_and_a_ridge(K):
     est = C.estimate_n_integrated(_maps(K, np.random.default_rng(10 + K)))
-    assert est == pytest.approx(K, rel=0.15, abs=1)
+    assert est == pytest.approx(K, rel=0.05, abs=1)
 
 
 def test_windowing_does_not_bias_the_estimate():

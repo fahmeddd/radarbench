@@ -1,5 +1,8 @@
 # Tutorial 2: range-Doppler maps and CFAR detection, from first principles
 
+!!! warning "Beta"
+    Checked so far: False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real 77 GHz radar maps (CARRADA, 8 sequences, 36 million scored cells outside the labelled objects), CA, OS and log-CFAR false-alarm at 0.82-1.06x their design rate of 1e-2 when told the maps' noise averaging, measured from the same maps (estimate_n_integrated: 23-24 looks; 3 looks off moves CA to 0.65x or 1.11x), and find 99-100 % of labelled objects (chance 44-54 %). At design rates of 1e-3 and 1e-4 they read 2-4x and 14-27x: real unlabelled echoes (sidelobes, micro-Doppler, ghosts) put a floor near 1-3e-3 under the rate. The default CA-CFAR also finds real people and cyclists in raw TI AWR1843 data. Not yet proven: False-alarm rate at strict settings (1e-4 down to the default 1e-6) on real noise-only data, such as a recording pointed at open sky or an absorber, with the noise averaging known in advance. See [what's proven, and what's beta](../maturity.md).
+
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/02_range_doppler_cfar.ipynb)
 
 **What you will learn:** what radar noise looks like statistically; why a
@@ -333,7 +336,7 @@ for k in (4, orad.cfar.estimate_n_integrated(smooth)):
 
 On real 77 GHz maps from the CARRADA dataset this measures 23–24 looks (not
 the radar's 8 channels), and with that K the CFAR false-alarms at 0.82–1.06x
-its design rate. See [RadarBench on real data](../validation.md#7-cfar-false-alarms-and-false-tracks-carrada-77-ghz-maps).
+its design rate of 1e-2 (stricter settings could not be tested there). See [RadarBench on real data](../validation.md#7-cfar-false-alarms-and-false-tracks-carrada-77-ghz-maps).
 
 !!! tip blip "Blip's challenge"
     A false alarm! The horror. Try `pfa=1e-3` instead of `1e-6` on the noise-only

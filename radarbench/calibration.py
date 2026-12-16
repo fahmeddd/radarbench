@@ -41,7 +41,7 @@ def estimate_calibration(snapshot: np.ndarray, wf, az_deg: float = 0.0, el_deg: 
 
     With several snapshots each channel's correction is the least-squares fit
     ``c_k = sum(a_k conj(x_k)) / sum(|x_k|^2)`` after removing every snapshot's
-    common phase and scale, so strong snapshots count more than weak ones.
+    common phase (its scale is kept), so strong snapshots count more than weak ones.
     (Averaging ``a / x`` directly would let the weakest, noisiest snapshots
     dominate, since ``1/|x|`` is largest there.)
     """
@@ -53,9 +53,9 @@ def estimate_calibration(snapshot: np.ndarray, wf, az_deg: float = 0.0, el_deg: 
     if n == 1:
         c = a[0] / x[0]
     else:
-        # Rotate every snapshot (and its steering vector) so channel 0 is real, and
-        # scale the snapshot to the steering vector's norm: the fit then sees only
-        # the channel-to-channel errors, and |x|^2 weighting is per snapshot SNR.
+        # Rotate every snapshot (and its steering vector) so channel 0 is real: the fit
+        # then sees only the channel-to-channel errors. Snapshot scale is not removed,
+        # so each snapshot is weighted by its power |x|^2 (strong snapshots count more).
         a = a * np.exp(-1j * np.angle(a[:, :1]))
         g = np.exp(-1j * np.angle(x[:, :1]))
         xs = x * g

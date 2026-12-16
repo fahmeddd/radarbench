@@ -39,7 +39,7 @@ about the detector. :func:`false_alarm_rate` reports how much of the excess sits
 own range rows.
 
 The maps are smoother than raw 8-channel noise: the archive's processing averages further, and
-:func:`radarbench.cfar.estimate_n_integrated` measures 21-23 looks on every sequence. The CFAR must be
+:func:`radarbench.cfar.estimate_n_integrated` measures 23-24 looks on every sequence. The CFAR must be
 told this (``n_integrated``); told 8, it guards against much spikier noise than is there and runs far
 below its design rate.
 """
@@ -131,12 +131,15 @@ def false_alarm_rate(seq_dirs, method: str = "ca", pfa: float = 1e-3, n_integrat
     which no pedestrian or cyclist reaches (use it on sequences without cars).
 
     Returns ``measured``, ``design`` (= ``pfa``), ``ratio``, ``cells`` (scored), ``share_object_rows``
-    (fraction of false alarms in a labelled object's range columns: sidelobes and micro-Doppler) and
-    ``objects_found`` (fraction of boxes holding at least one detection).
+    (fraction of false alarms in a labelled object's range columns: sidelobes and micro-Doppler),
+    ``objects_found`` (fraction of boxes holding at least one detection) and ``objects_found_chance``:
+    the same for each box moved 16 Doppler rows (6.7 m/s) away, into cells that hold no object. A
+    box spans many cells, so at a loose ``pfa`` it often catches a noise crossing by chance;
+    ``objects_found`` means something only when it is well above this.
     """
     from radarbench import cfar as C
     fn = {"ca": C.ca_cfar_2d, "os": C.os_cfar_2d, "log": C.log_cfar_2d}[method]
-    fa = tested = near_rows = found = n_obj = 0
+    fa = tested = near_rows = found = found_chance = n_obj = 0
     for s in seq_dirs:
         k_int = estimate_n_integrated(s) if n_integrated == "auto" else int(n_integrated)
         for k, boxes in read_boxes(s).items():
@@ -148,6 +151,9 @@ def false_alarm_rate(seq_dirs, method: str = "ca", pfa: float = 1e-3, n_integrat
             for r0, d0, r1, d1, _c in boxes:
                 n_obj += 1
                 found += bool(res.mask[d0:d1 + 1, r0:r1 + 1].any())
+                # the box moved 16 rows (Doppler is circular), away from the zero-velocity rows
+                moved = np.roll(res.mask, -16 if d0 < N_DOPPLER // 2 else 16, axis=0)
+                found_chance += bool(moved[d0:d1 + 1, r0:r1 + 1].any())
             score = ~near
             if fast_only:
                 score[13:52] = False
@@ -159,7 +165,8 @@ def false_alarm_rate(seq_dirs, method: str = "ca", pfa: float = 1e-3, n_integrat
             near_rows += int((m & rows).sum())
     measured = fa / max(tested, 1)
     return {"method": method, "design": pfa, "measured": measured, "ratio": measured / pfa, "cells": tested,
-            "share_object_rows": near_rows / max(fa, 1), "objects_found": found / max(n_obj, 1)}
+            "share_object_rows": near_rows / max(fa, 1), "objects_found": found / max(n_obj, 1),
+            "objects_found_chance": found_chance / max(n_obj, 1)}
 
 
 def detections(p: np.ndarray, n_integrated: int, pfa: float = 1e-3):

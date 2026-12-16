@@ -52,7 +52,7 @@ def test_device_status_follows_hardware_verified():
 
 
 @pytest.mark.parametrize("name,expected", [
-    ("tracking", "beta"), ("radarbench.cfar", "stable"), ("pipeline", "stable"), ("detection", "stable"),
+    ("tracking", "beta"), ("radarbench.cfar", "beta"), ("pipeline", "stable"), ("detection", "stable"),
     ("TDMMIMO", "stable"), ("angle", "stable"), ("calibration", "stable"),
     ("studio", "beta"), ("FMCW", "stable"), ("CWDoppler", "stable"), ("egomotion", "stable"),
     ("vitals", "stable"), ("microdoppler", "stable"), ("detection_theory", "stable"),

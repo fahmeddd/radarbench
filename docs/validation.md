@@ -840,10 +840,10 @@ angle for each snapshot (`raw_adc_awr1843.fit_calibration`, which calls
 `estimate_calibration` with one angle per snapshot), then apply it **unchanged**
 to the cyclist recording:
 
-| cyclist, held out | Bartlett median | ESPRIT median | gap | frames off by > 8° (Bartlett / unitary ESPRIT) |
-|---|---|---|---|---|
-| uncalibrated | −1.31° | −2.04° | 0.73° | 3.4 % / 2.8 % |
-| calibrated on the pedestrian | +0.76° | +0.86° | **0.10°** | 2.5 % / 1.7 % |
+| cyclist, held out | Bartlett median | ESPRIT median | gap |
+|---|---|---|---|
+| uncalibrated | −1.31° | −2.04° | 0.73° |
+| calibrated on the pedestrian | +0.76° | +0.86° | **0.10°** |
 
 (The calibration also absorbs the pedestrian recording's camera-to-radar offset,
 so the cyclist's own small offset is left over as a shared +0.8°.)
@@ -932,7 +932,7 @@ Told 8, CFAR guards against spikes that are not there.
 So RadarBench now measures it: `radarbench.cfar.estimate_n_integrated(maps)` divides
 each cell by its neighbourhood's average, measures the spread of the log of that
 ratio, and returns the K whose Gamma(K) distribution has the same spread, after
-setting strong targets aside. In simulation it recovers K = 1 to 64 within 3 %, also
+setting strong targets aside. In simulation it recovers K = 1 to 64 within 5 % or one look (whichever is larger), also
 with targets, a sidelobe ridge and Hann windowing. On CARRADA it reads 23 or 24 on
 every sequence.
 
@@ -940,20 +940,27 @@ every sequence.
 
 With K measured per sequence:
 
-| design rate | where | CA | OS | log | labelled objects found |
-|---|---|---|---|---|---|
-| 1e-2 | all scored cells (36 M) | 0.86x | 0.88x | 1.06x | 99.4–100 % |
-| 1e-2 | fast cells only (7.5 M) | 0.89x | 0.82x | 1.00x | 99.3–100 % |
-| 1e-3 | all scored cells | 2.9x | 3.2x | 4.0x | 98.9–99.9 % |
-| 1e-3 | fast cells only | 2.3x | 2.3x | 2.7x | 98.5–99.9 % |
-| 1e-4 | all scored cells | 19x | 22x | 27x | 98.4–99.5 % |
-| 1e-4 | fast cells only | 14x | 15x | 17x | 97.8–99.3 % |
+| design rate | where | CA | OS | log | labelled objects found | chance |
+|---|---|---|---|---|---|---|
+| 1e-2 | all scored cells (36 M) | 0.86x | 0.88x | 1.06x | 99.4–100 % | 52–54 % |
+| 1e-2 | fast cells only (7.5 M) | 0.89x | 0.82x | 1.00x | 99.3–100 % | 44–46 % |
+| 1e-3 | all scored cells | 2.9x | 3.2x | 4.0x | 98.9–99.9 % | 39–40 % |
+| 1e-3 | fast cells only | 2.3x | 2.3x | 2.7x | 98.5–99.9 % | 27–28 % |
+| 1e-4 | all scored cells | 19x | 22x | 27x | 98.4–99.5 % | 34–35 % |
+| 1e-4 | fast cells only | 14x | 15x | 17x | 97.8–99.3 % | 21–22 % |
+
+*Chance* is how often the same boxes, moved 16 Doppler rows (6.7 m/s) into
+cells that hold no object, also catch a detection (`objects_found_chance`). A box
+spans dozens of cells, so at a loose setting it often catches a noise crossing by
+luck: "found" means something only next to this number.
 
 At 1e-2, where noise crossings far outnumber real echoes, all three detectors land
 within 18 % of their promise. Below that the measured rate stops falling and levels
 off near 1.5–3 × 10⁻³ (35–50 % of it in a labelled object's own range cells), which
 pure noise cannot do: those are real, unlabelled echoes. So this recording proves
-the CFAR maths on real noise down to about 1e-2, and cannot test stricter settings.
+the CFAR maths on real noise down to about 1e-2, and cannot test stricter settings
+(the library's default is 1e-6), so CFAR stays beta. The 1e-2 result also leans on K,
+measured from the same maps: told 3 looks fewer or more, CA-CFAR reads 0.65x or 1.11x.
 OS and log-CFAR, which are built to be less masked by strong echoes nearby, pick up
 slightly more of those real echoes, and also find slightly more of the labelled
 objects.
@@ -993,6 +1000,9 @@ the 1 m range gap, still get about two.
 - **Below 1e-2 the false-alarm rate measures the scene, not the detector.**
 - **"Tracks on no labelled object" is an upper bound on false tracks:** some follow
   ghosts and sidelobes, which are real echoes.
+- **Velocity is not scored here.** CARRADA's boxes were made partly from the radar
+  itself, so they are not independent velocity truth. Velocity against independent
+  truth is in section 5 (TI AWR1843, camera-derived range rate).
 
 Reproduce: `radarbench.validation.carrada.estimate_n_integrated`,
 `false_alarm_rate` and `track_sequence` (about 10 min for all eight sequences on
@@ -1025,7 +1035,7 @@ one core).
 | ESPRIT vs Bartlett, held-out calibration | TI AWR1843 77 GHz | gap 0.73° uncalibrated, 0.10° calibrated |
 | tracks per walking person, grouped first | TI AWR1843 77 GHz | 1.5 (was 7.7), tracked 99 %, velocity −0.06 m/s |
 | noise averaging measured from the maps | CARRADA 77 GHz | 23–24 looks on all 8 sequences |
-| CFAR false-alarm rate at design 1e-2 (CA / OS / log) | CARRADA 77 GHz | 0.86x / 0.88x / 1.06x; floor of real echoes ~2e-3 |
+| CFAR false-alarm rate at design 1e-2 (CA / OS / log) | CARRADA 77 GHz | 0.86x / 0.88x / 1.06x; objects found 99–100 % (chance 52–54 %); floor of real echoes ~2e-3 |
 | tracks per object, grouped (people, bikes / cars) | CARRADA 77 GHz | 0.8–1.3 / 1.4–2.0; 0.3–2.6 tracks on no labelled object per frame |
 
 Reproduce: every number on this page comes from `radarbench.validation`.

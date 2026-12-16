@@ -10,21 +10,23 @@ only fix bugs.
 
 ### Added (false alarms, angle methods, one track per object)
 - `radarbench.cfar.estimate_n_integrated`: measures how many independent looks a power map averages, from the map
-  itself (spread of log power against its neighbourhood, strong targets set aside). Recovers K = 1-64 within 3 % in
+  itself (spread of log power against its neighbourhood, strong targets set aside). Recovers K = 1-64 within 5 % or one look in
   simulation, also with targets, sidelobe ridges and windowing. A CFAR needs this number; for maps made by someone
   else it is often unknown (CARRADA's maps average 23-24 looks, not the radar's 8 channels).
 - `radarbench.cluster_detections` (`radarbench.detection`): merges one object's detections (extended objects,
   micro-Doppler) before tracking. Seed-based by default (a weak object beside a strong one keeps its detection);
   `method="chain"` for single linkage; centroid or peak position.
 - `radarbench.validation.carrada`: CFAR false-alarm rates and tracker false tracks on CARRADA (Ouaknine et al.), where
-  every mover is labelled. CA / OS / log-CFAR at 0.86x / 0.88x / 1.06x their design rate of 1e-2; tracks per object
-  halved by grouping. Tests in `tests/test_validation_carrada.py`.
+  every mover is labelled. CA / OS / log-CFAR at 0.86x / 0.88x / 1.06x their design rate of 1e-2, finding 99-100 %
+  of labelled objects (chance 52-54 %, `objects_found_chance`); 2-4x and 14-27x at 1e-3 and 1e-4, where real
+  unlabelled echoes dominate; tracks per object halved by grouping. Tests in `tests/test_validation_carrada.py`.
 - `raw_adc_awr1843.angle_method_errors`, `fit_calibration`, `track_counts` and `run_chain(cluster=...)`: nine angle
   methods on the same real detections (all within -1.1 to -2.9 deg of the camera), a calibration fitted on one
   recording and applied to another (ESPRIT's extra offset 0.73 -> 0.10 deg), and 1.5 tracks per walking person
   (was 7.7). Sections 6 and 7 of the real-data page.
-- Now **stable**: CFAR detectors, angle finding (one object; separating close objects is a new beta entry) and
-  channel calibration. Tracking stays beta with the new numbers.
+- Now **stable**: angle finding (one object; separating close objects is a new beta entry) and channel
+  calibration. CFAR and tracking stay beta with the new numbers (CFAR is proven on real maps at a design rate of
+  1e-2 only; the default is 1e-6).
 
 ### Changed
 - `estimate_calibration` fits each channel by least squares (strong snapshots count more; it used to average

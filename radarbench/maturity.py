@@ -90,13 +90,16 @@ _ENTRIES = [
              "a pedestrian found in 100 % of frames and a held-out cyclist in 79 % (chance 22 % and 0.4 %); range "
              "within ~0.4 m (camera depth is coarse), angle within 1-3.5 deg, Doppler within 0.04 m/s of the "
              "labelled range rate with the right sign in 94-97 % of moving frames."),
-    Maturity("CFAR detectors", "radarbench.cfar", STABLE,
+    Maturity("CFAR detectors", "radarbench.cfar", BETA,
              "False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real 77 GHz radar maps "
              "(CARRADA, 8 sequences, 36 million scored cells outside the labelled objects), CA, OS and log-CFAR "
-             "false-alarm at 0.82-1.06x their design rate of 1e-2 when told the maps' measured noise averaging "
-             "(estimate_n_integrated: 23-24 looks), and find 99-100 % of labelled objects. Stricter settings meet a "
-             "floor of real unlabelled echoes (sidelobes, micro-Doppler, ghosts) near 1-2e-3, which no detector "
-             "removes. The default CA-CFAR also finds real people and cyclists in raw TI AWR1843 data."),
+             "false-alarm at 0.82-1.06x their design rate of 1e-2 when told the maps' noise averaging, measured from "
+             "the same maps (estimate_n_integrated: 23-24 looks; 3 looks off moves CA to 0.65x or 1.11x), and find "
+             "99-100 % of labelled objects (chance 44-54 %). At design rates of 1e-3 and 1e-4 they read 2-4x and "
+             "14-27x: real unlabelled echoes (sidelobes, micro-Doppler, ghosts) put a floor near 1-3e-3 under the "
+             "rate. The default CA-CFAR also finds real people and cyclists in raw TI AWR1843 data.",
+             "False-alarm rate at strict settings (1e-4 down to the default 1e-6) on real noise-only data, such as "
+             "a recording pointed at open sky or an absorber, with the noise averaging known in advance."),
     Maturity("Peak grouping and sub-bin interpolation", "radarbench.detection", STABLE,
              "Part of the chain checked on real raw TI AWR1843 data (see the processing-chain entry): range, angle and "
              "Doppler of real people and cyclists agree with camera-derived truth."),
@@ -129,8 +132,8 @@ _ENTRIES = [
     Maturity("Channel calibration", "radarbench.calibration", STABLE,
              "Recovers known gain and phase errors in simulation. On real raw TI AWR1843 data a phase calibration "
              "fitted on one recording (a walking person, camera angle as reference) and applied unchanged to another "
-             "(a cyclist) brings ESPRIT into line with the other eight angle methods (gap ~0.7 deg to ~0.05 deg) and "
-             "reduces frames off by more than 8 deg."),
+             "(a cyclist) brings ESPRIT into line with the other eight angle methods (median gap to Bartlett 0.73 deg "
+             "to 0.10 deg)."),
     Maturity("Clutter models (ground, sea, rain)", "radarbench.clutter", BETA,
              "Strength and statistics match published models; realism against real clutter not checked.",
              "Compare simulated clutter statistics with a real clutter recording."),
@@ -171,7 +174,7 @@ ENTRIES: tuple[Maturity, ...] = tuple(_ENTRIES)
 
 #: Docs pages whose main subject is a beta part: each carries a "Beta" banner (checked by the tests).
 BETA_PAGES = {
-    "beamforming.md": "radarbench.beamforming",
+    "beamforming.md": "radarbench.beamforming", "tutorials/02_range_doppler_cfar.md": "radarbench.cfar",
     "clutter.md": "radarbench.clutter", "multipath.md": "radarbench.multipath",
     "interference.md": "radarbench.interference", "platform.md": "radarbench.platform",
     "scanning.md": "radarbench.scanning", "injection.md": "radarbench.inject",

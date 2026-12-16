@@ -189,7 +189,7 @@ unitary_esprit  [-3.51  3.51]
    camera, but ESPRIT, which uses only the phase step between neighbouring
    antennas, lands about 1° further off than the rest. A phase calibration fitted
    on one recording (`estimate_calibration` with the camera's angle for each
-   snapshot) and applied to another closes that gap to about 0.05°. See
+   snapshot) and applied to another closes that gap from 0.73° to 0.10°. See
    [RadarBench on real data](validation.md).
 
 ```python

@@ -16,7 +16,7 @@ most valuable contribution there is.
 In Python: `radarbench.maturity.status("tracking")` returns `"stable"` or `"beta"`.
 This page is generated from `radarbench/maturity.py`.
 
-## Stable (27)
+## Stable (26)
 
 | Part | Where | Evidence |
 |---|---|---|
@@ -40,18 +40,18 @@ This page is generated from `radarbench/maturity.py`.
 | This stable / beta registry | `radarbench.maturity` | Bookkeeping; tests keep it consistent with the code, the docs banners and the README. |
 | Speed-ups: NumPy reference and Numba engine | `radarbench.accel` | Same results as the plain-NumPy reference (bit-exact selections, ~1e-9 relative sums), checked in CI with Numba installed. |
 | Processing chain (raw frame to detections) | `radarbench.pipeline` | Real raw ADC from a TI AWR1843 car radar (Gao et al.), default settings, against camera-derived truth: a pedestrian found in 100 % of frames and a held-out cyclist in 79 % (chance 22 % and 0.4 %); range within ~0.4 m (camera depth is coarse), angle within 1-3.5 deg, Doppler within 0.04 m/s of the labelled range rate with the right sign in 94-97 % of moving frames. |
-| CFAR detectors | `radarbench.cfar` | False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real 77 GHz radar maps (CARRADA, 8 sequences, 36 million scored cells outside the labelled objects), CA, OS and log-CFAR false-alarm at 0.82-1.06x their design rate of 1e-2 when told the maps' measured noise averaging (estimate_n_integrated: 23-24 looks), and find 99-100 % of labelled objects. Stricter settings meet a floor of real unlabelled echoes (sidelobes, micro-Doppler, ghosts) near 1-2e-3, which no detector removes. The default CA-CFAR also finds real people and cyclists in raw TI AWR1843 data. |
 | Peak grouping and sub-bin interpolation | `radarbench.detection` | Part of the chain checked on real raw TI AWR1843 data (see the processing-chain entry): range, angle and Doppler of real people and cyclists agree with camera-derived truth. |
 | Angle finding (beamscan, MVDR, MUSIC, ESPRIT, ...) | `radarbench.angle` | All nine methods (Bartlett, FFT, beamscan, MVDR, MUSIC, IAA, root-MUSIC, ESPRIT, unitary ESPRIT) run on the same real detections from raw TI AWR1843 data (8-element array) agree with camera-derived angles: 100 % of pedestrian frames within 8 deg with median error -1.8 to -2.9 deg, cyclist 77-78 % (chance 16 % and 2 %). ESPRIT's extra ~1 deg came from the board's uncalibrated receivers and goes away with channel calibration. Each scene holds one object: separating close objects is a separate (beta) entry. |
-| Channel calibration | `radarbench.calibration` | Recovers known gain and phase errors in simulation. On real raw TI AWR1843 data a phase calibration fitted on one recording (a walking person, camera angle as reference) and applied unchanged to another (a cyclist) brings ESPRIT into line with the other eight angle methods (gap ~0.7 deg to ~0.05 deg) and reduces frames off by more than 8 deg. |
+| Channel calibration | `radarbench.calibration` | Recovers known gain and phase errors in simulation. On real raw TI AWR1843 data a phase calibration fitted on one recording (a walking person, camera angle as reference) and applied unchanged to another (a cyclist) brings ESPRIT into line with the other eight angle methods (median gap to Bartlett 0.73 deg to 0.10 deg). |
 | TDM-MIMO FMCW waveform model | `radarbench.waveforms.TDMMIMO` | Real raw data from a TI AWR1843 (2 transmitters x 4 receivers): angles within 1-3.5 deg and Doppler within 0.04 m/s of camera-derived truth, including the transmitters' time-division phase correction. |
 | Device reader: coffeecan-doppler | `radarbench.devices (CoffeeCanDoppler)` | MIT's own recording: identical samples to the proven decoder; the pipeline's median traffic speed (9.25 m/s) agrees with the coffee-can speed tracker (9.08 m/s). |
 | Device reader: coffeecan-ranging | `radarbench.devices (CoffeeCanRanging)` | MIT's own recording: identical ramps to the proven coffee-can decoder (whose results match MIT's published figures), including the inverted sync MIT describes. |
 
-## Beta (34)
+## Beta (35)
 
 | Part | Where | Checked so far | What would prove it |
 |---|---|---|---|
+| CFAR detectors | `radarbench.cfar` | False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real 77 GHz radar maps (CARRADA, 8 sequences, 36 million scored cells outside the labelled objects), CA, OS and log-CFAR false-alarm at 0.82-1.06x their design rate of 1e-2 when told the maps' noise averaging, measured from the same maps (estimate_n_integrated: 23-24 looks; 3 looks off moves CA to 0.65x or 1.11x), and find 99-100 % of labelled objects (chance 44-54 %). At design rates of 1e-3 and 1e-4 they read 2-4x and 14-27x: real unlabelled echoes (sidelobes, micro-Doppler, ghosts) put a floor near 1-3e-3 under the rate. The default CA-CFAR also finds real people and cyclists in raw TI AWR1843 data. | False-alarm rate at strict settings (1e-4 down to the default 1e-6) on real noise-only data, such as a recording pointed at open sky or an absorber, with the noise averaging known in advance. |
 | Angle: separating objects closer than a beamwidth | `radarbench.angle.estimate_angles` | MUSIC, root-MUSIC, ESPRIT, IAA and maximum-likelihood refinement resolve close sources and approach the Cramer-Rao bound in simulation. | A real recording of two reflectors (or people) closer than one beamwidth, at measured angles. |
 | Beamforming (adaptive nulling, arrays, beam squint) | `radarbench.beamforming` | Nulls, gains and the Reed-Mallett-Brennan rule match theory in simulation. | A real array recording with a known interferer or target directions. |
 | Point clouds from raw data | `radarbench.pointcloud` | Positions and velocities match the truth in simulation (classifying real point clouds is stable, see the ML entry). | Point clouds from a real raw recording compared with measured target positions. |

@@ -391,7 +391,7 @@ def estimate_n_integrated(power: np.ndarray, *, window: tuple[int, int] = (9, 21
 
     For raw data K is known (the channels you summed). For a map someone else made
     (a public dataset's range-Doppler images, a radar's on-chip output) it often is
-    not: the publicly released CARRADA maps, for example, look like 23-27 looks,
+    not: the publicly released CARRADA maps, for example, look like 23-24 looks,
     not the radar's 8 channels. This estimates K from the map:
 
     1. divide every cell by the mean of the ``window`` = (Doppler, range) cells
