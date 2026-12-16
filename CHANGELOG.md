@@ -8,6 +8,43 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (CFAR: measured looks; stricter real-noise validation)
+- **`cfar.effective_looks` and `looks=` on `ca_cfar_2d`, `os_cfar_2d` and `log_cfar_2d`** (opt-in; defaults
+  unchanged). A CFAR set for K looks runs hot in a range column whose noise the K channels partly share (or that
+  sits mostly in one receiver): such noise behaves like fewer looks and has a heavier tail. `effective_looks`
+  measures each column's looks from the channels, `tr(R)^2 / tr(R^2)` of their noise covariance, corrected for
+  the finite sample and kept at K unless clearly lower; `looks=` then uses the threshold for a Gamma(looks)
+  cell under test (`cfar.alpha_cut_looks`). That is a second-moment approximation: for unequal channels it
+  under-corrects the far tail, so use it with `balance_channels`. On raw TI AWR1843 noise (three tuning recordings, 26.3 M cells)
+  equalised CA goes from 1.13x to 1.03x at 1e-4 and from 2.01x to 1.60x at 1e-6; simulated noise and detections
+  of the labelled people, cyclist and car are unchanged.
+- **`radarbench.validation.cfar_noise`**: block-bootstrap intervals (1 s blocks, recordings, takes) beside the
+  Clopper-Pearson (exact binomial) ones; `gao_exam_sequences` (an untouched final exam of five recordings); `gao_simulated_false_alarms`;
+  `gao_object_detections`; `column_share`; and `glasgow_false_alarms` / `glasgow_doppler_line_db`.
+
+- **`cfar.balance_channels`** (opt-in): in range columns where `effective_looks` finds too few looks, give
+  every channel the same noise level before the powers are added. On raw TI AWR1843 data the cause there is
+  one channel carrying extra noise (not the reflector's phase noise); the reflector columns go from 3.42x to
+  2.14x at 1e-6 (8 looks everywhere: 5.98x).
+- **Noise-only rule v2 for the real-noise checks** (`cfar_noise.GAO_REGION_V2`, `reach_excluded`,
+  `label_speeds`): every cell a labelled object could put echo into is left out (speeds up to 3x its
+  label-measured ground speed, from its nearest part outwards), and so are unlabelled movers the radar itself
+  sees. A second, untouched exam of 12 recordings (`gao_exam2_sequences`), scored once: 1.18x at 1e-4 (passes
+  2x, upper limit included), 2.12x at 1e-6 (fails). `radr_capture_summary` and `reflector_column_diagnosis`.
+
+- **Review fixes (CFAR)**: the real-noise harness takes its mover flags from one fixed detector on the
+  un-balanced map, so every method is scored on the same cells, and reports the cells the radar's own checks
+  removed (with their alarms) and a labels-only bound; `effective_looks(signal_gate=)` (opt-in) keeps K in a
+  column whose excess is spread over all channels, so a target inside a coherent echo's column is not hidden;
+  `looks=` is documented as a second-moment approximation that under-corrects unequal channels (use it with
+  `balance_channels`); `simulated_looks_study`.
+
+### Not changed: CFAR stays beta
+- The first exam failed (an approaching car leaked into the noise-only cells); the second passes at 1e-4 but
+  reads 2.1x at 1e-6 (upper limit 2.6x). No second radar qualifies: the Glasgow 5.8 GHz and Rad-R 77 GHz radars'
+  fast cells hold persistent Doppler lines, KTH/SAAB has too few cells, RaDICaL and ColoRadar cannot be reached.
+  See docs/validation.md, section 8.
+
 ### Added (Stone Soup cross-check, detection cache, test tiers)
 - **`unfold_velocity(v_measured, v_max, v_hint)`** (`radarbench.ambiguity`, also top-level): recovers a
   target's true velocity from its aliased measurement when a hint (a tracker prediction, a second chirp
