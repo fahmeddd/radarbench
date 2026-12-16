@@ -865,26 +865,38 @@ strongest detection and gathers everything within 1 m, 2 m/s and 10° of it.
 (`range_std`), and for a strong echo that is only a few centimetres: it says how
 well *that one echo* was measured. But a walking person's strongest echo moves
 from torso to leg to arm from one frame to the next, so the group's centre
-jumps by tens of centimetres. `uncertainty="spread"` adds the spread of the
-group's members to its error; the default (`"member"`) keeps the single-echo
-value.
+jumps by tens of centimetres. `uncertainty="spread"` (the default since December
+2026) adds the spread of the group's members to its error; `"member"` (the old
+default) keeps the single-echo value.
 
 | | tracks on the object (mean) | object has a track | all confirmed tracks per frame | track velocity error vs truth | velocity sign right |
 |---|---|---|---|---|---|
 | pedestrian, no grouping | 5.5 | 100 % | 13.3 | +0.02 m/s | 93 % |
-| pedestrian, grouped (`"member"`, the default) | 1.1 | **81 %** | 6.3 | −0.02 m/s | 95 % |
-| pedestrian, grouped (`"spread"`) | **1.2** (median 1) | 100 % | 6.9 | −0.03 m/s | 95 % |
+| pedestrian, grouped (`"member"`, the old default) | 1.1 | **81 %** | 6.3 | −0.02 m/s | 95 % |
+| pedestrian, grouped (`"spread"`, the default) | **1.2** (median 1) | 100 % | 6.9 | −0.03 m/s | 95 % |
 | cyclist, no grouping | 5.5 | 89 % | 15.3 | +0.00 m/s | 97 % |
-| cyclist, grouped (`"member"`) | 0.4 (median 0) | **31 %** | 5.8 | −0.20 m/s | 99 % |
-| cyclist, grouped (`"spread"`) | **1.25** | 86 % | 7.2 | +0.06 m/s | 96 % |
+| cyclist, grouped (`"member"`, the old default) | 0.4 (median 0) | **31 %** | 5.8 | −0.20 m/s | 99 % |
+| cyclist, grouped (`"spread"`, the default) | **1.25** | 86 % | 7.2 | +0.06 m/s | 96 % |
 
 *Until December 2026 these numbers were 7.7 / 1.5 tracks per person and 99 %
 tracked with the default grouping. They were flattered by a bug: the pipeline
 gave about half of this radar's detections a range error of ~10¹² m, so the
 tracker ignored their range, which happened to hide the problem above. With the
 bug fixed, the default `"member"` grouping tells the tracker "a few cm" and it
-drops the person in 1 frame in 5 and the cyclist in 2 of 3. Use `"spread"`
-whenever you group detections before a tracker.*
+drops the person in 1 frame in 5 and the cyclist in 2 of 3. That is why
+`"spread"` became the default.*
+
+**Everything at its defaults** (default pipeline, `cluster_detections()` defaults, the
+tracker settings `run_chain` uses), scored where the detector saw the object. *Tracks off
+the object* counts confirmed tracks more than 1.5 m or 10° from the labelled object: only
+one object is labelled per frame, so some of these follow real but unlabelled things
+(other people, parked cars, poles), and the number is an upper bound on false tracks.
+
+| recording | tracked (visible frames) | tracks on the object | tracks off the object per frame | track velocity vs camera range rate | sign right |
+|---|---|---|---|---|---|
+| pedestrian (`pms1000`) | 100 % (893) | 1.23 | 5.6 | −0.03 m/s (521 moving frames) | 95 % |
+| cyclist (`bms1000`) | 98 % (759) | 1.47 | 6.0 | +0.06 m/s (514) | 96 % |
+| car (`cms1000`) | 81 % (856) | 1.45 | 6.6 | +0.54 m/s (39; the car mostly crosses) | 74 % |
 
 The cyclist loses a few points of coverage: it sometimes rides next to something
 with a stronger echo, and a group wide enough to collect all of the cyclist's own
@@ -903,7 +915,7 @@ more, because a chain can run from the cyclist into a neighbour. That is why the
 default grows groups around a seed instead.
 
 Reproduce: `raw_adc_awr1843.angle_method_errors`, `fit_calibration`,
-`run_chain(..., cluster={"uncertainty": "spread"})` and `track_counts`.
+`run_chain(..., cluster={})` (defaults) and `track_counts`.
 
 ---
 
@@ -993,20 +1005,28 @@ CFAR (CA, 1e-3), peaks, then the tracker in range-and-velocity mode (the maps ha
 no angle). A track is *on* an object when it falls inside the object's box widened
 by 1 m and 1 m/s. Per labelled frame:
 
+Grouped with the default `cluster_detections()` settings (since December 2026 its
+`uncertainty="spread"`: a group's range and velocity error includes how spread out its
+detections are). In brackets, the old default `uncertainty="member"` (each group keeps its
+strongest echo's own error):
+
 | sequence | objects | tracks per object, raw → grouped | object tracked, raw → grouped | tracks on no labelled object, raw → grouped |
 |---|---|---|---|---|
-| 2019-09-16-12-52-12 (cars) | 286 | 4.4 → 2.0 | 97 → 93 % | 2.2 → 0.6 |
-| 2019-09-16-12-55-51 (cars) | 273 | 4.2 → 2.0 | 95 → 94 % | 1.3 → 0.6 |
-| 2019-09-16-13-11-12 (cars) | 219 | 3.4 → 1.4 | 91 → 92 % | 7.9 → 2.6 |
-| 2020-02-28-12-16-05 (people, bikes) | 842 | 1.9 → **1.07** | 95 → 95 % | 0.44 → 0.33 |
-| 2020-02-28-12-17-57 (people, bikes) | 539 | 1.2 → 0.86 | 80 → 77 % | 0.33 → 0.30 |
-| 2020-02-28-13-08-51 (mixed) | 224 | 1.2 → 0.82 | 76 → 71 % | 2.0 → 0.94 |
-| 2020-02-28-13-11-45 (car, bike) | 142 | 2.8 → 1.3 | 87 → 82 % | 0.60 → 0.27 |
-| 2020-02-28-13-14-35 (car, bike) | 142 | 2.4 → 1.3 | 94 → 89 % | 0.38 → 0.26 |
+| 2019-09-16-12-52-12 (cars) | 286 | 4.4 → 2.3 (2.0) | 97 → 96 % (93) | 2.2 → 1.4 (0.6) |
+| 2019-09-16-12-55-51 (cars) | 273 | 4.1 → 2.3 (2.0) | 95 → 96 % (94) | 1.3 → 1.2 (0.6) |
+| 2019-09-16-13-11-12 (cars) | 219 | 3.4 → 2.0 (1.4) | 91 → 93 % (92) | 7.9 → 5.6 (2.6) |
+| 2020-02-28-12-16-05 (people, bikes) | 842 | 1.9 → **1.06** (1.07) | 95 → 95 % (95) | 0.44 → 0.46 (0.33) |
+| 2020-02-28-12-17-57 (people, bikes) | 539 | 1.2 → 0.89 (0.86) | 80 → 82 % (77) | 0.34 → 0.34 (0.30) |
+| 2020-02-28-13-08-51 (mixed) | 224 | 1.2 → 0.92 (0.82) | 76 → 83 % (71) | 2.0 → 1.2 (0.94) |
+| 2020-02-28-13-11-45 (car, bike) | 142 | 2.8 → 1.4 (1.3) | 87 → 87 % (82) | 0.61 → 0.54 (0.27) |
+| 2020-02-28-13-14-35 (car, bike) | 142 | 2.4 → 1.3 (1.3) | 94 → 94 % (89) | 0.38 → 0.46 (0.26) |
 
-Grouping roughly halves tracks per object and tracks on nothing, for a loss of 0–5
-points of coverage. People and cyclists get about one track each; cars, longer than
-the 1 m range gap, still get about two.
+Grouping roughly halves tracks per object and keeps (or raises) coverage. People and
+cyclists get about one track each; cars, longer than the 1 m range gap, still get about
+two. **The price of the new default:** with only range and Doppler (no angle), the looser
+group uncertainty lets the default tracker keep more tracks on unlabelled echoes, so
+tracks on nothing barely fall for cars (0.6 with the old default). The tracker settings of
+section 10 (merging and sidelobe blanking) bring them down to 0.04–0.17 per frame.
 
 ### Failures, honestly
 
@@ -1052,11 +1072,13 @@ scene, so it holds only receiver noise. That is the whole trick.
   into each map cell, so the noise in a cell behaves like an average of **K = 8** independent
   looks. K comes from the channel count (theory), never from the scored cells. Scored: speeds
   of 4.5 m/s or more, ranges 1.5–26 m, nothing within 2.5 m of the labelled object's range.
-  This region was fixed before any rate was looked at. Three recordings set the method; a
-  fourth (`pms2000`, downloaded afterwards) was kept **untouched** for one final repeat.
+  This region was fixed before any rate was looked at. Three recordings (`bms1000`, `cms1000`,
+  `pms1000`) set the method; a fourth (`pms2000`, downloaded afterwards) was kept **untouched for
+  the CFAR rates** and scored once at the end. (It is not untouched in general: the close-objects
+  work of section 9 had already used it.)
 - **Saab 77 GHz radar** (KTH/SAAB, section 1): one channel, so K = 1; walking-people
-  segments, speeds of 9 m/s or more; CFAR runs along Doppler only (each segment has 5 range
-  cells).
+  segments, speeds of 9 m/s or more; plain CFAR (no equalisation) along Doppler only (each
+  segment has 5 range cells, too few to equalise across range).
 
 Every rate comes with an exact 95 % confidence interval (Clopper-Pearson: the range of true
 rates that could plausibly give the count we saw). The *ratio* is measured rate ÷ design rate:
@@ -1076,30 +1098,47 @@ exactly the amount the median's own noise needs (`cfar.gain_log_variance`).
 
 ### Results
 
-TI AWR1843, three method recordings together (34.8 million scored cells), `equalise=True`:
+TI AWR1843, the **three method recordings** together (26,330,304 scored cells), `equalise=True`
+(95 % intervals in brackets):
 
-| design rate | CA, OS and log-CFAR, `equalise=True` (range over the three) | plain CA-CFAR |
-|---|---|---|
-| 1e-2 | 1.00x | |
-| 1e-3 | 1.04–1.05x | |
-| 1e-4 | 1.12–1.14x | 6.85x |
-| 1e-5 | 1.31–1.34x | |
-| 1e-6 (the default) | 1.81–1.93x (95 % upper limit 2.32–2.45x) | 33.8x |
+| design rate | CA | OS | log | plain CA (no equalisation) |
+|---|---|---|---|---|
+| 1e-2 | 1.00x | 1.00x | 1.01x | 1.88x |
+| 1e-3 | 1.05x | 1.05x | 1.06x | |
+| 1e-4 | 1.13x (1.09–1.17) | 1.14x (1.10–1.18) | 1.15x (1.11–1.19) | 6.85x |
+| 1e-5 | 1.32x | 1.35x | 1.34x | |
+| 1e-6 (the default) | **2.01x** (1.51–2.63) | **1.82x** (1.34–2.42) | **1.94x** (1.44–2.55) | 33.84x |
 
-The untouched recording (`pms2000`), scored once at the end: **1.10x at 1e-4 and 1.66x at
-1e-6 (95 % interval 0.90–2.78x)**.
+The recording kept **untouched for the CFAR rates** (`pms2000`, 8,458,128 cells), scored once
+at the end:
 
-KTH/SAAB (a different radar, K = 1): CA 1.53x and log 0.83x at 1e-4. 1e-6 cannot be reached
-there: too few noise cells.
+| design rate | CA | OS | log | plain CA |
+|---|---|---|---|---|
+| 1e-2 | 0.99x | 0.99x | 0.99x | 1.85x |
+| 1e-3 | 1.01x | 1.03x | 1.02x | |
+| 1e-4 | 1.10x (1.03–1.17) | 1.14x (1.07–1.22) | 1.10x (1.03–1.17) | 6.87x |
+| 1e-5 | 1.30x | 1.28x | 1.35x | |
+| 1e-6 | 1.66x (0.90–2.78) | **2.13x** (1.26–3.36) | 1.42x (0.73–2.48) | 35.35x |
+
+The threshold allowance for the noise of the column medians matters: without it, equalised CA
+reads 1.32x / 2.66x (three recordings) and 1.27x / 2.25x (`pms2000`) at 1e-4 / 1e-6.
+
+KTH/SAAB (a different radar, K = 1, **plain** Doppler-only CFAR, no equalisation): CA 1.53x
+and log 0.83x at 1e-4. 1e-6 cannot be reached there: too few noise cells.
 
 *Chance level* does not apply here (there is nothing to find, only noise to count).
 
 ### Failures, honestly
 
-- **At the default 1e-6 the promise is not kept within 2x once the uncertainty is counted**
-  (upper 95 % limit 2.3–2.5x), and the rate climbs steadily as the setting gets stricter: the
-  far tail of real receiver noise is a little heavier than the Gamma model.
-- **1e-6 has been measured on one radar only.** The second radar has too few noise cells.
+- **At the default 1e-6 the promise is not kept within 2x.** CA reads 2.01x on the three
+  method recordings and OS 2.13x on the untouched one; the upper 95 % limits reach 2.4–3.4x.
+  The rate climbs steadily as the setting gets stricter: the far tail of real receiver noise is
+  a little heavier than the Gamma model.
+- **`equalise=True` has no real-data check of detection probability yet.** Flattening the floor
+  could also hide a weak target in a loud column; only a synthetic test checks that targets are
+  still found.
+- **1e-6, and equalisation at all, have been measured on one radar only.** The second radar
+  has too few noise cells and too few range cells.
 - **On the KTH/SAAB data CA-CFAR runs 1.5x hot already at 1e-4.**
 - **Plain CFAR (the default, `equalise=False`) runs 7–34x hot on this receiver.** Use
   `equalise=True` on real raw data.
@@ -1227,6 +1266,10 @@ was made partly with the radar, so it is a consistency check, not independent tr
 | 2020-02-28-13-11-45 | cyclist 58: 81 % (88), 1.00 (1.02); car 70: 84 % (89), 1.00 (2.05) | 0.27 → 0.04 |
 | 2020-02-28-13-14-35 | cyclist 35: **71 %** (77), 1.00 (1.00); car 87: 94 % (100), 1.17 (1.63) | 0.27 → 0.17 |
 
+Counting only the five held-out sequences (the three marked *tuning* chose the settings, so
+their numbers flatter them): tracks on nothing **0.04–0.17 per frame** (old tracker
+0.21–0.61); on the one held-out car-only sequence 0.61 → 0.06.
+
 ### Results: TI AWR1843 (range, Doppler and angle; camera truth)
 
 Same settings, held out. Velocity is against the camera's range rate (independent truth).
@@ -1299,13 +1342,13 @@ tracker=raw_adc_awr1843.ROBUST_TRACKER, cluster={"uncertainty": "spread"})` with
 | tracker radial velocity vs labelled range rate | TI AWR1843 77 GHz | median +0.02 / +0.00 m/s; 5–6 tracks per object without grouping |
 | nine angle methods vs camera azimuth (same detections) | TI AWR1843 77 GHz | all within −1.1 to −2.9°; pedestrian 100 % found (chance 16 %) |
 | ESPRIT vs Bartlett, held-out calibration | TI AWR1843 77 GHz | gap 0.73° uncalibrated, 0.10° calibrated |
-| tracks per walking person, grouped first (`uncertainty="spread"`) | TI AWR1843 77 GHz | 1.2 (5.5 ungrouped), tracked 100 %, velocity −0.03 m/s |
+| tracks per walking person, all defaults (grouped first) | TI AWR1843 77 GHz | 1.2 (5.5 ungrouped), tracked 100 %, 5.6 tracks off the object per frame, velocity −0.03 m/s |
 | noise averaging measured from the maps | CARRADA 77 GHz | 23–24 looks on all 8 sequences |
 | CFAR false-alarm rate at design 1e-2 (CA / OS / log) | CARRADA 77 GHz | 0.86x / 0.88x / 1.06x; objects found 99–100 % (chance 52–54 %); floor of real echoes ~2e-3 |
-| tracks per object, grouped (people, bikes / cars) | CARRADA 77 GHz | 0.8–1.3 / 1.4–2.0; 0.3–2.6 tracks on no labelled object per frame |
-| CFAR false-alarm rate, equalised, on raw receiver noise (beta) | TI AWR1843 77 GHz | 1.12–1.14x at 1e-4, 1.81–1.93x at 1e-6 (upper 95 % 2.3–2.5x); untouched repeat 1.66x (0.90–2.78) at 1e-6 |
+| tracks per object, grouped with defaults (people, bikes / cars) | CARRADA 77 GHz | 0.9–1.4 / 2.0–2.3; 0.3–5.6 tracks on no labelled object per frame |
+| CFAR false-alarm rate, equalised, on raw receiver noise (beta) | TI AWR1843 77 GHz | three method recordings (26.3 M cells), CA / OS / log: 1.13 / 1.14 / 1.15x at 1e-4, 2.01 / 1.82 / 1.94x at 1e-6; recording untouched for these rates (8.5 M cells): 1.10 / 1.14 / 1.10x and 1.66 / 2.13 / 1.42x |
 | two objects closer than a beamwidth, both within 3° (beta) | TI AWR1843 77 GHz | IAA + split-start ML 0.64 (0.58–0.70), ESPRIT 0.54, Bartlett 0.01; chance ≤ 0.07; 19 object pairs |
-| tracker with merging and blanking (beta) | CARRADA, TI AWR1843, RadarScenes | 1.00–1.17 tracks per object (buses 1.6–1.9); false tracks near cars 0.04–0.07 per frame; coverage 30–99 % |
+| tracker with merging and blanking (beta) | CARRADA, TI AWR1843, RadarScenes | 1.00–1.17 tracks per object (buses 1.6–1.9); tracks on no labelled object 0.04–0.17 per frame on the held-out CARRADA sequences (was 0.21–0.61; the held-out car sequence 0.61 → 0.06) and 0.33–0.66 per scan on RadarScenes (was 1.8–2.3); coverage 30–99 % |
 
 Reproduce: every number on this page comes from `radarbench.validation`.
 `kth_saab.recording_table` + `cross_validate`;

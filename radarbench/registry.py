@@ -448,6 +448,11 @@ def _with_fallback(run, power, ctx):
         return CFARResult(mask, thr, noise, alpha, n_train)
 
 
+def _equalise(power, ctx) -> bool:
+    """``PipelineSettings.cfar_equalise``, for 2-D maps only (a single range bin has no range floor)."""
+    return bool(getattr(ctx.settings, "cfar_equalise", False)) and np.ndim(power) == 2 and np.shape(power)[1] > 1
+
+
 @_builtin("cfar", "ca", "Cell-averaging CFAR: noise = mean of the training ring (best in uniform noise)")
 def cfar_ca(power, ctx):
     """2-D CA-CFAR with exact threshold for the requested Pfa."""
@@ -455,7 +460,8 @@ def cfar_ca(power, ctx):
 
     return _with_fallback(lambda ex: ca_cfar_2d(power, ctx.guard, ctx.train, ctx.settings.pfa,
                                                 n_integrated=ctx.n_integrated, exclude=ex,
-                                                cell_efficiency=ctx.train_efficiency), power, ctx)
+                                                cell_efficiency=ctx.train_efficiency,
+                                                equalise=_equalise(power, ctx)), power, ctx)
 
 
 @_builtin("cfar", "os", "Ordered-statistic CFAR: noise = k-th smallest training cell (robust to nearby targets)")
@@ -468,7 +474,8 @@ def cfar_os(power, ctx):
             return _os_doppler_only(power, ctx.guard[0], ctx.train[0], ctx.settings.pfa,
                                     ctx.settings.os_k_frac, ctx.n_integrated, ex, ctx.train_efficiency)
         return os_cfar_2d(power, ctx.guard, ctx.train, ctx.settings.pfa, ctx.settings.os_k_frac,
-                          n_integrated=ctx.n_integrated, exclude=ex, cell_efficiency=ctx.train_efficiency)
+                          n_integrated=ctx.n_integrated, exclude=ex, cell_efficiency=ctx.train_efficiency,
+                          equalise=_equalise(power, ctx))
 
     return _with_fallback(run, power, ctx)
 
@@ -510,7 +517,8 @@ def cfar_log(power, ctx):
 
     return _with_fallback(lambda ex: log_cfar_2d(power, ctx.guard, ctx.train, ctx.settings.pfa,
                                                  n_integrated=ctx.n_integrated, exclude=ex,
-                                                 cell_efficiency=ctx.train_efficiency), power, ctx)
+                                                 cell_efficiency=ctx.train_efficiency,
+                                                 equalise=_equalise(power, ctx)), power, ctx)
 
 
 # ---- angle ---------------------------------------------------------------------

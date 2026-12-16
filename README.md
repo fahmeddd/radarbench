@@ -121,7 +121,7 @@ tutorial in your browser with nothing to install (the notebooks in
 | 5 | [Micro-Doppler classification](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/05_micro_doppler.md) | rotor blade-tip speed and flashes, spectrograms, a classifier | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/05_micro_doppler.ipynb) |
 | 6 | [The MIT coffee-can radar](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/06_coffee_can.md) | Doppler, ranging and SAR modes from sound-card WAV files | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/06_coffee_can.ipynb) |
 | 7 | [Reading a real recording](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/07_real_recordings.md) *(alpha)* | AERIS-10, TI DCA1000 and CW-module WAV files, known-target checks | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/07_real_recordings.ipynb) |
-| 8 | [Writing a Studio plug-in](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/08_studio_plugin.md) *(beta)* | A/B testing a new CFAR against the stock one | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/08_studio_plugin.ipynb) |
+| 8 | [Writing a Studio plug-in](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/08_studio_plugin.md) *(alpha)* | A/B testing a new CFAR against the stock one | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/08_studio_plugin.ipynb) |
 | 9 | [Synthetic aperture radar (SAR)](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/09_sar.md) | images from a moving radar: backprojection vs omega-k, moving targets, autofocus | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/09_sar.ipynb) |
 | 10 | [Injecting synthetic targets](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/10_injection.md) *(beta)* | add known-truth targets to a real recording; score detection, range AND velocity; Pd vs SNR; ADC clipping | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/10_injection.ipynb) |
 | 11 | [Clutter and multipath](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/11_clutter_multipath.md) *(beta)* | ground, sea and rain clutter vs the radar equation; why spiky clutter multiplies CFAR false alarms; MTI; a target found in clutter with range AND velocity vs truth; two-ray multipath: fading at predicted ranges, low-angle elevation error, roughness, Brewster | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/11_clutter_multipath.ipynb) |
@@ -179,7 +179,7 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `devices` | adapters for real radars and datasets (see below) | coffee-can: **stable**; others *alpha* |
 | `datasets`, `coffeecan`, `aeris10`, `live` | raw-file readers, MIT coffee-can radar, AERIS-10 stream, live DCA1000 capture | coffeecan: **stable**; others *alpha* |
 | `plotting` | range–Doppler, range–angle, spectrograms, RTI, SAR, point clouds, tracks | **stable** |
-| `studio` | RadarBench Studio desktop app (A/B testing) | *beta* |
+| `studio` | RadarBench Studio desktop app (A/B testing); its numbers come from the library parts it calls | *alpha* |
 
 ---
 
@@ -260,11 +260,11 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
 | Heart rate on real people (clinical 24 GHz CW vs ECG) | — | — | 91 % of 20 s windows within 5 beats/min, no double-rate errors |
 | Full chain on real raw ADC (TI AWR1843 vs camera truth) | pedestrian found 100 % of frames (chance 22 %), held-out cyclist 79 % (chance 0.4 %); within ~0.4 m | Doppler within 0.04 m/s of the labelled range rate, sign right 94–97 % | angle within 1–3.5° |
 | Angle methods on real raw ADC (same data) | — | — | all nine (Bartlett to ESPRIT) within −1.1 to −2.9° of the camera; a calibration fitted on one recording cuts ESPRIT's extra offset from 0.73° to 0.10° on another |
-| Tracking on real raw ADC, detections grouped first (`uncertainty="spread"`) | 1.2 tracks per walking person (5.5 ungrouped), tracked in 100 % of frames | track velocity within 0.03 m/s of the labelled range rate | — |
+| Tracking on real raw ADC, everything at its defaults (detections grouped first) *(beta)* | pedestrian / cyclist / car: tracked in 100 / 98 / 81 % of the frames the detector saw them, 1.2 / 1.5 / 1.5 tracks on the object; 5.6–6.6 tracks per frame off the labelled object (some are real, unlabelled objects) | person and cyclist within 0.03 / 0.06 m/s of the camera's range rate, sign right 95–96 % (car: 0.54 m/s, only 39 moving frames) | — |
 | CFAR false alarms on real 77 GHz maps (CARRADA) | CA / OS / log: 0.86x / 0.88x / 1.06x the design rate of 1e-2, with the maps' noise averaging measured from the data | — | 99–100 % of labelled movers found (chance 52–54 %) |
-| CFAR on real raw receiver noise (TI AWR1843, 34.8 M noise-only cells), `equalise=True` *(beta)* | CA / OS / log: 1.12–1.14x the design rate at 1e-4, 1.81–1.93x at the default 1e-6 (95 % upper limit 2.3–2.5x); plain CFAR 6.9x and 34x | — | untouched repeat recording: 1.10x at 1e-4, 1.66x (0.90–2.78) at 1e-6 |
+| CFAR on real raw receiver noise (TI AWR1843), `equalise=True` *(beta)* | three method recordings (26.3 M noise-only cells), CA / OS / log: 1.13 / 1.14 / 1.15x the design rate at 1e-4, 2.01 / 1.82 / 1.94x at the default 1e-6; plain CA 6.85x and 33.8x on the same cells | — | recording kept untouched for these rates (8.5 M cells): 1.10 / 1.14 / 1.10x at 1e-4, 1.66 / 2.13 / 1.42x at 1e-6 |
 | Two objects closer than a beamwidth, real raw ADC vs camera *(beta)* | 246 pairs (19 distinct object pairs), median 5.5° apart, beam 14.3° | — | both angles within 3°: IAA + split-start ML 0.64 (95 % CI 0.58–0.70), ESPRIT 0.54, MUSIC 0.23, Bartlett 0.01; chance ≤ 0.07 |
-| Tracking with merging and sidelobe blanking, CARRADA / TI AWR1843 / RadarScenes *(beta)* | 1.00–1.17 tracks per object (buses, trucks 1.6–1.9); false tracks near cars 0.04–0.07 per frame (was 0.6–2.6) | TI: within 0.02–0.05 m/s of the camera's range rate, sign right 95–97 % | coverage below the 90 % bar for several people/cyclist sequences (61–71 %), RadarScenes (52–81 %) and the TI car (30 %) |
+| Tracking with merging and sidelobe blanking, CARRADA / TI AWR1843 / RadarScenes *(beta)* | 1.00–1.17 tracks per object (buses, trucks 1.6–1.9); tracks on nothing 0.04–0.17 per frame on held-out CARRADA (was 0.21–0.61), 0.33–0.66 per scan on RadarScenes (was 1.8–2.3) | TI: within 0.02–0.05 m/s of the camera's range rate, sign right 95–97 % | coverage below the 90 % bar for several people/cyclist sequences (61–71 %), RadarScenes (52–81 %) and the TI car (30 %) |
 
 ---
 
@@ -275,21 +275,23 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
   have been checked on real 77 GHz data (TI AWR1843 raw ADC with camera truth); the camera truth is
   coarse (tenths of a metre). None of the stable parts has yet had an untouched final-exam dataset or
   an independent review that re-derived its numbers, so each is marked *re-audit pending*.
-- **CFAR is beta.** With `equalise=True` it holds its design false-alarm rate within about 1.1x down to
-  1e-4 on one radar's raw noise, but at the default 1e-6 it reads 1.8–1.9x (upper 95 % limit past 2x),
-  1e-6 has been measured on one radar only, and without `equalise=True` an uneven noise floor makes it
-  run 7–34x hot.
+- **CFAR is beta.** With `equalise=True` (`PipelineSettings(cfar_equalise=True)` in the pipeline) it
+  holds its design false-alarm rate within about 1.15x down to 1e-4 on one radar's raw noise, but at the
+  default 1e-6 it reads 1.4–2.1x (upper 95 % limits 2.4–3.4x), 1e-6 has been measured on one radar only,
+  and its effect on detecting real targets is unchecked. Without it (the default) an uneven noise floor
+  makes CFAR run 7–34x hot on raw data, which also applies to the stable processing chain.
 - **Separating two objects closer than a beamwidth is beta.** On real recordings the best method gets
   both angles within 3° for 64 % of pairs, but only with a channel calibration and larger snapshots than
   the default, from just 19 distinct object pairs; source counting (MDL) over-counts people.
 - **The tracker is beta.** With merging and sidelobe blanking it makes about one track per object, but
   buses and trucks still get 1.6–1.9, and it follows people and cyclists in only 61–71 % of the frames
-  where the detector sees them in several sequences (the bar is 90 %). Grouping must use
-  `cluster_detections(uncertainty="spread")`: with each echo's own few-cm range error, the tracker
-  drops a walking person in about 1 frame in 5.
+  where the detector sees them in several sequences (the bar is 90 %). With everything at its defaults it
+  keeps 5–7 tracks per frame off the one labelled object on the TI recordings, and on CARRADA's
+  range-Doppler maps the default grouping (`uncertainty="spread"`) leaves 0.3–5.6 tracks on nothing per
+  frame unless merging and blanking are turned on.
 - **Only two device readers are hardware-verified:** the MIT coffee-can readers, on MIT's own
-  recordings. Every other reader, the live DCA1000 capture, the RadarSimPy bridge and the GPU engine
-  are alpha: they run, but have never met real hardware (see [Supported radars](#supported-radars)).
+  recordings. Every other reader, the live DCA1000 capture, the RadarSimPy bridge, the GPU engine and
+  RadarBench Studio are alpha: they run, but have never met real hardware (see [Supported radars](#supported-radars)).
 - **Simulated targets have a fixed radar cross-section:** point scatterers with no Swerling-style
   fluctuation. Clutter (ground, sea, rain), two-ray multipath, interference and moving or scanning
   radars can be added as effects, but their realism has not been compared with real recordings.

@@ -70,6 +70,9 @@ class PipelineSettings:
     cfar_guard: tuple[int, int] = (2, 2)  # (doppler, range) cells each side
     cfar_train: tuple[int, int] = (4, 8)
     pfa: float = 1e-6
+    # True = flatten the noise floor across range before CFAR (cfar ``equalise=True``): recommended on
+    # real raw data, where filter roll-off, leakage and phase-noise stripes make plain CFAR run hot
+    cfar_equalise: bool = False
     os_k_frac: float = 0.75
     angle_method: StageSpec = "bartlett"  # 'bartlett', 'mvdr', 'music', 'fft', 'beamscan', 'iaa', 'root_music', 'esprit', 'unitary_esprit', or f(x, ctx)
     angle_grid_deg: np.ndarray | None = None

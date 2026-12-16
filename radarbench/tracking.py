@@ -1165,7 +1165,7 @@ class Tracker:
         gone = {b for _, b in pairs}
         self.merged.extend(pairs)
         for tr in self.tracks:
-            if tr.id in gone:
+            if tr.id in gone and tr.status != "deleted":
                 tr.status = "deleted"
                 self.deleted_tracks.append(tr)
         self._pending_removal = getattr(self, "_pending_removal", set()) | gone
@@ -1419,7 +1419,10 @@ class Tracker:
             used = {di for _, di in pairs}
             unused = [di for di in range(len(dets)) if di not in used]
 
+        pending = getattr(self, "_pending_removal", set())
         for ti, tr in enumerate(self.tracks):
+            if tr.id in pending:  # merged into another track earlier in this update: already deleted
+                continue
             hit = ti in hits
             if hit:
                 tr.hits += 1
@@ -1447,7 +1450,11 @@ class Tracker:
             self.tracks.append(self._new_track(dets[di], t))
 
         keep = []
+        pending = getattr(self, "_pending_removal", set())
         for tr in self.tracks:
+            if tr.id in pending:  # already recorded in deleted_tracks by _remove
+                keep.append(tr)   # (dropped with the other merged tracks below)
+                continue
             if tr.confirmed:
                 dead = tr.misses > self.max_misses
             else:

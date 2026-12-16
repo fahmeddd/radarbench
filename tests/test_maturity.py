@@ -45,37 +45,49 @@ def _filled(e, field):
     return bool(v.strip()) if isinstance(v, str) else bool(v)
 
 
-REAL_DATA_FIELDS = ("scope", "bar", "datasets", "evidence_test", "final_exam", "reviewed", "not_covered")
-MATHS_FIELDS = ("scope", "bar", "evidence_test", "reviewed", "not_covered")
+#: The field that shows each box is ticked (boxes 3, 4, 6 and 7 live in the evidence text and the test).
+BOX_FIELDS = {1: ("bar",), 2: ("datasets",), 5: ("final_exam",), 8: ("evidence_test",), 9: ("reviewed",),
+              10: ("scope", "not_covered")}
 
 
 def test_every_stable_entry_ticks_its_boxes_or_shows_re_audit_pending():
-    """Stable means all ten boxes (maths: boxes 1, 8, 9, 10 against closed-form results). An entry
-    labelled stable before the ladder existed may carry pending_reaudit=True, but must then list the
-    open boxes, which the docs page prints beside it; it still states its scope, what is not
-    covered and the test that re-runs its evidence."""
+    """Stable means all ten boxes (maths: boxes 1, 8, 9, 10 against closed-form results). Every box an
+    entry does not list as open must have its field filled. Only the parts on the frozen allow-list
+    (stable before the ladder existed) may carry pending_reaudit=True; they must list their open boxes,
+    which the docs page prints beside them."""
     for e in mat.all_entries():
         if e.status != mat.STABLE:
             continue
         assert e.evidence_type in (mat.MATHS, mat.REAL_DATA), f"{e.name}: say whether the evidence is maths"
-        need = MATHS_FIELDS if e.evidence_type == mat.MATHS else REAL_DATA_FIELDS
-        missing = [f for f in need if not _filled(e, f)]
+        boxes = mat.MATHS_BOXES if e.evidence_type == mat.MATHS else tuple(mat.STABLE_BOXES)
+        assert set(e.unmet) <= set(boxes), (e.name, e.unmet)
         if e.pending_reaudit:
+            assert e.name in mat.PENDING_REAUDIT_ALLOWED, \
+                f"{e.name}: only parts stable before the ladder may be 're-audit pending'; tick every box"
             assert e.unmet, f"{e.name}: re-audit pending must list the boxes still open"
-            boxes = mat.MATHS_BOXES if e.evidence_type == mat.MATHS else tuple(mat.STABLE_BOXES)
-            assert set(e.unmet) <= set(boxes), (e.name, e.unmet)
-            for f in ("scope", "evidence_test", "not_covered"):
-                assert _filled(e, f), f"{e.name}: {f} is required even while re-audit is pending"
-            if e.evidence_type == mat.REAL_DATA:
-                assert _filled(e, "datasets"), e.name
-            # an open box 5 or 9 means no final exam / no review may be claimed
-            if 5 in e.unmet:
-                assert not e.final_exam, e.name
-            if 9 in e.unmet:
-                assert e.reviewed is None, e.name
         else:
-            assert not missing, f"{e.name}: stable needs {missing} (or pending_reaudit=True with the open boxes)"
-            assert not e.unmet, e.name
+            assert not e.unmet, f"{e.name}: open boxes need pending_reaudit=True (allow-listed parts only)"
+        for box in boxes:
+            if box in e.unmet:
+                continue
+            for f in BOX_FIELDS.get(box, ()):
+                assert _filled(e, f), f"{e.name}: box {box} is not listed as open, so {f!r} must be filled"
+        if 5 in e.unmet:
+            assert not e.final_exam, f"{e.name}: box 5 is open, so no final exam may be claimed"
+        if 9 in e.unmet:
+            assert e.reviewed is None, f"{e.name}: box 9 is open, so no reviewer may be claimed"
+        # what every stable entry states even while a re-audit is pending
+        for f in ("scope", "evidence_test", "not_covered"):
+            assert _filled(e, f), f"{e.name}: {f} is required"
+        if e.evidence_type == mat.REAL_DATA:
+            assert _filled(e, "datasets"), e.name
+
+
+def test_the_re_audit_allow_list_only_shrinks():
+    """Every allow-listed name is a current stable entry (remove names once re-audited or moved down)."""
+    names = {e.name for e in mat.all_entries() if e.status == mat.STABLE}
+    assert mat.PENDING_REAUDIT_ALLOWED <= names, mat.PENDING_REAUDIT_ALLOWED - names
+    assert len(mat.PENDING_REAUDIT_ALLOWED) <= 26
 
 
 def test_re_audit_pending_is_visible_on_the_docs_page():
@@ -122,8 +134,9 @@ def test_device_status_follows_hardware_verified():
 @pytest.mark.parametrize("name,expected", [
     ("tracking", "beta"), ("radarbench.cfar", "beta"), ("pipeline", "stable"), ("detection", "stable"),
     ("live", "alpha"), ("radarsimpy", "alpha"), ("_cupy", "alpha"), ("aeris10", "alpha"),
+    ("studio", "alpha"),
     ("TDMMIMO", "stable"), ("angle", "stable"), ("calibration", "stable"),
-    ("studio", "beta"), ("FMCW", "stable"), ("CWDoppler", "stable"), ("egomotion", "stable"),
+    ("FMCW", "stable"), ("CWDoppler", "stable"), ("egomotion", "stable"),
     ("vitals", "stable"), ("microdoppler", "stable"), ("detection_theory", "stable"),
 ])
 def test_status_lookup(name, expected):

@@ -156,10 +156,10 @@ def test_merging_uses_2d_velocity_when_angle_is_known():
 
 def test_spread_uncertainty_of_a_group():
     parts = [det(20.0, -3.0, power=1.0), det(22.0, -3.1, power=1.0), det(24.0, -2.9, power=1.0)]
-    g_old = rb.cluster_detections(parts, range_gap=3.0, angle_gap_deg=None, method="chain")
-    g_new = rb.cluster_detections(parts, range_gap=3.0, angle_gap_deg=None, method="chain", uncertainty="spread")
+    g_old = rb.cluster_detections(parts, range_gap=3.0, angle_gap_deg=None, method="chain", uncertainty="member")
+    g_new = rb.cluster_detections(parts, range_gap=3.0, angle_gap_deg=None, method="chain")  # "spread" is the default
     assert len(g_old) == len(g_new) == 1
-    assert g_old[0].range_std == 0.05  # the strongest member's, as before
+    assert g_old[0].range_std == 0.05  # the strongest member's (the default before December 2026)
     spread = math.sqrt(np.var([20.0, 22.0, 24.0]))
     assert g_new[0].range_std == pytest.approx(math.hypot(0.05, spread))
     assert g_new[0].velocity_std > 0.1
@@ -191,3 +191,26 @@ def test_sidelobe_blanking_stops_ghost_births_only():
 def test_defaults_are_unchanged():
     t = rb.Tracker()
     assert t.range_rate_check is None and t.merge_range is None and t.sidelobe_db is None
+
+
+def test_hand_over_deletes_the_weaker_partner_once():
+    """Regression: a stronger new track that takes over from a coasting confirmed one (merging on)
+    used to leave the removed partner in the track list for the rest of that update, so the same
+    track could be recorded in deleted_tracks twice (once merged, once for its misses)."""
+    from collections import Counter
+
+    from radarbench.detection import Detection
+    trk = rb.Tracker(sigma_a=1.0, range_std=0.1, velocity_std=0.1, angle_std_deg=1.0,
+                     merge_range=5.0, merge_velocity=1.0)
+    for k in range(25):
+        t = 0.1 * k
+        dets = []
+        if k < 10:   # a weak part of an object, then it fades and its track coasts
+            dets.append(Detection(10 + t, 1.0, 0.0, 20.0, 10.0, 0, 0))
+        if k >= 11:  # the object's strong main echo, 3 m away at the same speed
+            dets.append(Detection(13 + t, 1.0, 0.0, 30.0, 100.0, 0, 0))
+        trk.update(dets, t)
+    assert trk.merged, "the hand-over should have happened"
+    counts = Counter(tr.id for tr in trk.deleted_tracks)
+    assert max(counts.values()) == 1, counts
+    assert all(tr.status == "deleted" for tr in trk.deleted_tracks)

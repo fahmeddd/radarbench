@@ -88,8 +88,12 @@ class Maturity:
         return self.status
 
 
+#: Boxes assumed open for a part labelled stable before the ladder existed, until someone checks them.
+DEFAULT_UNMET = (1, 3, 4, 5, 6, 7, 9)
+
+
 def _stable_pending(name, where, evidence, *, scope, datasets, test, not_covered, bar="",
-                    unmet=(1, 5, 6, 9), evidence_type=REAL_DATA):
+                    unmet=DEFAULT_UNMET, evidence_type=REAL_DATA):
     """A part labelled stable before the ten-box ladder existed: kept stable for now, shown as
     "re-audit pending" with the boxes that are not (yet) ticked."""
     return Maturity(name, where, STABLE, evidence, scope=scope, bar=bar, datasets=tuple(datasets),
@@ -251,26 +255,37 @@ _ENTRIES = [
         scope="77 GHz TDM-MIMO FMCW (TI AWR1843), default settings, people and cyclists within 25 m.",
         datasets=("TI AWR1843 raw ADC, Gao et al. (camera truth)",),
         test="tests/test_validation_raw_adc.py::test_cyclist_held_out_accuracy",
-        not_covered="Other radars' raw data; cars (only 55 moving frames); crowded scenes."),
+        not_covered="Other radars' raw data; cars (only 55 moving frames); crowded scenes; the false-alarm "
+                    "rate of its default (plain) CFAR on real noise, which runs 7-34x hot on raw TI AWR1843 "
+                    "noise at 1e-4 to 1e-6 (PipelineSettings(cfar_equalise=True) fixes most of it; CFAR is "
+                    "beta).",
+        # checked (docs/validation.md section 5): chance levels beside every score (3), conventions fitted on
+        # the pedestrian and the cyclist held out (4), Doppler against the camera's range rate (7)
+        unmet=(1, 5, 6, 9)),
     Maturity(
         "CFAR detectors", "radarbench.cfar", BETA,
         "False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real raw noise from a "
-        "TI AWR1843 (34.8 million noise-only cells, 8 looks known from the channel count), equalised CA, OS and "
-        "log-CFAR (equalise=True) read 1.00x their design rate at 1e-2, 1.04-1.05x at 1e-3, 1.12-1.14x at "
-        "1e-4, 1.31-1.34x at 1e-5 and 1.81-1.93x at the default 1e-6 (95 % upper limits 2.32-2.45x); on an "
-        "untouched repeat recording 1.10x at 1e-4 and 1.66x (0.90-2.78x) at 1e-6. Plain CFAR on the same noise "
-        "reads 6.85x at 1e-4 and 33.8x at 1e-6 (the noise floor is uneven across range). A second radar "
-        "(KTH/SAAB): CA 1.53x and log 0.83x at 1e-4; 1e-6 cannot be reached there (too few cells). On CARRADA "
-        "maps CA, OS and log land at 0.82-1.06x at 1e-2 and find 99-100 % of labelled objects (chance 44-54 %).",
+        "TI AWR1843 (8 looks known from the channel count), with equalise=True: on the three recordings that "
+        "set the method (26.3 million noise-only cells) CA / OS / log read 1.13 / 1.14 / 1.15x their design "
+        "rate at 1e-4 and 2.01x (95 % CI 1.51-2.63) / 1.82x (1.34-2.42) / 1.94x (1.44-2.55) at the default "
+        "1e-6; on a fourth recording kept untouched for the CFAR rates (8.5 million cells) 1.10 / 1.14 / 1.10x "
+        "at 1e-4 and 1.66x (0.90-2.78) / 2.13x (1.26-3.36) / 1.42x (0.73-2.48) at 1e-6. Plain CA-CFAR on the "
+        "three method recordings reads 6.85x at 1e-4 and 33.8x at 1e-6 (the noise floor is uneven across "
+        "range). A second radar (KTH/SAAB, plain Doppler-only CFAR, one channel): CA 1.53x and log 0.83x at "
+        "1e-4; 1e-6 cannot be reached there (too few cells). On CARRADA maps CA, OS and log land at "
+        "0.82-1.06x at 1e-2 and find 99-100 % of labelled objects (chance 44-54 %).",
         to_prove="The default 1e-6 within 2x (upper 95 % limit included) on a second radar's raw noise, scored "
-                 "on an untouched final-exam recording, and an independent review of the numbers.",
-        scope="CA, OS and log-CFAR with equalise=True on 77 GHz FMCW noise (TI AWR1843, KTH/SAAB, CARRADA).",
+                 "on an untouched final-exam recording, detection probability with equalise=True checked on "
+                 "real targets, and an independent review of the numbers.",
+        scope="CA, OS and log-CFAR with equalise=True on raw TI AWR1843 77 GHz noise; plain Doppler-only CFAR "
+              "on KTH/SAAB 77 GHz noise; plain CFAR on CARRADA's archived maps.",
         datasets=("TI AWR1843 raw ADC (Gao et al.)", "KTH/SAAB 77 GHz", "CARRADA 77 GHz maps"),
         bar="Measured false-alarm rate within 2x of the design rate, upper 95 % limit included, at every "
             "design rate down to the default 1e-6, on raw noise from more than one radar.",
         evidence_test="tests/test_validation_cfar_noise.py",
-        not_covered="1e-6 on any radar but one; GO/SO-CFAR on real data; CARRADA's archived maps below 1e-2 "
-                    "(real unlabelled echoes set a floor).",
+        not_covered="1e-6 on any radar but one; equalise=True on any radar but the TI AWR1843; detection "
+                    "probability with equalise=True on real targets (only a synthetic test); GO/SO-CFAR on "
+                    "real data; CARRADA's archived maps below 1e-2 (real unlabelled echoes set a floor).",
         evidence_type=REAL_DATA),
     _stable_pending(
         "Peak grouping and sub-bin interpolation", "radarbench.detection",
@@ -309,7 +324,8 @@ _ENTRIES = [
         scope="Two objects in one range-Doppler neighbourhood, 2-14 deg apart, 8-element array (TI AWR1843).",
         datasets=("TI AWR1843 raw ADC multi-object recordings, Gao et al. (camera truth)",),
         evidence_test="tests/test_validation_two_target_angle.py",
-        not_covered="Counting the objects (MDL over-counts people); three or more objects; other arrays.",
+        not_covered="Counting the objects (MDL over-counts people); three or more objects; other arrays; "
+                    "velocity (no per-object velocity is scored, only angles).",
         evidence_type=REAL_DATA),
     Maturity(
         "Beamforming (adaptive nulling, arrays, beam squint)", "radarbench.beamforming", BETA,
@@ -327,12 +343,15 @@ _ENTRIES = [
         "In simulation, extended-object merging, sidelobe birth blanking and the range-rate test behave as "
         "designed (all three are off by default). On real data, with settings chosen on three CARRADA sequences "
         "and scored on others: about one track per object (1.00-1.17) except buses and trucks (1.6-1.9, "
-        "RadarScenes); tracks on no labelled object near cars 0.04-0.07 per frame on CARRADA (was 0.6-2.6). "
+        "RadarScenes); tracks on no labelled object 0.04-0.17 per frame on the held-out CARRADA sequences (was "
+        "0.21-0.61; the held-out car sequence 0.61 -> 0.06) and 0.33-0.66 per scan on RadarScenes (was 1.8-2.3). "
         "Where the detector sees the object, coverage is 90-96 % for most CARRADA objects but 61-71 % for "
         "several pedestrian and cyclist sequences, 52-81 % by class on RadarScenes, and 30 % for the car in "
         "the TI AWR1843 recordings (96-99 % for the person and the cyclist there). Track radial velocity "
         "within 0.02-0.05 m/s of the camera's range rate (TI AWR1843), sign right 95-97 %. The range-rate "
-        "test never fired on real data.",
+        "test never fired on real data. With everything at its defaults (TI AWR1843): person, cyclist and car "
+        "tracked in 100 / 98 / 81 % of the frames the detector saw them, 1.2-1.5 tracks on the object, and "
+        "5.6-6.6 tracks per frame off the one labelled object (an upper bound on false tracks).",
         to_prove="Coverage of at least 90 % for people and cyclists where the detector sees them (61-71 % in "
                  "several sequences now), one track per bus or truck (1.6-1.9 now), objects crossing at "
                  "near-zero radial speed, range_rate_check shown useful on real data, and an untouched "
@@ -419,13 +438,32 @@ _ENTRIES = [
         to_prove="Run the backend tests on a machine with an NVIDIA GPU and CuPy installed.",
         evidence_test="tests/test_accel.py"),
     Maturity(
-        "RadarBench Studio (desktop app)", "radarbench.studio", BETA,
-        "Automated tests on Windows, Mac and Linux; layout checked at screen sizes from 1024 px to 4K.",
-        to_prove="Use by real people on their own computers; report what breaks.",
+        "RadarBench Studio (desktop app)", "radarbench.studio", ALPHA,
+        "Automated tests on Windows, Mac and Linux that it runs and lays out correctly at screen sizes from "
+        "1024 px to 4K. No quantitative check of its numbers against theory: they come from the library parts "
+        "it calls, each with its own level.",
+        to_prove="Beta: tests that the numbers Studio shows equal the library's on scenes with known truth, "
+                 "within a stated tolerance. Then use by real people on their own computers.",
         evidence_test="tests/test_studio.py"),
 ]
 
 ENTRIES: tuple[Maturity, ...] = tuple(_ENTRIES)
+
+#: The only parts allowed to be "stable, re-audit pending": those already called stable when the ladder
+#: was introduced (December 2026). Frozen: a new part reaches stable only with every box ticked.
+PENDING_REAUDIT_ALLOWED = frozenset({
+    "FMCW waveform model", "CW Doppler waveform model", "Signal processing (windows, FFTs, static-clutter removal)",
+    "Micro-Doppler spectrograms, features and classifiers", "Machine-learning datasets and classifiers",
+    "Ego-motion (the radar's own speed)", "Vital signs (breathing, heart rate)",
+    "MIT coffee-can radar (WAV reader and processing)", "SAR imaging (rail SAR)", "Real-data validation",
+    "Detection theory (Swerling, ROC, required SNR)", "Radar equation and link budget",
+    "Ambiguity function and staggered-PRF unwrapping", "Pulse-compression codes", "Truth matching and scores",
+    "Simulator (point targets)", "Plugin registry, plotting, RadarBench's own file format",
+    "This alpha / beta / stable registry", "Speed-ups: NumPy reference and Numba engine",
+    "Processing chain (raw frame to detections)", "Peak grouping and sub-bin interpolation",
+    "Angle finding (beamscan, MVDR, MUSIC, ESPRIT, ...)", "Channel calibration", "TDM-MIMO FMCW waveform model",
+    "Device reader: coffeecan-ranging", "Device reader: coffeecan-doppler",
+})
 
 #: Docs pages whose main subject is a beta part: each carries a "Beta" banner (checked by the tests).
 BETA_PAGES = {
@@ -434,9 +472,7 @@ BETA_PAGES = {
     "interference.md": "radarbench.interference", "platform.md": "radarbench.platform",
     "scanning.md": "radarbench.scanning", "injection.md": "radarbench.inject",
     "tracking.md": "radarbench.tracking",
-    "studio.md": "radarbench.studio",
     "tutorials/03_angle_point_clouds.md": "radarbench.pointcloud", "tutorials/04_tracking.md": "radarbench.tracking",
-    "tutorials/08_studio_plugin.md": "radarbench.studio",
     "tutorials/10_injection.md": "radarbench.inject", "tutorials/11_clutter_multipath.md": "radarbench.clutter",
     "tutorials/12_beamforming.md": "radarbench.beamforming",
 }
@@ -445,6 +481,7 @@ BETA_PAGES = {
 ALPHA_PAGES = {
     "radarsimpy.md": "radarbench.devices.radarsimpy", "devices.md": "radarbench.devices",
     "tutorials/07_real_recordings.md": "radarbench.devices",
+    "studio.md": "radarbench.studio", "tutorials/08_studio_plugin.md": "radarbench.studio",
 }
 
 BANNER_START = '!!! warning "Beta"'

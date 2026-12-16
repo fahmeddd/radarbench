@@ -1,7 +1,7 @@
 # Tutorial 8: writing a Studio plug-in to test a new algorithm
 
-!!! warning "Beta"
-    Checked so far: Automated tests on Windows, Mac and Linux; layout checked at screen sizes from 1024 px to 4K. Not yet proven: Use by real people on their own computers; report what breaks. See [what's proven, and what's not yet](../maturity.md).
+!!! danger "Alpha"
+    This runs, but don't trust its numbers yet. Checked so far: Automated tests on Windows, Mac and Linux that it runs and lays out correctly at screen sizes from 1024 px to 4K. No quantitative check of its numbers against theory: they come from the library parts it calls, each with its own level. Next: Beta: tests that the numbers Studio shows equal the library's on scenes with known truth, within a stated tolerance. Then use by real people on their own computers. See [what's proven, and what's not yet](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/08_studio_plugin.ipynb)
 

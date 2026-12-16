@@ -1,7 +1,7 @@
 # RadarBench Studio — user guide
 
-!!! warning "Beta"
-    Checked so far: Automated tests on Windows, Mac and Linux; layout checked at screen sizes from 1024 px to 4K. Not yet proven: Use by real people on their own computers; report what breaks. See [what's proven, and what's not yet](maturity.md).
+!!! danger "Alpha"
+    This runs, but don't trust its numbers yet. Checked so far: Automated tests on Windows, Mac and Linux that it runs and lays out correctly at screen sizes from 1024 px to 4K. No quantitative check of its numbers against theory: they come from the library parts it calls, each with its own level. Next: Beta: tests that the numbers Studio shows equal the library's on scenes with known truth, within a stated tolerance. Then use by real people on their own computers. See [what's proven, and what's not yet](maturity.md).
 
 RadarBench Studio is a desktop app for one job: **finding out whether a change to
 the radar signal-processing chain is actually an improvement.** You write a new

@@ -230,7 +230,7 @@ def extract_detections(
 
 def cluster_detections(detections, range_gap: float = 1.0, velocity_gap: float = 2.0,
                        angle_gap_deg: float | None = 10.0, position: str = "centroid",
-                       method: str = "seeded", uncertainty: str = "member") -> list[Detection]:
+                       method: str = "seeded", uncertainty: str = "spread") -> list[Detection]:
     """Merge the detections that belong to one object into a single detection.
 
     First principles: a radar's resolution cell is small (centimetres to tens of
@@ -263,14 +263,15 @@ def cluster_detections(detections, range_gap: float = 1.0, velocity_gap: float =
     ignores angle (range-Doppler maps with no angle, or a single-channel radar).
 
     ``uncertainty`` sets the ``range_std`` / ``velocity_std`` of a merged
-    detection. ``"member"`` (default, the old behaviour) keeps the strongest
-    member's, which describe how well *one echo* was measured. ``"spread"`` adds,
+    detection. ``"spread"`` (the default since December 2026) adds,
     in quadrature, the power-weighted spread of the members' ranges and
     velocities: a group's centre is only as certain as where its echoes sit.
     From one frame to the next the brightest parts of a car (front, wheels,
     rear) swap, so the centre of its echoes jumps by up to its length; told the
     single-echo uncertainty (a few cm), a tracker rejects those jumps as a new
-    object. A single-detection group keeps its own values.
+    object. ``"member"`` (the default before December 2026) keeps the strongest
+    member's values, which describe how well *one echo* was measured. A
+    single-detection group keeps its own values.
 
     The trade-off: objects closer than the gaps in *every* coordinate merge. Two
     people walking side by side at the same speed become one detection, as they

@@ -32,13 +32,15 @@ def test_cfar_false_alarm_rate_on_real_noise(method):
 
 
 @needs
-def test_grouping_halves_tracks_per_object_and_false_tracks():
+def test_grouping_halves_tracks_per_object():
     seq = SEQS.get("2020-02-28-12-16-05") or next(iter(SEQS.values()))
     raw = V.track_sequence(seq)
     grouped = V.track_sequence(seq, cluster={})
     assert grouped["on_object"] < 0.7 * raw["on_object"]
-    assert grouped["off_object"] <= raw["off_object"]
     assert grouped["object_tracked"] > raw["object_tracked"] - 0.03
+    # with the default uncertainty="spread" (range-Doppler only) tracks on nothing no longer fall with
+    # the default tracker (0.44 -> 0.46 here; 0.33 with the old "member"): bounded, see validation.md section 7
+    assert grouped["off_object"] <= 1.15 * raw["off_object"]
 
 
 @needs

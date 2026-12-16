@@ -1,7 +1,7 @@
 # Multi-target tracking, from first principles
 
 !!! warning "Beta"
-    Checked so far: In simulation, extended-object merging, sidelobe birth blanking and the range-rate test behave as designed (all three are off by default). On real data, with settings chosen on three CARRADA sequences and scored on others: about one track per object (1.00-1.17) except buses and trucks (1.6-1.9, RadarScenes); tracks on no labelled object near cars 0.04-0.07 per frame on CARRADA (was 0.6-2.6). Where the detector sees the object, coverage is 90-96 % for most CARRADA objects but 61-71 % for several pedestrian and cyclist sequences, 52-81 % by class on RadarScenes, and 30 % for the car in the TI AWR1843 recordings (96-99 % for the person and the cyclist there). Track radial velocity within 0.02-0.05 m/s of the camera's range rate (TI AWR1843), sign right 95-97 %. The range-rate test never fired on real data. Not yet proven: Coverage of at least 90 % for people and cyclists where the detector sees them (61-71 % in several sequences now), one track per bus or truck (1.6-1.9 now), objects crossing at near-zero radial speed, range_rate_check shown useful on real data, and an untouched final-exam recording. See [what's proven, and what's not yet](maturity.md).
+    Checked so far: In simulation, extended-object merging, sidelobe birth blanking and the range-rate test behave as designed (all three are off by default). On real data, with settings chosen on three CARRADA sequences and scored on others: about one track per object (1.00-1.17) except buses and trucks (1.6-1.9, RadarScenes); tracks on no labelled object 0.04-0.17 per frame on the held-out CARRADA sequences (was 0.21-0.61; the held-out car sequence 0.61 -> 0.06) and 0.33-0.66 per scan on RadarScenes (was 1.8-2.3). Where the detector sees the object, coverage is 90-96 % for most CARRADA objects but 61-71 % for several pedestrian and cyclist sequences, 52-81 % by class on RadarScenes, and 30 % for the car in the TI AWR1843 recordings (96-99 % for the person and the cyclist there). Track radial velocity within 0.02-0.05 m/s of the camera's range rate (TI AWR1843), sign right 95-97 %. The range-rate test never fired on real data. With everything at its defaults (TI AWR1843): person, cyclist and car tracked in 100 / 98 / 81 % of the frames the detector saw them, 1.2-1.5 tracks on the object, and 5.6-6.6 tracks per frame off the one labelled object (an upper bound on false tracks). Not yet proven: Coverage of at least 90 % for people and cyclists where the detector sees them (61-71 % in several sequences now), one track per bus or truck (1.6-1.9 now), objects crossing at near-zero radial speed, range_rate_check shown useful on real data, and an untouched final-exam recording. See [what's proven, and what's not yet](maturity.md).
 
 This guide explains what `radarbench.tracking` does and *why*, starting from
 nothing. If you have done [Tutorial 4](tutorials/04_tracking.md) you have
@@ -415,15 +415,17 @@ a few centimetres for a strong echo. But which part of a body echoes most
 changes from frame to frame (torso, then a swinging leg; a car's front, then its
 wheels), so a group's centre jumps by much more than that. Told "a few cm", the
 tracker treats those jumps as a different object and drops the track.
-`cluster_detections(..., uncertainty="spread")` adds the spread of the group's
-own members to its uncertainty, so the tracker expects the jumps. The default,
-`"member"`, keeps the single-echo value.
+So `cluster_detections` by default (`uncertainty="spread"`) adds the spread of
+the group's own members to its uncertainty, and the tracker expects the jumps.
+`uncertainty="member"` (the default before December 2026) keeps the single-echo
+value.
 
 On the real recordings (see [RadarBench on real data](validation.md)) grouping
-with `uncertainty="spread"` takes tracks per walking person from 5.5 to 1.2,
-keeps the person tracked in 100 % of frames, and leaves the velocity error at
-0.03 m/s. With the default `"member"` the person is dropped in about one frame
-in five. The trade-off is in the gaps: wider gaps give fewer tracks per object
+with the defaults takes tracks per walking person from 5.5 to 1.2, keeps the
+person tracked in 100 % of frames, and leaves the velocity error at 0.03 m/s;
+with `"member"` the person is dropped in about one frame in five. The cost: on
+range-Doppler-only maps (CARRADA) the default tracker then keeps more tracks on
+unlabelled echoes next to cars. The trade-off is in the gaps: wider gaps give fewer tracks per object
 but sometimes swallow a weak object next to a strong one. Cars, longer than the
 default 1 m range gap, still get about two tracks; the next section deals with
 them.
@@ -466,8 +468,9 @@ simulation only.
 On real data (CARRADA, TI AWR1843, RadarScenes; settings chosen on three
 CARRADA sequences and scored on the others), merging plus blanking with 5-of-6
 confirmation gives about one track per object (1.00–1.17; buses and trucks
-still 1.6–1.9) and cuts tracks on nothing near cars from 0.6–2.6 to 0.04–0.07
-per frame. The price is coverage: for several pedestrian and cyclist sequences
+still 1.6–1.9) and cuts tracks on nothing to 0.04–0.17 per frame on the held-out
+CARRADA sequences (from 0.21–0.61) and to 0.33–0.66 per scan on RadarScenes (from
+1.8–2.3). The price is coverage: for several pedestrian and cyclist sequences
 the tracker follows the object in only 61–71 % of the frames where the detector
 sees it. Details, and the failures, in
 [RadarBench on real data](validation.md#10-tracking-on-carrada-ti-awr1843-and-radarscenes).

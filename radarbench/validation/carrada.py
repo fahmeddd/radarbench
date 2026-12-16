@@ -334,7 +334,7 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
     """Tracks per object, coverage, false tracks and velocity, per class, on one sequence.
 
     ``tracking``: ``{"tracker": Tracker keyword arguments, "cluster": cluster_detections keyword
-    arguments or None}``; None = :data:`ROBUST_TRACKING`; ``{"tracker": {}, "cluster": {}}`` is the
+    arguments or None}``; None = :data:`ROBUST_TRACKING`; ``{"tracker": {}, "cluster": {"uncertainty": "member"}}`` is the
     old default (grouping, no new tests). The tracker runs in range-and-velocity mode (the maps
     have no angle). A track is *on* a box when it lies inside the box widened by ``margin_m`` and
     ``margin_mps``.

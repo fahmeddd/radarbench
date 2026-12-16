@@ -1,7 +1,7 @@
 # Tutorial 2: range-Doppler maps and CFAR detection, from first principles
 
 !!! warning "Beta"
-    Checked so far: False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real raw noise from a TI AWR1843 (34.8 million noise-only cells, 8 looks known from the channel count), equalised CA, OS and log-CFAR (equalise=True) read 1.00x their design rate at 1e-2, 1.04-1.05x at 1e-3, 1.12-1.14x at 1e-4, 1.31-1.34x at 1e-5 and 1.81-1.93x at the default 1e-6 (95 % upper limits 2.32-2.45x); on an untouched repeat recording 1.10x at 1e-4 and 1.66x (0.90-2.78x) at 1e-6. Plain CFAR on the same noise reads 6.85x at 1e-4 and 33.8x at 1e-6 (the noise floor is uneven across range). A second radar (KTH/SAAB): CA 1.53x and log 0.83x at 1e-4; 1e-6 cannot be reached there (too few cells). On CARRADA maps CA, OS and log land at 0.82-1.06x at 1e-2 and find 99-100 % of labelled objects (chance 44-54 %). Not yet proven: The default 1e-6 within 2x (upper 95 % limit included) on a second radar's raw noise, scored on an untouched final-exam recording, and an independent review of the numbers. See [what's proven, and what's not yet](../maturity.md).
+    Checked so far: False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real raw noise from a TI AWR1843 (8 looks known from the channel count), with equalise=True: on the three recordings that set the method (26.3 million noise-only cells) CA / OS / log read 1.13 / 1.14 / 1.15x their design rate at 1e-4 and 2.01x (95 % CI 1.51-2.63) / 1.82x (1.34-2.42) / 1.94x (1.44-2.55) at the default 1e-6; on a fourth recording kept untouched for the CFAR rates (8.5 million cells) 1.10 / 1.14 / 1.10x at 1e-4 and 1.66x (0.90-2.78) / 2.13x (1.26-3.36) / 1.42x (0.73-2.48) at 1e-6. Plain CA-CFAR on the three method recordings reads 6.85x at 1e-4 and 33.8x at 1e-6 (the noise floor is uneven across range). A second radar (KTH/SAAB, plain Doppler-only CFAR, one channel): CA 1.53x and log 0.83x at 1e-4; 1e-6 cannot be reached there (too few cells). On CARRADA maps CA, OS and log land at 0.82-1.06x at 1e-2 and find 99-100 % of labelled objects (chance 44-54 %). Not yet proven: The default 1e-6 within 2x (upper 95 % limit included) on a second radar's raw noise, scored on an untouched final-exam recording, detection probability with equalise=True checked on real targets, and an independent review of the numbers. See [what's proven, and what's not yet](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/02_range_doppler_cfar.ipynb)
 
@@ -378,10 +378,12 @@ equalise=False: false-alarm rate 0.00391 (asked for 0.00100)
 equalise=True : false-alarm rate 0.00104 (asked for 0.00100)
 ```
 
-On real raw noise from a TI AWR1843 car radar (34.8 million cells with no object in them), plain
-CA-CFAR reads 6.9x its design rate at 1e-4 and 34x at the library's default 1e-6; with
-`equalise=True` it reads 1.1x and 1.8–1.9x. That last number is still not within 2x once its
-uncertainty is counted, and 1e-6 was reachable on one radar only, so CFAR stays beta. See
+On real raw noise from a TI AWR1843 car radar (26.3 million cells with no object in them, from
+three recordings), plain CA-CFAR reads 6.9x its design rate at 1e-4 and 34x at the library's
+default 1e-6; with `equalise=True` CA, OS and log-CFAR read 1.13–1.15x and 1.82–2.01x. That is
+not within 2x at 1e-6, and 1e-6 was reachable on one radar only, so CFAR stays beta. Detection
+of real targets with `equalise=True` has not been checked on real data yet (only on synthetic
+data). In `RadarPipeline`, turn it on with `PipelineSettings(cfar_equalise=True)`. See
 [RadarBench on real data](../validation.md#8-cfar-on-real-receiver-noise-ti-awr1843-and-kthsaab).
 Use `equalise=True` on real data whose Doppler axis has 16 rows or more; when you measure
 `n_integrated` from such maps, use `estimate_n_integrated(maps, equalise=True)` so both see the

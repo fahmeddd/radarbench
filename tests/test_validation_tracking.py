@@ -17,7 +17,7 @@ from radarbench.validation import carrada as CA
 from radarbench.validation import raw_adc_awr1843 as G
 from radarbench.validation import radarscenes as RS
 
-OLD = {"tracker": {}, "cluster": {}}  # grouping, old tracker defaults
+OLD = {"tracker": {}, "cluster": {"uncertainty": "member"}}  # grouping and tracker as before December 2026
 
 # ------------------------------------------------------------------------------------ CARRADA
 

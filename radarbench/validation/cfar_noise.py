@@ -45,7 +45,8 @@ import numpy as np
 
 PFAS = (1e-2, 1e-3, 1e-4, 1e-5, 1e-6)
 #: AWR1843 sequences used: each holds only slow, labelled people, one cyclist or one slow car.
-#: The first three set the method; pms2000 (downloaded afterwards) is an untouched replication.
+#: The first three set the method; pms2000 (downloaded afterwards) was kept untouched for the CFAR rates
+#: (the close-objects angle work, validation.two_target_angle, had already used it).
 #: Not used: 2019_05_09_mlms003 (up to 12 objects per frame, label tracks jump by tens of m/s) and
 #: 2019_05_29_pbms007 (a motorbike: speed not bounded well enough to clear the scored band).
 GAO_SEQUENCES = ("2019_04_09_bms1000", "2019_04_09_cms1000", "2019_04_09_pms1000", "2019_04_09_pms2000")

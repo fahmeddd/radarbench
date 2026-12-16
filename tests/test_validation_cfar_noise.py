@@ -99,3 +99,27 @@ def test_counting_matches_the_detectors_own_mask(method):
         mine = power / base.noise > al[pfa] * N._gain_factor(al, method, pfa, s2, 248, eff, 8)
         res = fn(power, (2, 2), (4, 8), pfa=pfa, n_integrated=8, exclude=ex, cell_efficiency=eff, equalise=True)
         assert np.array_equal(mine[~ex], res.mask[~ex])
+
+
+SLOW = pytest.mark.skipif(not __import__("os").environ.get("RADARBENCH_SLOW"),
+                          reason="full-data re-run (several minutes); set RADARBENCH_SLOW=1")
+PMS2000 = [p for p in N.gao_sequences() if p.name == "2019_04_09_pms2000"]
+
+
+@SLOW
+@needs_gao
+def test_awr1843_headline_at_1e6_reproduces():
+    """Re-runs the published 1e-6 headline on every frame (docs/validation.md section 8): the three
+    method recordings (26,330,304 noise-only cells) and, separately, pms2000 (untouched for the CFAR
+    rates, 8,458,128 cells). The counts are deterministic, so they must match the page exactly."""
+    want = {"three": (26_330_304, {"ca": 53, "os": 48, "log": 51}),
+            "pms2000": (8_458_128, {"ca": 14, "os": 18, "log": 12})}
+    runs = {"three": GAO}
+    if PMS2000:
+        runs["pms2000"] = PMS2000
+    for name, seqs in runs.items():
+        r = N.gao_false_alarms(seqs, pfas=(1e-6,))
+        cells, hits = want[name]
+        for m, k in hits.items():
+            row = _ratio(r, m, 1e-6)
+            assert row["cells"] == cells and row["false_alarms"] == k, (name, m, row)

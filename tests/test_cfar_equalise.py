@@ -124,3 +124,22 @@ def test_equalised_rate_holds_in_the_far_tail():
     (simulation); with it, the rate stays at design far out in the tail."""
     maps = _noise_maps(400, seed=8)
     assert 0.6 < _rate(maps, 1e-5, True) < 1.5
+
+
+def test_pipeline_setting_cfar_equalise():
+    """PipelineSettings(cfar_equalise=True) runs the pipeline's CFAR with equalise=True (off by default):
+    the target is still found at the right range and velocity, and the threshold changes."""
+    import radarbench as orad
+    from radarbench.simulate import simulate_frame
+    assert orad.PipelineSettings().cfar_equalise is False
+    wf = orad.FMCW(fc=77e9, bandwidth=1e9, chirp_duration=40e-6, sample_rate=10e6, n_samples=128,
+                   n_chirps=64, n_rx=4)
+    ra = wf.range_axis()
+    raw = simulate_frame(wf, [orad.Target(float(ra[40]), 3.0, angle_deg=5.0, snr_db=-10)], rng=1)
+    plain = orad.RadarPipeline(wf).process(raw)
+    pipe = orad.RadarPipeline(wf, orad.PipelineSettings(cfar_equalise=True))
+    eq = pipe.process(raw)
+    for res in (plain, eq):
+        (d,) = res.detections
+        assert abs(d.range - ra[40]) < 0.1 and abs(d.velocity - 3.0) < 0.1
+    assert not np.allclose(eq.threshold, plain.threshold)  # the equalised CFAR really ran
