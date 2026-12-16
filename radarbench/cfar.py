@@ -1027,7 +1027,8 @@ def effective_looks(cube: np.ndarray, exclude: np.ndarray | None = None, n_integ
     return looks[None, :]
 
 
-def balance_channels(cube: np.ndarray, columns, exclude: np.ndarray | None = None, trim: float = 3.0) -> np.ndarray:
+def balance_channels(cube: np.ndarray, columns, exclude: np.ndarray | None = None, trim: float = 3.0,
+                     neighbours: int = 0) -> np.ndarray:
     """Give every channel the same noise level in the chosen range columns, before powers are added.
 
     Why: where :func:`effective_looks` finds fewer looks than channels on raw TI AWR1843 data (the
@@ -1043,11 +1044,27 @@ def balance_channels(cube: np.ndarray, columns, exclude: np.ndarray | None = Non
     level), so the column keeps its overall level. Only ``columns`` (bool or index array over
     range) are touched. Returns a new (channels, Doppler, range) cube; measure the looks again on
     it before passing ``looks=``.
+
+    ``neighbours`` (opt-in, default 0): also balance the ``neighbours`` columns on each side of every
+    chosen column, each with its own channel levels. Why: the range FFT's window spreads anything
+    that sits in one range bin over its main lobe (a Hann window: the bin itself and two bins on
+    each side), so the extra noise of one channel leaks into the neighbouring columns too, but
+    too weakly there for :func:`effective_looks` to flag them. On raw TI AWR1843 data the largest
+    channel's level is 1.88x the mean in a flagged column, 1.25x one column away, 1.16x two away and
+    1.14x further out (that last value is only the estimate's own scatter); the columns next to
+    the flagged ones held a large part of the false alarms left at 1e-6 (docs/validation.md,
+    section 8, round 3). ``neighbours=2`` matches a Hann range window.
     """
     x = np.array(cube, copy=True)
     n_ch, n_d, n_r = x.shape
     cols = np.zeros(n_r, bool)
     cols[np.asarray(columns).reshape(-1)] = True
+    if neighbours > 0 and cols.any():
+        grown = cols.copy()
+        for k in range(1, int(neighbours) + 1):
+            grown[k:] |= cols[:-k]
+            grown[:-k] |= cols[k:]
+        cols = grown
     if n_ch < 2 or not cols.any():
         return x
     pc = x.real ** 2 + x.imag ** 2

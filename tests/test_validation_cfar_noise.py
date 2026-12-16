@@ -315,3 +315,48 @@ def test_second_exam_reproduces():
     assert r["radar_removed"]["cells"] == 8_476_684 and r["radar_removed"]["hits"]["ca"][1e-6] == 832
     lo4, lo6 = _ratio(r["labels_only"], "ca", 1e-4), _ratio(r["labels_only"], "ca", 1e-6)
     assert lo4["cells"] == 40_786_144 and (lo4["false_alarms"], lo6["false_alarms"]) == (5782, 900)
+
+
+# ----------------------------------------------------------------------------- round 3 (December 2026)
+
+EXAM3 = N.gao_exam3_sequences()
+
+
+@pytest.mark.realdata
+@pytest.mark.skipif(len(TUNING2) < 8, reason="round-2 tuning recordings not under RADARBENCH_DATA_DIR")
+def test_a_persistent_hot_cell_sits_at_a_fixed_range_and_speed():
+    """Round-3 diagnosis: in pbss000 the cells at 3.79 m (range bin 17) and about -5 m/s hold a steady extra
+    level the CFAR ring cannot see (about 1.26x over the recording; ordinary cells 1.00 +- 0.04 with every
+    10th frame). It is the main cause of the 1e-6 alarms left after neighbour balancing."""
+    seq = next(p for p in TUNING2 if p.name.endswith("pbss000"))
+    m = N.long_term_level(seq, balance_neighbours=N.GAO_BALANCE_NEIGHBOURS, step=10)
+    assert m[46:51, 17].mean() > 1.15
+    va = N._gao_setup()[0].velocity_axis
+    assert np.median(m[np.abs(va) >= 4.5][:, 7:117]) == pytest.approx(1.0, abs=0.01)
+
+
+@pytest.mark.realdata
+@pytest.mark.skipif(len(GAO) < 3, reason="AWR1843 raw ADC data not under RADARBENCH_DATA_DIR")
+def test_balance_neighbours_cost_no_real_detections():
+    """Balancing the columns next to the flagged ones finds the labelled people, cyclist and car as often as
+    balancing the flagged columns alone (subset of frames; full count in docs/validation.md)."""
+    a = N.gao_object_detections(GAO, looks="balanced", max_frames=50, step=5)
+    b = N.gao_object_detections(GAO, looks="balanced", max_frames=50, step=5,
+                                balance_neighbours=N.GAO_BALANCE_NEIGHBOURS)
+    assert a["objects"] == b["objects"] > 120 and b["detected"] >= a["detected"]
+
+
+@SLOW
+@pytest.mark.realdata
+@pytest.mark.skipif(len(TUNING2) < 8, reason="round-2 tuning recordings not under RADARBENCH_DATA_DIR")
+def test_round3_tuning_reproduces():
+    """Round 3 tuning (same 8 recordings and cells as round 2, channels balanced in the flagged columns and two
+    columns either side): CA 1.41x, OS and log 1.33x at 1e-6."""
+    r = N.gao_false_alarms(TUNING2, pfas=(1e-4, 1e-6), looks="balanced", region=N.GAO_REGION_V2,
+                           balance_neighbours=N.GAO_BALANCE_NEIGHBOURS)
+    want = {"ca": (3631, 49), "os": (3743, 46), "log": (3639, 46)}
+    for m, (k4, k6) in want.items():
+        a, b = _ratio(r, m, 1e-4), _ratio(r, m, 1e-6)
+        assert a["cells"] == 34_654_198 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)
+    lo = _ratio(r["labels_only"], "ca", 1e-6)
+    assert lo["cells"] == 41_396_608 and lo["false_alarms"] == 90

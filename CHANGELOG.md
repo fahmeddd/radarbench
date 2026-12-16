@@ -8,6 +8,22 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (CFAR round 3: where the last alarms at 1e-6 come from)
+- **`cfar.balance_channels(..., neighbours=)`** (opt-in; the default 0 is unchanged). The range FFT's Hann
+  window spreads one receiver's extra noise from a strong reflector's column into the two columns on each side,
+  too weakly there to be flagged; `neighbours=2` balances them too. On the eight round-2 tuning recordings
+  (same 34.7 M cells) CA goes from 1.56x to 1.41x at 1e-6, OS and log from 1.53-1.56x to 1.33x; simulated
+  noise and detections of the labelled people, cyclist and car are unchanged, and 1e-4 moves by under 1 %.
+- **Diagnosis of the remaining excess** (docs/validation.md, section 8, round 3): the tail matches theory down
+  to 1e-4; beyond it, 41 % of the extra alarms come from a few persistent hot cells (a steady signal from one
+  direction at a fixed range and speed, not receiver noise) and 38 % from the reflector columns' neighbours.
+  After the change most of what is left is the persistent signal, which a noise-only rule must handle, not
+  CFAR. `cfar_noise.long_term_level`, `GAO_BALANCE_NEIGHBOURS`, `gao_exam3_sequences`, and
+  `balance_neighbours=` on the AWR1843 harness functions.
+- A per-cell history ("clutter map") was tried and rejected: it cost 2.7 % of the real detections.
+- No second radar qualifies yet (round-3 survey of a dozen public datasets in docs/validation.md). CFAR stays
+  beta.
+
 ### Added (CFAR: measured looks; stricter real-noise validation)
 - **`cfar.effective_looks` and `looks=` on `ca_cfar_2d`, `os_cfar_2d` and `log_cfar_2d`** (opt-in; defaults
   unchanged). A CFAR set for K looks runs hot in a range column whose noise the K channels partly share (or that

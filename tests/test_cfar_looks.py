@@ -192,6 +192,64 @@ def test_signal_gate_keeps_a_coherent_echo_column_at_k():
         assert plain[0, 30] < 8 and gated[0, 30] == plain[0, 30]
 
 
+def test_balance_neighbours_default_is_unchanged():
+    """neighbours=0 (the default) touches exactly the chosen columns, as before round 3."""
+    c = next(_cube(1, seed=3))
+    c[3][:, 40] *= 2.0
+    cols = np.zeros(c.shape[2], bool)
+    cols[40] = True
+    a = C.balance_channels(c, cols)
+    b = C.balance_channels(c, cols, neighbours=0)
+    assert np.array_equal(a, b)
+    assert np.array_equal(a[:, :, 39], c[:, :, 39]) and np.array_equal(a[:, :, 41], c[:, :, 41])
+    d = C.balance_channels(c, cols, neighbours=2)
+    assert np.array_equal(d[:, :, 40], a[:, :, 40])
+    assert not np.array_equal(d[:, :, 41], c[:, :, 41]) and np.array_equal(d[:, :, 43], c[:, :, 43])
+
+
+def test_balance_neighbours_fixes_the_leaked_columns():
+    """A Hann range window spreads one channel's extra noise from its column into the next ones,
+    too weakly for effective_looks to flag them: one channel at 4x in the centre column and 2x
+    one column away. Balancing only the flagged column leaves the neighbours hot at 1e-3; with
+    neighbours=2 they come back to the design rate."""
+    rho = window_power_correlation(np.hanning(255), 8)
+    rng = np.random.default_rng(17)
+    centre = np.array([30, 70])
+    side = np.array([29, 31, 69, 71])
+    pfa, h0, h2, cells = 1e-3, 0, 0, 0
+    for c in _cube(40, seed=13):
+        c = c.copy()
+        c[3][:, centre] *= 2.0 * np.exp(1j * rng.uniform(0, 2 * np.pi, (255, len(centre))))
+        c[3][:, side] *= np.sqrt(2.0) * np.exp(1j * rng.uniform(0, 2 * np.pi, (255, len(side))))
+        lk = C.effective_looks(c, rho_doppler=rho)
+        for nb in (0, 2):
+            b = C.balance_channels(c, lk[0] < 8, neighbours=nb)
+            lkb = C.effective_looks(b, rho_doppler=rho)
+            m = C.ca_cfar_2d((np.abs(b) ** 2).sum(0), GUARD, TRAIN, pfa=pfa, n_integrated=8, equalise=True,
+                             looks=lkb).mask[:, side].sum()
+            if nb == 0:
+                h0 += int(m)
+            else:
+                h2 += int(m)
+        cells += 255 * len(side)
+    assert h0 / cells / pfa > 1.35, h0 / cells / pfa   # seeded: 1.50
+    assert 0.6 < h2 / cells / pfa < 1.25, h2 / cells / pfa   # seeded: 1.18
+
+
+def test_balance_neighbours_leave_a_gated_coherent_column_alone():
+    """With signal_gate, a coherent echo's column is not flagged, so neighbours= has nothing to grow
+    from: the cube is the same with and without it, and a target there is found as before."""
+    rho = window_power_correlation(np.hanning(255), 8)
+    rng = np.random.default_rng(4)
+    for c in _cube(3, seed=9):
+        c = c.copy()
+        steer = np.exp(1j * rng.uniform(0, 2 * np.pi, 8))
+        c[:, :, 70] += 0.7 * steer[:, None] * np.exp(1j * rng.uniform(0, 2 * np.pi, 255))[None, :]
+        lk = C.effective_looks(c, rho_doppler=rho, signal_gate=0.5)
+        assert lk[0, 70] == 8
+        assert np.array_equal(C.balance_channels(c, lk[0] < 8, neighbours=2), C.balance_channels(c, lk[0] < 8))
+
+
 def test_matched_gamma_under_corrects_the_far_tail():
     """Why looks= alone is not enough for unequal channels: one channel at 4x and seven at 1x has
     K_eff = 121 / 23 = 5.26 and the same mean as Gamma(5.26), but its true tail at the Gamma

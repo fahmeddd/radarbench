@@ -1383,6 +1383,146 @@ of this receiver's noise is still heavier than the model, even after equalising 
   whole scene, so it was not used.
 - **Glasgow** (above) and **KTH/SAAB** (too few cells) were tried before.
 
+### Round 3 (December 2026): where the last alarms at 1e-6 come from
+
+Round 2's best method (equalised, channels balanced, measured looks) read 1.56x at 1e-6 on the
+tuning data and 2.10x on the second exam. Before changing anything, round 3 asked *where* the extra
+alarms come from. Everything in parts 1-4 uses only the eight round-2 tuning recordings, rule v2 with
+the fixed-detector checks, and the same 34,654,198 cells as round 2 (CA reproduces round 2's 3,626
+alarms at 1e-4 and 54 at 1e-6 exactly).
+
+**1. The tail, measured against theory.** A CFAR compares each cell with a threshold set for a
+design rate. Moving the design rate from 1e-1 down to 1e-7 traces out the whole tail of the test
+statistic. Measured alarms ÷ expected alarms (balanced CA):
+
+| design rate | 1e-1 | 1e-2 | 1e-3 | 1e-4 | 1e-5 | 3.2e-6 | 1e-6 | 3.2e-7 | 1e-7 |
+|---|---|---|---|---|---|---|---|---|---|
+| measured ÷ expected | 0.99 | 0.99 | 1.00 | 1.05 | 1.19 | 1.32 | 1.56 | 1.46 | 1.15 (4 alarms) |
+
+The tail matches theory down to 1e-4 and is too heavy beyond it. A second check leaves the CFAR out
+altogether: divide each cell by the median of its own range column (a nearly exact noise level, from
+about 240 cells) and compare the result with the Gamma(8) tail directly (columns with 8 looks only).
+At tail probabilities of 3e-2 / 8e-4 / 6e-5 / 2.4e-6 / 5e-7 the measured tail is 1.00 / 1.07 / 1.21 /
+1.41 / 1.67x the Gamma(8) one. So the excess is in the data, not in the CFAR's training estimate.
+
+**2. Where the alarms are.** The 54 alarms at 1e-6 (34.7 expected, so 19.3 too many), sorted into
+causes that do not overlap (expected = cells of that kind x 1e-6; a *persistent hot cell* is one whose
+level relative to its CFAR training ring, averaged over its whole recording, is 1.05x or more,
+`cfar_noise.long_term_level`; the second row is the reflector columns of section 8 and their
+neighbours):
+
+| cause | alarms | expected | ratio | extra alarms | share of the extra |
+|---|---|---|---|---|---|
+| persistent hot cell (64,229 cells) | 8 | 0.1 | 125x | +7.9 | 41 % |
+| within 2 range bins of a column with fewer than 8 looks | 13 | 5.7 | 2.3x | +7.3 | 38 % |
+| 1.5-8 m, everything else | 12 | 9.1 | 1.3x | +2.9 | 15 % |
+| 8-26 m, everything else | 21 | 19.8 | 1.06x | +1.2 | 6 % |
+
+At 1e-5 (411 alarms, 346.5 expected) the shares are 35 % / 42 % / 22 % / 1 %. Far from the strong
+still reflectors (8-26 m) the receiver's noise keeps the promise. Other ways of cutting the same alarms:
+
+- *By recording:* six of the eight read 1.4x or more; no single recording carries the excess.
+- *By speed:* 2.2x at 4.5-5.5 m/s (where the hot cells are), 1.3-1.5x faster.
+- *By frame:* every alarm at 1e-6 is in a different frame (0.15 frames with two were expected), so
+  these are not bursts of interference. At 1e-5, 36 frames hold two or more (13.8 expected).
+- *By channel:* the alarms look like noise across the 8 channels. The strongest beam holds 41 % of a
+  cell's power (median), random noise cells 39 %, and the alarms point in every direction.
+- *Persistence:* 12 of the 54 have a strong cell (above the 1e-3 threshold) within two bins in a
+  neighbouring frame; about 5 would by chance. Four of the 12 are hot cells and three sit in the
+  reflector columns.
+
+**3. What the hot cells are.** In `pms2000`, `pbms002` and `pbss000` (more weakly in `bms1000` and
+`cms1000`; two recording days) the cells at 3.79 m and -4.9 to -5.1 m/s sit 7-38 % above their ring
+for the whole recording. Their channel pattern is steady: one direction holds 47 % of their power
+(noise: 12.5 %), so it is a real signal arriving from one direction. It does not move: its range
+and speed stay fixed for 30 seconds. It does not line up with the strong still reflector in the same
+range bin (alignment 0.11; chance 0.125), so it is not that reflector's own sideband. It is a fixed
+spur or something steady that vibrates or rotates; the data cannot tell which. Either way it is not
+receiver noise, and a CFAR is right to flag it.
+
+The brief for this round said: if most of the excess comes from real, unlabelled objects, stop and
+fix the noise-only rule instead. Here the persistent signal is 41 % of the excess (not most), and it
+is not a moving object, so round 3 went on with the second cause.
+
+**4. The improvement: balance the neighbouring columns too** (`cfar.balance_channels(...,
+neighbours=2)`, opt-in; `cfar_noise.GAO_BALANCE_NEIGHBOURS`). The range FFT uses a Hann window. A
+window turns anything that sits in one range bin into a main lobe five bins wide (the bin and two
+on each side). So the extra noise of one receiver in a strong reflector's column leaks into the
+columns next to it, too weakly there for `effective_looks` to flag them. Measured (every 10th frame):
+the noisiest channel's level is 1.88x the channels' mean in a flagged column, 1.25x one column away,
+1.16x two away and 1.14x further out (that last value is only the estimate's own scatter). Balancing
+two columns either side of each flagged column, each with its own channel levels, treats the whole
+main lobe. Neighbours = 2 comes from the window's shape, not from trying values.
+
+Also tried (iteration 1) and **rejected**: a per-cell history (a "clutter map"): each cell's running
+median of its own CFAR statistic over earlier frames, the map divided by it where it is clearly
+raised. It removed 4 of the 8 hot-cell alarms, but the labelled people, cyclist and car were found in
+8,674 of 9,235 object-frames instead of 8,927 (2.7 % fewer): people who walk back and forth at the
+same ranges and speeds look "persistent" too. It would also hide steady real signals, the wrong job
+for a noise test.
+
+**5. Before and after on the tuning data** (iteration 2; same 34,654,198 cells; ratio, then the
+Clopper-Pearson and block-bootstrap 95 % intervals):
+
+| design rate | CA before | CA after | OS before | OS after | log before | log after |
+|---|---|---|---|---|---|---|
+| 1e-4 | 3,626: 1.05x (1.01-1.08; 1.01-1.09) | 3,631: 1.05x (1.01-1.08; 1.01-1.09) | 3,715: 1.07x | 3,743: 1.08x (1.05-1.12; 1.04-1.12) | 3,635: 1.05x | 3,639: 1.05x (1.02-1.08; 1.01-1.09) |
+| 1e-5 | 411: 1.19x | 408: 1.18x | 1.21x | 418: 1.21x | 1.17x | 402: 1.16x |
+| 1e-6 | 54: 1.56x (1.17-2.03; 1.15-2.00) | 49: **1.41x** (1.05-1.87; 1.02-1.83) | 53: 1.53x (1.15-2.00; 1.11-1.95) | 46: **1.33x** (0.97-1.77; 0.97-1.70) | 54: 1.56x (1.17-2.03; 1.14-1.98) | 46: **1.33x** (0.97-1.77; 0.95-1.74) |
+
+From the labels alone (41,396,608 cells, the bound): CA 2.27x → 2.17x at 1e-6. At 1e-4 the change
+adds 4-28 alarms (0.1-0.8 %), well inside the intervals.
+
+After the change, range bin 17 (the hot cells) holds 8 of CA's 49 alarms: 7.7 of the 14.3 extra (54 %).
+**Most of what is left is that persistent signal**, which belongs in the noise-only rule, not in
+CFAR. Everywhere else CA reads 41 alarms where about 34.4 are expected (1.19x).
+
+Checks of the change:
+
+- *Detections of real targets* (every labelled frame of the eight tuning recordings, flagged within
+  1 m of the labelled range at the default 1e-6, as `gao_object_detections`; 9,235 object-frames): identical with and without neighbours for every
+  method: CA 8,927, OS 8,972, log 8,967.
+- *Simulated white noise* (1,500 frames through the same chain with the radar's mover checks,
+  18.4 M cells): the counts at 1e-6 are identical with and without neighbours (CA 11, OS 15, log 11
+  where 18.4 are expected: 0.60x / 0.82x / 0.60x, slightly conservative as before), and at 1e-4 they
+  change by at most one alarm (CA 1,664 → 1,665, 0.91x).
+- *The coherent-column guard:* with `signal_gate`, a coherent echo's column is not flagged, so there
+  is nothing to grow from and the cube is the same with and without neighbours
+  (`tests/test_cfar_looks.py`). A simulated channel at 2x in the columns next to a flagged one runs
+  1.50x at 1e-3 with the flagged column balanced alone and 1.18x with neighbours = 2.
+
+**6. A second radar: the round-3 search.** Every host was checked from here (HTTP status in
+brackets). No dataset qualifies: each needs unprocessed complex data, a noise-only region fixed by
+physics or labels, no strong spurs, and about 10 million noise-only cells.
+
+| dataset | radar | reachable? | verdict |
+|---|---|---|---|
+| RaDelft (4TU) | TI 4-chip cascade, moving car | page yes (200); files need an access request form | needs a request (owner) |
+| K-Radar | 4D radar on a moving car | GitHub 403 here; the data is shared on request | needs a request (owner); a moving car, so no simple noise-only rule |
+| HuPR | two TI IWR1843 boards | Hugging Face, gated (institutional request) | needs a request; same chip family as the AWR1843, a weak second radar at best |
+| MMVR | indoor, MERL | Zenodo 403 here | its paper describes processed heat maps, not complex data |
+| mmBody | Arbe 4D imaging radar | OneDrive (403 here) | point clouds only |
+| RT-Pose (Hugging Face `tkwer/RT-Pose`) | TI 4-chip cascade (AWR2243), still radar, people | yes, raw ADC, 3.8 GB per sequence | the fastest speed it can measure is about 1.2 m/s (12 transmitters take turns, 65 µs per chirp), slower than a walking person's limbs, so no speed band is free of the person: no noise-only region |
+| Radatron | TI cascade | EPFL FTP host does not answer | unreachable |
+| RADDet | TI AWR1843 (same chip) | Google Drive closed; OneDrive 403; raw ADC on Baidu (account) | weak second radar anyway; unreachable |
+| ColoRadar sample (Hugging Face `Voxel51/ColoRadar-Sample`) | TI cascade + AWR1843, handheld | yes | raw ADC samples left out of this copy (heat maps only); the original still needs a sign-in |
+| Indoor FireRescue (Hugging Face `yysd123/indoor_mmwave`) | TI cascade, carried through buildings | yes, 2-5 GB zips | a moving radar sees the still world at many speeds, and 16 chirps per frame give a short speed axis: no noise-only region |
+| Gesture radar (Hugging Face `otsol/wearable-mmwave-radar-dataset`) | 60 GHz, 3 receivers | yes | fastest speed it can measure is 2.1 m/s, about a moving hand's: no noise-only region |
+| RaDICaL, ColoRadar (originals) | | 403 / sign-in (as in round 2) | unreachable |
+
+**7. The third exam: the rule, written before any of its radar data was read** (2026-12-16 14:11
+CST). Every recording of the release (22 in all) whose radar data had never entered a CFAR rate:
+not the eight tuning recordings and not the twelve of the second exam. That leaves exactly two,
+`cm1s000` and `cm1s014` (`GAO_EXAM3_SEQUENCES`), with a car in every labelled frame and only 88 + 137
+labelled frames. From the labels alone rule v2 leaves about 0.70 million cells. **This was known
+before scoring: at 1e-6 about 0.7 alarms are expected, and even zero alarms would leave an upper
+95 % limit of 5.3x the design rate. The third exam cannot pass 1e-6 whatever happens**; it can test
+1e-4 (about 70 alarms expected). Method frozen before scoring: equalise, channels balanced in the
+flagged columns and two columns either side, measured looks, rule v2 with the fixed-detector checks,
+CA / OS / log, design rates 1e-2 to 1e-6, bootstrap over 1-second blocks. Scored once.
+
+*Not scored yet: this version of the page freezes the method and the scoring rules before the third exam is read.*
+
 ### Failures, honestly
 
 - **At the default 1e-6 the promise is not kept within 2x on this radar.** The second exam reads
