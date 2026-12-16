@@ -348,3 +348,16 @@ def test_failed_save_leaves_no_temporary_file(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError):
         K._save(tmp_path / "c" / "x.npz", [0], [K.encode([])], len(K._fields()[1]))
     assert list((tmp_path / "c").iterdir()) == []
+
+
+def test_code_hash_does_not_depend_on_reference_counts_or_hash_seed():
+    """On Python 3.10/3.11 ``marshal.dumps`` of a code object changes with reference counts, which once made
+    a warm run miss the cache. The hash must be the same however many references the constants have."""
+    from radarbench.validation import _cache as C
+
+    def f(x):
+        return [x, "abc", (1, 2), x in {"p", "q", "r"}, lambda y: y + 1.5]
+
+    before = C._code(f)
+    extra_refs = [f.__code__.co_consts for _ in range(10)] + list(f.__code__.co_consts) * 3
+    assert C._code(f) == before and extra_refs

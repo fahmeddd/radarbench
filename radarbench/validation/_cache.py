@@ -18,7 +18,7 @@ Only when *everything* that produced it is the same. The entry's name is a SHA-2
 * the input files: path, size and modification time of every frame file, in order;
 * the calling function's name (``tag``) and the settings it passes (``params``), hashed by value
   (arrays by their bytes, dataclasses field by field, functions by their compiled code);
-* the compiled code *as loaded in memory* (bytecode, via ``marshal``) of the detection functions passed in
+* the compiled code *as loaded in memory* (bytecode, names and constants) of the detection functions passed in
   ``code``, plus the module-level values, same-module functions and classes, and validation-harness
   helpers they use (followed recursively). Memory, not the file on disk: a module edited after import
   still runs its old code until it is reloaded;
@@ -52,7 +52,6 @@ import enum
 import functools
 import hashlib
 import json
-import marshal
 import os
 import platform
 import sys
@@ -84,13 +83,36 @@ def cache_dir() -> Path | None:
 
 # ------------------------------------------------------------------------------------- hashing by value
 
+def _code_feed(h, co) -> None:
+    """Feed a code object into ``h`` field by field, recursing into nested code objects.
+
+    ``marshal.dumps`` is not used directly on the code object because on Python 3.10 and 3.11 its output
+    depends on reference counts (it marks objects referenced more than once), so the same code could hash
+    differently from one call to the next. Each field below is a plain bytes/str/number/tuple value."""
+    h.update(co.co_code)
+    for name in ("co_names", "co_varnames", "co_freevars", "co_cellvars"):
+        h.update(repr(getattr(co, name)).encode())
+    h.update(repr((co.co_argcount, co.co_posonlyargcount, co.co_kwonlyargcount, co.co_flags)).encode())
+    for c in co.co_consts:
+        if isinstance(c, types.CodeType):
+            h.update(b"<code>")
+            _code_feed(h, c)
+        elif isinstance(c, frozenset):   # set order depends on the string-hash seed, so sort it
+            h.update(b"frozenset:" + repr(sorted(repr(x) for x in c)).encode() + b";")
+        else:
+            h.update(type(c).__name__.encode() + b":" + repr(c).encode() + b";")
+
+
 def _code(fn) -> str:
     """The function's compiled code as it is loaded in memory (not its file on disk, which may have been
-    edited since): ``marshal`` covers the bytecode, constants and every nested code object."""
+    edited since): bytecode, names, constants and every nested code object."""
     try:
-        return hashlib.sha256(marshal.dumps(fn.__code__)).hexdigest()
-    except (AttributeError, ValueError) as exc:
+        co = fn.__code__
+    except AttributeError as exc:
         raise Uncacheable(f"no code object for {fn!r}") from exc
+    h = hashlib.sha256()
+    _code_feed(h, co)
+    return h.hexdigest()
 
 
 #: Class attributes that describe the class itself rather than its behaviour.
