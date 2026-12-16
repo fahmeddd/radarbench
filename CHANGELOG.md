@@ -30,6 +30,11 @@ only fix bugs.
   is the quick everyday run; see CONTRIBUTING.md, "Running the tests".
 
 ### Changed
+- **Faster tracker and notch refinement, same numbers.** `Tracker` remembers the birth-exclusion
+  chi-square threshold instead of recomputing it for every track in every frame, and builds its Jacobians from
+  plain floats: 4.3x faster on the TI AWR1843 recordings, 5.0x on CARRADA. The pipeline's notch refinement keeps
+  its noise model between frames and reads only the fitted Doppler bins: 1.3x faster. Tracks, detections and
+  every validation metric are bit-identical to before.
 - **`cluster_detections` now defaults to `uncertainty="spread"`** (was `"member"`). A car or a person is not a
   point: its strongest echo jumps between parts (torso, legs, wheels) from frame to frame, so a group's range and
   velocity uncertainty should include how spread out its detections are, not just how well one echo was measured.

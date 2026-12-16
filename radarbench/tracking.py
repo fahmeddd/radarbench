@@ -69,6 +69,7 @@ et al. (2017) GOSPA. See docs/tracking.md and docs/references.md.
 
 from __future__ import annotations
 
+import functools
 import math
 from collections import deque
 from dataclasses import dataclass, field
@@ -171,15 +172,42 @@ def measurement_model(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     The Jacobian has as many columns as ``x`` has entries (the turn rate, if
     present, does not appear in the measurement, so its column is zero).
     """
-    px, py, vx, vy = x[:4]
+    if not (isinstance(x, np.ndarray) and x.dtype == np.float64):  # e.g. float32: keep its own arithmetic
+        px, py, vx, vy = x[:4]
+        r = max(math.hypot(px, py), 1e-6)
+        vr = (px * vx + py * vy) / r
+        h = np.zeros((3, len(x)))
+        h[0, :2] = px / r, py / r
+        h[1, :2] = py / r**2, -px / r**2
+        h[2, :4] = (vx - vr * px / r) / r, (vy - vr * py / r) / r, px / r, py / r
+        return np.array([r, math.atan2(px, py), vr]), h
+    px, py, vx, vy = x[:4].tolist()  # float64 -> Python floats: the same IEEE arithmetic, less overhead
+    r, vr, h = _radar_jacobian(px, py, vx, vy, len(x))
+    return np.array([r, math.atan2(px, py), vr]), h
+
+
+def _measurement_jacobian(x: np.ndarray) -> np.ndarray:
+    """The Jacobian of :func:`measurement_model` alone (the same numbers, without the prediction)."""
+    if not (isinstance(x, np.ndarray) and x.dtype == np.float64):
+        return measurement_model(x)[1]
+    return _radar_jacobian(*x[:4].tolist(), len(x))[2]
+
+
+def _radar_jacobian(px: float, py: float, vx: float, vy: float, n: int):
+    """``(r, vr, H)`` of :func:`measurement_model` from plain floats.
+
+    The tracker evaluates this Jacobian ~10 times per track and frame (the second-order terms
+    differentiate it numerically), so it is written for speed: plain Python floats and one array
+    built from a list. The arithmetic is the same, operation by operation, as filling a zero matrix.
+    """
     r = max(math.hypot(px, py), 1e-6)
     vr = (px * vx + py * vy) / r
-    z = np.array([r, math.atan2(px, py), vr])
-    h = np.zeros((3, len(x)))
-    h[0, :2] = px / r, py / r
-    h[1, :2] = py / r**2, -px / r**2
-    h[2, :4] = (vx - vr * px / r) / r, (vy - vr * py / r) / r, px / r, py / r
-    return z, h
+    a, b = px / r, py / r
+    pad = [0.0] * (n - 4)
+    h = np.array([[a, b, 0.0, 0.0, *pad],
+                  [py / r**2, -px / r**2, 0.0, 0.0, *pad],
+                  [(vx - vr * px / r) / r, (vy - vr * py / r) / r, a, b, *pad]])
+    return r, vr, h
 
 
 # ===========================================================================
@@ -343,6 +371,14 @@ class IMM:
 # ===========================================================================
 
 _KIND_COMPS = {"xy": ("r", "a", "v"), "range": ("r", "v"), "doppler": ("v",)}
+
+
+@functools.cache
+def _comp_index(kind: str, comps: tuple) -> list:
+    """Positions of the measurement components ``comps`` in a ``kind`` track's full measurement
+    (a list, for fancy indexing; shared between calls, so never modified)."""
+    full = _KIND_COMPS[kind]
+    return [full.index(c) for c in comps]
 
 
 @dataclass
@@ -627,6 +663,7 @@ class Tracker:
         self.gate_probability = min(max(chi2_cdf(gate, 3), 1e-12), 1 - 1e-12)  # a huge gate = keep everything
         self._thr = {k: chi2_ppf(self.gate_probability, k) for k in (1, 2)}
         self._thr[3] = gate
+        self._thr_ex_cache: dict[tuple[float, int], float] = {}  # see _exclusion_threshold
         self.confirm_hits = confirm_hits
         self.confirm_window = max(confirm_window, confirm_hits)
         self.tentative_max_misses = tentative_max_misses
@@ -743,16 +780,28 @@ class Tracker:
 
     def _h(self, kind: str, x: np.ndarray, comps) -> tuple[np.ndarray, np.ndarray]:
         """Predicted measurement and Jacobian for the components ``comps``."""
+        idx = _comp_index(kind, comps)
         if kind == "xy":
             z, h = self._mm(x)
-            idx = [_KIND_COMPS["xy"].index(c) for c in comps]
+            if self._ego is None and idx == [0, 1, 2]:  # all of r, a, v: z and h are already fresh arrays
+                return z, h
             return z[idx], h[idx]
-        full = _KIND_COMPS[kind]
-        idx = [full.index(c) for c in comps]
         return x[idx], np.eye(len(x))[idx]
 
     def _threshold(self, dof: int) -> float:
         return self._thr.get(dof) or chi2_ppf(self.gate_probability, dof)
+
+    def _exclusion_threshold(self, excl: float, dof: int) -> float:
+        """``chi2_ppf(excl, dof)`` (-1 when ``excl`` is not inside (0, 1)), remembered per (excl, dof).
+
+        The inverse chi-square is ~200 bisection steps of an incomplete-gamma series; gating asks for the
+        same few values for every track in every frame, so computing each once makes the tracker several
+        times faster with exactly the same numbers.
+        """
+        key = (excl, dof)
+        if key not in self._thr_ex_cache:
+            self._thr_ex_cache[key] = chi2_ppf(excl, dof) if 0 < excl < 1 else -1.0
+        return self._thr_ex_cache[key]
 
     # ---- filter steps -----------------------------------------------------
     def _predict_1d(self, tr: Track, dt: float) -> None:
@@ -814,11 +863,12 @@ class Tracker:
         """
         n = len(x)
         hess = np.zeros((3, n, n))
+        jac = _measurement_jacobian if self._ego is None else (lambda xx: self._mm(xx)[1])
         for k in range(4):
             e = np.zeros(n)
             e[k] = 1e-4 * max(1.0, abs(x[k]))
-            hess[:, :, k] = (self._mm(x + e)[1] - self._mm(x - e)[1]) / (2 * e[k])
-        idx = [_KIND_COMPS["xy"].index(c) for c in comps]
+            hess[:, :, k] = (jac(x + e) - jac(x - e)) / (2 * e[k])
+        idx = _comp_index("xy", comps)
         hess = hess[idx]
         hess = 0.5 * (hess + np.swapaxes(hess, 1, 2))
         hp = hess @ p
@@ -861,18 +911,18 @@ class Tracker:
         curvature itself. Returns ``(x_new, K, H, R)`` of the last pass.
         """
         z, r = self._z(det, comps), self._r(det, comps)
+        ia = comps.index("a") if "a" in comps else None
         xi = x
         for _ in range(self.iterations):
             zp, h = self._h("xy", xi, comps)
             y = z - zp - h @ (x - xi)
-            if "a" in comps:
-                ia = comps.index("a")
+            if ia is not None:
                 y[ia] = _wrap(y[ia])
             k = p @ h.T @ np.linalg.inv(h @ p @ h.T + r)
             xn = x + k @ y
-            step = float(np.max(np.abs(xn - xi)))
+            step = float(np.abs(xn - xi).max())
             xi = xn
-            if step < 1e-9 * (1.0 + float(np.max(np.abs(xn)))):
+            if step < 1e-9 * (1.0 + float(np.abs(xn).max())):
                 break
         if self.second_order:
             # The covariance still has to admit what the linearisation leaves out:
@@ -1245,7 +1295,7 @@ class Tracker:
                         d2, ss = np.where(better, dc, d2), np.where(better[:, None, None], sc, ss)
                 dof = len(comps)
                 thr = self._threshold(dof)
-                thr_ex = chi2_ppf(excl, dof) if 0 < excl < 1 else -1.0
+                thr_ex = self._exclusion_threshold(excl, dof)
                 for row in np.flatnonzero(d2 < max(thr, thr_ex)):
                     i = idx[row]
                     if d2[row] < thr:

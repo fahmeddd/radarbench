@@ -457,3 +457,24 @@ def test_interpolation_std_is_bounded_on_a_bin():
     for snr in (1.0, 1e2, 1e6):
         e = interpolation_std("rect", 64, 64, 0.0, snr)
         assert math.isfinite(e) and 0 < e <= math.sqrt(1 / 12) + 1e-12
+
+
+def test_notch_refinement_shortcuts_give_the_same_numbers():
+    """The notch refinement reads only the fitted bins of each FFT and keeps its noise model between
+    frames (speed); both must give exactly what the full reordered spectrum and a rebuild give."""
+    from radarbench.processing import _doppler_bins, doppler_process
+
+    rng = np.random.default_rng(0)
+    for m, n_fft, win in [(255, 255, "hann"), (128, 128, "hann"), (64, 100, "rect"), (7, 7, "hann"), (8, 16, "hann")]:
+        x = rng.normal(size=(3, m, 2)) + 1j * rng.normal(size=(3, m, 2))
+        bins = np.array([0, 1, n_fft - 1, n_fft // 2, (n_fft // 2 + 3) % n_fft])
+        assert _doppler_bins(x, bins, win, n_fft).tobytes() == doppler_process(x, win, n_fft)[:, bins, :].tobytes()
+    pipe = orad.RadarPipeline(SCENARIOS["mimo_77ghz"].waveform, orad.PipelineSettings())
+    ctx, m = pipe._context(), pipe.wf.n_pulses
+    h1, g1 = pipe._notch_noise_model(m, m, ctx)
+    h2, g2 = pipe._notch_noise_model(m, m, ctx)
+    assert h1 is h2 and g1 == g2  # kept, not rebuilt
+    eye = np.eye(m, dtype=complex)[:, :, None]
+    ref = doppler_process(np.asarray(pipe.clutter_fn(eye, ctx)), pipe.settings.doppler_window, m)[:, :, 0]
+    assert h1.tobytes() == ref.tobytes()
+    assert g1 == float(np.sum(np.abs(doppler_process(eye, pipe.settings.doppler_window, m)[:, 0, 0]) ** 2))

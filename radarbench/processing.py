@@ -184,6 +184,22 @@ def doppler_process(range_cube: np.ndarray, window="hann", n_fft: int | None = N
     return np.flip(np.fft.fftshift(spec, axes=-2), axis=-2)
 
 
+def _doppler_bins(range_cube: np.ndarray, bins, window="hann", n_fft: int | None = None) -> np.ndarray:
+    """``doppler_process(range_cube, window, n_fft)[..., bins, :]`` without building the reordered cube.
+
+    The same FFT, then only the requested output bins are read from it: output bin ``j`` of
+    :func:`doppler_process` (shifted so zero velocity is centred, then flipped) is FFT bin
+    ``(n_fft - 1 - j - n_fft // 2) mod n_fft``. Identical numbers, one array copy less; worth it
+    when only a few bins of many spectra are needed (the notch refinement looks at 5 of 255).
+    """
+    m = range_cube.shape[-2]
+    w = get_window(window, m)
+    n_fft = int(n_fft or m)
+    spec = np.fft.fft(range_cube * w[:, None], n=n_fft, axis=-2)
+    src = (n_fft - 1 - np.asarray(bins) - n_fft // 2) % n_fft
+    return spec[..., src, :]
+
+
 def clutter_notch_bins(doppler_window="hann", n_pulses: int = 128, n_fft: int | None = None,
                        threshold_db: float = -1.0) -> np.ndarray:
     """Which Doppler bins static-clutter removal suppresses (bool per bin).
