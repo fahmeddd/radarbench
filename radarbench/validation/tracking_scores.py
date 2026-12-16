@@ -353,3 +353,67 @@ def radarscenes_dir(name: str, root=None) -> Path:
     """``<RADARBENCH_DATA_DIR>/radarscenes/RadarScenes/data/<name>``."""
     root = root if root is not None else os.environ.get("RADARBENCH_DATA_DIR", "")
     return Path(root) / "radarscenes" / "RadarScenes" / "data" / name
+
+
+# ------------------------------------------------------------------------- parity with Stone Soup
+
+#: The tracking bar for stable (docs/validation.md, section 10, set 16 December 2026): ours against
+#: Stone Soup GNN on identical detections.
+PARITY = {"coverage_margin": 0.02, "false_ratio": 1.10, "tracks_per_object_margin": 0.05, "gospa_ratio": 1.05,
+          "velocity_margin": 0.05}
+
+
+def _val(x):
+    return float(x[0]) if isinstance(x, (tuple, list)) else float(x)
+
+
+def parity_check(ours: dict, theirs: dict, rules: dict | None = None) -> list[dict]:
+    """Apply the parity bar to two score dicts from the same function (:func:`carrada_scores`,
+    :func:`ti_scores` or :func:`radarscenes_track_scores`) on identical detections: ``ours`` (RadarBench)
+    and ``theirs`` (Stone Soup GNN).
+
+    One row per test: ``metric``, ``cls`` (class or ""), ``ours``, ``theirs``, ``limit`` and ``passed``.
+    Coverage per class >= theirs - 0.02; false tracks <= 1.10 x theirs; tracks per object <= theirs + 0.05;
+    GOSPA <= 1.05 x theirs; |velocity bias| <= |theirs| + 0.05 m/s. A metric missing from either dict, or
+    NaN in either, is skipped (a TI recording has no false-track count; a class may have no moving frames).
+    """
+    p = {**PARITY, **(rules or {})}
+    rows = []
+
+    def add(metric, cls, a, b, limit, ok):
+        if not (math.isfinite(a) and math.isfinite(b)):
+            return
+        rows.append({"metric": metric, "cls": cls, "ours": a, "theirs": b, "limit": limit, "passed": bool(ok)})
+
+    single = "coverage" in ours  # ti_scores: one object, flat dict
+    classes = [""] if single else sorted(c for c, v in ours.items() if isinstance(v, dict) and "coverage" in v
+                                         and isinstance(theirs.get(c), dict))
+    for c in classes:
+        a, b = (ours, theirs) if single else (ours[c], theirs[c])
+        ca, cb = _val(a["coverage"]), _val(b["coverage"])
+        add("coverage", c, ca, cb, cb - p["coverage_margin"], ca >= cb - p["coverage_margin"])
+        ta, tb = _val(a["tracks_per_object"]), _val(b["tracks_per_object"])
+        add("tracks_per_object", c, ta, tb, tb + p["tracks_per_object_margin"], ta <= tb + p["tracks_per_object_margin"])
+        key = "velocity_error_ci" if "velocity_error_ci" in a else "velocity_error_median"
+        if key in a and key in b:
+            va, vb = abs(_val(a[key])), abs(_val(b[key]))
+            add("velocity_bias", c, va, vb, vb + p["velocity_margin"], va <= vb + p["velocity_margin"])
+    for key in ("false_per_frame", "false_per_scan"):
+        if key in ours and key in theirs:
+            fa, fb = _val(ours[key]), _val(theirs[key])
+            add("false_tracks", "", fa, fb, p["false_ratio"] * fb, fa <= p["false_ratio"] * fb)
+    if "gospa" in ours and "gospa" in theirs:
+        ga, gb = _val(ours["gospa"]), _val(theirs["gospa"])
+        add("gospa", "", ga, gb, p["gospa_ratio"] * gb, ga <= p["gospa_ratio"] * gb)
+    return rows
+
+
+def stonesoup_factory(dataset: str, association: str = "gnn"):
+    """A function making a fresh Stone Soup tracker with the settings used for the comparisons in
+    docs/validation.md (``dataset`` = "carrada", "ti" or "radarscenes"): same noise as RadarBench's tracker
+    on that dataset, confirmation after 5 updates. Needs the optional ``stonesoup`` package."""
+    from radarbench.tracking_stonesoup import StoneSoupTracker
+    kw = {"carrada": dict(sigma_a=2.0, range_std=0.1, velocity_std=0.2, use_angle=False),
+          "ti": dict(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1),
+          "radarscenes": dict(RS_TRACKER_BASE)}[dataset]
+    return lambda: StoneSoupTracker(**kw, association=association, min_points=5)
