@@ -358,7 +358,7 @@ def angle_method_errors(seq_dir, methods=ANGLE_METHODS, calibration=None, max_fr
 
 
 def tracked_where_detected(per_frame_dets: dict, tracks: dict, labels: dict, *, gate_r: float = 1.5,
-                           gate_a: float = 10.0, chance_shift: int = 210) -> dict:
+                           gate_a: float = 10.0, chance_shift: int = 210, details: bool = False) -> dict:
     """Coverage and tracks per object over the frames where the *detector* saw the object.
 
     A tracker cannot follow what the detector does not report, so this scores the tracker alone:
@@ -366,12 +366,16 @@ def tracked_where_detected(per_frame_dets: dict, tracks: dict, labels: dict, *, 
     angle +-``gate_a``), ``tracked`` = fraction with a confirmed track in the gate, and
     ``tracks_per_object`` = mean number of tracks in the gate over the frames that have one.
     ``tracked_chance``: the same coverage with each frame's tracks held against the truth
-    ``chance_shift`` label frames (7 s) later: what tracks unrelated to the object would score.
+    ``chance_shift`` label frames (7 s) later (at most half the recording, so a short one is not shifted
+    round to itself), over the same frames: what tracks unrelated to the object would score. NaN for a
+    recording too short to shift (under two label frames). ``details=True`` adds ``"records"``: per
+    scored frame (frame, seen, tracks on the object, chance hit), for bootstrap intervals.
     """
     c = CONVENTIONS
-    n_on, vis, chance = [], [], []
+    n_on, vis, chance, keys = [], [], [], []
     tr_all = truth(labels, c["x_sign"])
     ks = sorted(tr_all)
+    shift = min(chance_shift, len(ks) // 2)
     for i, (k, (r, az, _rr)) in enumerate(tr_all.items()):
         d, t = per_frame_dets.get(k + c["frame_offset"]), tracks.get(k + c["frame_offset"])
         if d is None or t is None:
@@ -380,13 +384,17 @@ def tracked_where_detected(per_frame_dets: dict, tracks: dict, labels: dict, *, 
         g = (np.abs(t[:, 0] - r) < gate_r) & (np.abs(t[:, 2] - az) < gate_a) if len(t) else np.zeros(0, bool)
         n_on.append(int(g.sum()))
         vis.append(seen)
-        r2, az2, _ = tr_all[ks[(i + chance_shift) % len(ks)]]
-        chance.append(bool(len(t) and np.any((np.abs(t[:, 0] - r2) < gate_r) & (np.abs(t[:, 2] - az2) < gate_a))))
+        keys.append(k)
+        r2, az2, _ = tr_all[ks[(i + shift) % len(ks)]]
+        chance.append(shift > 0 and bool(len(t) and np.any((np.abs(t[:, 0] - r2) < gate_r) & (np.abs(t[:, 2] - az2) < gate_a))))
     n, v, ch = np.array(n_on), np.array(vis, bool), np.array(chance, bool)
-    return {"frames": len(n), "visible": int(v.sum()), "tracked": float(np.mean(n[v] >= 1)) if v.any() else float("nan"),
-            "tracked_chance": float(np.mean(ch[v])) if v.any() else float("nan"),
+    out = {"frames": len(n), "visible": int(v.sum()), "tracked": float(np.mean(n[v] >= 1)) if v.any() else float("nan"),
+            "tracked_chance": float(np.mean(ch[v])) if v.any() and shift > 0 else float("nan"),
             "tracked_all": float(np.mean(n >= 1)) if len(n) else float("nan"),
             "tracks_per_object": float(n[n >= 1].mean()) if (n >= 1).any() else float("nan")}
+    if details:
+        out["records"] = list(zip(keys, vis, n_on, chance))
+    return out
 
 
 def track_gospa(tracks: dict, labels: dict, cutoff: float = 2.0) -> dict:

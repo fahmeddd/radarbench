@@ -112,6 +112,7 @@ SLOW = (
     "test_validation_tracking.py::test_carrada_one_track_per_object_and_few_false_tracks",
     "test_validation_tracking.py::test_gao_cyclist_one_track_with_camera_velocity",
     "test_validation_tracking.py::test_radarscenes_cars_one_track_and_fewer_false_tracks",
+    "test_validation_tracking.py::test_radarscenes_scores_in_the_docs_reproduce",
     "test_validation_tracking_stonesoup.py::test_carrada_car_radarbench_vs_stonesoup_same_detections",
     "test_validation_tracking_stonesoup.py::test_carrada_people_radarbench_vs_stonesoup_same_detections",
     "test_validation_tracking_stonesoup.py::test_gao_cyclist_radarbench_vs_stonesoup_same_detections",

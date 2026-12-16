@@ -340,7 +340,7 @@ def label_consistency(seq_dir, half_window: int = 3) -> dict:
 
 def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_integrated: int | str = "auto",
                   margin_m: float = 1.0, margin_mps: float = 1.0, static_mps: float = 0.84, tracker=None,
-                  gospa_cutoff: float = 2.0) -> dict:
+                  gospa_cutoff: float = 2.0, details: bool = False) -> dict:
     """Tracks per object, coverage, false tracks and velocity, per class, on one sequence.
 
     ``tracking``: ``{"tracker": Tracker keyword arguments, "cluster": cluster_detections keyword
@@ -372,9 +372,11 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
 
     Chance level and one-number summary (added with the Stone Soup cross-check):
 
-    * ``tracked_chance`` per class: the same coverage test, with each frame's tracks
-      held against the boxes of a frame half the sequence away. Tracks that follow the
-      objects score far above it; tracks scattered at random score about the same.
+    * ``tracked_chance`` per class: the same coverage test, with each labelled frame's tracks
+      held against the boxes of the labelled frame half the sequence away, counting only the
+      boxes the detector saw in that frame (like ``tracked``, which counts only visible boxes).
+      Tracks that follow the objects score far above it; tracks scattered at random score about
+      the same.
     * ``gospa`` (and ``gospa_localisation``, ``gospa_missed``, ``gospa_false``): mean
       per complete frame of :func:`radarbench.tracking.gospa` (p = 1, so gospa = localisation
       + cut-off/2 x (missed + false); missed and false are counts) with cut-off ``gospa_cutoff``,
@@ -385,6 +387,11 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
     tracks with ``id``, ``range`` and ``radial_velocity``, e.g.
     :class:`radarbench.tracking_stonesoup.StoneSoupTracker`) used instead of building
     :class:`radarbench.Tracker` from ``tracking["tracker"]``; ``tracking["cluster"]`` still applies.
+
+    ``details=True`` adds ``"records"``, the per-frame raw material for pooling sequences and for
+    bootstrap intervals (:mod:`radarbench.validation.tracking_scores`): ``boxes`` as (class, frame,
+    seen, tracks on it), ``chance`` as (class, frame, hit) and ``frames`` as (frame, complete, false
+    tracks, GOSPA).
     """
     import radarbench as rb
     from radarbench.tracking import gospa
@@ -402,6 +409,8 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
     labelled = sorted(k for k in boxes if k in set(frames))
     shifted = {k: labelled[(i + len(labelled) // 2) % len(labelled)] for i, k in enumerate(labelled)}
     g_sum = np.zeros(4)
+    tr_of, vis_of = {}, {}
+    rec_boxes, rec_frames = [], []
     for k, raw in _map_detections(seq_dir, frames, k_int, pfa):
         dets = raw if cluster is None else rb.cluster_detections(raw, **{**cluster, "angle_gap_deg": None})
         tracks = trk.update(dets, k * CONVENTIONS["frame_period_s"])
@@ -412,6 +421,7 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
         dr = np.array([(d.range, d.velocity) for d in raw], float).reshape(-1, 2)
         used = np.zeros(len(tr), bool)
         centres = []
+        tr_of[k], vis_of[k] = tr, []
         for r0, d0, r1, d1, c in boxes[k]:
             rr, vv = np.sort(r_ax[[r0, r1]]), np.sort(v_ax[[d0, d1]])
             g = ((tr[:, 0] >= rr[0] - margin_m) & (tr[:, 0] <= rr[1] + margin_m)
@@ -423,18 +433,18 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
             centres.append((float(np.mean(rr)), vc))
             per[c]["n"].append(int(g.sum()))
             per[c]["vis"].append(seen)
+            vis_of[k].append(seen)
+            rec_boxes.append((CLASSES[c], k, seen, int(g.sum())))
             if g.any() and abs(vc) > 0.5:
                 j = np.flatnonzero(g)[np.argmin(np.abs(tr[g, 1] - vc))]
                 per[c]["v"].append((tr[j, 1], vc))
-        for r0, d0, r1, d1, c in boxes[shifted[k]]:
-            rr, vv = np.sort(r_ax[[r0, r1]]), np.sort(v_ax[[d0, d1]])
-            per[c]["chance"].append(bool(np.any((tr[:, 0] >= rr[0] - margin_m) & (tr[:, 0] <= rr[1] + margin_m)
-                                                & (tr[:, 1] >= vv[0] - margin_mps) & (tr[:, 1] <= vv[1] + margin_mps))))
         off = ~used & (np.abs(tr[:, 1]) >= static_mps)
+        g = None
         if k not in incomplete:
             g = gospa(tr[used | (np.abs(tr[:, 1]) >= static_mps)], np.array(centres, float).reshape(-1, 2),
                       c=gospa_cutoff, p=1.0)
             g_sum += (g["gospa"], g["localisation"], g["n_missed"], g["n_false"])
+        rec_frames.append((k, k not in incomplete, int(off.sum()), None if g is None else g["gospa"]))
         n_fr += 1
         false_n += int(off.sum())
         false_ids.update(i for i, o in zip(ids, off) if o)
@@ -443,6 +453,21 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
         if k not in incomplete:
             n_fr_c += 1
             false_c += int(off.sum())
+    # Chance level: each frame's tracks against the boxes of a frame half the sequence away, over the
+    # boxes the detector saw there (needs that frame's detections, so done after the pass).
+    rec_chance = []
+    for k, tr in tr_of.items():
+        kc = shifted.get(k)
+        if kc is None or kc not in vis_of:
+            continue
+        for (r0, d0, r1, d1, c), seen in zip(boxes[kc], vis_of[kc]):
+            if not seen:
+                continue
+            rr, vv = np.sort(r_ax[[r0, r1]]), np.sort(v_ax[[d0, d1]])
+            hit = bool(np.any((tr[:, 0] >= rr[0] - margin_m) & (tr[:, 0] <= rr[1] + margin_m)
+                              & (tr[:, 1] >= vv[0] - margin_mps) & (tr[:, 1] <= vv[1] + margin_mps)))
+            per[c]["chance"].append(hit)
+            rec_chance.append((CLASSES[c], k, hit))
     per_min = 60.0 / CONVENTIONS["frame_period_s"]
     out = {"sequence": Path(seq_dir).name, "frames": n_fr, "frames_complete": n_fr_c,
            "false_per_frame": false_n / max(n_fr, 1), "false_per_frame_complete": false_c / max(n_fr_c, 1),
@@ -465,4 +490,6 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
             "velocity_error_median": float(np.median(v[:, 0] - v[:, 1])) if len(v) else float("nan"),
             "velocity_sign_agrees": float(np.mean(np.sign(v[:, 0]) == np.sign(v[:, 1]))) if len(v) else float("nan"),
         }
+    if details:
+        out["records"] = {"boxes": rec_boxes, "chance": rec_chance, "frames": rec_frames}
     return out

@@ -155,7 +155,9 @@ def radarscenes_tracking(seq_dir, tracking, max_scenes=None, moving_mps=0.5, on_
 @pytest.mark.realdata
 @pytest.mark.skipif(not (RS_SEQ / "radar_data.h5").is_file(), reason="RadarScenes sequence_1 not present")
 def test_radarscenes_cars_one_track_and_fewer_false_tracks():
-    """Held out entirely (settings fixed on CARRADA before this was run)."""
+    """sequence_1 is a *tuning* sequence: the settings were fixed on CARRADA first, then checked
+    (and, for the Stone Soup comparison, compared) here, so this test guards against regressions; the
+    held-out RadarScenes numbers come from sequences 10 and 100 (docs/validation.md, section 10)."""
     new = radarscenes_tracking(RS_SEQ, CA.ROBUST_TRACKING, max_scenes=1500)
     old = radarscenes_tracking(RS_SEQ, OLD, max_scenes=1500)
     assert old["car"]["tracks_per_object"] > 1.6
@@ -163,3 +165,18 @@ def test_radarscenes_cars_one_track_and_fewer_false_tracks():
     assert new["false_per_scene"] < 0.35 * old["false_per_scene"], (new, old)
     assert new["track_ids_per_object"] < 0.5 * old["track_ids_per_object"]
     assert abs(new["car"]["velocity_error_median"]) < 0.05 and new["car"]["velocity_sign_agrees"] > 0.99
+
+
+@pytest.mark.realdata
+@pytest.mark.skipif(not (RS_SEQ / "radar_data.h5").is_file(), reason="RadarScenes sequence_1 not present")
+def test_radarscenes_scores_in_the_docs_reproduce():
+    """The committed scoring (the one the final exam freezes) gives the tuning numbers quoted in
+    docs/validation.md section 10: car coverage .81 [.57, .91], chance .03, GOSPA 1.76, 0.33 false/scan."""
+    from radarbench.validation import tracking_scores as TS
+    res = TS.radarscenes_track_scores(RS_SEQ)
+    car = res["car"]
+    assert car["coverage"][0] == pytest.approx(0.81, abs=0.01) and car["chance"] < 0.05, car
+    assert car["coverage"][1] < car["coverage"][0] < car["coverage"][2]
+    assert car["tracks_per_object"][0] == pytest.approx(1.05, abs=0.01)
+    assert res["gospa"][0] == pytest.approx(1.76, abs=0.01) and res["false_per_scan"][0] == pytest.approx(0.33, abs=0.01)
+    assert abs(car["velocity_error_median"]) < 0.05 and car["velocity_sign_agrees"] > 0.99

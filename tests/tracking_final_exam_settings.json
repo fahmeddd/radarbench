@@ -5,8 +5,10 @@
   "tracker": {"sigma_a": 2.0, "range_std": 0.15, "angle_std_deg": 1.5, "velocity_std": 0.1,
               "confirm_hits": 5, "confirm_window": 6, "merge_range": 5.0, "merge_velocity": 1.0, "sidelobe_db": 6.0},
   "cluster": {"uncertainty": "spread"},
+  "scoring_function": "radarbench.validation.tracking_scores.radarscenes_track_scores",
+  "scoring_function_note": "added 2026-12-16, before any exam sequence was fetched or scored: the committed function that computes exactly the scoring below (its defaults); call it with the exam sequences, tracking={'tracker': tracker, 'cluster': cluster}",
   "scoring": {"moving_mps": 0.5, "on_m": 2.0, "on_mps": 2.0, "static_m": 1.0, "gospa_cutoff_m": 3.0, "gospa_p": 1,
-              "chance": "tracks of a scan against the objects of the same radar's scan 200 scans later",
+              "chance_shift": 200, "chance": "tracks of a scan against the objects of the same radar's scan 200 scans later",
               "units_for_bootstrap": "labelled object (track_id), 2000 resamples; false tracks and GOSPA by 2-s time blocks"},
   "exam_sequences": ["sequence_2", "sequence_77", "sequence_131"],
   "exam_sequences_note": "never used before in this project (only sequence_1, sequence_10, sequence_100 were); camera images not fetched"
