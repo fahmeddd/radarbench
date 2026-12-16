@@ -619,3 +619,43 @@ def test_imm_gates_with_every_model_so_a_turn_does_not_break_the_track():
     assert imm["n_tracks"] == 1 and imm["id_switches"] == 0 and imm["coverage"]["plane"] > 0.95
     assert cv["id_switches"] >= 1
     assert imm["radial_velocity_rmse"] < 0.15 and imm["velocity_rmse_2d"] < 1.0
+
+
+# ---------------------------------------------------------------------------------------------
+# speed-ups that must not change a single bit
+
+
+def test_fast_measurement_model_is_bit_identical_to_filling_a_zero_matrix():
+    """measurement_model builds its Jacobian from plain floats (speed); same numbers as the plain way."""
+    from radarbench.tracking import _measurement_jacobian, measurement_model
+
+    def reference(x):
+        px, py, vx, vy = x[:4]
+        r = max(math.hypot(px, py), 1e-6)
+        vr = (px * vx + py * vy) / r
+        h = np.zeros((3, len(x)))
+        h[0, :2] = px / r, py / r
+        h[1, :2] = py / r**2, -px / r**2
+        h[2, :4] = (vx - vr * px / r) / r, (vy - vr * py / r) / r, px / r, py / r
+        return np.array([r, math.atan2(px, py), vr]), h
+
+    rng = np.random.default_rng(7)
+    for i in range(3000):
+        x = rng.normal(size=4 + i % 2) * rng.choice([1e-9, 1.0, 50.0, 1e4], size=4 + i % 2)
+        if i % 5 == 0:
+            x[rng.integers(4)] = -0.0 if i % 10 else 0.0
+        if i % 17 == 0:
+            x[:2] = 0.0  # on the radar: r is clamped to 1e-6
+        z0, h0 = reference(x)
+        z1, h1 = measurement_model(x)
+        assert z0.tobytes() == z1.tobytes() and h0.tobytes() == h1.tobytes()
+        assert _measurement_jacobian(x).tobytes() == h0.tobytes()
+    x32 = rng.normal(size=5).astype(np.float32)  # other dtypes keep their own arithmetic
+    assert all(a.tobytes() == b.tobytes() for a, b in zip(reference(x32), measurement_model(x32)))
+
+
+def test_birth_exclusion_threshold_is_computed_once_and_unchanged():
+    trk = Tracker()
+    assert trk._exclusion_threshold(0.9999, 2) == chi2_ppf(0.9999, 2)
+    assert trk._exclusion_threshold(1.0, 3) == -1.0 and trk._exclusion_threshold(0.0, 3) == -1.0
+    assert set(trk._thr_ex_cache) == {(0.9999, 2), (1.0, 3), (0.0, 3)}

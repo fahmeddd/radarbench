@@ -47,7 +47,7 @@ import numpy as np
 from . import registry
 from .cfar import CFARResult
 from .detection import Detection, angle_std_deg, interpolation_std, local_maxima, parabolic_offset
-from .processing import doppler_process, noncoherent_power
+from .processing import _doppler_bins, doppler_process, noncoherent_power
 
 StageSpec = Union[str, Callable]
 
@@ -491,6 +491,26 @@ class RadarPipeline:
             self._tone_sign = 1.0 if abs(va[int(np.argmax(np.abs(spec[0, :, 0])))] - v0) < abs(v0) else -1.0
         return self._tone_sign
 
+    def _notch_noise_model(self, M: int, n_fft: int, ctx):
+        """``(h_notch, cell_gain)`` for :meth:`_refine_near_notch`, computed once per pipeline.
+
+        Row m of ``h_notch`` is what a unit impulse on pulse m becomes in the Doppler bins after
+        the notch, the Doppler window and the FFT; ``cell_gain`` is the noise power per cell over
+        the per-pulse noise power (no notch). Both depend only on the pulse count, the FFT size and
+        the Doppler window, not on the data, so they are kept instead of being rebuilt every frame
+        (two FFTs of an M x M identity matrix).
+        """
+        win = self.settings.doppler_window
+        key = (M, n_fft, win if isinstance(win, str) else np.asarray(win).tobytes())
+        cache = self.__dict__.get("_notch_noise_cache")
+        if cache is None or cache[0] != key:
+            eye = np.eye(M, dtype=complex)[:, :, None]
+            h_notch = doppler_process(np.asarray(self.clutter_fn(eye, ctx)), win, n_fft)[:, :, 0]
+            h_plain = doppler_process(eye, win, n_fft)[:, :, 0]
+            cell_gain = float(np.sum(np.abs(h_plain[:, 0]) ** 2))  # noise power per cell / per-pulse noise power
+            cache = self._notch_noise_cache = (key, h_notch, cell_gain)
+        return cache[1], cache[2]
+
     def _refine_near_notch(self, dets, rd, power, ctx):
         """Correct the velocity of slow targets distorted by the zero-velocity notch.
 
@@ -544,10 +564,7 @@ class RadarPipeline:
         # pulse m becomes in the Doppler bins, so the noise covariance across bins is
         # sigma_pulse^2 * H^T conj(H). The window (and the notch) make neighbouring bins
         # correlated; treating them as independent overstates the error by ~15-20 %.
-        eye = np.eye(M, dtype=complex)[:, :, None]
-        h_notch = doppler_process(np.asarray(self.clutter_fn(eye, ctx)), self.settings.doppler_window, n_fft)[:, :, 0]
-        h_plain = doppler_process(eye, self.settings.doppler_window, n_fft)[:, :, 0]
-        cell_gain = float(np.sum(np.abs(h_plain[:, 0]) ** 2))  # noise power per cell / per-pulse noise power
+        h_notch, cell_gain = self._notch_noise_model(M, n_fft, ctx)
         out = list(dets)
         refined = []
         excl = None if ctx.exclude is None else ctx.exclude[:, 0]
@@ -556,10 +573,10 @@ class RadarPipeline:
             d = dets[i]
             cand = d.velocity + np.arange(-3 * vres, 3 * vres + 1e-12, vres / 40)
             tones = np.exp(sgn * 1j * 4 * np.pi * cand[:, None] * m[None, :] * wf.pri / wf.wavelength)
-            g = doppler_process(np.asarray(self.clutter_fn(tones[:, :, None], ctx)), self.settings.doppler_window,
-                                n_fft)[:, :, 0]
             bins = (d.doppler_bin + np.arange(-half, half + 1)) % n_fft
-            G = g[:, bins]  # (n_cand, n_bins)
+            # (n_cand, n_bins): the notched tones' Doppler spectra, read only at the fitted bins
+            G = _doppler_bins(np.asarray(self.clutter_fn(tones[:, :, None], ctx)), bins, self.settings.doppler_window,
+                             n_fft)[:, :, 0]
             y = rd[:, bins, d.range_bin]  # (n_ch, n_bins)
             norm = np.sum(np.abs(G) ** 2, axis=1)
             ok = norm > 1e-9 * norm.max()  # only exactly v = 0 (fully removed) is undefined
