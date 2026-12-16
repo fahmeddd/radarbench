@@ -1859,6 +1859,9 @@ below anything that matters for a radar track. Every mismatch is investigated un
 explained (for example an exact tie between two assignments, which Stone Soup breaks by the memory
 order of a Python set).
 
+*Result (added after the comparison): bit-exact everywhere, stricter than the bar; exact equality was not
+expected but was observed.*
+
 ### The GNN port against Stone Soup: results (16 December 2026)
 
 *Credit: `radarbench.tracking_gnn` is adapted from the Stone Soup tracking framework
@@ -1944,8 +1947,8 @@ false tracks per scan and GOSPA 3.87 (RadarBench 0.576 and 3.49), pedestrians 0.
 0.734 (0.676).
 
 **Where it falls short of the absolute bars** (coverage at least 0.90, at most 0.1 false tracks per
-frame). False tracks: 0.28 (held-out) and 0.33 (exam) per frame on CARRADA and 0.94 per scan on RadarScenes 10 and 100, about three times
-the limit. Coverage: pedestrians 0.887 and 0.877 on CARRADA, cyclists 0.894 on the exam; on TI with the
+frame). False tracks: 0.28 (held-out) and 0.33 (exam) per frame on CARRADA, about 3x the 0.1 limit;
+0.94 per scan on RadarScenes 10 and 100, about 9x. Coverage: pedestrians 0.887 and 0.877 on CARRADA, cyclists 0.894 on the exam; on TI with the
 default grouping 0.61, 0.34 and 0.05 (a GNN track there is often on a different part of the object than
 the camera point, which ground-plane grouping fixes: 0.998, 0.979, 0.809, the car still short); RadarScenes 10 and 100: every class between 0.63 and 0.83.
 
@@ -1977,7 +1980,7 @@ one CARRADA sequence and one TI recording; the full sweep with `RADARBENCH_RUN_L
 `benchmarks/gnn_port_golden.py`; runs without Stone Soup or data).
 
 **The boxes for the port** (claim: "stable as a verified port of Stone Soup's GNN tracker; real-data
-results reported, not all absolute bars met"). Status beta until an independent reviewer decides.
+results reported, not all absolute bars met"). Status: **stable** (promoted 16 December 2026 after the independent review); RadarBench's own tracker stays beta.
 
 | box | status for the port |
 |---|---|
@@ -1985,11 +1988,11 @@ results reported, not all absolute bars met"). Status beta until an independent 
 | 2. Real data, independent truth | met: the reference is Stone Soup's own output (a published framework) on real CARRADA, TI and RadarScenes data; performance also against TI camera truth |
 | 3. Chance levels | met: beside every coverage above |
 | 4. Held-out scoring | met: nothing was tuned; the settings are the earlier comparison settings, scored on held-out and exam sets |
-| 5. Untouched final exam, once | arguable: nothing in the algorithm changed after the first comparison (one later edit only made SciPy optional, with identical results when it is installed) and every dataset was compared once, but no dataset was set aside unseen for the port; the RadarScenes final exam is still blocked |
+| 5. Untouched final exam, once | met for the port claim: the untouched test was the independent reviewer's fresh synthetic lockstep (crossing targets, ±180° wrap, clutter, forced misses, an empty frame, mixed noise; 10 runs, bit-exact), plus the bar committed before any comparison. Real-data performance is not stable-claimed; the RadarScenes final exam is still blocked |
 | 6. Counts and 95 % intervals | met: frame and track counts above; cluster-bootstrap intervals |
 | 7. Velocity against truth | met as reporting: TI camera (independent), CARRADA and RadarScenes labels (radar-made) |
 | 8. A test that re-runs the evidence | met: `tests/test_validation_tracking_gnn.py`, `tests/test_tracking_gnn.py` |
-| 9. Independent review | not done |
+| 9. Independent review | met: independent review 16 Dec 2026 re-ran equivalence on 2 CARRADA sequences and 1 TI recording, plus the synthetic lockstep; licence and sdist/wheel checked (verdict: approve) |
 | 10. Scope | met: the maturity entry |
 
 ### The ten boxes for stable (status, December 2026)

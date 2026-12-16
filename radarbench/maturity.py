@@ -389,7 +389,7 @@ _ENTRIES = [
                  "bar and evidence (it was not finished on RadarScenes, too slow here).",
         evidence_test="tests/test_tracking_stonesoup.py", evidence_type=SIMULATION),
     Maturity(
-        "GNN tracker (port of Stone Soup's GNN; the default tracker)", "radarbench.tracking_gnn", BETA,
+        "GNN tracker (port of Stone Soup's GNN; the default tracker)", "radarbench.tracking_gnn", STABLE,
         "The default tracker since 16 December 2026 (bench, Studio, make_tracker), with the defaults verified "
         "below. Equivalence bar (set 16 December 2026 and committed before any comparison, "
         "tests/gnn_port_equivalence_bar.json): with identical detections, the same tracks, assignments, "
@@ -402,13 +402,13 @@ _ENTRIES = [
         "[0.880, 0.901], cyclists 0.935 [0.828, 1.000], cars 0.930 [0.901, 0.958] (chance 0.02-0.19), "
         "0.278 [0.183, 0.394] false tracks per frame, 1.57 tracks per car; round-3 exam 0.877 / 0.894 / 0.944, "
         "0.333 false tracks per frame; RadarScenes 10 and 100 cars 0.752, pedestrians 0.801, 0.938 false tracks per "
-        "scan. TI: velocity against the camera -0.03 m/s [-0.14, 0.16] (pedestrian). "
-        "Misses the absolute bars: false tracks about 3x the 0.1 limit, coverage below 0.90 for people "
+        "scan. TI pedestrian velocity against the camera -0.05 m/s [-0.14, 0.07] with ground-plane grouping "
+        "(-0.03 [-0.14, 0.16] with the default grouping). "
+        "Misses the absolute bars: false tracks about 3x the 0.1 limit on CARRADA, about 9x per scan on RadarScenes "
+        "(0.94); coverage below 0.90 for people "
         "on CARRADA and on TI without ground-plane grouping. 18-37x faster than Stone Soup.",
-        to_prove="Promotion is for an independent reviewer: re-derive the equivalence counts and the real-data "
-                 "table (box 9). The untouched RadarScenes final exam is blocked (box 5).",
-        scope="Verified port: stable as a verified port of Stone Soup's GNN tracker; real-data results reported, "
-              "not all absolute bars met. The default tracker. Covers the configuration StoneSoupTracker(association='gnn', filter='ekf') "
+        scope="Verified port of Stone Soup 1.9.1's GNN; real-data performance reported, absolute bars not all met "
+              "(see numbers). The default tracker. Covers the configuration StoneSoupTracker(association='gnn', filter='ekf') "
               "builds: constant-velocity EKF with bearing, range and range rate (or range and range rate), "
               "Mahalanobis gating, GNNWith2DAssignment, MultiMeasurementInitiator, UpdateTimeStepsDeleter.",
         datasets=("CARRADA 77 GHz", "TI AWR1843 raw ADC, Gao et al. (camera truth)", "RadarScenes 77 GHz",
@@ -420,7 +420,14 @@ _ENTRIES = [
             "absolute tracking bars (coverage at least 0.90, at most 0.1 false tracks per frame), which are "
             "not all met.",
         evidence_test="tests/test_validation_tracking_gnn.py",
-        not_covered="JPDA, the unscented filter and other Stone Soup components; Stone Soup versions other than "
+        final_exam="The untouched test for the port claim was the independent reviewer's fresh synthetic lockstep "
+                   "(crossing targets, +-180 deg wrap, clutter, forced misses, an empty frame, mixed noise; 10 runs, "
+                   "bit-exact), plus the bar committed before any comparison. Real-data performance is not "
+                   "stable-claimed; the RadarScenes final exam is still blocked.",
+        reviewed="Independent review 16 Dec 2026: re-ran equivalence on 2 CARRADA sequences and 1 TI recording, "
+                 "plus the synthetic lockstep; licence and sdist/wheel checked.",
+        not_covered="Real-data tracking performance (reported, not claimed stable; the absolute bars are not met); "
+                    "JPDA, the unscented filter and other Stone Soup components; Stone Soup versions other than "
                     "1.9.1; exact ties in the assignment (Stone Soup breaks them by the memory order of a "
                     "Python set; none occurred in the data). Merging and sidelobe blanking are RadarBench "
                     "tracker features, not part of this tracker.",

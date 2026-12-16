@@ -165,7 +165,7 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) | **stable** |
 | `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z), grouping one object's detections (`cluster_detections`) | **stable** |
 | `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | *beta* |
-| `tracking_gnn` | **the default tracker**: global nearest neighbour tracker ported from the Stone Soup tracking framework (no extra package needed; same tracks as Stone Soup, checked frame by frame on real data) | *beta* (verified port) |
+| `tracking_gnn` | **the default tracker**: global nearest neighbour tracker ported from the Stone Soup tracking framework (no extra package needed; same tracks as Stone Soup, checked frame by frame on real data) | **stable** (verified port) |
 | `tracking` | RadarBench's own EKF multi-target tracker (optional: fewer false tracks), alpha–beta filter; merging of one object's tracks, sidelobe blanking, IMM, JPDA | *beta* |
 | `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | **stable** |
 | `sar` | synthetic-aperture imaging by backprojection | **stable** |
@@ -293,8 +293,10 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
 - **Much is still beta or alpha, and "stable" is being re-audited.** Only part of RadarBench has been
   checked on real recorded data. The main processing chain, the angle methods and channel calibration
   have been checked on real 77 GHz data (TI AWR1843 raw ADC with camera truth); the camera truth is
-  coarse (tenths of a metre). None of the stable parts has yet had an untouched final-exam dataset or
-  an independent review that re-derived its numbers, so each is marked *re-audit pending*.
+  coarse (tenths of a metre). Apart from the default GNN tracker (stable as a verified port of Stone
+  Soup's GNN, independently reviewed on 16 December 2026), none of the stable parts has yet had an
+  untouched final-exam dataset or an independent review that re-derived its numbers, so each is marked
+  *re-audit pending*.
 - **CFAR is beta.** With `equalise=True` (`PipelineSettings(cfar_equalise=True)` in the pipeline) it
   holds its design false-alarm rate within about 1.15x down to 1e-4 on one radar's raw noise, but at the
   default 1e-6 it reads 1.4–2.1x (upper 95 % limits 2.4–3.4x), 1e-6 has been measured on one radar only,
@@ -303,7 +305,8 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
 - **Separating two objects closer than a beamwidth is beta.** On real recordings the best method gets
   both angles within 3° for 64 % of pairs, but only with a channel calibration and larger snapshots than
   the default, from just 19 distinct object pairs; source counting (MDL) over-counts people.
-- **The tracker is beta.** With merging and sidelobe blanking it makes about one track per object, but
+- **RadarBench's own tracker is beta** (the default GNN tracker is stable only as a verified port: its
+  real-data performance misses the absolute bars too, with about 3-9x the false-track limit). With merging and sidelobe blanking it makes about one track per object, but
   buses and trucks still get 1.6–1.9, and it follows people and cyclists in only 61–71 % of the frames
   where the detector sees them in several sequences (the bar is 90 %). With everything at its defaults it
   keeps 5–7 tracks per frame off the one labelled object on the TI recordings, and on CARRADA's
