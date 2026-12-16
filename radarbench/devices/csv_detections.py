@@ -388,6 +388,12 @@ def write_detections_csv(
     -------
     Path
         Path to the written CSV file.
+
+    Notes
+    -----
+    The format has one row per detection, so a frame with no detections writes
+    no row and is not returned when the file is read back. Its frame number is
+    still skipped, so the gap is visible in ``frame_number``.
     """
     normalized = [
         _normalize_frame_item(idx, item, frame_period)
