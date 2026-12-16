@@ -145,3 +145,48 @@ def test_balance_channels_restores_looks_and_rate():
         cells += 255 * len(cols)
     assert hits_raw / cells / pfa > 1.8
     assert 0.5 < hits_bal / cells / pfa < 1.5, hits_bal / cells / pfa
+
+
+def _unequal(seed, cols, k=8):
+    rng = np.random.default_rng(seed)
+    for c in _cube(8, seed=seed):
+        c = c.copy()
+        c[3][:, cols] *= 2.0 * np.exp(1j * rng.uniform(0, 2 * np.pi, (255, len(cols))))
+        yield c
+
+
+def test_looks_alone_under_corrects_unequal_channels():
+    """K_eff matches two moments, not the far tail: one channel at 4x (K_eff 5.3) still runs hot with
+    looks= alone; balancing the channels first brings it back."""
+    rho = window_power_correlation(np.hanning(255), 8)
+    cols = np.array([30, 31, 70, 71])
+    pfa, meas, bal, cells = 1e-3, 0, 0, 0
+    for c in _unequal(21, cols):
+        lk = C.effective_looks(c, rho_doppler=rho)
+        meas += int(C.ca_cfar_2d((np.abs(c) ** 2).sum(0), GUARD, TRAIN, pfa=pfa, n_integrated=8, equalise=True,
+                                 looks=lk).mask[:, cols].sum())
+        b = C.balance_channels(c, lk[0] < 8)
+        lkb = C.effective_looks(b, rho_doppler=rho)
+        bal += int(C.ca_cfar_2d((np.abs(b) ** 2).sum(0), GUARD, TRAIN, pfa=pfa, n_integrated=8, equalise=True,
+                                looks=lkb).mask[:, cols].sum())
+        cells += 255 * len(cols)
+    assert meas / cells / pfa > 1.8, meas / cells / pfa
+    assert bal / cells / pfa < 1.5, bal / cells / pfa
+
+
+def test_signal_gate_keeps_a_coherent_echo_column_at_k():
+    """A weak echo spread along one column and seen alike by every channel (a small drone's body line
+    inside its own rotor-spread column) lowers K_eff and would raise that column's threshold; with
+    signal_gate the column keeps K, while a column whose extra noise sits in one channel is still
+    flagged."""
+    rho = window_power_correlation(np.hanning(255), 8)
+    rng = np.random.default_rng(4)
+    for c in _cube(3, seed=9):
+        c = c.copy()
+        steer = np.exp(1j * rng.uniform(0, 2 * np.pi, 8))
+        c[:, :, 70] += 0.7 * steer[:, None] * np.exp(1j * rng.uniform(0, 2 * np.pi, 255))[None, :]
+        c[3][:, 30] *= 2.0
+        plain = C.effective_looks(c, rho_doppler=rho)
+        gated = C.effective_looks(c, rho_doppler=rho, signal_gate=0.5)
+        assert plain[0, 70] < 8 and gated[0, 70] == 8
+        assert plain[0, 30] < 8 and gated[0, 30] == plain[0, 30]

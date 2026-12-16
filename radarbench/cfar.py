@@ -843,7 +843,7 @@ def _gamma_sf(a: float, x) -> np.ndarray:
 @lru_cache(maxsize=4096)
 def alpha_cut_looks(method: str, n_train: float, pfa: float, n_integrated: int, cut_looks: float,
                     k_os: float | None = None) -> float:
-    """Threshold multiplier when the cell under test has fewer looks than the training cells.
+    """Threshold multiplier when the cell under test is modelled as Gamma(K_c) with fewer looks than the ring.
 
     First principles: CFAR's alpha assumes every cell, the one under test included, is the sum of
     ``n_integrated`` = K equal, independent looks (Gamma(K) noise). A column of a real map can hold
@@ -854,9 +854,12 @@ def alpha_cut_looks(method: str, n_train: float, pfa: float, n_integrated: int, 
 
     This returns alpha for a Gamma(K_c) cell under test (same mean, any real K_c in (0, K]) against
     a training ring of Gamma(K) cells: Pfa(alpha) = E_s[ Q(K_c, alpha s K_c / K) ], averaged over
-    the exact density of the noise estimate s (CA: Gamma(N K)/N; OS: the k-th order statistic;
-    log: the same simulated geometric means as :func:`alpha_log`). With K_c = K it equals the
-    ordinary alpha. ``n_train`` (and ``k_os``) may be effective, non-integer counts.
+    the density of the noise estimate s (CA: Gamma(N K)/N; OS: the k-th order statistic; log: the
+    same simulated geometric means as :func:`alpha_log`). With K_c = K it equals the ordinary
+    alpha. ``n_train`` (and ``k_os``) may be effective, non-integer counts. The answer is exact
+    *for a Gamma(K_c) cell*; real noise with unequal channels is only matched in its first two
+    moments by a Gamma(K_eff) (see :func:`effective_looks`), so in the far tail this
+    under-corrects: balance the channels first (:func:`balance_channels`).
     """
     K, kc = int(n_integrated), float(cut_looks)
     if not 0 < kc <= K:
@@ -886,7 +889,12 @@ def alpha_cut_looks(method: str, n_train: float, pfa: float, n_integrated: int, 
 
 def _looks_factor(method: str, n_full: int, efficiency: float, pfa: float, n_integrated: int,
                   looks, k_frac: float = 0.75) -> np.ndarray:
-    """Per-range-column factor alpha(K_c) / alpha(K) for a ``looks`` row (1.0 where K_c = K)."""
+    """Per-range-column factor alpha(K_c) / alpha(K) for a ``looks`` row (1.0 where K_c = K).
+
+    The ratio is computed for the full training ring and applied to every cell of the column, also
+    to cells near an edge or an excluded region whose ring holds fewer training cells (and so a
+    larger alpha). For those cells the factor is an approximation, usually a slight over-correction
+    since a smaller ring's alpha already allows for a noisier estimate."""
     lk = np.asarray(looks, dtype=float).reshape(1, -1)
     ne = _eff(n_full, efficiency)
     if method == "os":
@@ -923,7 +931,8 @@ LOOKS_STEP = 0.05
 
 
 def effective_looks(cube: np.ndarray, exclude: np.ndarray | None = None, n_integrated: int | None = None,
-                    rho_doppler=None, gate: float = 4.0, trim: float = 3.0) -> np.ndarray:
+                    rho_doppler=None, gate: float = 4.0, trim: float = 3.0,
+                    signal_gate: float | None = None) -> np.ndarray:
     """How many independent looks the noise in each range column really has, measured from the channels.
 
     First principles: a power map made by adding K channels' powers holds Gamma(K) noise only
@@ -949,7 +958,25 @@ def effective_looks(cube: np.ndarray, exclude: np.ndarray | None = None, n_integ
     A column is given its measured value only when it is clearly below K: below
     ``1 - gate x sigma`` of K, sigma being the robust spread (MAD) of the ratio K_eff / K over
     the map's columns. Elsewhere it keeps K exactly, so on ideal noise (nothing to find) the
-    detector is unchanged. Values are rounded *down* to :data:`LOOKS_STEP`.
+    detector is unchanged. Values are rounded *down* to :data:`LOOKS_STEP`. The gate assumes most
+    columns are ordinary: if many columns have too few looks (so the median column is itself low,
+    or the columns scatter widely), sigma grows, the gate may flag nothing, and every column falls
+    back to K.
+
+    What the number is good for: K_eff matches the first two moments of the sum, not its far
+    tail. Used alone (``looks=``) it under-corrects unequal channels: with one channel at 4x and
+    seven at 1x, K_eff = 5.26, but the true tail at the Gamma(5.26) threshold is 1.4x / 5.4x /
+    27x the design rate at 1e-2 / 1e-4 / 1e-6. Equalise the channels first
+    (:func:`balance_channels`), then measure again and pass ``looks=``.
+
+    A risk for detection: a real echo spread along a column (a small drone's body line inside its
+    own rotor-spread column, a wheel's micro-Doppler) is seen by every channel alike, so it also
+    lowers K_eff, passes the ``trim`` cut when it is weak, and raises the threshold for a target
+    in that column (simulation: probability of detection 12.5 % with 8 looks, 0.5 % with measured
+    looks). ``signal_gate`` (opt-in, e.g. 0.5) keeps K in a flagged column whose strongest noise
+    direction is spread over the channels (no channel holds more than ``signal_gate`` of it), as
+    a coherent echo's is, and lowers it only where one channel dominates, as extra receiver noise
+    does (see tests/test_cfar_looks.py for the detection and false-alarm effect).
 
     ``cube``: (n_channels, n_doppler, n_range) complex, the map before the channels' powers are
     added (e.g. ``RadarPipeline.process(...).rd_cube``). ``n_integrated`` defaults to the number
@@ -990,6 +1017,12 @@ def effective_looks(cube: np.ndarray, exclude: np.ndarray | None = None, n_integ
         rr = r[ok]
         sigma = 1.4826 * float(np.median(np.abs(rr - np.median(rr))))
         low = ok & (r < 1.0 - gate * sigma)
+        if signal_gate is not None and low.any():
+            _w, v = np.linalg.eigh(cov[low])
+            top = np.abs(v[:, :, -1]) ** 2 / np.sum(np.abs(v[:, :, -1]) ** 2, axis=1, keepdims=True)
+            spread = top.max(axis=1) < signal_gate      # no channel dominates: a coherent echo, keep K
+            idx = np.flatnonzero(low)
+            low[idx[spread]] = False
         looks[low] = np.clip(np.floor(k_hat[low] / LOOKS_STEP) * LOOKS_STEP, 1.0, float(K))
     return looks[None, :]
 
@@ -1128,10 +1161,11 @@ def ca_cfar_2d(
 
     ``looks`` (optional, shape (1, n_range), each value <= ``n_integrated``): the number of
     looks the noise of each range column really has, usually from :func:`effective_looks`.
-    Where it is below ``n_integrated`` the threshold is raised to the exact value for a
-    Gamma(looks) cell under test against Gamma(n_integrated) training cells
-    (:func:`alpha_cut_looks`); elsewhere nothing changes. Same in :func:`os_cfar_2d` and
-    :func:`log_cfar_2d`.
+    Where it is below ``n_integrated`` the threshold is raised to the value for a Gamma(looks)
+    cell under test against Gamma(n_integrated) training cells (:func:`alpha_cut_looks`);
+    elsewhere nothing changes. Same in :func:`os_cfar_2d` and :func:`log_cfar_2d`. This is a
+    second-moment approximation: for unequal channels it under-corrects the far tail, so use it
+    together with :func:`balance_channels`.
     """
     power = dequantise(power, dequantise_mode)
     if equalise:

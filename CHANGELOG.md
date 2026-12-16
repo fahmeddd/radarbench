@@ -13,12 +13,13 @@ only fix bugs.
   unchanged). A CFAR set for K looks runs hot in a range column whose noise the K channels partly share (or that
   sits mostly in one receiver): such noise behaves like fewer looks and has a heavier tail. `effective_looks`
   measures each column's looks from the channels, `tr(R)^2 / tr(R^2)` of their noise covariance, corrected for
-  the finite sample and kept at K unless clearly lower; `looks=` then uses the exact threshold for a Gamma(looks)
-  cell under test (`cfar.alpha_cut_looks`). On raw TI AWR1843 noise (three tuning recordings, 26.3 M cells)
+  the finite sample and kept at K unless clearly lower; `looks=` then uses the threshold for a Gamma(looks)
+  cell under test (`cfar.alpha_cut_looks`). That is a second-moment approximation: for unequal channels it
+  under-corrects the far tail, so use it with `balance_channels`. On raw TI AWR1843 noise (three tuning recordings, 26.3 M cells)
   equalised CA goes from 1.13x to 1.03x at 1e-4 and from 2.01x to 1.60x at 1e-6; simulated noise and detections
   of the labelled people, cyclist and car are unchanged.
 - **`radarbench.validation.cfar_noise`**: block-bootstrap intervals (1 s blocks, recordings, takes) beside the
-  exact ones; `gao_exam_sequences` (an untouched final exam of five recordings); `gao_simulated_false_alarms`;
+  Clopper-Pearson (exact binomial) ones; `gao_exam_sequences` (an untouched final exam of five recordings); `gao_simulated_false_alarms`;
   `gao_object_detections`; `column_share`; and `glasgow_false_alarms` / `glasgow_doppler_line_db`.
 
 - **`cfar.balance_channels`** (opt-in): in range columns where `effective_looks` finds too few looks, give

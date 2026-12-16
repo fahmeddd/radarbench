@@ -12,7 +12,7 @@ To measure a rate that small you need cells that hold *nothing but noise*, and m
 see ~10 false alarms at 1e-6 you must score ~10 million cells). Both radars here offer such cells
 for a physical reason: they look at slow scenes (people walking, a cyclist, a slow car) but can
 measure much faster speeds, so map cells at high radial speed cannot hold an echo of anything in
-the scene. Every rate comes with an exact (Clopper-Pearson) 95 % confidence interval, and K is
+the scene. Every rate comes with a Clopper-Pearson (exact binomial) 95 % confidence interval, and K is
 fixed by the number of channels summed (theory), never fitted to the scored cells.
 
 The data
@@ -46,7 +46,7 @@ below 8.
 
 Confidence intervals
 --------------------
-Two are given. The exact (Clopper-Pearson) interval treats every cell as independent; it is too
+Two are given. The Clopper-Pearson (exact binomial) interval treats every cell as independent; it is too
 narrow when false alarms bunch (a bad frame, a bad column). The **block bootstrap** resamples whole
 units (1-second blocks of 30 frames for the AWR1843, whole recordings for KTH/SAAB, whole takes
 for Glasgow) and is the one the stable bar uses; the larger upper limit of the two is quoted.
@@ -104,7 +104,7 @@ KTH_REGION = {"v_min": 9.0, "labels": ("human_walk",)}
 
 
 def rate_ci(k: int, n: int, level: float = 0.95) -> tuple[float, float]:
-    """Exact (Clopper-Pearson) confidence interval of a rate seen as ``k`` events in ``n`` trials."""
+    """Clopper-Pearson (exact binomial) confidence interval of a rate seen as ``k`` events in ``n`` trials."""
     from scipy.stats import beta
     a = 1.0 - level
     lo = 0.0 if k == 0 else float(beta.ppf(a / 2, k, n - k + 1))
@@ -134,7 +134,7 @@ def block_bootstrap_ratio_ci(unit_hits, unit_cells, pfa: float, n_boot: int = 20
 def summarise(counts: dict, cells: int, unit_hits: dict | None = None, unit_cells=None) -> list[dict]:
     """Rows ``{pfa, false_alarms, cells, expected, measured, ci95, ratio, ratio_ci95, ...}`` from {pfa: count}.
 
-    ``ratio_ci95`` is exact (Clopper-Pearson, cells independent). With per-unit counts
+    ``ratio_ci95`` is Clopper-Pearson (exact binomial, cells independent). With per-unit counts
     (``unit_hits`` {pfa: [hits per unit]}, ``unit_cells`` [cells per unit]) the rows also hold
     ``units``, ``ratio_ci95_boot`` (:func:`block_bootstrap_ratio_ci`) and ``ratio_upper``, the
     larger of the two upper limits (what the stable bar is checked against).
@@ -380,7 +380,7 @@ def _persistent_movers(cur, prev, nxt, fps: float = 30.0, tol_r: float = 0.5, to
 
 def gao_false_alarms(seq_dirs, methods=("ca", "os", "log"), pfas=PFAS, equalise: bool = True,
                      step: int = 1, max_frames: int | None = None, region: dict | None = None,
-                     looks: str = "channels", block: int = GAO_BLOCK_FRAMES) -> dict:
+                     looks: str = "channels", block: int = GAO_BLOCK_FRAMES, signal_gate: float | None = None) -> dict:
     """Measured false-alarm rates of 2-D CFAR on real AWR1843 noise (see the module docstring).
 
     The map is the default pipeline's (8 virtual channels summed, K = 8). Each CFAR uses the
@@ -420,7 +420,7 @@ def gao_false_alarms(seq_dirs, methods=("ca", "os", "log"), pfas=PFAS, equalise:
                         score &= ~(np.abs(ra - math.hypot(px, py)) < reg["object_gap_m"])[None, :]
                     yield (seq.name, fi // block), G.read_frame(f), score, None, (seq.name, int(f.stem))
 
-    out = _gao_count(source, methods, pfas, equalise, looks, reg if reach else None)
+    out = _gao_count(source, methods, pfas, equalise, looks, reg if reach else None, signal_gate)
     out.update({"region": reg, "block_frames": block})
     return out
 
@@ -457,11 +457,18 @@ def score_cells_per_frame() -> int:
     return int(((np.abs(va)[:, None] >= reg["v_min"]) & (ra >= reg["r_min"])[None, :] & (ra <= reg["r_max"])[None, :]).sum())
 
 
-def _gao_count(source, methods, pfas, equalise: bool, looks: str, reach_reg: dict | None = None) -> dict:
+def _gao_count(source, methods, pfas, equalise: bool, looks: str, reach_reg: dict | None = None,
+               signal_gate: float | None = None) -> dict:
     """Count false alarms over the frames ``source(pipe)`` yields as (unit, raw frame, scored-cell mask,
     label ranges, frame id). With ``reach_reg`` (rule v2) the radar's own detections of unlabelled movers
     also remove their reachable cells: flags just below the scored band (:func:`_guard_band_movers`) and
-    flags that move consistently between neighbouring frames (:func:`_persistent_movers`)."""
+    flags that move consistently between neighbouring frames (:func:`_persistent_movers`).
+
+    Those flags come from one fixed detector (equalised CA at 1e-6 with 8 looks) run on the un-balanced
+    map, so every method and every ``looks`` setting is scored on the same cells. They are still the
+    radar's own alarms, so the cells they remove are not independent of what is being measured: the
+    result also reports ``radar_removed`` (cells and alarms in them) and ``labels_only`` (the rows for
+    rule v2 from the labels alone, kept + removed cells), a bound that does not depend on the radar."""
     from radarbench import cfar as C
     if looks not in ("channels", "measured", "balanced"):
         raise ValueError("looks must be 'channels', 'measured' or 'balanced'")
@@ -475,7 +482,8 @@ def _gao_count(source, methods, pfas, equalise: bool, looks: str, reach_reg: dic
     by_col = {m: {p: np.zeros(len(pipe.range_axis), int) for p in pfas} for m in methods}
     cells_by_col = np.zeros(len(pipe.range_axis), int)
     units: dict = {}
-    cells = frames = adj = cols = 0
+    cells = frames = adj = cols = cells_removed = 0
+    counts_removed = {m: dict.fromkeys(pfas, 0) for m in methods}
     movers = persistent = 0
     va, ra = pipe.velocity_axis, pipe.range_axis
 
@@ -485,47 +493,59 @@ def _gao_count(source, methods, pfas, equalise: bool, looks: str, reach_reg: dic
             power = fr.power
             cube = fr.rd_cube
             if looks == "balanced":   # balance the channels in the columns with too few looks, then measure again
-                lk0 = C.effective_looks(cube, exclude, k_int, rho_doppler=rho_d)
+                lk0 = C.effective_looks(cube, exclude, k_int, rho_doppler=rho_d, signal_gate=signal_gate)
                 if np.any(lk0 < k_int):
                     cube = C.balance_channels(cube, lk0[0] < k_int, exclude)
                     power = (cube.real ** 2 + cube.imag ** 2).sum(axis=0)
             rec = {"unit": unit, "score": score, "power": power, "cube": cube, "fid": fid,
                    "label_ranges": label_ranges or []}
-            if reach_reg is not None:
-                rec["flags"] = _default_flags(power, pipe, exclude, all_effs, reach_reg["mover_v_low"])
+            if reach_reg is not None:   # one fixed detector on the un-balanced map, so every method sees the same cells
+                rec["flags"] = _default_flags(fr.power, pipe, exclude, all_effs, reach_reg["mover_v_low"])
             yield rec
 
     def score_frame(rec):
-        nonlocal cells, frames, adj, cols
+        nonlocal cells, frames, adj, cols, cells_removed
         power, cube, score = rec["power"], rec["cube"], rec["score"]
+        removed = rec.get("removed", np.zeros_like(score))
+        full = score | removed            # rule v2 from the labels alone
+        rm = removed[full]                # which of the full cells the radar's own checks removed
         lk = None
         if looks in ("measured", "balanced"):
-            lk = C.effective_looks(cube, exclude, k_int, rho_doppler=rho_d)
+            lk = C.effective_looks(cube, exclude, k_int, rho_doppler=rho_d, signal_gate=signal_gate)
             adj += int((lk < k_int).sum())
             cols += lk.size
         # equalise=True raises alpha by exp(b s2 / 2) to allow for the noise of the column gains
         # (see radarbench.cfar._equalised); the same factor is applied here for every pfa, so one
         # CFAR pass per method serves all of them (tests check this against the detector's mask)
         s2 = C.gain_log_variance(power, exclude) if equalise else 0.0
-        u = units.setdefault(rec["unit"], {"cells": 0, **{m: dict.fromkeys(pfas, 0) for m in methods}})
-        cidx = np.nonzero(score)[1]
+        u = units.setdefault(rec["unit"], {"cells": 0, "cells_lo": 0,
+                                           **{m: dict.fromkeys(pfas, 0) for m in methods},
+                                           **{("lo", m): dict.fromkeys(pfas, 0) for m in methods}})
+        cidx_full = np.nonzero(full)[1]
+        cidx = cidx_full[~rm]
         for m in methods:
             res = fns[m](power, guard, train, pfa=pfas[0], n_integrated=k_int, exclude=exclude,
                          cell_efficiency=effs[m], equalise=equalise)
-            z = power[score] / res.noise[score]
+            z = power[full] / res.noise[full]
             for p in pfas:
                 thr = alphas[m][p] * _gain_factor(alphas[m], m, p, s2, n_ring, effs[m], k_int)
                 if lk is not None:
-                    thr = thr * C._looks_factor(m, n_ring, effs[m], p, k_int, lk)[0, cidx]
-                hit = z > thr
+                    thr = thr * C._looks_factor(m, n_ring, effs[m], p, k_int, lk)[0, cidx_full]
+                hit_full = z > thr
+                hit = hit_full[~rm]
                 k = int(np.count_nonzero(hit))
+                k_rm = int(np.count_nonzero(hit_full[rm]))
                 counts[m][p] += k
+                counts_removed[m][p] += k_rm
                 u[m][p] += k
+                u[("lo", m)][p] += k + k_rm
                 by_col[m][p] += np.bincount(cidx[hit], minlength=len(by_col[m][p]))
         cells_by_col[:] += score.sum(axis=0)
         n = int(score.sum())
         cells += n
+        cells_removed += int(rm.sum())
         u["cells"] += n
+        u["cells_lo"] += n + int(rm.sum())
         frames += 1
 
     it = prepared()
@@ -538,16 +558,24 @@ def _gao_count(source, methods, pfas, equalise: bool, looks: str, reach_reg: dic
             movers += len(mv)
             persistent += len(pm)
             if mv or pm:
-                cur["score"] = cur["score"] & ~reach_excluded(mv + pm, va, ra, reach_reg)
+                radar = reach_excluded(mv + pm, va, ra, reach_reg)
+                cur["removed"] = cur["score"] & radar
+                cur["score"] = cur["score"] & ~radar
         score_frame(cur)
         prev, cur = cur, nxt
     uc = [u["cells"] for u in units.values()]
     out = {m: summarise(counts[m], cells, {p: [u[m][p] for u in units.values()] for p in pfas}, uc) for m in methods}
+    uc_lo = [u["cells_lo"] for u in units.values()]
+    lo = {m: summarise({p: counts[m][p] + counts_removed[m][p] for p in pfas}, cells + cells_removed,
+                       {p: [u[("lo", m)][p] for u in units.values()] for p in pfas}, uc_lo) for m in methods}
+    out["radar_removed"] = {"cells": cells_removed, "hits": {m: dict(counts_removed[m]) for m in methods}}
+    out["labels_only"] = lo
     out.update({"n_integrated": k_int, "frames": frames, "equalise": equalise, "looks": looks,
                 "columns_adjusted": adj / cols if cols else 0.0, "detected_movers": movers,
                 "persistent_movers": persistent,
                 "hits_by_column": {m: {p: v.tolist() for p, v in d.items()} for m, d in by_col.items()},
                 "units": {f"{k[0]}:{k[1]}": {"cells": u["cells"], **{m: u[m] for m in methods}} for k, u in units.items()},
+                "radar_checks": "fixed detector (equalised CA, 1e-6, 8 looks) on the un-balanced map" if reach_reg else None,
                 "cells_by_column": cells_by_col.tolist()})
     return out
 
@@ -616,7 +644,8 @@ def column_share(result: dict, method: str, pfa: float, columns=GAO_REFLECTOR_CO
 
 
 def gao_object_detections(seq_dirs, method: str = "ca", pfa: float = 1e-6, looks: str = "channels",
-                          step: int = 1, max_frames: int | None = None, gate_m: float = 1.0) -> dict:
+                          step: int = 1, max_frames: int | None = None, gate_m: float = 1.0,
+                          signal_gate: float | None = None) -> dict:
     """How often equalised 2-D CFAR flags the labelled object (real targets: the detection side).
 
     A labelled object counts as detected in a frame when any flagged cell outside the zero-speed
@@ -640,8 +669,15 @@ def gao_object_detections(seq_dirs, method: str = "ca", pfa: float = 1e-6, looks
             if not lab:
                 continue
             fr = pipe.process(G.read_frame(f))
-            lk = C.effective_looks(fr.rd_cube, exclude, k_int, rho_doppler=rho_d) if looks == "measured" else None
-            res = fn(fr.power, guard, train, pfa=pfa, n_integrated=k_int, exclude=exclude, cell_efficiency=effs[method],
+            cube, power = fr.rd_cube, fr.power
+            if looks == "balanced":
+                lk0 = C.effective_looks(cube, exclude, k_int, rho_doppler=rho_d, signal_gate=signal_gate)
+                if np.any(lk0 < k_int):
+                    cube = C.balance_channels(cube, lk0[0] < k_int, exclude)
+                    power = (cube.real ** 2 + cube.imag ** 2).sum(axis=0)
+            lk = (C.effective_looks(cube, exclude, k_int, rho_doppler=rho_d, signal_gate=signal_gate)
+                  if looks in ("measured", "balanced") else None)
+            res = fn(power, guard, train, pfa=pfa, n_integrated=k_int, exclude=exclude, cell_efficiency=effs[method],
                      equalise=True, looks=lk)
             hit_cols = np.flatnonzero((res.mask & ~exclude).any(axis=0))
             for _tid, _cls, px, py in lab:
@@ -859,5 +895,5 @@ def format_table(name: str, result: dict, methods) -> str:
             boot = r.get("ratio_ci95_boot")
             bs = f" boot {boot[0]:.2f}-{boot[1]:.2f} over {r['units']} units" if boot else ""
             lines.append(f"  {m:3s} pfa={r['pfa']:.0e} cells={r['cells']:>10d} hits={r['false_alarms']:>7d} "
-                         f"expected={r['expected']:.1f} ratio={r['ratio']:.2f} (95% exact {lo:.2f}-{hi:.2f}{bs})")
+                         f"expected={r['expected']:.1f} ratio={r['ratio']:.2f} (95% Clopper-Pearson {lo:.2f}-{hi:.2f}{bs})")
     return "\n".join(lines)

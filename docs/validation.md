@@ -1080,7 +1080,7 @@ scene, so it holds only receiver noise. That is the whole trick.
   segments, speeds of 9 m/s or more; plain CFAR (no equalisation) along Doppler only (each
   segment has 5 range cells, too few to equalise across range).
 
-Every rate comes with an exact 95 % confidence interval (Clopper-Pearson: the range of true
+Every rate comes with a Clopper-Pearson (exact binomial) 95 % confidence interval (the range of true
 rates that could plausibly give the count we saw). The *ratio* is measured rate ÷ design rate:
 1.0x is a perfect promise, 2x means twice as many false alarms as asked for.
 
@@ -1121,9 +1121,14 @@ The improvement, `looks=` with `cfar.effective_looks` (opt-in; the defaults are 
    bin-to-bin correlation, which the pipeline knows).
 3. A column gets its measured value only if it is clearly below 8 (more than 4 robust standard
    deviations of the map's columns); otherwise it keeps 8, so ideal noise is left alone.
-4. In those columns the threshold is the exact one for a Gamma(looks) cell under test against
-   Gamma(8) training cells (`cfar.alpha_cut_looks`: closed form for CA, exact quadrature for OS,
-   the same simulated estimates as before for log).
+4. In those columns the threshold is the one for a Gamma(looks) cell under test against
+   Gamma(8) training cells (`cfar.alpha_cut_looks`: closed form for CA, quadrature for OS,
+   the same simulated estimates as before for log). This is a **second-moment approximation**:
+   a Gamma(K_eff) matches the noise's mean and spread, not its far tail. For unequal channels it
+   under-corrects (one channel at 4x, seven at 1x: K_eff = 5.26, yet the true tail at that
+   threshold is 1.41x / 5.38x / 27.3x the design rate at 1e-2 / 1e-4 / 1e-6; in simulation at 1e-3
+   8 looks read 9.6x, measured looks 3.2x, and balanced channels plus measured looks 0.89x).
+   Use it together with `cfar.balance_channels` (below).
 
 Checks of the change:
 
@@ -1137,15 +1142,16 @@ Checks of the change:
   of the three method recordings, 2,683 object-frames, flagged within 1 m of the labelled
   range at the default 1e-6, `gao_object_detections`): CA 2,459 before and 2,459 after, OS
   2,501 and 2,500, log 2,493 and 2,493.
-- **Exact maths**: the new thresholds equal the old ones when the looks are equal, and match an
-  independent Beta-distribution formula (CA) to 1e-8 (`tests/test_cfar_looks.py`).
+- **Maths**: the new thresholds equal the old ones when the looks are equal, and for a Gamma(looks)
+  cell match an independent Beta-distribution formula (CA) to 1e-8 (`tests/test_cfar_looks.py`).
+  That is exact only for Gamma noise; see the approximation note in step 4.
 
 ### The bar (written before the results)
 
 Measured false-alarm rate within 2x of design at 1e-4 and at 1e-6, with the upper 95 % limit
 also within 2x, on raw receiver noise from at least two different radars; the method fixed on
 tuning recordings, then scored once on an untouched final-exam recording set per radar.
-Intervals: the exact (Clopper-Pearson) one treats every cell as independent; the **block
+Intervals: the Clopper-Pearson (exact binomial) one treats every cell as independent; the **block
 bootstrap** resamples whole units (1-second blocks of 30 frames for the AWR1843, whole
 recordings for KTH/SAAB, whole takes for Glasgow), which stays honest when false alarms bunch.
 The bar uses the larger of the two upper limits.
@@ -1153,7 +1159,7 @@ The bar uses the larger of the two upper limits.
 ### Results: TI AWR1843, the three method recordings (tuning)
 
 26,330,304 scored cells in 2,683 frames, 90 one-second blocks. Count / expected count, ratio,
-and 95 % interval (exact; block bootstrap):
+and 95 % interval (Clopper-Pearson; block bootstrap):
 
 | design rate | CA, 8 looks everywhere | CA, measured looks | OS, measured looks | log, measured looks |
 |---|---|---|---|---|
@@ -1200,7 +1206,7 @@ exam result): `pms2000` 1.04x / 1.66x at 1e-4 / 1e-6, `css1000` 1.08x / 1.03x, `
 
 - **KTH/SAAB 77 GHz** (one channel, K = 1, plain Doppler-only CFAR on walking-people segments,
   2,649,465 cells, 7 recordings): CA 1.05x / 1.21x / 1.53x / 2.00x at 1e-2 / 1e-3 / 1e-4 / 1e-5
-  (1e-4: exact 1.38–1.68, bootstrap over recordings 1.10–2.98); log 0.93x / 0.89x / 0.83x / 0.68x
+  (1e-4: Clopper-Pearson 1.38–1.68, bootstrap over recordings 1.10–2.98); log 0.93x / 0.89x / 0.83x / 0.68x
   (1e-4: 0.73–0.95; 0.52–1.92). 1e-6 cannot be reached: 2.6 alarms would be expected.
 - **University of Glasgow 5.8 GHz FMCW** (section 2; tried here as the second radar). One
   receiver, maps of 128 chirps (±12.4 m/s), people moving their limbs at no more than ~5 m/s.
@@ -1286,11 +1292,11 @@ The fix, `cfar.balance_channels` (opt-in, the harness's `looks="balanced"`):
 On the three method recordings (old noise-only rule, CA), the reflector columns read **1.15x /
 1.54x / 2.14x** at 1e-4 / 1e-5 / 1e-6. With measured looks alone they read 1.55x / 2.39x / 3.42x,
 and with 8 looks everywhere 2.40x / 4.40x / 5.98x. Overall CA reads 1.01x / 1.06x / 1.44x (1e-6:
-38 alarms where 26.3 are expected, exact 1.02–1.98, bootstrap 0.99–1.90). A simulation test checks
+38 alarms where 26.3 are expected, Clopper-Pearson 1.02–1.98, bootstrap 0.99–1.90). A simulation test checks
 that a channel with four times the noise is brought back to the design rate.
 
 **Round-2 tuning results** (eight recordings, rule v2, 36.0 M cells in 6,466 frames, 217
-one-second blocks). Each cell shows the ratio, then the 95 % exact interval and the block-bootstrap
+one-second blocks). Each cell shows the ratio, then the 95 % Clopper-Pearson interval and the block-bootstrap
 interval. "8 looks everywhere" is the same rule with the plain K = 8 threshold (34.7 M cells: the
 reflector columns' extra flags remove more cells there):
 
@@ -1326,7 +1332,7 @@ entered a CFAR rate and that has at least 600 labelled frames. That gives 12 rec
 | 1e-6 | 70 / 33.1: **2.12x** (1.65–2.67; 1.62–2.63) | 71: 2.15x (1.68–2.71; 1.63–2.68) | 70: 2.12x (1.65–2.67; 1.64–2.63) |
 
 The alarms are spread across recordings and blocks (the bootstrap interval is no wider than the
-exact one), unlike the first exam's single car. **At 1e-4 the exam passes, upper limits
+Clopper-Pearson one), unlike the first exam's single car. **At 1e-4 the exam passes, upper limits
 included. At 1e-6 it fails**: 2.1x, upper limits 2.6–2.7x. The far tail of this receiver's noise
 is heavier than the model even after equalising and channel balancing.
 
