@@ -43,8 +43,12 @@ python -m pytest -q -p no:cacheprovider -m "not slow and not realdata" tests   #
 python -m pytest -q -p no:cacheprovider tests                                  # full suite, before you push
 ```
 
-- `slow` marks a test that takes more than about 10 s; `realdata` marks a test that needs a
+- `slow` marks a test that takes about 3 s or more; `realdata` marks a test that needs a
   downloaded dataset (`RADARBENCH_DATA_DIR`, see `docs/validation.md`) and is skipped without it.
+  The slow list is in `tests/conftest.py`, chosen from `python -m pytest --durations=0`.
+- How long they take (measured December 2026 on a 2-core machine, with the datasets present):
+  the fast tier runs 1665 tests in about 5.5 minutes; the full suite runs 1799 tests in about
+  31 minutes, most of it in the real-data checks.
 - CI always runs the **full** suite; the fast tier is only a shortcut for quick iteration.
 - `RADARBENCH_SLOW=1` still switches on the few full-data re-runs that are skipped by default.
 - Real-data checks can reuse the detections of earlier runs: set `RADARBENCH_CACHE_DIR` to a

@@ -79,7 +79,7 @@ include = ["radarbench*"]
 testpaths = ["tests"]
 # Test tiers (see CONTRIBUTING.md, "Running the tests"): the fast tier is -m "not slow and not realdata".
 markers = [
-    "slow: takes more than about 10 s on one core",
+    "slow: takes about 3 s or more (measured on 2 CPU cores)",
     "realdata: needs a downloaded dataset (RADARBENCH_DATA_DIR or another *_DIR variable); skipped without it",
 ]
 
