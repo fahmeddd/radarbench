@@ -1830,6 +1830,35 @@ on RadarScenes (0.92 vs 0.94 per scan, from 0.62). The tuning data said the conf
 the people gap; fresh data say it explains part of it. Tracking stays **beta**. RadarScenes is still
 blocked for the final exam (retried once more, 403).
 
+### A port of Stone Soup's GNN tracker: the equivalence bar (set 16 December 2026, before any comparison)
+
+`radarbench.tracking_gnn.GNNTracker` is a port, to plain NumPy and SciPy, of the exact Stone Soup GNN
+pipeline that the parity runs above use (`StoneSoupTracker(association="gnn", filter="ekf")` on the
+Stone Soup tracking framework, version 1.9.1). Its claim is narrow: **it reproduces Stone Soup**. This
+bar was written down and committed before the port was compared with Stone Soup on any data
+(machine-readable copy: `tests/gnn_port_equivalence_bar.json`).
+
+Both trackers get identical detections, frame by frame. Every track alive in either one (held
+tentative tracks and confirmed tracks) is matched by its birth: the frame and the detection that
+started it. On every CARRADA tuning, held-out and round-3 sequence on disk, the three TI AWR1843
+recordings and the RadarScenes sequences of the parity harness (1, 10 and 100):
+
+| what | pass when |
+|---|---|
+| track count, every frame | identical |
+| which detection updates which track, every frame | identical |
+| track state | within 1e-6 m and 1e-6 m/s, every component |
+| track covariance | within 1e-6 relative (largest element difference over the largest element) |
+| coverage, false tracks, tracks per object, GOSPA, velocity error | equal to Stone Soup's to within rounding |
+
+**Why not bit-for-bit equality.** A computer rounds every arithmetic step to about 16 significant
+digits, and the result depends on the order of the steps. Stone Soup keeps bearings as Python objects
+and multiplies matrices element by element; the port uses plain arrays and NumPy's fast routines.
+So the last digit or two can differ (about 1e-15 relative). The tolerances are far above that and far
+below anything that matters for a radar track. Every mismatch is investigated until it is fixed or
+explained (for example an exact tie between two assignments, which Stone Soup breaks by the memory
+order of a Python set).
+
 ### The ten boxes for stable (status, December 2026)
 
 | box | status |
