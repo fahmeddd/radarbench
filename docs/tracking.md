@@ -580,12 +580,16 @@ rewritten with NumPy alone (SciPy, if installed, solves the assignment exactly a
 anyone can run it. **It is RadarBench's default tracker**: `bench.run_chain(..., track=True)`, RadarBench
 Studio and `radarbench.make_tracker()` use it. Its default settings are exactly the configuration
 verified against Stone Soup on the TI recordings (`sigma_a=2`, `range_std=0.1`, `angle_std_deg=1`,
-`velocity_std=0.1`, `min_points=5`).
+`velocity_std=0.1`, `min_points=5`). These differ from `StoneSoupTracker()`'s own defaults
+(`range_std=1.0`, `angle_std_deg=1.5`, `velocity_std=0.3`, `min_points=3`); the equivalence runs
+passed explicit settings to both. `make_tracker()` adds `use_angle="auto"`: the tracker decides **once**,
+on the first frame with a usable detection, whether to use angle (yes if any detection in that frame has
+one), and keeps that choice for the whole run.
 
 ```python
 import radarbench as rb
 
-trk = rb.make_tracker()                 # the default: rb.GNNTracker() with the verified settings
+trk = rb.make_tracker()                 # the default: rb.GNNTracker(use_angle="auto"), verified settings
 old = rb.make_tracker("radarbench")     # RadarBench's own tracker (beta), same as rb.Tracker()
 tracks = trk.update(detections, t)      # same call for both
 ```

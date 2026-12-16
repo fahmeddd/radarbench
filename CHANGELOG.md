@@ -22,7 +22,7 @@ only fix bugs.
   `radarbench.make_tracker("radarbench")`, or `radarbench.Tracker(...)`, which is unchanged. RadarBench's
   tracker stays beta, now described as the optional low-false-track tracker. The validation harnesses keep
   it as their default (their frozen settings files describe it); pass `tracker="gnn"` there.
-- `GNNTracker(use_angle="auto")` (used by `make_tracker`) decides from the first usable frame whether the
+- `GNNTracker(use_angle="auto")` (used by `make_tracker`) decides once, on the first usable frame, whether the
   radar measures angle. The GNN tracker needs range; CW Doppler-only radars need `tracker="radarbench"`.
 
 ### Added (GNN tracker ported from Stone Soup)
@@ -41,7 +41,8 @@ only fix bugs.
 - **`tracker="gnn"`** in `carrada.track_quality`, `raw_adc_awr1843.run_chain` and `tracking_scores.ti_scores`,
   `tracker_factory="gnn"` / `"stonesoup"` in `carrada_scores` and `radarscenes_track_scores`;
   `tracking_scores.gnn_factory`, `tracker_factory`. Defaults unchanged.
-- New maturity entry (beta; scope "stable as a verified port of Stone Soup's GNN tracker"), real-data
+- New maturity entry, **stable** after an independent review (16 December 2026; scope "verified port of
+  Stone Soup 1.9.1's GNN; real-data performance reported, absolute bars not all met"), real-data
   results in docs/validation.md section 10, and when to use which tracker in docs/tracking.md, section 11e.
 
 ### Added (tracking round 3: the people coverage gap)

@@ -62,6 +62,7 @@ nav:
       - A radar on the move: platform.md
       - The radar's own velocity (ego-motion): egomotion.md
       - Scanning radars: scanning.md
+      - Multi-target tracking (first principles): tracking.md
       - Beamforming: beamforming.md
       - Interference from other radars: interference.md
       - Vital signs: vitals.md

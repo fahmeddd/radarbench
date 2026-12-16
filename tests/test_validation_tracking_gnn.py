@@ -10,6 +10,7 @@
 """
 import importlib.util
 import os
+import warnings
 
 import pytest
 
@@ -17,8 +18,14 @@ from radarbench.validation import carrada as CA
 from radarbench.validation import raw_adc_awr1843 as G
 from radarbench.validation import tracking_scores as TS
 
-_roots = [None] + [r for r in (os.environ.get("RADARBENCH_CARRADA_EXTRA_DIR"),) if r]
+_EXTRA = os.environ.get("RADARBENCH_CARRADA_EXTRA_DIR")
+_roots = [None] + [r for r in (_EXTRA,) if r]
 SEQ = {p.name: p for root in _roots for p in CA.sequences(root)}
+EXTRA_NOTE = ""
+if _EXTRA and not CA.sequences(_EXTRA):
+    EXTRA_NOTE = (f" RADARBENCH_CARRADA_EXTRA_DIR={_EXTRA!r} is set but has no CARRADA sequences: it must point at "
+                  "the folder that contains carrada/ (i.e. <dir>/carrada/Carrada/<sequence>).")
+    warnings.warn(EXTRA_NOTE.strip(), stacklevel=1)
 HELD = [SEQ[n] for n in CA.HELD_OUT_SEQUENCES if n in SEQ]
 EXAM = [SEQ[n] for n in CA.ROUND3_EXAM_SEQUENCES if n in SEQ]
 GSEQ = {p.name: p for p in G.sequences()}
@@ -35,7 +42,8 @@ def r3(x):
 
 @pytest.mark.realdata
 @pytest.mark.slow
-@pytest.mark.skipif(len(HELD) < 5 or len(EXAM) < 4, reason="CARRADA held-out and round-3 exam sequences not present")
+@pytest.mark.skipif(len(HELD) < 5 or len(EXAM) < 4,
+                    reason="CARRADA held-out and round-3 exam sequences not present." + EXTRA_NOTE)
 def test_port_scores_carrada():
     held = TS.carrada_scores(HELD, CA.ROBUST_TRACKING, tracker_factory="gnn")
     assert [r3(held[c]["coverage"][0]) for c in ("pedestrian", "cyclist", "car")] == [0.887, 0.935, 0.930]

@@ -267,13 +267,15 @@ class GNNTracker:
     interface.
 
     ``update(detections, t)`` takes a list of :class:`radarbench.Detection` and a time in seconds and
-    returns the confirmed tracks as :class:`GNNTrack`. The parameters mean the same as those of
-    :class:`radarbench.tracking_stonesoup.StoneSoupTracker`, which this reproduces for
-    ``association="gnn", filter="ekf"``. This is RadarBench's **default tracker**. Its defaults are the
-    configuration verified against Stone Soup on the TI AWR1843 recordings (``sigma_a=2``,
-    ``range_std=0.1``, ``angle_std_deg=1``, ``velocity_std=0.1``, ``min_points=5``, the rest as Stone
-    Soup's wrapper; ``tracking_scores.gnn_factory("ti")``); the noise values are only used for detections
-    that do not carry their own uncertainties.
+    returns the confirmed tracks as :class:`GNNTrack`. It reproduces
+    :class:`radarbench.tracking_stonesoup.StoneSoupTracker` with ``association="gnn", filter="ekf"`` when
+    given the same settings; the parameter names are the same, but **the defaults differ**:
+    ``GNNTracker()`` uses the configuration verified against Stone Soup on the TI AWR1843 recordings
+    (``sigma_a=2``, ``range_std=0.1``, ``angle_std_deg=1``, ``velocity_std=0.1``, ``min_points=5``;
+    ``tracking_scores.gnn_factory("ti")``), while ``StoneSoupTracker()`` defaults to ``range_std=1.0``,
+    ``angle_std_deg=1.5``, ``velocity_std=0.3``, ``min_points=3``. The equivalence harness always passes
+    explicit settings to both. This is RadarBench's **default tracker**. The noise values are only used
+    for detections that do not carry their own uncertainties.
 
     * ``sigma_a`` (m/s^2): random acceleration of the constant-velocity model.
     * ``range_std`` (m), ``angle_std_deg``, ``velocity_std`` (m/s): measurement noise, used when a
@@ -284,8 +286,9 @@ class GNNTracker:
     * ``init_max_misses``: frames without an update after which a held track is dropped.
     * ``max_misses``: a confirmed track ends after ``max_misses + 1`` frames without an update.
     * ``cross_velocity_std`` (m/s): starting spread of the velocity across the line of sight.
-    * ``use_angle``: False for range-Doppler data (state [range, range rate]); ``"auto"`` decides at the
-      first frame with a usable detection (with angle if any detection has one). Detections without
+    * ``use_angle``: False for range-Doppler data (state [range, range rate]); ``"auto"`` decides once,
+      at the first frame with a usable detection (with angle if any detection in that frame has one), and
+      keeps that choice for the rest of the run. Detections without
       range (CW Doppler radars) cannot be tracked by this tracker; use ``make_tracker("radarbench")``.
     """
 
