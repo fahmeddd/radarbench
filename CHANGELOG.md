@@ -8,6 +8,66 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Changed (maturity ladder)
+- **Three levels instead of two** (`radarbench.maturity`, docs page "What's proven, and what's not yet").
+  *Alpha*: exists and runs; don't trust its numbers yet. *Beta*: matches theory (quantitative tests against theory
+  or a simulation with known truth, each with a stated tolerance); real-data results reported even when they miss.
+  *Stable*: proven on real radar data within a stated scope, by ten checkable boxes (a bar set before the results,
+  independent truth, chance levels, held-out scoring, an untouched final-exam dataset, 95 % intervals on independent
+  samples, velocity vs truth, a test that re-runs the evidence, an independent review, a stated scope). Pure maths
+  and tooling earn stable against closed-form or published results instead of boxes 2-7.
+- Each entry now records its scope, bar, datasets, evidence test, final-exam dataset, reviewer, what is not covered
+  and what would move it up; tests check that every stable entry fills them and that every named test file exists.
+- **Every part that was stable is now "Stable — re-audit pending"**, shown visibly on the maturity page with the
+  boxes it has not yet ticked (no part yet has an untouched final-exam dataset or an independent review). Each will
+  be re-audited or moved down.
+- Moved to **alpha** (they have never met real hardware): the GPU (CuPy) engine, every device reader not yet
+  verified on a real file (all but the two coffee-can readers), the raw-file readers and AERIS-10 reader, live
+  DCA1000 capture and the RadarSimPy bridge. Their docs pages carry an "Alpha" banner (also in the notebooks), and
+  Studio calls an unverified reader "alpha".
+
+### Added (CFAR on real receiver noise; close objects; tracking)
+- `cfar`: `equalise=True` on `ca_cfar_2d`, `os_cfar_2d` and `log_cfar_2d` flattens the noise floor across range
+  (`range_floor_gain`: each range column divided by its median over Doppler) and raises the threshold by what the
+  gain estimate's own noise needs (`gain_log_variance`); `estimate_n_integrated(..., equalise=True)`.
+- `radarbench.validation.cfar_noise`: false-alarm rates on noise-only cells of real raw data with exact 95 %
+  intervals. TI AWR1843 (34.8 M cells, K = 8 from the channel count), equalised CA / OS / log: 1.00x at 1e-2,
+  1.12-1.14x at 1e-4, 1.81-1.93x at 1e-6 (upper 95 % 2.32-2.45x); untouched repeat recording 1.10x at 1e-4, 1.66x
+  (0.90-2.78) at 1e-6. Plain CFAR on the same noise: 6.85x and 33.8x. KTH/SAAB: CA 1.53x, log 0.83x at 1e-4.
+  CARRADA: `n_integrated="held_out"` (K measured on the other sequences). **CFAR stays beta** (1e-6 on one radar
+  only, upper limit past 2x).
+- `angle.estimate_angles(refine=True)` also refines from "split" starts (a merged peak tried as two) and keeps the
+  best maximum-likelihood fit (`angle.ml_residual`). `radarbench.validation.two_target_angle`: two objects 2-14 deg
+  apart (beam 14.3 deg) in real TI AWR1843 recordings vs camera, 246 pairs from 19 distinct object pairs: both
+  angles within 3 deg for IAA + ML 0.64 (95 % CI 0.58-0.70; by object pair 0.43-0.78), ESPRIT 0.54, MUSIC 0.23,
+  Bartlett 0.01, chance <= 0.07. Needs a channel phase calibration and 27-cell snapshots (default 3 x 3: 0.35).
+  **Stays beta.**
+- `Tracker`: extended-object merging (`merge_range`, `merge_velocity`, `merge_frames`), sidelobe birth blanking
+  (`sidelobe_db`, `sidelobe_velocity`) and a Doppler / range-rate consistency test (`range_rate_check`,
+  `range_rate_span`), all off by default. `cluster_detections(uncertainty="spread")`. `carrada.track_quality`,
+  `label_consistency`, `incompletely_labelled_frames`, `ROBUST_TRACKING`; `raw_adc_awr1843.run_chain(tracker=)`,
+  `tracked_where_detected`, `ROBUST_TRACKER`. On CARRADA, TI AWR1843 and RadarScenes: 1.00-1.17 tracks per object
+  (buses, trucks 1.6-1.9), false tracks near cars 0.04-0.07 per frame (was 0.6-2.6), but coverage below the 90 %
+  bar for several people/cyclist sequences (61-71 %), RadarScenes (52-81 %) and the TI car (30 %). **Stays beta.**
+- Real-data page sections 8 (CFAR on receiver noise), 9 (two objects closer than a beamwidth) and 10 (tracking on
+  three datasets), each with "Failures, honestly"; tracking guide section "Parts, ghosts and spurs".
+
+### Fixed
+- **Processing chain (stable, re-audit pending): TDM-MIMO detections reported a range uncertainty of up to
+  ~1e12 m.** `TDMMIMO` has no `slope` of its own, so the pipeline modelled its range peak as an unwindowed one,
+  whose 3-point interpolation error explodes for a peak exactly on a bin; on TI AWR1843 data the median
+  `range_std` was 2.8e12 m and trackers ignored range for about half the detections. The base chirp's window is now
+  used (median 2 cm, at most 4 cm there), and `detection.interpolation_std` is bounded: expected bin powers include
+  the noise floor, and the result never exceeds a uniform guess inside the peak bin. Consequence: grouping
+  detections before a tracker should use `cluster_detections(uncertainty="spread")`; with the default `"member"`
+  the honest few-cm range error makes the tracker drop a walking person in ~1 frame in 5 (the published "1.5
+  tracks per person, 99 % tracked" had been helped by the bug; now 1.2 and 100 % with `"spread"`). With the
+  tracking settings above the TI car's coverage fell from 56 % to 30 %. `run_chain(max_range_std=)` is kept but no
+  longer needed.
+- `Tracker`: the M-of-N rule no longer deletes a track that met M of N but is still waiting to confirm.
+- `angle.estimate_angles(forward_backward=True)` crashed (the argument shadowed the function).
+- `raw_adc_awr1843.read_labels` reads ids written as `167.00`; `cfar_noise` now uses it instead of its own copy.
+
 ### Added (false alarms, angle methods, one track per object)
 - `radarbench.cfar.estimate_n_integrated`: measures how many independent looks a power map averages, from the map
   itself (spread of log power against its neighbourhood, strong targets set aside). Recovers K = 1-64 within 5 % or one look in

@@ -238,6 +238,27 @@ beamscan: [-9.63  9.62]
 IAA + ML: [-3.38  3.23]
 ```
 
+### When two close objects come out as one peak: split starts
+
+On real data a pair closer than a beamwidth often shows up in IAA or MUSIC as **one** peak in the
+middle of the two, plus a second, spurious peak somewhere else (noise or a sidelobe). The ML
+search only looks near where it starts (it is a *local* search: it walks downhill from its
+starting guess), so started from that answer it keeps the spurious angle and never finds the
+pair.
+
+So `refine=True` also tries **split starts**: for each peak, it guesses that the peak might be a
+merged pair and starts from two angles a quarter beamwidth either side of it (dropping the answer
+that explains the least). Every start is refined, and the winner is the one whose angles leave
+the least received power unexplained (`angle.ml_residual`, the maximum-likelihood cost). That is
+a fair contest: when the second source really is far away, its start explains more and still
+wins.
+
+On real recordings of two people or cyclists closer than a beamwidth (TI AWR1843, camera truth),
+split starts took IAA + ML from 11 % to 64 % of pairs with both angles within 3°. That needs a
+channel phase calibration and snapshots from 27 range-Doppler cells around the detection; with the
+pipeline's default 3 × 3 cells it reaches 35 %. This part is still beta: see
+[RadarBench on real data](validation.md#9-two-objects-closer-than-a-beamwidth-ti-awr1843-camera-truth).
+
 ## 6. The Cramér–Rao bound: the best anyone can do
 
 Noise moves the measured phases, and a phase error becomes an angle error.
@@ -319,7 +340,7 @@ mvdr(auto) range err +0.002 m, velocity err +0.006 m/s, angle err +0.08 deg
 | interference to null, many snapshots | `mvdr` (loading `"auto"` with few snapshots) |
 | close sources, many snapshots, uniform line | `root_music` (most accurate), `unitary_esprit` (fastest) |
 | coherent sources (multipath) | any subspace method with `smoothing=True`; `unitary_esprit` handles a pair as-is |
-| one snapshot, close sources, any geometry | `iaa` (with `refine=True` for accuracy) |
+| one snapshot, close sources, any geometry | `iaa` (with `refine=True` for accuracy and to split a merged pair) |
 | 2-D rectangular array | `unitary_esprit` (paired az/el), `iaa`, `music` |
 
 References: H. L. Van Trees, *Optimum Array Processing*, Wiley 2002;

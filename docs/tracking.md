@@ -1,7 +1,7 @@
 # Multi-target tracking, from first principles
 
 !!! warning "Beta"
-    Checked so far: On raw TI AWR1843 data the tracker follows a pedestrian (99 %) and a cyclist with radial velocity within 0.06 m/s of the labelled range rate. Grouping each object's detections first (cluster_detections) cuts tracks per person from 7.7 to 1.5. On CARRADA (8 sequences, range-Doppler only, every mover labelled), grouping takes tracks per object from 1.2-4.4 to 0.8-2.0 and tracks on no labelled object from 0.3-7.9 to 0.3-2.6 per frame, tracking 71-95 % of objects. Not yet proven: One track per object for extended objects too (cars still get about two), objects crossing at near-zero radial speed (hidden by the static-scene notch), and tracking with angle on a fully labelled recording. See [what's proven, and what's beta](maturity.md).
+    Checked so far: In simulation, extended-object merging, sidelobe birth blanking and the range-rate test behave as designed (all three are off by default). On real data, with settings chosen on three CARRADA sequences and scored on others: about one track per object (1.00-1.17) except buses and trucks (1.6-1.9, RadarScenes); tracks on no labelled object near cars 0.04-0.07 per frame on CARRADA (was 0.6-2.6). Where the detector sees the object, coverage is 90-96 % for most CARRADA objects but 61-71 % for several pedestrian and cyclist sequences, 52-81 % by class on RadarScenes, and 30 % for the car in the TI AWR1843 recordings (96-99 % for the person and the cyclist there). Track radial velocity within 0.02-0.05 m/s of the camera's range rate (TI AWR1843), sign right 95-97 %. The range-rate test never fired on real data. Not yet proven: Coverage of at least 90 % for people and cyclists where the detector sees them (61-71 % in several sequences now), one track per bus or truck (1.6-1.9 now), objects crossing at near-zero radial speed, range_rate_check shown useful on real data, and an untouched final-exam recording. See [what's proven, and what's not yet](maturity.md).
 
 This guide explains what `radarbench.tracking` does and *why*, starting from
 nothing. If you have done [Tutorial 4](tutorials/04_tracking.md) you have
@@ -409,12 +409,69 @@ print(len(merged), "detections:", [(round(d.range, 1), round(d.velocity, 2)) for
 assert len(merged) == 2
 ```
 
-On the real recordings (see [RadarBench on real data](validation.md)) this
-takes tracks per walking person from 7.7 to 1.5, keeps the person tracked in
-99 % of frames, and leaves the velocity error at 0.06 m/s. The trade-off is in
-the gaps: wider gaps give fewer tracks per object but sometimes swallow a weak
-object next to a strong one. Cars, longer than the default 1 m range gap, still
-get about two tracks.
+**Tell the tracker how uncertain the group really is.** Each detection carries
+its own range error (`range_std`), which says how well *one echo* was measured:
+a few centimetres for a strong echo. But which part of a body echoes most
+changes from frame to frame (torso, then a swinging leg; a car's front, then its
+wheels), so a group's centre jumps by much more than that. Told "a few cm", the
+tracker treats those jumps as a different object and drops the track.
+`cluster_detections(..., uncertainty="spread")` adds the spread of the group's
+own members to its uncertainty, so the tracker expects the jumps. The default,
+`"member"`, keeps the single-echo value.
+
+On the real recordings (see [RadarBench on real data](validation.md)) grouping
+with `uncertainty="spread"` takes tracks per walking person from 5.5 to 1.2,
+keeps the person tracked in 100 % of frames, and leaves the velocity error at
+0.03 m/s. With the default `"member"` the person is dropped in about one frame
+in five. The trade-off is in the gaps: wider gaps give fewer tracks per object
+but sometimes swallow a weak object next to a strong one. Cars, longer than the
+default 1 m range gap, still get about two tracks; the next section deals with
+them.
+
+## 11c. Parts, ghosts and spurs
+
+Grouping works inside one frame. Three more problems only show up over time, and
+the tracker has an optional fix for each. **All three are off by default**, so
+existing code behaves exactly as before.
+
+**Parts of one object (merging).** A car's front and rear can each grow their
+own track, a few metres apart. But the parts of one rigid object share one
+radial velocity and stay a fixed distance apart, while two separate objects
+rarely stay that close at the same speed for long. With `merge_range` set, two
+confirmed tracks closer than `merge_range` metres whose radial velocities differ
+by less than `merge_velocity` m/s for `merge_frames` frames in a row are judged
+one object, and the one with the weaker echo is deleted (the strongest echo is
+the body; weaker ones are parts or ghosts). `Tracker.merged` lists what was
+merged.
+
+**Sidelobes (birth blanking).** A strong echo leaks a little energy into other
+range cells *at its own Doppler*: these leaks are called *sidelobes*, and they
+move exactly as the strong echo does, so motion tests cannot reject them. What
+gives them away is that they share the strong echo's Doppler while being much
+weaker. With `sidelobe_db` set, a detection that no track took does not start a
+new track when another detection in the same frame, within `sidelobe_velocity`
+m/s in Doppler, is more than `sidelobe_db` dB stronger. The cost: a genuinely
+weaker object moving at exactly the speed of a much stronger one (a person
+beside a car, at the car's speed) is not started while that lasts.
+
+**Spurs (range-rate test).** A real object's range changes at exactly the speed
+its Doppler says. An echo that is not an object breaks this: a *spur* (a fixed
+interfering tone) sits at one range with a non-zero Doppler, and a limb echo has
+a different Doppler from the range motion of its body. With `range_rate_check`
+set (a tolerance in m/s), a new track is confirmed only once the slope of its
+measured ranges over at least `range_rate_span` seconds agrees with its measured
+Doppler. On the real recordings this test never fired, so it is checked in
+simulation only.
+
+On real data (CARRADA, TI AWR1843, RadarScenes; settings chosen on three
+CARRADA sequences and scored on the others), merging plus blanking with 5-of-6
+confirmation gives about one track per object (1.00–1.17; buses and trucks
+still 1.6–1.9) and cuts tracks on nothing near cars from 0.6–2.6 to 0.04–0.07
+per frame. The price is coverage: for several pedestrian and cyclist sequences
+the tracker follows the object in only 61–71 % of the frames where the detector
+sees it. Details, and the failures, in
+[RadarBench on real data](validation.md#10-tracking-on-carrada-ti-awr1843-and-radarscenes).
+The settings used there are `radarbench.validation.carrada.ROBUST_TRACKING`.
 
 ## 12. Parameter cheat sheet
 
@@ -429,6 +486,9 @@ get about two tracks.
 | `motion` | `"cv"`, `"ct"`, `"imm"`, `"adaptive"`, a model or an `IMM` | `"cv"` |
 | `iterations` | passes of the iterated EKF update (1 = plain EKF) | 10 |
 | `pd`, `clutter_density` | detection probability, false alarms per m·rad·m/s | 0.9, 1e-3 |
+| `merge_range`, `merge_velocity`, `merge_frames` | merge two tracks that stay this close (m), at this speed difference (m/s), for this many frames | off (`None`), 0.5, 5 |
+| `sidelobe_db`, `sidelobe_velocity` | don't start a track from an echo this much weaker (dB) than another at the same Doppler (± m/s) | off (`None`), 0.5 |
+| `range_rate_check`, `range_rate_span` | confirm only when range slope and Doppler agree within this (m/s), over at least this long (s) | off (`None`), 0.4 |
 
 ## References
 
