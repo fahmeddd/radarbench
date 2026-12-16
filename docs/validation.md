@@ -1375,9 +1375,14 @@ RadarBench's tracker with Stone Soup's confirmation rule (5 hits in any window) 
 The held-out pedestrians' chance level is high (.19): tracks from half a sequence away often land on
 their boxes too. Coverage (.66) is well above it, but by less than for any other class.
 
-Track velocity against the boxes' Doppler (a consistency check, not independent truth; pooled with the
-exploratory script †, per sequence in `carrada.track_quality`): median within 0.19 m/s, sign right
-95-100 %.
+Track velocity against the boxes' Doppler (a consistency check, not independent truth, since the boxes
+were drawn partly from the radar; `tracking_scores.carrada_scores`, median error with its 95 % interval
+by object pass, boxes faster than 0.5 m/s), robust settings:
+
+| data | pedestrian | cyclist | car | sign right |
+|---|---|---|---|---|
+| tuning | +0.02 [−0.18, 0.12] m/s | −0.00 [−0.18, 0.04] | +0.21 [−0.19, 0.29] | 99.3–100 % |
+| held out | +0.11 [0.03, 0.16] m/s (223 frames) | +0.09 [−0.15, 0.18] (234) | +0.01 [−0.20, 0.16] (442) | 99.1–99.6 % |
 
 **TI AWR1843, all held out, camera truth (independent)**
 
@@ -1398,6 +1403,10 @@ exploratory script †, per sequence in `carrada.track_quality`): median within 
 \*Only one object is labelled per TI recording, so tracks on other real things in the scene count as
 false. Use these GOSPA numbers to compare trackers, not as a false-track rate.
 
+Velocity against the camera with a 95 % interval (`tracking_scores.ti_scores`, `velocity_error_ci`, 1-s
+blocks), robust settings: pedestrian −0.02 [−0.13, 0.09] m/s over 519 moving frames, cyclist +0.05
+[−0.13, 0.23] m/s over 501. The car moves radially in only 7 labelled frames, too few to score.
+
 **RadarScenes, robust tracker (labels made with the radar's help)**
 
 | data | car coverage [95 %] (chance) | other classes coverage | tracks per car | velocity | false/scan | GOSPA |
@@ -1405,6 +1414,8 @@ false. Use these GOSPA numbers to compare trackers, not as a false-track rate.
 | tuning, sequence_1 | .81 [.57, .91] (.03) | — | 1.05 | sign right 99.9 % | 0.33 [.22, .47] | 1.76 [1.19, 2.43] |
 | held out, sequences 10 + 100 | .68 [.65, .72] (.03) | pedestrian .61, pedestrian group .72, two-wheeler .67 | 1.09 | median 0.003 m/s, sign right 99.9 % | 0.62 [.56, .68] | 3.68 [3.38, 3.98] |
 
+Velocity against the labelled points' median Doppler (`velocity_error_ci`, interval by labelled object):
+held-out cars +0.003 [0.000, 0.010] m/s, pedestrians +0.02 [0.00, 0.03] m/s, every class within 0.04 m/s.
 Large vehicles get 1.59 tracks each (held out). The old tracker on sequence_1: 1.76 false tracks per
 scan, GOSPA 4.93, 2.2 tracks per car. Stone Soup was not finished on RadarScenes: it ran for over 30
 CPU-minutes on sequence_1 and was stopped.
@@ -1431,8 +1442,114 @@ the repo). Of the object-scans missed after a track had once been confirmed:
 
 Tried on the tuning sequences (also †), none of which moved coverage much (cars +0.5 to 1 point, at the
 cost of more false tracks and a higher GOSPA): Stone Soup's any-window confirmation, coasting longer
-before deleting a track, larger measurement noise, and score-based (likelihood-ratio) confirmation (real
-and spurious tracks had overlapping scores after 2-3 hits).
+before deleting a track, larger measurement noise. Score-based confirmation is now in the committed study
+below.
+
+Two more causes, found in December 2026 on the tuning data only (diagnosis scripts not in the repo; the
+fixes and their effect are in the repo, next subsection):
+
+- **On CARRADA, a young duplicate track took the detection** of an object's confirmed track. The second
+  echo of an object starts a tentative track; its prediction is looser, so the one-to-one assignment can
+  hand it the object's detection, and the confirmed track misses that frame although the detector saw the
+  object. This was the most common reason a seen object's confirmed track went without a detection.
+- **On RadarScenes, many false tracks were confirmed tracks coasting** (no detection that scan) with no
+  labelled object nearby: tracks kept reporting for up to 3 scans after their object stopped giving
+  moving detections. They were mostly well inside the radar's field of view, so it is not objects leaving
+  the beam.
+
+### Confirmation and reporting rules (December 2026)
+
+**Why.** Coverage and false tracks move together: confirm sooner and you follow briefly seen objects
+better, but you also report more tracks on nothing. So a new rule only helps if it gives more coverage
+*at the same false-track rate* than plain M-of-N. The study
+`benchmarks/tracking_confirmation_study.py` scores each rule on the tuning data only (CARRADA's three
+tuning sequences, RadarScenes sequence_1), on the same detections, on top of the robust settings
+(merging, blanking, grouping). Rules:
+
+- **M-of-N** with several M and N: the reference curve.
+- **Score-based confirmation**: also report a track once it has 2 hits and its log-likelihood-ratio score
+  (section 8 of [tracking](tracking.md#8-track-management-birth-confirmation-death)) reaches a threshold.
+  The idea of the sequential probability ratio test: strong, consistent echoes earn their confirmation in
+  2-3 frames, weak or erratic ones need more.
+- **Clutter map**: the same score, but the false-alarm density in it is learned per cell of measurement
+  space from the detections no confirmed track took (a track must show more where false alarms are common).
+- **`confirmed_first`** and **`report_misses`**: the two fixes for the causes above (see
+  [tracking, section 8](tracking.md#8-track-management-birth-confirmation-death)).
+
+Tuning data (no intervals: this table is for choosing):
+
+| rule | CARRADA coverage ped / cyc / car | CARRADA false/frame | CARRADA GOSPA | RadarScenes coverage car / large / ped | RadarScenes false/scan | RadarScenes GOSPA |
+|---|---|---|---|---|---|---|
+| M-of-N 3/5 | .982 / .975 / .955 | 0.257 | 1.250 | .863 / .883 / .569 | 1.088 | 3.005 |
+| M-of-N 4/5 | .979 / .971 / .935 | 0.123 | 1.026 | .836 / .808 / .400 | 0.529 | 2.092 |
+| M-of-N 4/6 | .979 / .971 / .935 | 0.141 | 1.043 | .837 / .804 / .415 | 0.570 | 2.156 |
+| **M-of-N 5/6 (robust, current)** | .964 / .961 / .907 | 0.102 | 1.002 | .810 / .708 / .231 | 0.331 | 1.757 |
+| M-of-N 5/7 | .973 / .964 / .907 | 0.115 | 1.012 | .814 / .719 / .308 | 0.354 | 1.792 |
+| M-of-N 6/7 | .955 / .955 / .850 | 0.098 | 0.988 | .784 / .644 / .200 | 0.218 | 1.583 |
+| score ≥ 10, or 5/6 | .979 / .975 / .947 | 0.158 | 1.104 | .862 / .861 / .569 | 0.906 | 2.706 |
+| score ≥ 14, or 5/6 | .979 / .973 / .937 | 0.122 | 1.024 | .853 / .847 / .446 | 0.681 | 2.335 |
+| clutter map, score ≥ 10, or 5/6 | .979 / .971 / .923 | 0.120 | 1.022 | .844 / .801 / .523 | 0.537 | 2.075 |
+| clutter map, score ≥ 14, or 5/6 | .964 / .968 / .915 | 0.110 | 1.011 | .827 / .769 / .400 | 0.404 | 1.854 |
+| 5/6 + `confirmed_first` | .967 / .966 / .919 | 0.101 | 0.996 | .813 / .726 / .231 | 0.337 | 1.766 |
+| 5/6 + `report_misses=1` | .946 / .934 / .841 | 0.082 | 0.980 | .797 / .669 / .231 | 0.183 | 1.522 |
+| **4/5 + `confirmed_first` + `report_misses=1`** | .970 / .966 / .896 | 0.097 | 0.983 | .830 / .776 / .400 | 0.282 | 1.694 |
+| *limit: report from the 2nd hit* | .982 / .995 / .980 | 0.798 | 2.116 | .889 / .911 / .615 | 1.077 | 3.298 |
+| *limit: report from the 1st detection* | .985 / 1.000 / .998 | 15.2 | 17.1 | .955 / .982 / .908 | 3.399 | 6.874 |
+
+What it shows:
+
+- **Score-based confirmation sits on the M-of-N curve, not above it.** It moves along it: more coverage,
+  proportionally more false tracks (e.g. score ≥ 14 is close to 4-of-5 on both datasets). The clutter map
+  shifts it up by at most about one point of coverage on RadarScenes and not at all on CARRADA. Neither
+  was kept.
+- **`confirmed_first` is a small gain for free** on CARRADA (car coverage .907 → .919 with fewer false
+  tracks and a lower GOSPA) and neutral on RadarScenes.
+- **`report_misses=1` trades coverage for false tracks differently from M-of-N**: on RadarScenes it
+  halves the false tracks (0.331 → 0.183) for 1.3 points of car coverage.
+- **Combined with 4-of-5 confirmation** (the last row, `carrada.PRIORITY_TRACKING`) it beats the current
+  settings on every RadarScenes number and on CARRADA's false tracks and GOSPA, at 1.1 points of CARRADA
+  car coverage. It was chosen here, then scored **once** on the held-out data:
+
+**Held out, same detections: current robust settings → `PRIORITY_TRACKING`** (95 % intervals in brackets;
+chance level in parentheses; velocity: median error with its interval)
+
+| data | metric | robust | priority |
+|---|---|---|---|
+| CARRADA (5 sequences) | coverage pedestrian (chance .19) | .661 [.64, .67] | .696 [.69, .70] |
+| | coverage cyclist (chance .12) | .863 [.71, .91] | .878 [.83, .90] |
+| | coverage car (chance .00) | .908 [.87, .93] | .928 [.89, .95] |
+| | tracks per object ped / cyc / car | 1.00 / 1.00 / 1.06 | 1.00 / 1.00 / 1.06 |
+| | false tracks per frame | 0.119 [.08, .17] | 0.122 [.08, .17] |
+| | GOSPA | 1.003 [.89, 1.12] | 1.004 [.89, 1.12] |
+| | velocity vs boxes, ped / cyc / car, m/s | +0.11 / +0.09 / +0.01 | +0.08 [−0.02, 0.17] / +0.09 [−0.15, 0.17] / +0.01 [−0.20, 0.16] |
+| TI AWR1843 (camera truth) | coverage pedestrian | .987 [.96, 1.0] (.30) | .985 [.97, 1.0] (.30) |
+| | coverage cyclist | .958 [.92, .99] (.004) | .967 [.94, .99] (.009) |
+| | coverage car | .297 [.21, .40] (.14) | .383 [.30, .47] (.16) |
+| | tracks per object ped / cyc / car | 1.06 / 1.08 / 1.04 | 1.07 / 1.11 / 1.05 |
+| | GOSPA\* ped / cyc / car | 1.60 / 2.15 / 1.98 | 1.73 / 2.51 / 2.20 |
+| | velocity vs camera ped / cyc, m/s | −0.02 [−0.13, 0.09] / +0.05 [−0.13, 0.23] | −0.03 [−0.12, 0.09] / +0.05 [−0.13, 0.22] |
+| RadarScenes (sequences 10, 100) | coverage car (chance .03) | .684 [.65, .72] | .713 [.68, .74] |
+| | coverage large vehicle (chance .02) | .751 [.69, .81] | .782 [.72, .83] |
+| | coverage pedestrian (chance .00) | .609 [.56, .65] | .661 [.61, .70] |
+| | coverage pedestrian group (chance .00) | .720 [.61, .78] | .758 [.67, .81] |
+| | coverage two-wheeler (chance .01) | .668 [.52, .77] | .734 [.60, .83] |
+| | tracks per car / large vehicle | 1.09 / 1.59 | 1.12 / 1.57 |
+| | false tracks per scan | 0.619 [.56, .68] | **0.478** [.43, .53] |
+| | GOSPA | 3.685 [3.38, 3.98] | **3.462** [3.17, 3.75] |
+| | velocity, car, m/s | +0.003 [0.000, 0.010] | +0.003 [0.000, 0.004] |
+
+\*One labelled object per TI recording: tracks on other real things count as false (see above).
+
+**What this shows.** The candidate generalises: on held-out data it covers every class better (by 0.9–8.6
+points) except the TI pedestrian (−0.2 points, inside its interval), cuts RadarScenes false tracks by a fifth and lowers its GOSPA, and leaves
+CARRADA's false tracks and GOSPA where they were. On TI AWR1843 it gives slightly more tracks per object
+and a higher GOSPA. **It does not reach the bars**: coverage is still below 90 % for CARRADA pedestrians
+and cyclists, the TI car and every RadarScenes class, and false tracks are still above 0.1 per frame on
+CARRADA (0.12) and RadarScenes (0.48). It is **not the default**: the frozen final exam
+(`tests/tracking_final_exam_settings.json`) fixes the robust settings, and switching would need a new
+untouched exam frozen for the new settings first. Held-out data were scored once for this change set
+(robust and priority in the same run); `tests/test_validation_tracking_priority.py` re-runs every number in
+this subsection.
 
 ### Final exam: blocked
 
@@ -1440,7 +1557,11 @@ A *final exam* is a dataset scored once, with settings frozen beforehand, and ne
 choice. It is to be RadarScenes sequences 2, 77 and 131, with the settings and the scoring function
 (`radarbench.validation.tracking_scores.radarscenes_track_scores`) frozen in
 `tests/tracking_final_exam_settings.json` before any attempt. The download was refused (HTTP 403) on
-every try, and no other untouched data was at hand, so it has **not been run**.
+every try, and no other untouched data was at hand, so it has **not been run**. Retried on 16 December
+2026: Zenodo still answers 403 ("access restricted due to unusual traffic from your network") from the
+machine these checks run on, and the dataset's own website links only to Zenodo, so there is no official
+mirror to use. The exam is ready to run as soon as sequences 2, 77 and 131 are placed under
+`RADARBENCH_DATA_DIR/radarscenes/RadarScenes/data/`.
 
 ### Failures, honestly
 
@@ -1453,9 +1574,34 @@ every try, and no other untouched data was at hand, so it has **not been run**.
 - **Objects crossing in front of the radar** still vanish into the zero-velocity rows (section 7).
 - **The final exam has not been run** (download blocked; settings frozen in
   `tests/tracking_final_exam_settings.json`).
-- **CARRADA held-out false tracks are 0.119 per frame**, above the 0.1 bar.
+- **CARRADA held-out false tracks are 0.119 per frame**, above the 0.1 bar (0.122 with
+  `PRIORITY_TRACKING`); RadarScenes 0.62 per scan (0.48).
+- **No confirmation rule found reaches both bars at once** on these detections (previous subsection).
+  On RadarScenes tuning data, reporting every track from its 2nd hit covers .889 of the cars with 1.08
+  false tracks per scan, and reporting every track from its very first detection (the most any
+  confirmation rule could reach with this association) covers .955 with 3.4 (the last two rows of the
+  study table). The remaining gap is set by how often and how cleanly the detections show each
+  object, so the next step is in detection and grouping (e.g. extended-object measurement models, tracking
+  in the ground frame with the radar's own motion), not in the confirmation rule alone.
 
 So tracking **stays beta**.
+
+### The ten boxes for stable (status, December 2026)
+
+| box | status |
+|---|---|
+| 1. Bar written before the results | met: 90 % coverage where the detector saw the object, at most 0.1 false tracks per frame, about one track per object, velocity within 0.15 m/s of independent truth |
+| 2. Real data with independent truth | met: TI AWR1843 with camera positions; CARRADA and RadarScenes labels were made partly with the radar (consistency only) |
+| 3. Chance level beside every score | met for coverage on all three datasets (table rows above) |
+| 4. Held-out scoring | met: settings chosen on 3 CARRADA sequences and RadarScenes sequence_1; scored on 5 CARRADA sequences, 3 TI recordings, RadarScenes 10 and 100 |
+| 5. Untouched final exam, used once | **not met**: frozen, but the data cannot be downloaded here |
+| 6. Counts and 95 % intervals over independent units | met: cluster bootstrap by object pass / labelled object / time block; counts in the tables |
+| 7. Velocity against truth | met as reporting: TI pedestrian −0.02 and cyclist +0.05 m/s against the camera, intervals above; the TI car has too few moving frames |
+| 8. A test that re-runs the evidence | met: `tests/test_validation_tracking.py`, `tests/test_validation_tracking_priority.py`, `tests/test_tracking_scores.py`, `tests/test_validation_tracking_stonesoup.py` |
+| 9. Independent review | not done |
+| 10. Scope and what is not covered | met: see the maturity entry |
+
+And the bar itself (box 1) is **not passed**: coverage and false tracks miss it as listed above.
 
 Reproduce (with the data under `RADARBENCH_DATA_DIR`; `RADARBENCH_CACHE_DIR` makes re-runs faster):
 `radarbench.validation.tracking_scores.carrada_scores(sequences, tracking)` for the CARRADA tables

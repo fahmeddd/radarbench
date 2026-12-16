@@ -8,6 +8,32 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (tracking: confirmation and reporting rules)
+- **`Tracker(confirmed_first=True)`**: track-priority association. Confirmed tracks are paired with
+  detections first and tentative tracks share the rest, so a young duplicate track can no longer take the
+  detection its object's confirmed track needed. Off by default.
+- **`Tracker(report_misses=m)`**: a confirmed track is reported only while it has missed at most `m` frames
+  in a row; it is still kept until `max_misses`, so it resumes with the same id. Off by default.
+- **`carrada.PRIORITY_TRACKING`**: the robust settings plus both rules and 4-of-5 confirmation, chosen on the
+  tuning data. Scored once on held-out data: coverage up for every class except the TI pedestrian (CARRADA
+  pedestrians 0.66 -> 0.70, cyclists 0.86 -> 0.88, cars 0.91 -> 0.93; TI car 0.30 -> 0.38; RadarScenes cars
+  0.68 -> 0.71), RadarScenes false tracks 0.62 -> 0.48 per scan, CARRADA false tracks unchanged (0.12). It
+  still misses the stable bars, and is not the default (the frozen final exam fixes `ROBUST_TRACKING`).
+  Tracking stays beta. See docs/validation.md, section 10.
+- **`benchmarks/tracking_confirmation_study.py`**: M-of-N, score-based (likelihood-ratio) and clutter-map
+  confirmation, and the two new rules, compared on the tuning data at matched false-track rates. Score-based
+  and clutter-map confirmation were no better than M-of-N and were not added to the tracker.
+- **Velocity against truth with 95 % intervals** in `tracking_scores`: `carrada_scores` now reports each
+  class's velocity error (median with a cluster-bootstrap interval by object pass) and sign agreement;
+  `ti_scores` and `radarscenes_track_scores` add `velocity_error_ci` (the frozen RadarScenes outputs are
+  unchanged). New `tracking_scores.bootstrap_median`.
+- `tests/test_validation_tracking_priority.py` (realdata, slow) re-runs every new number.
+
+### Changed (tracking)
+- `Tracker`: the confirmation, tentative-deletion and clutter-density decisions are now small methods
+  (`_evidence_enough`, `_tentative_dead`, `_clutter_at`) so other rules can be studied by subclassing;
+  results are unchanged.
+
 ### Added (Stone Soup cross-check, detection cache, test tiers)
 - **Optional Stone Soup tracking backend** (`radarbench.tracking_stonesoup`, extra `[stonesoup]`, not part of
   `[all]`). `StoneSoupTracker` runs Stone Soup, an open-source tracking framework (Dstl, MIT licence;

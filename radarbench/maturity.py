@@ -343,22 +343,29 @@ _ENTRIES = [
         "One track per object (1.00-1.09 for people, cyclists and cars; buses and trucks 1.6-1.9). GOSPA (one "
         "number per frame for track distance, missed objects and false tracks; lower is better) on the same "
         "detections: CARRADA held-out 1.00 vs Stone Soup GNN 1.35, old tracker 1.56; JPDA compared on the "
-        "tuning sequences only. Coverage where the detector saw the object is below the 90 % bar for CARRADA "
-        "held-out pedestrians and cyclists (0.66 / 0.86; Stone Soup GNN covers those pedestrians better, "
-        "0.89), the TI car (0.30) and RadarScenes (tuning 0.81, held out 0.61-0.72), mainly because a new "
-        "track needs 5 hits before it is reported and many objects are seen only briefly. CARRADA held-out "
-        "false tracks: 0.119 per frame (bar 0.1). The final-exam dataset has not been run yet (download "
+        "tuning sequences only. Velocity against the camera (TI AWR1843, independent truth): pedestrian -0.02 "
+        "m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Coverage where the detector saw the object is below "
+        "the 90 % bar for CARRADA held-out pedestrians and cyclists (0.66 / 0.86), the TI car (0.30) and "
+        "RadarScenes (tuning 0.81, held out 0.61-0.72); false tracks are above the 0.1 bar on CARRADA held-out "
+        "(0.119 per frame) and RadarScenes (0.62 per scan). Two new opt-in rules (confirmed tracks take their "
+        "detections first; coasting tracks are reported for at most one missed frame), with 4-of-5 confirmation "
+        "(carrada.PRIORITY_TRACKING), raise held-out coverage (CARRADA pedestrians 0.70, cyclists 0.88, cars 0.93; "
+        "TI car 0.38; RadarScenes 0.66-0.76) and cut RadarScenes false tracks to 0.48 per scan, but still miss "
+        "both bars. Score-based and clutter-map confirmation were no better than M-of-N at the same false-track "
+        "rate (benchmarks/tracking_confirmation_study.py). The final-exam dataset has not been run (download "
         "blocked; settings and scoring frozen in tests/tracking_final_exam_settings.json).",
-        to_prove="Coverage of at least 90 % for people and cyclists where the detector sees them (66-86 % on "
-                 "CARRADA held-out now), one track per bus or truck (1.6-1.9 now), objects crossing at "
-                 "near-zero radial speed, range_rate_check shown useful on real data, and an untouched "
-                 "final-exam recording.",
+        to_prove="Coverage of at least 90 % for people and cyclists where the detector sees them (70-88 % on "
+                 "CARRADA held-out with PRIORITY_TRACKING) with at most 0.1 false tracks per frame (0.12 on "
+                 "CARRADA, 0.48 on RadarScenes now), which on this evidence needs better detection and grouping "
+                 "rather than another confirmation rule; one track per bus or truck (1.6-1.9 now); objects "
+                 "crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); "
+                 "an independent review.",
         scope="Range-Doppler(-angle) tracking of people, cyclists and cars from a fixed or car-mounted 77 GHz radar.",
         datasets=("CARRADA 77 GHz", "TI AWR1843 raw ADC, Gao et al. (camera truth)", "RadarScenes 77 GHz"),
         bar="About one track per object (at most 1.2), at least 90 % of the frames where the detector sees "
             "the object tracked, false tracks well below the old tracker's, velocity within 0.15 m/s of an "
             "independent truth.",
-        evidence_test="tests/test_validation_tracking.py",
+        evidence_test="tests/test_validation_tracking.py, tests/test_validation_tracking_priority.py",
         not_covered="Crossing objects hidden by the static-scene notch; large vehicles; crowded scenes.",
         evidence_type=REAL_DATA),
     Maturity(

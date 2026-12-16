@@ -5,6 +5,7 @@ RadarScenes sequence_1), with the data under ``RADARBENCH_DATA_DIR``::
 
     python benchmarks/tracking_confirmation_study.py            # all rows, about 5 minutes
     python benchmarks/tracking_confirmation_study.py --quick    # three rows
+    python benchmarks/tracking_confirmation_study.py --only=limit   # rows whose label starts with "limit"
 
 The numbers behind "Confirmation and reporting rules" in docs/validation.md, section 10.
 
@@ -97,6 +98,17 @@ class ClutterMapConfirm(ScoreConfirm):
         return out
 
 
+class ReportFrom(rb.Tracker):
+    """Not a usable rule, a limit: also report every live tentative track with at least ``hits`` hits.
+    With ``hits=1`` this is the most coverage any confirmation rule could reach with this association."""
+
+    hits = 1
+
+    def update(self, detections, t, ego=None):
+        super().update(detections, t, ego)
+        return [tr for tr in self.tracks if tr.confirmed or (tr.hits >= self.hits and tr.status != "deleted")]
+
+
 def rows(quick: bool = False):
     """(label, tracker class, class attributes, extra Tracker keyword arguments)."""
     mofn = [(f"M-of-N {m}/{n}", rb.Tracker, {}, {"confirm_hits": m, "confirm_window": n})
@@ -112,15 +124,19 @@ def rows(quick: bool = False):
         ("5/6 + report_misses=1", rb.Tracker, {}, {"report_misses": 1}),
         ("4/5 + confirmed_first + report_misses=1", rb.Tracker, {},
          {"confirm_hits": 4, "confirm_window": 5, "confirmed_first": True, "report_misses": 1}),
+        ("limit: report from the 2nd hit", ReportFrom, {"hits": 2}, {}),
+        ("limit: report from the 1st detection", ReportFrom, {"hits": 1}, {}),
     ]
 
 
-def study(quick: bool = False, root=None):
+def study(quick: bool = False, root=None, only=None):
     """Score every rule on the tuning data; returns a list of (label, CARRADA scores, RadarScenes scores)."""
     root = Path(root or os.environ["RADARBENCH_DATA_DIR"])
     seqs = [next(root.glob(f"carrada/**/{n}")) for n in CA.TUNING_SEQUENCES]
     out = []
     for label, cls, attrs, extra in rows(quick):
+        if only is not None and not label.startswith(only):
+            continue
         def make(base, cls=cls, attrs=attrs, extra=extra):
             obj = cls(**{**base, **BASE["tracker"], **extra})
             for k, v in attrs.items():
@@ -139,7 +155,8 @@ def main(argv=None):
     print("| rule | CARRADA coverage ped / cyc / car | CARRADA false/frame | CARRADA GOSPA "
           "| RadarScenes coverage car / large / ped | RadarScenes false/scan | RadarScenes GOSPA |")
     print("|---|---|---|---|---|---|---|")
-    for label, ca, rs in study("--quick" in argv):
+    only = next((a.split("=", 1)[1] for a in argv if a.startswith("--only=")), None)
+    for label, ca, rs in study("--quick" in argv, only=only):
         cov = " / ".join(f"{ca[c]['coverage'][0]:.3f}" for c in ("pedestrian", "cyclist", "car"))
         rcov = " / ".join(f"{rs[c]['coverage'][0]:.3f}" for c in ("car", "large_vehicle", "pedestrian"))
         print(f"| {label} | {cov} | {ca['false_per_frame'][0]:.3f} | {ca['gospa'][0]:.3f} "

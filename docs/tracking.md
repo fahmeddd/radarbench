@@ -319,6 +319,30 @@ switch; `Track.turn_rate` the estimated ω.)
   each miss adds `ln(1 − Pd·Pg)`. `Track.quality = 1 / (1 + e^(−score))` is the
   resulting probability that the track is real.
 
+**Two optional rules (off by default).**
+
+- **Confirmed tracks pick first (`confirmed_first=True`).** GNN (section 5)
+  finds the cheapest overall pairing of tracks and detections, and it treats
+  every track alike. But a young tentative track is often a second echo of an
+  object that already has a confirmed track, and its prediction is looser (it
+  has seen few detections), so it can sit "closer" in Mahalanobis terms and win
+  the object's detection. The confirmed track then misses a frame in which the
+  object was seen. With this option the confirmed tracks are paired first and
+  the tentative ones share what is left: a track that has already shown it is
+  real should not lose a tie to one that has not.
+- **Stop reporting a coasting track (`report_misses=m`).** A coasting track is
+  a guess that gets worse every frame. If the object has stopped, turned away
+  or was never there, each coasted frame is a reported track on nothing. With
+  this option a confirmed track is reported only while it has missed at most
+  `m` frames in a row. It is still kept and predicted until `max_misses`, so
+  if its detections return it carries on with the same ID.
+
+On real data (RadarScenes, CARRADA, TI AWR1843) these two, with 4-of-5
+confirmation (`radarbench.validation.carrada.PRIORITY_TRACKING`), raised
+coverage for every class and cut false tracks on RadarScenes, while CARRADA's
+false-track rate stayed the same; see
+[RadarBench on real data, section 10](validation.md#confirmation-and-reporting-rules-december-2026).
+
 **How many false tracks should I expect?** If false alarms arrive at density
 λ, a tentative track's gate of volume V catches at least one with probability
 `1 − exp(−λV)`. Following that through the M-of-N rule gives the expected
@@ -532,6 +556,8 @@ numbers are in
 | `merge_range`, `merge_velocity`, `merge_frames` | merge two tracks that stay this close (m), at this speed difference (m/s), for this many frames | off (`None`), 0.5, 5 |
 | `sidelobe_db`, `sidelobe_velocity` | don't start a track from an echo this much weaker (dB) than another at the same Doppler (± m/s) | off (`None`), 0.5 |
 | `range_rate_check`, `range_rate_span` | confirm only when range slope and Doppler agree within this (m/s), over at least this long (s) | off (`None`), 0.4 |
+| `confirmed_first` | pair confirmed tracks with detections before tentative ones | `False` |
+| `report_misses` | report a confirmed track only while it has missed at most this many frames in a row | off (`None`) |
 
 ## References
 

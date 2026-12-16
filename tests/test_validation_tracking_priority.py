@@ -103,3 +103,27 @@ def test_ti_priority_vs_robust_camera_velocity():
                 # against the camera's range rate: independent truth
                 assert abs(med) < 0.06 and lo <= med <= hi and res["velocity_sign_agrees"] > 0.94, (rec, res)
                 assert res["velocity_frames"] > 400
+
+
+def _study():
+    import importlib.util
+    path = Path(__file__).resolve().parents[1] / "benchmarks" / "tracking_confirmation_study.py"
+    spec = importlib.util.spec_from_file_location("tracking_confirmation_study", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.mark.realdata
+@pytest.mark.slow
+@pytest.mark.skipif(len(TUNE) < 3 or not (Path(RS_TUNE) / "radar_data.h5").is_file(),
+                    reason="CARRADA tuning sequences or RadarScenes sequence_1 not present")
+def test_confirmation_study_rows_reproduce():
+    """Rows of the study table in docs/validation.md (tuning data): RadarScenes car coverage and false
+    tracks per scan for M-of-N 4/5, 5/6 and 6/7 and the two limits."""
+    st = _study()
+    got = {label: (round(rs["car"]["coverage"][0], 3), round(rs["false_per_scan"][0], 3))
+           for label, _, rs in st.study(quick=True) + st.study(only="limit")}
+    assert got == {"M-of-N 4/5": (0.836, 0.529), "M-of-N 5/6": (0.810, 0.331), "M-of-N 6/7": (0.784, 0.218),
+                   "limit: report from the 2nd hit": (0.889, 1.077),
+                   "limit: report from the 1st detection": (0.955, 3.399)}
