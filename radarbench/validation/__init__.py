@@ -17,7 +17,11 @@ public datasets and scores RadarBench's algorithms on them:
   measurement and classification.
 * :mod:`radarbench.validation.raw_adc_awr1843`: raw ADC from a TI AWR1843 car
   radar (Gao et al.) with camera-derived object positions: the full standard
-  chain (FFTs, CFAR, angle, tracker) on real raw data.
+  chain (FFTs, CFAR, angle, tracker) on real raw data, nine angle methods,
+  channel calibration and one track per object.
+* :mod:`radarbench.validation.carrada`: CARRADA 77 GHz range-Doppler maps
+  (Ouaknine et al.) with every mover labelled: CFAR false-alarm rates and
+  tracker false tracks.
 
 No data ship with RadarBench. Download the datasets yourself (see
 ``docs/validation.md``), then point ``RADARBENCH_DATA_DIR`` at the folder that

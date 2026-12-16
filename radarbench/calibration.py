@@ -34,15 +34,34 @@ def estimate_calibration(snapshot: np.ndarray, wf, az_deg: float = 0.0, el_deg: 
     """Per-channel complex correction from reference-target channel vector(s).
 
     ``snapshot`` is ``(n_rx,)`` or ``(n_snapshots, n_rx)`` taken at the
-    reference target's range-Doppler cell. With ``amplitude=False`` only phase
-    is corrected.
+    reference target's range-Doppler cell. ``az_deg`` / ``el_deg`` may be one
+    angle for all snapshots or one per snapshot (a moving reference, such as a
+    person walking while a camera gives their angle). With ``amplitude=False``
+    only phase is corrected.
+
+    With several snapshots each channel's correction is the least-squares fit
+    ``c_k = sum(a_k conj(x_k)) / sum(|x_k|^2)`` after removing every snapshot's
+    common phase and scale, so strong snapshots count more than weak ones.
+    (Averaging ``a / x`` directly would let the weakest, noisiest snapshots
+    dominate, since ``1/|x|`` is largest there.)
     """
-    x = np.atleast_2d(snapshot)
-    a = cfg_steering(wf, az_deg, el_deg)[0]
-    # least-squares per channel across snapshots, aligned to channel 0's phase
-    ratio = (a[None, :] / x)
-    ref = np.exp(-1j * np.angle(x[:, :1]))  # remove each snapshot's common phase
-    c = np.mean(ratio * np.conj(ref) / np.abs(ref), axis=0) if len(x) > 1 else ratio[0]
+    x = np.atleast_2d(np.asarray(snapshot, dtype=complex))
+    n = len(x)
+    az = np.broadcast_to(np.asarray(az_deg, dtype=float), (n,))
+    el = np.broadcast_to(np.asarray(el_deg, dtype=float), (n,))
+    a = np.array([cfg_steering(wf, az[i], el[i])[0] for i in range(n)])   # (n, n_rx)
+    if n == 1:
+        c = a[0] / x[0]
+    else:
+        # Rotate every snapshot (and its steering vector) so channel 0 is real, and
+        # scale the snapshot to the steering vector's norm: the fit then sees only
+        # the channel-to-channel errors, and |x|^2 weighting is per snapshot SNR.
+        a = a * np.exp(-1j * np.angle(a[:, :1]))
+        g = np.exp(-1j * np.angle(x[:, :1]))
+        xs = x * g
+        w = np.abs(xs) ** 2
+        c = np.sum(a * np.conj(xs), axis=0) / np.maximum(np.sum(w, axis=0), 1e-30)
+        # the overall scale is arbitrary (normalised below); keep relative amplitudes
     c = c / c[0]
     if not amplitude:
         c = np.exp(1j * np.angle(c))

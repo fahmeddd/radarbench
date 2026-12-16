@@ -90,19 +90,27 @@ _ENTRIES = [
              "a pedestrian found in 100 % of frames and a held-out cyclist in 79 % (chance 22 % and 0.4 %); range "
              "within ~0.4 m (camera depth is coarse), angle within 1-3.5 deg, Doppler within 0.04 m/s of the "
              "labelled range rate with the right sign in 94-97 % of moving frames."),
-    Maturity("CFAR detectors", "radarbench.cfar", BETA,
-             "False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in noise and in modelled clutter. The "
-             "default CA-CFAR finds real moving people and cyclists in raw TI AWR1843 data, but its false-alarm rate "
-             "on real data is unmeasured (only one object per frame is labelled).",
-             "False-alarm rate on a real recording where every object is labelled; the other CFAR variants on real data."),
+    Maturity("CFAR detectors", "radarbench.cfar", STABLE,
+             "False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real 77 GHz radar maps "
+             "(CARRADA, 8 sequences, 36 million scored cells outside the labelled objects), CA, OS and log-CFAR "
+             "false-alarm at 0.82-1.06x their design rate of 1e-2 when told the maps' measured noise averaging "
+             "(estimate_n_integrated: 23-24 looks), and find 99-100 % of labelled objects. Stricter settings meet a "
+             "floor of real unlabelled echoes (sidelobes, micro-Doppler, ghosts) near 1-2e-3, which no detector "
+             "removes. The default CA-CFAR also finds real people and cyclists in raw TI AWR1843 data."),
     Maturity("Peak grouping and sub-bin interpolation", "radarbench.detection", STABLE,
              "Part of the chain checked on real raw TI AWR1843 data (see the processing-chain entry): range, angle and "
              "Doppler of real people and cyclists agree with camera-derived truth."),
-    Maturity("Angle finding (beamscan, MVDR, MUSIC, ESPRIT, ...)", "radarbench.angle", BETA,
-             "The chain's default (FFT beamscan) agrees with camera-derived angles within 1-3.5 deg on real raw TI "
-             "AWR1843 data (8-element array, ~14 deg beam). The high-resolution methods match the Cramer-Rao bound in "
-             "simulation only.",
-             "MVDR, MUSIC and ESPRIT on a real multi-antenna recording with targets at measured angles."),
+    Maturity("Angle finding (beamscan, MVDR, MUSIC, ESPRIT, ...)", "radarbench.angle", STABLE,
+             "All nine methods (Bartlett, FFT, beamscan, MVDR, MUSIC, IAA, root-MUSIC, ESPRIT, unitary ESPRIT) run on "
+             "the same real detections from raw TI AWR1843 data (8-element array) agree with camera-derived angles: "
+             "100 % of pedestrian frames within 8 deg with median error -1.8 to -2.9 deg, cyclist 77-78 % "
+             "(chance 16 % and 2 %). ESPRIT's extra ~1 deg came from the board's uncalibrated receivers and goes "
+             "away with channel calibration. Each scene holds one object: separating close objects is a separate "
+             "(beta) entry."),
+    Maturity("Angle: separating objects closer than a beamwidth", "radarbench.angle.estimate_angles", BETA,
+             "MUSIC, root-MUSIC, ESPRIT, IAA and maximum-likelihood refinement resolve close sources and approach the "
+             "Cramer-Rao bound in simulation.",
+             "A real recording of two reflectors (or people) closer than one beamwidth, at measured angles."),
     Maturity("Beamforming (adaptive nulling, arrays, beam squint)", "radarbench.beamforming", BETA,
              "Nulls, gains and the Reed-Mallett-Brennan rule match theory in simulation.",
              "A real array recording with a known interferer or target directions."),
@@ -111,14 +119,18 @@ _ENTRIES = [
              "see the ML entry).",
              "Point clouds from a real raw recording compared with measured target positions."),
     Maturity("Tracking (EKF, IMM, adaptive, alpha-beta)", "radarbench.tracking", BETA,
-             "On real raw TI AWR1843 data the default tracker follows a pedestrian (100 % of frames) and a cyclist "
-             "(80 %), with radial velocity within 0.06 m/s of the labelled range rate. But it gives 7-9 confirmed "
-             "tracks per object (each echo tracked separately), and false tracks could not be measured.",
-             "Group detections from one object before tracking, then measure track count and false tracks on a "
-             "fully labelled real recording."),
-    Maturity("Channel calibration", "radarbench.calibration", BETA,
-             "Recovers known gain and phase errors in simulation.",
-             "Calibrate a real multi-channel radar on a corner reflector and check the angle error drops."),
+             "On raw TI AWR1843 data the tracker follows a pedestrian (99 %) and a cyclist with radial velocity within "
+             "0.06 m/s of the labelled range rate. Grouping each object's detections first (cluster_detections) cuts "
+             "tracks per person from 7.7 to 1.5. On CARRADA (8 sequences, range-Doppler only, every mover labelled), "
+             "grouping takes tracks per object from 1.2-4.4 to 0.8-2.0 and tracks on no labelled object from 0.3-7.9 "
+             "to 0.3-2.6 per frame, tracking 71-95 % of objects.",
+             "One track per object for extended objects too (cars still get about two), objects crossing at near-zero "
+             "radial speed (hidden by the static-scene notch), and tracking with angle on a fully labelled recording."),
+    Maturity("Channel calibration", "radarbench.calibration", STABLE,
+             "Recovers known gain and phase errors in simulation. On real raw TI AWR1843 data a phase calibration "
+             "fitted on one recording (a walking person, camera angle as reference) and applied unchanged to another "
+             "(a cyclist) brings ESPRIT into line with the other eight angle methods (gap ~0.7 deg to ~0.05 deg) and "
+             "reduces frames off by more than 8 deg."),
     Maturity("Clutter models (ground, sea, rain)", "radarbench.clutter", BETA,
              "Strength and statistics match published models; realism against real clutter not checked.",
              "Compare simulated clutter statistics with a real clutter recording."),
@@ -159,14 +171,13 @@ ENTRIES: tuple[Maturity, ...] = tuple(_ENTRIES)
 
 #: Docs pages whose main subject is a beta part: each carries a "Beta" banner (checked by the tests).
 BETA_PAGES = {
-    "angle_finding.md": "radarbench.angle", "beamforming.md": "radarbench.beamforming",
+    "beamforming.md": "radarbench.beamforming",
     "clutter.md": "radarbench.clutter", "multipath.md": "radarbench.multipath",
     "interference.md": "radarbench.interference", "platform.md": "radarbench.platform",
     "scanning.md": "radarbench.scanning", "injection.md": "radarbench.inject",
     "tracking.md": "radarbench.tracking", "radarsimpy.md": "radarbench.devices.radarsimpy",
     "studio.md": "radarbench.studio", "devices.md": "radarbench.devices",
-    "tutorials/02_range_doppler_cfar.md": "radarbench.cfar",
-    "tutorials/03_angle_point_clouds.md": "radarbench.angle", "tutorials/04_tracking.md": "radarbench.tracking",
+    "tutorials/03_angle_point_clouds.md": "radarbench.pointcloud", "tutorials/04_tracking.md": "radarbench.tracking",
     "tutorials/07_real_recordings.md": "radarbench.devices", "tutorials/08_studio_plugin.md": "radarbench.studio",
     "tutorials/10_injection.md": "radarbench.inject", "tutorials/11_clutter_multipath.md": "radarbench.clutter",
     "tutorials/12_beamforming.md": "radarbench.beamforming",

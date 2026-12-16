@@ -64,3 +64,55 @@ def test_pedestrian_conventions_and_accuracy():
 def test_cyclist_held_out_accuracy():
     """Conventions fitted on the pedestrian, applied unchanged: a held-out check."""
     _check("2019_04_09_bms1000", min_found=0.75, max_chance=0.05)
+
+
+# ------------------------------------------------------------- high-resolution angle methods
+
+
+@needs_seq("2019_04_09_pms1000")
+def test_every_angle_method_matches_the_camera():
+    """Nine angle methods on the same real detections (first 450 frames of the pedestrian):
+    each finds the person within 8 degrees of the camera in nearly every frame, with a median
+    error within 3 degrees, far above the chance level of pairing frames with labels 7 s away."""
+    seq = SEQS["2019_04_09_pms1000"]
+    res = V.angle_method_errors(seq, max_frames=450)
+    chance = V.angle_method_errors(seq, methods=("bartlett",), max_frames=450, shift=210)["bartlett"]["found"]
+    assert chance < 0.35
+    for m, r in res.items():
+        assert r["found"] > 0.95, m
+        assert abs(r["median"]) < 3.0, m
+
+
+@needs_seq("2019_04_09_pms1000")
+@needs_seq("2019_04_09_bms1000")
+def test_calibration_fitted_on_one_recording_fixes_esprit_on_another():
+    """The board's receive channels are uncalibrated (two receivers about 18 degrees off), which
+    biases ESPRIT more than beam-scanning methods. A phase calibration fitted on the pedestrian
+    recording, applied unchanged to the cyclist recording, brings ESPRIT into line."""
+    cal = V.fit_calibration(SEQS["2019_04_09_pms1000"], max_frames=450)
+    bms = SEQS["2019_04_09_bms1000"]
+    gap = lambda r: abs(r["esprit"]["median"] - r["bartlett"]["median"])  # noqa: E731
+    before = V.angle_method_errors(bms, methods=("bartlett", "esprit"), max_frames=450)
+    after = V.angle_method_errors(bms, methods=("bartlett", "esprit"), calibration=cal, max_frames=450)
+    assert gap(before) > 0.4
+    assert gap(after) < 0.25
+    assert after["esprit"]["found"] >= before["esprit"]["found"] - 0.02
+
+
+# ------------------------------------------------------------- one track per object
+
+
+@needs_seq("2019_04_09_pms1000")
+def test_grouping_detections_gives_about_one_track_per_person():
+    """Without grouping, a walking person's several echoes start 7-9 tracks; grouping them first
+    leaves about one, without losing the person or the accuracy (range, angle, velocity)."""
+    seq = SEQS["2019_04_09_pms1000"]
+    lab = V.read_labels(seq)
+    res = V.run_chain(seq, cluster={})
+    tc = V.track_counts(res.tracks, lab)
+    assert tc["on_object_median"] == 1.0
+    assert tc["on_object_mean"] < 2.0
+    assert tc["object_tracked"] > 0.97
+    s = V.score(res.tracks, lab, kind="tracks")
+    assert abs(s["range_error_median"]) < 1.0 and abs(s["angle_error_median"]) < 3.0
+    assert abs(s["velocity_error_median"]) < 0.15 and s["velocity_sign_agrees"] > 0.9

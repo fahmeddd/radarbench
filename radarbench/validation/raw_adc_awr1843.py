@@ -98,20 +98,27 @@ class ChainResult:
     tracks: dict
 
 
-def run_chain(seq_dir, track: bool = True, max_frames: int | None = None) -> ChainResult:
-    """Run RadarBench's standard pipeline (default settings) and, optionally, its default tracker."""
+def run_chain(seq_dir, track: bool = True, max_frames: int | None = None, cluster: dict | None = None,
+              settings=None) -> ChainResult:
+    """Run RadarBench's standard pipeline (default settings) and, optionally, its default tracker.
+
+    ``cluster`` (keyword arguments for :func:`radarbench.cluster_detections`, ``{}`` for its
+    defaults) merges each object's detections before they reach the tracker; the detections
+    returned are then the merged ones. ``settings`` is an optional ``PipelineSettings``.
+    """
     import radarbench as rb
     wf = waveform()
-    pipe = rb.RadarPipeline(wf)
+    pipe = rb.RadarPipeline(wf, settings)
     trk = rb.Tracker(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1) if track else None
     files = sorted(Path(seq_dir, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))[:max_frames]
     dets, tracks = {}, {}
     for f in files:
         k = int(f.stem)
         res = pipe.process(read_frame(f))
-        dets[k] = np.array([(d.range, d.velocity, d.angle_deg, d.snr_db) for d in res.detections]).reshape(-1, 4)
+        found = res.detections if cluster is None else rb.cluster_detections(res.detections, **cluster)
+        dets[k] = np.array([(d.range, d.velocity, d.angle_deg, d.snr_db) for d in found]).reshape(-1, 4)
         if trk is not None:
-            tr = trk.update(res.detections, k / FPS)
+            tr = trk.update(found, k / FPS)
             tracks[k] = np.array([(t.range, t.radial_velocity, t.angle_deg, t.age) for t in tr]).reshape(-1, 4)
     return ChainResult(dets, tracks)
 
@@ -130,6 +137,30 @@ def truth(labels: dict, x_sign: int = CONVENTIONS["x_sign"]) -> dict[int, tuple[
         if m.sum() >= RANGE_RATE_HALF_WINDOW + 1:
             rr[i] = np.polyfit(t[m], rng[m], 1)[0]
     return {k: (float(a), float(b), float(c)) for k, a, b, c in zip(ks, rng, az, rr)}
+
+
+def track_counts(tracks: dict, labels: dict, *, gate_r: float = 1.5, gate_a: float = 10.0,
+                 conventions: dict | None = None) -> dict:
+    """How many confirmed tracks sit on the labelled object, and how many in all, per frame.
+
+    One object should carry one track. Tracks inside the gate around the truth are
+    counted as on the object; ``tracks_per_frame`` counts all confirmed tracks,
+    which also follow other (unlabelled) things in the scene, so it is an upper
+    bound on false tracks, not a count of them.
+    """
+    c = CONVENTIONS if conventions is None else conventions
+    on, total = [], []
+    for k, (r, az, _rr) in truth(labels, c["x_sign"]).items():
+        t = tracks.get(k + c["frame_offset"])
+        if t is None:
+            continue
+        g = (np.abs(t[:, 0] - r) < gate_r) & (np.abs(t[:, 2] - az) < gate_a) if len(t) else np.zeros(0, bool)
+        on.append(int(g.sum()))
+        total.append(len(t))
+    on, total = np.array(on), np.array(total)
+    return {"frames": len(on), "on_object_median": float(np.median(on)), "on_object_mean": float(on.mean()),
+            "object_tracked": float(np.mean(on >= 1)), "exactly_one": float(np.mean(on == 1)),
+            "tracks_per_frame": float(total.mean())}
 
 
 def _pick(cands: np.ndarray, r: float, az: float, gate_r: float, gate_a: float, by: int):
@@ -205,3 +236,92 @@ def fit_conventions(per_frame: dict, labels: dict, offsets=range(-10, 11)) -> di
                        conventions={"frame_offset": off, "x_sign": xs, "doppler_sign": sv})["velocity_sign_agrees"]
              for sv in (1, -1)}
     return {"frame_offset": off, "x_sign": xs, "doppler_sign": max(agree, key=agree.get)}
+
+
+ANGLE_METHODS = ("bartlett", "fft", "beamscan", "mvdr", "music", "iaa", "root_music", "esprit", "unitary_esprit")
+
+
+def _per_detection(seq_dir, fn, calibration=None, max_frames: int | None = None) -> dict:
+    """Run the standard pipeline and call ``fn(x, ctx)`` on every detection's channel vector ``x``.
+
+    Returns, per frame, a list of dicts ``{"r": range, "p": power, **fn(x, ctx)}`` (one per detection).
+    """
+    import radarbench as rb
+    rows: list = []
+
+    def stage(x, ctx):
+        _d, r = ctx.cell
+        rows[-1].append({"r": float(ctx.range_axis[r]), "p": float(np.sum(np.abs(x) ** 2)), **fn(x, ctx)})
+        return 0.0, 0.0
+
+    pipe = rb.RadarPipeline(waveform(), rb.PipelineSettings(angle_method=stage, channel_calibration=calibration))
+    files = sorted(Path(seq_dir, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))[:max_frames]
+    out = {}
+    for f in files:
+        rows.append([])
+        pipe.process(read_frame(f))
+        out[int(f.stem)] = rows[-1]
+    return out
+
+
+def _strongest_on_truth(per: dict, labels: dict, gate_r: float, shift: int = 0):
+    """(detection row, camera azimuth) per labelled frame: the strongest detection near the labelled range."""
+    c = CONVENTIONS
+    n = 0
+    for k, (r, az, _rr) in truth(labels, c["x_sign"]).items():
+        rows = per.get(k + c["frame_offset"] + shift)
+        if rows is None:
+            continue
+        n += 1
+        cands = [row for row in rows if abs(row["r"] - r) < gate_r]
+        yield (max(cands, key=lambda row: row["p"]) if cands else None), az
+
+
+def fit_calibration(seq_dir, gate_r: float = 1.0, max_frames: int | None = None) -> np.ndarray:
+    """Phase-only receive-channel calibration fitted on one sequence, with the camera's angle as reference.
+
+    For every labelled frame the strongest detection within ``gate_r`` of the labelled range gives a
+    channel vector, paired with the camera's azimuth; :func:`radarbench.estimate_calibration` fits
+    one correction per channel to all of them. Apply it to *other* sequences to test it.
+    """
+    import radarbench as rb
+    per = _per_detection(seq_dir, lambda x, ctx: {"x": x.copy()}, max_frames=max_frames)
+    pairs = [(row["x"], az) for row, az in _strongest_on_truth(per, read_labels(seq_dir), gate_r) if row]
+    X = np.array([p[0] for p in pairs])
+    return rb.estimate_calibration(X, waveform(), np.array([p[1] for p in pairs]), amplitude=False)
+
+
+def angle_method_errors(seq_dir, methods=ANGLE_METHODS, calibration=None, max_frames: int | None = None,
+                        gate_r: float = 1.0, gate_a: float = 8.0, shift: int = 0) -> dict:
+    """Run several angle methods on *the same* detections and score each against the camera azimuth.
+
+    For each labelled frame the strongest detection within ``gate_r`` of the labelled range is
+    taken (the same one for every method), its angle estimated by each method and compared with the
+    camera. Returns per method: ``found`` (fraction of labelled frames within ``gate_a``), ``median``
+    and ``mad`` of the error inside the gate (degrees), and ``rms_all`` (every frame with a
+    detection). ``shift`` pairs frames with labels that many frames away (210 = 7 s: chance level).
+    """
+    from radarbench.angle import angle_stage
+    stages = {m: angle_stage(m) for m in methods}
+
+    def angles(x, ctx):
+        row = {}
+        for m, f in stages.items():
+            try:
+                a = f(x, ctx)
+                row[m] = float(a[0] if np.ndim(a) else a)
+            except Exception:  # noqa: BLE001 - a method failing on one snapshot counts as a miss
+                row[m] = float("nan")
+        return row
+
+    per = _per_detection(seq_dir, angles, calibration, max_frames)
+    pairs = list(_strongest_on_truth(per, read_labels(seq_dir), gate_r, shift))
+    res = {}
+    for m in methods:
+        e = np.array([row[m] - az for row, az in pairs if row is not None and np.isfinite(row[m])])
+        inl = e[np.abs(e) < gate_a]
+        med = float(np.median(inl)) if len(inl) else float("nan")
+        res[m] = {"found": len(inl) / max(len(pairs), 1), "median": med,
+                  "mad": float(np.median(np.abs(inl - med))) if len(inl) else float("nan"),
+                  "rms_all": float(np.sqrt(np.mean(e ** 2))) if len(e) else float("nan")}
+    return res

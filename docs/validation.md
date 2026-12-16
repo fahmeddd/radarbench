@@ -3,13 +3,13 @@
 A simulator can only test whether the code does what *we think* radar physics
 does. Real recordings test it against what the world actually does: real
 noise, real clutter, real people, birds and cars. This page runs RadarBench on
-five public datasets and reports the numbers, including the places where
+six public datasets and reports the numbers, including the places where
 RadarBench does badly.
 
 No data ship with RadarBench, and none ever will: the datasets have their own
 licences, so you download them yourself (instructions below). The code lives in
-`radarbench.validation`, and `tests/test_validation_real.py` and
-`tests/test_validation_raw_adc.py` repeat the main checks on smaller slices. Those tests are skipped when the data are missing.
+`radarbench.validation`, and `tests/test_validation_real.py`,
+`tests/test_validation_raw_adc.py` and `tests/test_validation_carrada.py` repeat the main checks on smaller slices. Those tests are skipped when the data are missing.
 
 ```text
 $RADARBENCH_DATA_DIR/
@@ -17,6 +17,7 @@ $RADARBENCH_DATA_DIR/
   glasgow848/x/1 December 2017 Dataset/ ... 7 March 2019 West Cumbria Dataset/
   radarscenes/RadarScenes/data/sensors.json, sequence_1/, sequence_10/, ...
   gao_rawadc/Automotive/2019_04_09_pms1000/{radar_raw_frame/, text_labels/}, ...
+  carrada/Carrada/2020-02-28-12-16-05/{range_doppler_raw/, annotations/box/}, ...
 ```
 
 ```bash
@@ -780,11 +781,12 @@ What this shows:
 
 - **One object, many tracks.** A walking person gives 7 confirmed tracks and a
   cyclist 9 (median, inside the gate): the chain tracks each echo (torso, arms,
-  legs, wheels) separately instead of grouping them first. Grouping detections
-  from one object before tracking is the fix (not done yet).
-- **False tracks are not measured.** Each frame has 18–22 confirmed tracks, but
+  legs, wheels) separately. Grouping detections first fixes most of it
+  ([section 6](#6-angle-methods-calibration-and-one-track-per-object)).
+- **False tracks are not measured here.** Each frame has 18–22 confirmed tracks, but
   only one object is labelled, so we cannot tell how many of the others are real
-  (other people, parked cars, poles) and how many are false.
+  (other people, parked cars, poles) and how many are false. CARRADA, where every
+  mover is labelled, measures it ([section 7](#7-cfar-false-alarms-and-false-tracks-carrada-77-ghz-maps)).
 - **The car sequence proves little.** The car is 9–10.5 m away and mostly crosses
   sideways, moving along the line of sight faster than 0.5 m/s in only 7 % of
   frames. Stationary-clutter removal deletes most of it, and the gate catches
@@ -797,6 +799,204 @@ What this shows:
 
 Reproduce: `radarbench.validation.raw_adc_awr1843.run_chain`, `score`,
 `chance_level` and `fit_conventions` (about 100 s per sequence on one core).
+
+---
+
+## 6. Angle methods, calibration, and one track per object
+
+Same recordings and truth as section 5. Three questions the default chain left open.
+
+### Do the high-resolution angle methods work on real data?
+
+Nine methods, run on *the same* detection in every frame (the strongest one
+within 1 m of the labelled range), each compared with the camera's azimuth.
+"Found" is the share of labelled frames within 8° of the camera; chance pairs each
+frame with the label 7 s away.
+
+| method | pedestrian found | median error | spread (MAD) | cyclist found | median error |
+|---|---|---|---|---|---|
+| Bartlett (the default), FFT, beamscan | 100 % | −1.9° | 0.8° | 77–78 % | −1.3° |
+| MVDR | 100 % | −1.8° | 0.9° | 77 % | −1.1° |
+| MUSIC, root-MUSIC | 100 % | −1.9° | 0.8° | 78 % | −1.3° |
+| IAA | 100 % | −1.9° | 0.8° | 78 % | −1.2° |
+| ESPRIT, unitary ESPRIT | 100 % | **−2.9°** | 0.6–0.7° | 77–78 % | **−2.0°** |
+| *chance* | *16 %* | | | *2 %* | |
+
+All nine agree with the camera. The shared −1.3 to −1.9° is the camera and radar
+not pointing exactly the same way. **This proves accuracy, not resolution:** each
+scene holds one object, so separating two objects closer than a beamwidth (the
+selling point of MUSIC and ESPRIT) is still checked only in simulation.
+
+### Why ESPRIT is a degree further off: the board is not calibrated
+
+The residual phase of each antenna, after removing the best-fitting single
+angle, should be zero. On the pedestrian recording two of the four receivers sit
+about 18° off, whichever way the person walks, so it is the hardware, not motion.
+ESPRIT works only from the phase *step* between neighbouring antennas, so it feels
+this most.
+
+Test: fit a phase calibration on the pedestrian recording, using the camera's
+angle for each snapshot (`raw_adc_awr1843.fit_calibration`, which calls
+`estimate_calibration` with one angle per snapshot), then apply it **unchanged**
+to the cyclist recording:
+
+| cyclist, held out | Bartlett median | ESPRIT median | gap | frames off by > 8° (Bartlett / unitary ESPRIT) |
+|---|---|---|---|---|
+| uncalibrated | −1.31° | −2.04° | 0.73° | 3.4 % / 2.8 % |
+| calibrated on the pedestrian | +0.76° | +0.86° | **0.10°** | 2.5 % / 1.7 % |
+
+(The calibration also absorbs the pedestrian recording's camera-to-radar offset,
+so the cyclist's own small offset is left over as a shared +0.8°.)
+
+While building this we also fixed the estimator itself: it averaged
+`steering / snapshot`, which lets the *weakest* snapshots (small denominators)
+dominate. It now fits each channel by least squares, so strong snapshots count
+more, and accepts a different reference angle for every snapshot.
+
+### One track per object
+
+Section 5 found 7–9 tracks per object. `radarbench.cluster_detections` merges one
+object's detections before the tracker sees them: it seeds a group at the
+strongest detection and gathers everything within 1 m, 2 m/s and 10° of it.
+
+| | tracks on the object (mean) | object has a track | all confirmed tracks per frame | track velocity error vs truth | velocity sign right |
+|---|---|---|---|---|---|
+| pedestrian, no grouping | 7.7 | 100 % | 18.4 | +0.04 m/s | 92 % |
+| pedestrian, grouped | **1.5** (median 1) | 99 % | 8.9 | −0.06 m/s | 94 % |
+| cyclist, no grouping | 8.5 | 94 % | 21.9 | +0.06 m/s | 95 % |
+| cyclist, grouped | **1.5** | 87 % | 9.3 | −0.06 m/s | 91 % |
+
+The cyclist loses a few points of coverage: it sometimes rides next to something
+with a stronger echo, and a group wide enough to collect all of the cyclist's own
+echoes occasionally takes it in. Wider gaps trade more coverage for fewer tracks:
+
+| grouping of the cyclist | tracks on it | covered |
+|---|---|---|
+| seeded, 1 m / 1 m/s / 10° | 2.8 | 90 % |
+| **seeded, 1 m / 2 m/s / 10° (default)** | **1.5** | **87 %** |
+| seeded, 1.5 m / 3 m/s / 10° | 1.1 | 80 % |
+| chained (single linkage), 1 m / 1 m/s / 10° | 1.25 | 84 % |
+
+Chaining (link any two detections within the gaps and follow the links) loses
+more, because a chain can run from the cyclist into a neighbour. That is why the
+default grows groups around a seed instead.
+
+Reproduce: `raw_adc_awr1843.angle_method_errors`, `fit_calibration`,
+`run_chain(..., cluster={})` and `track_counts`.
+
+---
+
+## 7. CFAR false alarms and false tracks: CARRADA, 77 GHz maps
+
+### Why another dataset
+
+A CFAR promises a false-alarm rate, and a tracker should make one track per object
+and few on nothing. Checking either needs a scene where *every* real object is
+labelled, so anything else counts as false. The Gao recordings label one object per
+frame; CARRADA labels every mover.
+
+### The dataset
+
+CARRADA (Ouaknine et al., ICPR 2020; CC BY-NC-SA 4.0, used here only for testing,
+never redistributed). A 77 GHz TI radar (2 transmitters, 4 receivers) stands still
+beside an empty test track while one or two people, cyclists or cars move in front
+of it. The public archive holds range-Doppler power maps, 256 range × 64 Doppler
+cells (0.20 m and 0.42 m/s each), and a box around each mover in each map. We used
+8 of its 30 sequences (3 with cars only, 5 with pedestrians and cyclists, some with
+cars too): 2,667 labelled objects.
+
+**The labels are partly made with the radar** (camera object detection, then radar
+points clustered around it), so they are *not* used to judge accuracy here, only to
+say where the movers are. Two things the dataset does not state were measured from
+the labels and held fixed: the range index counts from the far end, and frames are
+0.105 s apart (only then does each box's range change at the speed its Doppler says).
+
+### What we count, and what it really is
+
+A **false alarm** is a cell flagged by CFAR outside every box (with a margin of 3
+Doppler rows and 4 range cells) and outside the zero-velocity rows, where the static
+scene sits (±0.42 m/s). Not all of these are noise: an object's echo spreads beyond
+its box (sidelobes, the micro-Doppler of limbs and wheels), multipath makes ghosts,
+and small things are not labelled. Those are real echoes, so they put a floor under
+the measured rate that no detector removes. A second test scores only cells faster
+than about 8 m/s on two sequences with no cars, where no labelled object can be.
+
+### The first result was wrong, and why
+
+Told the radar's 8 channels (`n_integrated=8`), the CFARs looked roughly right at
+1e-3 but far too quiet at 1e-2 in the fast cells (0.13x). The maps turned out to be
+much *smoother* than 8-channel noise. Measured directly, the noise behaves like an
+average of 23–24 independent looks: the archive's processing averages further.
+Told 8, CFAR guards against spikes that are not there.
+
+So RadarBench now measures it: `radarbench.cfar.estimate_n_integrated(maps)` divides
+each cell by its neighbourhood's average, measures the spread of the log of that
+ratio, and returns the K whose Gamma(K) distribution has the same spread, after
+setting strong targets aside. In simulation it recovers K = 1 to 64 within 3 %, also
+with targets, a sidelobe ridge and Hann windowing. On CARRADA it reads 23 or 24 on
+every sequence.
+
+### Results: CFAR false-alarm rate
+
+With K measured per sequence:
+
+| design rate | where | CA | OS | log | labelled objects found |
+|---|---|---|---|---|---|
+| 1e-2 | all scored cells (36 M) | 0.86x | 0.88x | 1.06x | 99.4–100 % |
+| 1e-2 | fast cells only (7.5 M) | 0.89x | 0.82x | 1.00x | 99.3–100 % |
+| 1e-3 | all scored cells | 2.9x | 3.2x | 4.0x | 98.9–99.9 % |
+| 1e-3 | fast cells only | 2.3x | 2.3x | 2.7x | 98.5–99.9 % |
+| 1e-4 | all scored cells | 19x | 22x | 27x | 98.4–99.5 % |
+| 1e-4 | fast cells only | 14x | 15x | 17x | 97.8–99.3 % |
+
+At 1e-2, where noise crossings far outnumber real echoes, all three detectors land
+within 18 % of their promise. Below that the measured rate stops falling and levels
+off near 1.5–3 × 10⁻³ (35–50 % of it in a labelled object's own range cells), which
+pure noise cannot do: those are real, unlabelled echoes. So this recording proves
+the CFAR maths on real noise down to about 1e-2, and cannot test stricter settings.
+OS and log-CFAR, which are built to be less masked by strong echoes nearby, pick up
+slightly more of those real echoes, and also find slightly more of the labelled
+objects.
+
+### Results: tracks per object and false tracks
+
+CFAR (CA, 1e-3), peaks, then the tracker in range-and-velocity mode (the maps have
+no angle). A track is *on* an object when it falls inside the object's box widened
+by 1 m and 1 m/s. Per labelled frame:
+
+| sequence | objects | tracks per object, raw → grouped | object tracked, raw → grouped | tracks on no labelled object, raw → grouped |
+|---|---|---|---|---|
+| 2019-09-16-12-52-12 (cars) | 286 | 4.4 → 2.0 | 97 → 93 % | 2.2 → 0.6 |
+| 2019-09-16-12-55-51 (cars) | 273 | 4.2 → 2.0 | 95 → 94 % | 1.3 → 0.6 |
+| 2019-09-16-13-11-12 (cars) | 219 | 3.4 → 1.4 | 91 → 92 % | 7.9 → 2.6 |
+| 2020-02-28-12-16-05 (people, bikes) | 842 | 1.9 → **1.07** | 95 → 95 % | 0.44 → 0.33 |
+| 2020-02-28-12-17-57 (people, bikes) | 539 | 1.2 → 0.86 | 80 → 77 % | 0.33 → 0.30 |
+| 2020-02-28-13-08-51 (mixed) | 224 | 1.2 → 0.82 | 76 → 71 % | 2.0 → 0.94 |
+| 2020-02-28-13-11-45 (car, bike) | 142 | 2.8 → 1.3 | 87 → 82 % | 0.60 → 0.27 |
+| 2020-02-28-13-14-35 (car, bike) | 142 | 2.4 → 1.3 | 94 → 89 % | 0.38 → 0.26 |
+
+Grouping roughly halves tracks per object and tracks on nothing, for a loss of 0–5
+points of coverage. People and cyclists get about one track each; cars, longer than
+the 1 m range gap, still get about two.
+
+### Failures, honestly
+
+- **Objects crossing in front of the radar are often missed.** Moving sideways,
+  they have almost no radial speed, so their echo lands in the zero-velocity rows
+  with the static scene. In the two weakest sequences 76–89 % of boxes touch those
+  rows and about 1 in 9 sit entirely inside them. Our first run used a ±0.84 m/s
+  notch and tracked only 31–46 % of those objects; narrowing it to ±0.42 m/s (only
+  the centre row really holds the static scene) brought that to 71–80 %. The rest is
+  a limit of any Doppler radar with static-clutter removal.
+- **Cars get two tracks.** A seed-based group reaches 1 m in range; a car's echo
+  spans 4–5 m. A per-class or extent-aware grouping would fix it.
+- **Below 1e-2 the false-alarm rate measures the scene, not the detector.**
+- **"Tracks on no labelled object" is an upper bound on false tracks:** some follow
+  ghosts and sidelobes, which are real echoes.
+
+Reproduce: `radarbench.validation.carrada.estimate_n_integrated`,
+`false_alarm_rate` and `track_sequence` (about 10 min for all eight sequences on
+one core).
 
 ---
 
@@ -820,7 +1020,13 @@ Reproduce: `radarbench.validation.raw_adc_awr1843.run_chain`, `score`,
 | full chain on raw ADC: pedestrian found vs camera truth | TI AWR1843 77 GHz | 100 % (chance 22 %), range −0.19 m, angle −1.9° |
 | full chain on raw ADC: cyclist found (held out) | TI AWR1843 77 GHz | 79 % (chance 0.4 %), range +0.40 m, angle −1.3° |
 | Doppler vs labelled range rate, moving frames | TI AWR1843 77 GHz | median +0.04 / −0.03 m/s, sign right 94–97 % |
-| tracker radial velocity vs labelled range rate | TI AWR1843 77 GHz | median +0.04 / +0.06 m/s; but 7–9 tracks per object |
+| tracker radial velocity vs labelled range rate | TI AWR1843 77 GHz | median +0.04 / +0.06 m/s; 7–9 tracks per object without grouping |
+| nine angle methods vs camera azimuth (same detections) | TI AWR1843 77 GHz | all within −1.1 to −2.9°; pedestrian 100 % found (chance 16 %) |
+| ESPRIT vs Bartlett, held-out calibration | TI AWR1843 77 GHz | gap 0.73° uncalibrated, 0.10° calibrated |
+| tracks per walking person, grouped first | TI AWR1843 77 GHz | 1.5 (was 7.7), tracked 99 %, velocity −0.06 m/s |
+| noise averaging measured from the maps | CARRADA 77 GHz | 23–24 looks on all 8 sequences |
+| CFAR false-alarm rate at design 1e-2 (CA / OS / log) | CARRADA 77 GHz | 0.86x / 0.88x / 1.06x; floor of real echoes ~2e-3 |
+| tracks per object, grouped (people, bikes / cars) | CARRADA 77 GHz | 0.8–1.3 / 1.4–2.0; 0.3–2.6 tracks on no labelled object per frame |
 
 Reproduce: every number on this page comes from `radarbench.validation`.
 `kth_saab.recording_table` + `cross_validate`;
@@ -830,3 +1036,5 @@ tracked, multi-sensor; each with `odometry_lag_s=0` and `-0.12`),
 `cluster_dataset` + `kth_saab.cross_validate`. Full runs take about 4 min
 (KTH/SAAB), 18 min (Glasgow, which parses 15 GB of text), 6 min (RadarScenes
 per scan) and 24 min (RadarScenes, all ego-motion modes, one lag) on one or two CPU cores.
+Sections 5 and 6: `raw_adc_awr1843` (about 2 min per sequence and method set).
+Section 7: `carrada` (about 10 min for eight sequences).

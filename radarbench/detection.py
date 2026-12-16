@@ -215,3 +215,89 @@ def extract_detections(
         snr = float(10 * np.log10(max(power[d, r], 1e-30) / max(noise[d, r], 1e-30)))
         out.append(Detection(rng_m, vel, ang, snr, float(power[d, r]), r, d, el))
     return out
+
+
+def cluster_detections(detections, range_gap: float = 1.0, velocity_gap: float = 2.0,
+                       angle_gap_deg: float | None = 10.0, position: str = "centroid",
+                       method: str = "seeded") -> list[Detection]:
+    """Merge the detections that belong to one object into a single detection.
+
+    First principles: a radar's resolution cell is small (centimetres to tens of
+    centimetres in range, a fraction of a m/s in Doppler), and most real objects
+    are bigger than that. A car fills several range cells; a walking person's arms
+    and legs move at different speeds, so their echo spreads over several Doppler
+    cells (micro-Doppler). After CFAR and peak picking, one object therefore often
+    gives several detections. Fed straight to a tracker, each starts its own track:
+    on real 77 GHz car-radar data (Gao et al., see ``docs/validation.md``) that
+    meant 7-9 tracks per object.
+
+    Two ways to decide which detections belong together, both measuring distance
+    in units of (``range_gap``, ``velocity_gap``, ``angle_gap_deg``), combined as a
+    Euclidean distance:
+
+    * ``method="seeded"`` (default): take the strongest detection not yet in a
+      group as a seed; every other free detection within distance 1 of the *seed*
+      joins its group; repeat. A group can never be wider than twice the gaps, so a
+      weak object next to a strong one keeps its own detection. On the Gao et al.
+      cyclist recording this keeps the cyclist covered where chaining lost it.
+    * ``method="chain"``: single linkage (DBSCAN with one point per core): two
+      detections within distance 1 are linked and links are followed, so a group
+      can grow without limit. Better for long objects seen as a string of
+      detections (a train, a wall), worse next to other objects.
+
+    Each group becomes one detection with the strongest member's SNR and
+    uncertainties and the group's total power, placed at ``position``:
+    ``"centroid"`` (power-weighted centre in range, velocity and angle) or
+    ``"peak"`` (the strongest member's own values). ``angle_gap_deg=None``
+    ignores angle (range-Doppler maps with no angle, or a single-channel radar).
+
+    The trade-off: objects closer than the gaps in *every* coordinate merge. Two
+    people walking side by side at the same speed become one detection, as they
+    would for any radar that cannot resolve them. Choose gaps just larger than one
+    object's spread and smaller than the separation you need to keep.
+    """
+    from dataclasses import replace
+
+    from .pointcloud import dbscan
+
+    if position not in ("centroid", "peak"):
+        raise ValueError("position must be 'centroid' or 'peak'")
+    if method not in ("seeded", "chain"):
+        raise ValueError("method must be 'seeded' or 'chain'")
+    dets = list(detections)
+    if len(dets) < 2:
+        return dets
+    cols = [np.array([d.range for d in dets]) / range_gap, np.array([d.velocity for d in dets]) / velocity_gap]
+    use_angle = angle_gap_deg is not None and all(math.isfinite(d.angle_deg) for d in dets)
+    if use_angle:
+        cols.append(np.array([d.angle_deg for d in dets]) / angle_gap_deg)
+    pts = np.column_stack(cols)
+    if method == "chain":
+        labels = dbscan(pts, eps=1.0, min_samples=1)
+    else:
+        labels = np.full(len(dets), -1)
+        for g, i in enumerate(np.argsort([-d.power for d in dets], kind="stable")):
+            if labels[i] >= 0:
+                continue
+            near = (labels < 0) & (np.linalg.norm(pts - pts[i], axis=1) <= 1.0)
+            labels[near] = g
+    out = []
+    for lab in np.unique(labels):
+        members = [d for d, lb in zip(dets, labels) if lb == lab]
+        if len(members) == 1:
+            out.append(members[0])
+            continue
+        w = np.array([max(d.power, 0.0) for d in members])
+        w = w / w.sum() if w.sum() > 0 else np.full(len(members), 1.0 / len(members))
+        best = max(members, key=lambda d: d.power)
+        if position == "peak":
+            out.append(replace(best, power=float(sum(d.power for d in members))))
+            continue
+        def mean(attr, w=w, members=members):
+            return float(np.dot(w, [getattr(d, attr) for d in members]))
+
+        out.append(replace(best, range=mean("range"), velocity=mean("velocity"),
+                           angle_deg=mean("angle_deg") if use_angle else best.angle_deg,
+                           power=float(sum(d.power for d in members))))
+    out.sort(key=lambda d: d.range)
+    return out

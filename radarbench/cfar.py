@@ -355,6 +355,104 @@ class CFARResult:
     n_train: int | np.ndarray
 
 
+def _gamma_quantile(k: int, upper: float) -> float:
+    """z with P(Gamma(k,1) > z) = upper (integer k)."""
+    lo, hi = 0.0, float(k) + 10.0 * math.sqrt(k) + 50.0
+    for _ in range(100):
+        mid = 0.5 * (lo + hi)
+        if float(_gamma_q(k, mid)) > upper:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+@lru_cache(maxsize=1024)
+def _log_gamma_iqr(k: int) -> float:
+    """Interquartile range of log(Gamma(k)): a scale-free measure of how rough the noise is."""
+    return math.log(_gamma_quantile(k, 0.25) / _gamma_quantile(k, 0.75))
+
+
+N_INTEGRATED_MAX = 300
+"""Largest averaging :func:`estimate_n_integrated` reports (noise that smooth is nearly constant)."""
+
+
+def estimate_n_integrated(power: np.ndarray, *, window: tuple[int, int] = (9, 21),
+                          exclude: np.ndarray | None = None, wrap: tuple[bool, bool] = (True, False)) -> int:
+    """How many independent looks a noise power map averages, measured from the map itself.
+
+    First principles: the power in one complex FFT cell of pure noise is
+    exponentially distributed, which is very spiky (it exceeds 4.6x its mean 1% of
+    the time). Summing K independent looks (receive channels, chirps, frames) gives
+    a Gamma(K) distribution, which gets smoother as K grows. A CFAR's threshold
+    multiplier depends on K (``n_integrated``): set K too low and the threshold
+    guards against spikes that are not there, so far fewer false alarms *and*
+    weaker detections than designed; set it too high and false alarms climb.
+
+    For raw data K is known (the channels you summed). For a map someone else made
+    (a public dataset's range-Doppler images, a radar's on-chip output) it often is
+    not: the publicly released CARRADA maps, for example, look like 23-27 looks,
+    not the radar's 8 channels. This estimates K from the map:
+
+    1. divide every cell by the mean of the ``window`` = (Doppler, range) cells
+       around it, which removes slow level changes (range fall-off, gain drift)
+       and leaves noise with mean 1;
+    2. take the interquartile range of the log of that ratio, a measure of
+       roughness that ignores scale and is barely moved by the few cells that hold
+       real targets (they sit in the top quartile whatever their strength);
+    3. return the K whose Gamma(K) has the same log interquartile range.
+
+    ``power`` is one map ``(n_doppler, n_range)`` or a stack ``(..., n_doppler, n_range)``
+    (more frames give a steadier answer). ``exclude`` (bool, broadcastable to
+    ``power``) marks cells to leave out, e.g. the zero-velocity rows. Windowing
+    correlates neighbouring cells but does not change each cell's distribution, so
+    it does not bias this estimate. Returns an integer from 1 to
+    :data:`N_INTEGRATED_MAX`.
+    """
+    p = np.asarray(power, dtype=float)
+    if p.ndim < 2:
+        raise ValueError("power must have at least two axes (Doppler, range)")
+    def local_mean(x):
+        for axis, w, wr in ((-2, window[0], wrap[0]), (-1, window[1], wrap[1])):
+            half = max(int(w) // 2, 1)
+            ax = x.ndim + axis
+            x = _box_sum_1d(_pad_axis(x, half, ax, wr), half, ax) / (2 * half + 1)
+        return x
+
+    # Strong targets would inflate the local mean around them and make their
+    # neighbours look unusually quiet, widening the spread (reading K too low).
+    # So cells well above their surroundings are replaced by the local mean before
+    # it is recomputed (three times). The cut can be low (4x): noise spikes it
+    # replaces only lower the local mean by the same few per cent everywhere, and
+    # the spread measure below ignores scale, so only *uneven* distortions (targets,
+    # sidelobe ridges) matter, and those are what it removes.
+    bg = local_mean(p)
+    for _ in range(3):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            bg = local_mean(np.where(p > 4.0 * bg, bg, p))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        z = p / bg
+    ok = np.isfinite(z) & (z > 0)
+    if exclude is not None:
+        ok &= ~np.broadcast_to(np.asarray(exclude, dtype=bool), p.shape)
+    if ok.sum() < 100:
+        raise ValueError("need at least 100 usable cells to estimate n_integrated")
+    q25, q75 = np.percentile(np.log(z[ok]), [25, 75])
+    iqr = q75 - q25
+    lo, hi = 1, N_INTEGRATED_MAX
+    if iqr >= _log_gamma_iqr(lo):
+        return lo
+    if iqr <= _log_gamma_iqr(hi):
+        return hi
+    while hi - lo > 1:  # _log_gamma_iqr decreases with k
+        mid = (lo + hi) // 2
+        if _log_gamma_iqr(mid) > iqr:
+            lo = mid
+        else:
+            hi = mid
+    return lo if abs(_log_gamma_iqr(lo) - iqr) <= abs(_log_gamma_iqr(hi) - iqr) else hi
+
+
 def _pad_axis(x: np.ndarray, pad: int, axis: int, wrap: bool) -> np.ndarray:
     width = [(0, 0)] * x.ndim
     width[axis] = (pad, pad)

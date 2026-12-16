@@ -139,8 +139,8 @@ radar's recording. Details and what would prove each part: **[What's proven, and
 |---|---|---|
 | `waveforms` | `FMCW`, `TDMMIMO`, `Pulsed` (+ `RectPulse`, `LFMPulse`, `NLFMPulse`, `PhaseCodedPulse`, `barker`, `frank`, `p4`), `SteppedFrequency`, `PMCW` (Hadamard code-division MIMO), `CWDoppler`; `codes` (P1/P2/P3, Zadoff-Chu, minimum-sidelobe binary, m-sequences), least-squares `MismatchedFilter`; arrays `ula`, `ura` | FMCW, CW, TDM-MIMO: **stable**; pulsed, stepped, PMCW: *beta* |
 | `processing` | windows (Hann … Taylor, Chebyshev, Kaiser), static-clutter notch, MTI cancellers, Doppler, range–Doppler | **stable** |
-| `cfar` | CA, OS, GO, SO detectors, 1-D and 2-D, thresholds from exact Pfa maths | *beta* |
-| `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement, Cramér–Rao bound, MDL source counting, beam patterns | *beta* |
+| `cfar` | CA, OS, GO, SO and log detectors, 1-D and 2-D, thresholds from exact Pfa maths, noise averaging measured from a map (`estimate_n_integrated`) | **stable** |
+| `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement, Cramér–Rao bound, MDL source counting, beam patterns | **stable** (separating close objects: *beta*) |
 | `beamforming` | adaptive beamformers (MVDR, LCMV, sidelobe canceller), sparse arrays, beam squint vs true time delay | *beta* |
 | `clutter`, `multipath`, `interference` | ground, sea and rain clutter; two-ray multipath; other radars as interferers and ways to remove them | *beta* |
 | `platform`, `scanning` | a radar on a moving vehicle; a rotating or scanning antenna | *beta* |
@@ -151,13 +151,13 @@ radar's recording. Details and what would prove each part: **[What's proven, and
 | `maturity` | the stable / beta status of every part, and its evidence | **stable** |
 | `accel` | optional Numba and GPU engines for the heaviest loops (GPU engine beta) | **stable** |
 | `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) | **stable** |
-| `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z) | **stable** |
+| `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z), grouping one object's detections (`cluster_detections`) | **stable** |
 | `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | *beta* |
 | `tracking` | EKF multi-target tracker using Doppler, alpha–beta filter | *beta* |
 | `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | **stable** |
 | `sar` | synthetic-aperture imaging by backprojection | **stable** |
 | `ambiguity` | staggered-PRF unwrapping, ambiguity function | **stable** |
-| `calibration` | receive-channel calibration from a reference target | *beta* |
+| `calibration` | receive-channel calibration from a reference target (fixed or moving) | **stable** |
 | `budget` | radar equation, noise, processing gain, Albersheim, detectability factor, max range per target type | **stable** |
 | `detection_theory` | exact Pd vs SNR for Swerling 0–4 (coherent/non-coherent), ROC, required SNR (exact + Shnidman), integration and fluctuation loss, M-of-N | **stable** |
 | `simulate` | raw data for every radar type (motion, folding, blind range, 3-D, MIMO) | **stable** |
@@ -248,15 +248,21 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
 | Ego speed on a real car (RadarScenes) | — | median error 1–2 cm/s per scan; four radars combined, no scan off by > 0.5 m/s | — |
 | Heart rate on real people (clinical 24 GHz CW vs ECG) | — | — | 91 % of 20 s windows within 5 beats/min, no double-rate errors |
 | Full chain on real raw ADC (TI AWR1843 vs camera truth) | pedestrian found 100 % of frames (chance 22 %), held-out cyclist 79 % (chance 0.4 %); within ~0.4 m | Doppler within 0.04 m/s of the labelled range rate, sign right 94–97 % | angle within 1–3.5° |
+| Angle methods on real raw ADC (same data) | — | — | all nine (Bartlett to ESPRIT) within −1.1 to −2.9° of the camera; a calibration fitted on one recording cuts ESPRIT's extra offset from 0.73° to 0.10° on another |
+| Tracking on real raw ADC, detections grouped first | 1.5 tracks per walking person (was 7.7), tracked in 99 % of frames | track velocity within 0.06 m/s of the labelled range rate | — |
+| CFAR false alarms on real 77 GHz maps (CARRADA) | CA / OS / log: 0.86x / 0.88x / 1.06x the design rate of 1e-2, with the maps' noise averaging measured from the data | — | 99–100 % of labelled movers found |
 
 ---
 
 ## Known limitations
 
 - **Much is still beta.** Only part of RadarBench has been checked on real recorded data. The main
-  processing chain has now run on real raw ADC data (a TI AWR1843) against camera-derived truth, which
-  is coarse (tenths of a metre); CFAR false-alarm rates, the high-resolution angle methods and the
-  tracker (which gives several tracks per object) are still beta. See **[What's proven, and what's beta](https://fahmeddd.github.io/radarbench/maturity/)**.
+  processing chain, CFAR, the angle methods and channel calibration have now been checked on real
+  77 GHz data (TI AWR1843 raw ADC with camera truth, and CARRADA maps for false alarms); the camera
+  truth is coarse (tenths of a metre), CFAR false-alarm rates are proven only down to about 1e-2 (below
+  that, real unlabelled echoes dominate), and separating two objects closer than a beamwidth is still
+  checked only in simulation. The tracker is beta: grouping detections first gives about one track per
+  person, but cars still get about two. See **[What's proven, and what's beta](https://fahmeddd.github.io/radarbench/maturity/)**.
 - **Only two device readers are hardware-verified:** the MIT coffee-can readers, on MIT's own
   recordings. Every other reader is beta (see [Supported radars](#supported-radars)).
 - **Simulated targets have a fixed radar cross-section:** point scatterers with no Swerling-style
@@ -265,6 +271,8 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
 - **Zero-velocity blind zone:** static-clutter removal also deletes anything
   at zero radial velocity — a hovering drone's body, a person crossing exactly
   sideways. Rotor micro-Doppler survives; turn clutter removal off when needed.
+  On real CARRADA recordings this is the main reason the tracker misses objects
+  (people walking across the radar's view).
 - **Flat antenna element pattern;** MIMO is time-division (TDM) or code-division (PMCW); no DDMA
   or BPM.
 - **Tracker** works in the range–azimuth plane, does not unwrap aliased

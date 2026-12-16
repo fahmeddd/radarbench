@@ -1,8 +1,5 @@
 # Tutorial 2: range-Doppler maps and CFAR detection, from first principles
 
-!!! warning "Beta"
-    Checked so far: False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in noise and in modelled clutter. The default CA-CFAR finds real moving people and cyclists in raw TI AWR1843 data, but its false-alarm rate on real data is unmeasured (only one object per frame is labelled). Not yet proven: False-alarm rate on a real recording where every object is labelled; the other CFAR variants on real data. See [what's proven, and what's beta](../maturity.md).
-
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/02_range_doppler_cfar.ipynb)
 
 **What you will learn:** what radar noise looks like statistically; why a
@@ -310,6 +307,33 @@ Pd   = detection rate (fraction of frames in which the target was found)
 bias = mean error (measured minus truth: systematic offset)
 rms  = root-mean-square error (typical error size, including scatter)
 ```
+
+### When you don't know how much was averaged
+
+`n_integrated` matters. Averaging K independent looks makes noise smoother:
+with K = 1 a noise cell tops 4.6x its mean 1 % of the time, with K = 24 almost
+never. Tell CFAR a K that is too small and it guards against spikes that are
+not there: it false-alarms far less than you asked *and* misses weak targets.
+
+For raw data you know K (the channels you added). For a map someone else made,
+like a public dataset's range-Doppler images, you often don't. RadarBench can
+measure it from the map: it divides each cell by its neighbourhood's average
+(removing slow level changes), measures how spread out the log of that ratio
+is, and finds the Gamma(K) with the same spread. Strong targets are set aside
+first, so they don't distort the answer.
+
+```python
+rng = np.random.default_rng(0)
+smooth = rng.gamma(24, 1 / 24, (5, 128, 256))        # noise that averaged 24 looks
+print("measured K:", orad.cfar.estimate_n_integrated(smooth))
+for k in (4, orad.cfar.estimate_n_integrated(smooth)):
+    rate = np.mean([orad.ca_cfar_2d(m, pfa=1e-2, n_integrated=k).mask.mean() for m in smooth])
+    print(f"told K = {k:2d}: false-alarm rate {rate:.4f} (asked for 0.0100)")
+```
+
+On real 77 GHz maps from the CARRADA dataset this measures 23–24 looks (not
+the radar's 8 channels), and with that K the CFAR false-alarms at 0.82–1.06x
+its design rate. See [RadarBench on real data](../validation.md#7-cfar-false-alarms-and-false-tracks-carrada-77-ghz-maps).
 
 !!! tip blip "Blip's challenge"
     A false alarm! The horror. Try `pfa=1e-3` instead of `1e-6` on the noise-only
