@@ -247,3 +247,32 @@ def test_unrelated_plugins_do_not_switch_the_cache_off(monkeypatch, gao_seq, tmp
         assert count_pipeline["n"] == 12 and len(entries(tmp_path / "cache")) == 1
     finally:
         registry.unregister("cfar", "_cache_test_opaque")
+
+
+def test_ready_tracker_object_cold_and_warm_identical(monkeypatch, gao_seq, carrada_seq, tmp_path, count_pipeline):
+    """The key covers the detection stages only, so a ready tracker object (here Stone Soup's) gets the
+    same detections from the cache as without it, and therefore the same tracks."""
+    pytest.importorskip("stonesoup")
+    from radarbench.tracking_stonesoup import StoneSoupTracker
+
+    def ss_chain():
+        r = G.run_chain(gao_seq, cluster={"uncertainty": "spread"}, tracker=StoneSoupTracker(
+            sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1, min_points=3))
+        return {"detections": r.detections, "tracks": r.tracks}
+
+    def ss_carrada():
+        return CA.track_quality(carrada_seq, n_integrated=20, pfa=1e-6, tracker=StoneSoupTracker(
+            sigma_a=2.0, range_std=0.1, velocity_std=0.2, use_angle=False, min_points=3))
+
+    monkeypatch.delenv(K.ENV_VAR, raising=False)
+    ref, ref_c = ss_chain(), ss_carrada()
+    assert sum(len(v) for v in ref["tracks"].values()) > 0
+    monkeypatch.setenv(K.ENV_VAR, str(tmp_path / "cache"))
+    cold, cold_c = ss_chain(), ss_carrada()
+    n_cold = count_pipeline["n"]
+    warm, warm_c = ss_chain(), ss_carrada()
+    assert count_pipeline["n"] == n_cold               # warm run: no pipeline call at all
+    same(ref, cold)
+    same(ref, warm)
+    same(ref_c, cold_c)
+    same(ref_c, warm_c)

@@ -28,6 +28,7 @@ def _ss_carrada():
                             min_points=5)
 
 
+@pytest.mark.realdata
 @pytest.mark.skipif(HELD_OUT not in CSEQ, reason="CARRADA held-out sequence not under RADARBENCH_DATA_DIR/carrada")
 def test_carrada_people_radarbench_vs_stonesoup_same_detections():
     """People: both trackers about equal (GOSPA 0.85 vs 0.84); Stone Soup's initiation (5 updates in any
@@ -43,6 +44,7 @@ def test_carrada_people_radarbench_vs_stonesoup_same_detections():
         assert rb[cls]["tracks_per_object"] <= 1.2, rb[cls]
 
 
+@pytest.mark.realdata
 @pytest.mark.skipif(CAR not in CSEQ, reason="CARRADA held-out car sequence not under RADARBENCH_DATA_DIR/carrada")
 def test_carrada_car_radarbench_vs_stonesoup_same_detections():
     """A car echoes from several parts: Stone Soup has no extended-object merging or sidelobe blanking, so
@@ -54,6 +56,7 @@ def test_carrada_car_radarbench_vs_stonesoup_same_detections():
     assert rb["gospa"] < ss["gospa"], (rb["gospa"], ss["gospa"])
 
 
+@pytest.mark.realdata
 @pytest.mark.skipif(CYCLIST not in GSEQ, reason="Gao et al. raw ADC cyclist sequence not present")
 def test_gao_cyclist_radarbench_vs_stonesoup_same_detections():
     """Camera truth (independent). Measured: RadarBench covers 0.96 of the frames where the detector saw
