@@ -90,7 +90,8 @@ GAO_EXAM2_SEQUENCES = ("2019_04_09_pms3000", "2019_04_30_mlms000", "2019_04_30_m
                        "2019_05_09_pcms002", "2019_05_29_bcms000", "2019_05_29_mlms006", "2019_05_29_pbms007")
 #: Third final exam (round 3, December 2026): the only two recordings of the release (22 in all) whose radar data had
 #: never entered a CFAR rate, chosen by that rule before any of their radar data was read. A car in every labelled
-#: frame and only 88 + 137 labelled frames: about 0.7 million rule-v2 cells, too few to test 1e-6 (even zero alarms
+#: frame and only 88 + 137 labelled frames: 0.58 million scored cells (0.70 million from the
+#: labels alone), too few to test 1e-6 (even zero alarms
 #: would leave an upper 95 % limit of 5.3x); it can test 1e-4. Read from ``<root>/gao_exam3/Automotive/`` (only the
 #: labelled frames, re-saved as compressed MAT files).
 GAO_EXAM3_SEQUENCES = ("2019_04_30_cm1s000", "2019_05_29_cm1s014")

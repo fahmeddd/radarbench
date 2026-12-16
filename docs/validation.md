@@ -1468,7 +1468,7 @@ Clopper-Pearson and block-bootstrap 95 % intervals):
 | design rate | CA before | CA after | OS before | OS after | log before | log after |
 |---|---|---|---|---|---|---|
 | 1e-4 | 3,626: 1.05x (1.01-1.08; 1.01-1.09) | 3,631: 1.05x (1.01-1.08; 1.01-1.09) | 3,715: 1.07x | 3,743: 1.08x (1.05-1.12; 1.04-1.12) | 3,635: 1.05x | 3,639: 1.05x (1.02-1.08; 1.01-1.09) |
-| 1e-5 | 411: 1.19x | 408: 1.18x | 1.21x | 418: 1.21x | 1.17x | 402: 1.16x |
+| 1e-5 | 411: 1.19x | 408: 1.18x | 418: 1.21x | 418: 1.21x | 405: 1.17x | 402: 1.16x |
 | 1e-6 | 54: 1.56x (1.17-2.03; 1.15-2.00) | 49: **1.41x** (1.05-1.87; 1.02-1.83) | 53: 1.53x (1.15-2.00; 1.11-1.95) | 46: **1.33x** (0.97-1.77; 0.97-1.70) | 54: 1.56x (1.17-2.03; 1.14-1.98) | 46: **1.33x** (0.97-1.77; 0.95-1.74) |
 
 From the labels alone (41,396,608 cells, the bound): CA 2.27x → 2.17x at 1e-6. At 1e-4 the change
@@ -1524,7 +1524,7 @@ flagged columns and two columns either side, measured looks, rule v2 with the fi
 CA / OS / log, design rates 1e-2 to 1e-6, bootstrap over 1-second blocks. Scored once.
 
 **8. The third exam, scored once** (2026-12-16 15:32 CST, code of the freeze commit 537e28f). Rule v2 with
-the fixed-detector checks leaves 575,420 cells in 225 frames (8 one-second blocks; so few blocks make
+the fixed-detector checks leaves 575,420 cells in 225 frames (8 blocks, 7 with scored cells; so few blocks make
 the bootstrap interval rough). Ratio, then the Clopper-Pearson and block-bootstrap 95 % intervals:
 
 | design rate | CA | OS | log |
@@ -1538,6 +1538,16 @@ the bootstrap interval rough). Ratio, then the Clopper-Pearson and block-bootstr
 From the labels alone (696,384 cells): CA 1.12x at 1e-4 (0.89-1.40; 0.71-1.49) and 1 alarm at 1e-6
 where 0.7 are expected. The radar's checks removed 120,964 cells holding 14 CA alarms at 1e-4 and none
 at 1e-6.
+
+*A gap between the rule and what was run.* The rule says the detector runs over every frame of each
+recording in order, but only the 225 labelled frames were downloaded and run. The counts are the same
+as if every frame had been run, for three reasons: the harness skips unlabelled frames anyway (they
+are never scored); the radar's mover checks pair a frame only with the frames whose id is one higher
+or lower, so a missing unlabelled frame means no partner, exactly as when it is skipped; and the frozen
+method keeps no history from frame to frame (the per-cell history was rejected), so earlier frames
+cannot change a later frame's threshold. One thing does depend on it: the bootstrap's 1-second blocks
+were cut from the labelled frames (30 labelled frames per block), and the labelled frames have gaps
+(one in `cm1s000`, three in `cm1s014`), so a few blocks span more than one second.
 
 So **at 1e-4 the third exam passes**, upper limits included (1.48-1.56x for every method), the third
 untouched set in a row to do so. **At 1e-6 it cannot decide anything**: one alarm where 0.6 were
@@ -1559,7 +1569,7 @@ The release has no more unused recordings: **a fourth AWR1843 exam would need ne
 
 - **At the default 1e-6 the promise is not kept within 2x on this radar.** The second exam reads
   2.12–2.15x (upper limits 2.63–2.71x). With round 3's neighbour balancing the tuning data read
-  1.33–1.41x (upper limits 1.70–1.87x), but no exam has tested that: the third exam was too small
+  1.33–1.41x (upper limits 1.77–1.87x, the larger of the Clopper-Pearson and bootstrap limits), but no exam has tested that: the third exam was too small
   to say anything at 1e-6 (one alarm, 0.6 expected), and the release has no unused recordings left.
   The first exam failed for a different reason, a car that the old noise-only rule let in.
 - **At 1e-4 the promise is kept**: the second exam reads 1.18–1.19x (upper limits 1.21–1.23x), the

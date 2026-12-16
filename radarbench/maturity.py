@@ -279,7 +279,7 @@ _ENTRIES = [
         "to two places: a few cells at a fixed range and speed that hold a steady signal from one direction (not "
         "noise; 41 % of the excess) and the columns next to the strong reflectors (38 %); balancing those neighbours "
         "too (balance_channels(neighbours=2)) brings the tuning data to CA 1.41x, OS and log 1.33x at 1e-6 (upper "
-        "limits 1.70-1.87x) with the same detections; the third exam (the last 2 unused recordings, 0.58 million "
+        "limits 1.77-1.87x, the larger of the two intervals' limits) with the same detections; the third exam (the last 2 unused recordings, 0.58 million "
         "cells, scored once) reads 1.06-1.11x at 1e-4 (upper limits 1.48-1.56x) and is too small to test 1e-6 (1 "
         "alarm, 0.6 expected). The radar's own mover checks "
         "remove cells that hold many alarms, so they are not independent of the count. Measured looks are a "
