@@ -365,7 +365,7 @@ _ENTRIES = [
         bar="About one track per object (at most 1.2), at least 90 % of the frames where the detector sees "
             "the object tracked, false tracks well below the old tracker's, velocity within 0.15 m/s of an "
             "independent truth.",
-        evidence_test="tests/test_validation_tracking.py, tests/test_validation_tracking_priority.py",
+        evidence_test="tests/test_validation_tracking.py",
         not_covered="Crossing objects hidden by the static-scene notch; large vehicles; crowded scenes.",
         evidence_type=REAL_DATA),
     Maturity(
