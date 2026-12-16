@@ -115,17 +115,6 @@ def gao_sequences(root=None) -> list[Path]:
     return [p for p in G.sequences(root) if p.name in GAO_SEQUENCES]
 
 
-def read_gao_labels(seq_dir) -> dict[int, list[tuple[float, float]]]:
-    """Camera labels per label frame as (px, py) in metres (track and class ids may be written as
-    ``167.00`` in some sequences, so every field is read as a number)."""
-    out = {}
-    for f in Path(seq_dir, "text_labels").glob("*.csv"):
-        rows = [ln.split(",") for ln in f.read_text().strip().splitlines() if ln.strip()]
-        if rows:
-            out[int(f.stem)] = [(float(r[2]), float(r[3])) for r in rows]
-    return out
-
-
 def gao_false_alarms(seq_dirs, methods=("ca", "os", "log"), pfas=PFAS, equalise: bool = True,
                      step: int = 1, max_frames: int | None = None, region: dict | None = None) -> dict:
     """Measured false-alarm rates of 2-D CFAR on real AWR1843 noise (see the module docstring).
@@ -159,14 +148,14 @@ def gao_false_alarms(seq_dirs, methods=("ca", "os", "log"), pfas=PFAS, equalise:
     counts = {m: dict.fromkeys(pfas, 0) for m in methods}
     cells = frames = 0
     for seq in seq_dirs:
-        labels = read_gao_labels(seq)
+        labels = G.read_labels(seq)
         files = sorted(Path(seq, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))[::step][:max_frames]
         for f in files:
             lab = labels.get(int(f.stem) - G.CONVENTIONS["frame_offset"])  # label frame matching this radar frame
             if not lab:
                 continue
             score = base.copy()
-            for px, py in lab:
+            for _tid, _cls, px, py in lab:
                 score &= ~(np.abs(ra - math.hypot(px, py)) < reg["object_gap_m"])[None, :]
             power = pipe.process(G.read_frame(f)).power
             # equalise=True raises alpha by exp(b s2 / 2) to allow for the noise of the column gains
