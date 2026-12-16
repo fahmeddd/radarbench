@@ -107,10 +107,15 @@ def test_calibration_fitted_on_one_recording_fixes_esprit_on_another():
 @needs_seq("2019_04_09_pms1000")
 def test_grouping_detections_gives_about_one_track_per_person():
     """Without grouping, a walking person's several echoes start 7-9 tracks; grouping them first
-    leaves about one, without losing the person or the accuracy (range, angle, velocity)."""
+    leaves about one, without losing the person or the accuracy (range, angle, velocity).
+
+    The group's range uncertainty must include its members' spread (``uncertainty="spread"``): each
+    echo's own range error is only a few cm, but which part of the body echoes changes from frame to
+    frame. With the single-echo value (the default, ``"member"``) the tracker drops the person in
+    about 1 frame in 5 (object tracked 0.81)."""
     seq = SEQS["2019_04_09_pms1000"]
     lab = V.read_labels(seq)
-    res = V.run_chain(seq, cluster={})
+    res = V.run_chain(seq, cluster={"uncertainty": "spread"})
     tc = V.track_counts(res.tracks, lab)
     assert tc["on_object_median"] == 1.0
     assert tc["on_object_mean"] < 2.0

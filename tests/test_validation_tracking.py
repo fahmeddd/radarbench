@@ -58,7 +58,7 @@ CYCLIST = "2019_04_09_bms1000"
 def test_gao_cyclist_one_track_with_camera_velocity():
     """Held out: one track on the cyclist where the detector sees it, radial velocity against the
     camera's range rate (independent truth)."""
-    res = G.run_chain(GSEQ[CYCLIST], cluster={"uncertainty": "spread"}, tracker=G.ROBUST_TRACKER, max_range_std=1.0)
+    res = G.run_chain(GSEQ[CYCLIST], cluster={"uncertainty": "spread"}, tracker=G.ROBUST_TRACKER)
     lab = G.read_labels(GSEQ[CYCLIST])
     tw = G.tracked_where_detected(res.detections, res.tracks, lab)
     assert tw["tracks_per_object"] <= 1.2 and tw["tracked"] >= 0.9, tw

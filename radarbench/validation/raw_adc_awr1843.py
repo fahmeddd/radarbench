@@ -50,7 +50,7 @@ CONVENTIONS = {"frame_offset": 2, "x_sign": -1, "doppler_sign": +1}
 RANGE_RATE_HALF_WINDOW = 7  # frames either side for the truth range rate
 #: Extended-object merging, sidelobe birth blanking and 5-of-6 confirmation, as chosen on
 #: CARRADA (see ``carrada.ROBUST_TRACKING``) and applied here unchanged; use with
-#: ``cluster={"uncertainty": "spread"}`` and ``max_range_std=1.0`` in :func:`run_chain`.
+#: ``cluster={"uncertainty": "spread"}`` in :func:`run_chain`.
 ROBUST_TRACKER = {"confirm_hits": 5, "confirm_window": 6, "merge_range": 5.0, "merge_velocity": 1.0, "sidelobe_db": 6.0}
 CLASSES = {0: "person", 2: "car", 3: "motorbike", 5: "bus", 7: "truck", 80: "cyclist"}
 
@@ -111,9 +111,10 @@ def run_chain(seq_dir, track: bool = True, max_frames: int | None = None, cluste
     returned are then the merged ones. ``settings`` is an optional ``PipelineSettings``.
     ``tracker``: extra :class:`radarbench.Tracker` keyword arguments (e.g. :data:`ROBUST_TRACKER`).
     ``max_range_std``: a detection whose ``range_std`` is larger than this (m) is given none, so the
-    tracker uses its own ``range_std``. Needed with this waveform: the pipeline models its range peak
-    as an unwindowed one, whose 3-point interpolation error blows up (to ~1e12 m) for a peak exactly
-    on a bin, and about half the detections get such a value; the tracker then ignores their range.
+    tracker uses its own ``range_std``. Kept for old scripts; no longer needed: before December 2026
+    the pipeline modelled a TDM-MIMO range peak as an unwindowed one, whose 3-point interpolation error
+    blew up (to ~1e12 m) for a peak exactly on a bin. Now every detection here gets a finite value
+    (median ~2 cm, at most ~4 cm), so ``max_range_std=1.0`` changes nothing.
     """
     import radarbench as rb
     from dataclasses import replace

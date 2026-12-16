@@ -122,6 +122,14 @@ def interpolation_std(window, n: int, n_fft: float, delta: float, snr_eff: float
       without noise delta_hat is a little off; that deterministic error at this
       ``delta`` is added in quadrature (a tracker sees it as extra noise).
 
+    The bin levels used are the *expected* powers, ``|s_k|^2 + |s_0|^2 / snr_eff``
+    (signal plus the noise floor). Without the floor, an unwindowed peak exactly on
+    a bin has neighbours at exact spectral nulls, the linearisation divides by ~0 and
+    the answer explodes (~1e12 bins); with it, a neighbour can sit no lower than the
+    noise. The result is also capped at ``sqrt(1/12 + delta^2)``: the estimate is
+    clipped to the peak bin (+-0.5), so it can never be worse than a uniform guess
+    inside that bin.
+
     Returns NaN when the three points do not form a peak.
     """
     from .processing import get_window
@@ -132,9 +140,12 @@ def interpolation_std(window, n: int, n_fft: float, delta: float, snr_eff: float
     s = np.exp(-2j * np.pi * np.outer(k - delta, m) / n_fft) @ w
     lags = np.array([-2.0, -1.0, 0.0, 1.0, 2.0])
     r = (np.exp(-2j * np.pi * np.outer(lags, m) / n_fft) @ (w * w)) / np.sum(w * w)
-    p = np.abs(s) ** 2
-    if np.any(p <= 0):
+    p0 = float(np.abs(s[1]) ** 2)
+    if not p0 > 0:
         return float("nan")
+    snr_eff = max(float(snr_eff), 1e-30)
+    p = np.abs(s) ** 2 + p0 / snr_eff  # expected power: the noise floor bounds how deep a neighbour can be
+    s = np.where(np.abs(s) > 0, s / np.maximum(np.abs(s), 1e-300), 1.0) * np.sqrt(p)
     a, b, c = 10 * np.log10(p)
     den = a - 2 * b + c
     if den >= 0:
@@ -143,9 +154,9 @@ def interpolation_std(window, n: int, n_fft: float, delta: float, snr_eff: float
     g = np.array([(0.5 * den - 0.5 * (a - c)) / den**2, (a - c) / den**2, (-0.5 * den - 0.5 * (a - c)) / den**2])
     kk = np.arange(3)
     lag_idx = (kk[:, None] - kk[None, :]) + 2
-    cov = 2 * (10 / math.log(10)) ** 2 * np.real(r[lag_idx] * p[1] / (s[:, None] * np.conj(s[None, :])))
-    var = float(g @ cov @ g) / max(snr_eff, 1e-30)
-    return float(math.sqrt(max(var, 0.0) + bias**2))
+    cov = 2 * (10 / math.log(10)) ** 2 * np.real(r[lag_idx] * p0 / (s[:, None] * np.conj(s[None, :])))
+    var = float(g @ cov @ g) / snr_eff
+    return float(min(math.sqrt(max(var, 0.0) + bias**2), math.sqrt(1.0 / 12.0 + delta**2)))
 
 
 def angle_std_deg(wf, snr_lin: float, az_deg: float) -> float | None:

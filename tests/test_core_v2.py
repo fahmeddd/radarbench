@@ -427,3 +427,33 @@ def test_reversed_chirps_keep_range_doppler_coupling_of_the_recorded_velocity():
         # same range as the unflipped recording; vs truth, both share the few-mm bias of parabolic
         # peak interpolation on a Hann window (independent of the flip), well under the 18.5 mm shift
         assert abs(d1.range - d0.range) < 0.1 * shift and abs(d1.range - 6.0) < 0.35 * shift
+
+
+def test_tdm_mimo_detection_range_std_is_finite():
+    """Regression: a TDM-MIMO waveform has no ``slope`` of its own (its chirp is ``wf.base``), so the
+    range error used to be modelled as an unwindowed peak; for a peak exactly on a bin that model
+    gave ~1e12 m and trackers ignored range. Now the base chirp's window is used: the reported
+    range_std is finite, below a range bin, and shrinks like 1/sqrt(SNR)."""
+    base = orad.FMCW(fc=77e9, bandwidth=1e9, chirp_duration=40e-6, sample_rate=10e6, n_samples=128,
+                     n_chirps=64, n_rx=4)
+    wf = orad.TDMMIMO(base, n_tx=2)
+    ra = wf.range_axis()
+    dr = float(ra[1] - ra[0])
+    p = orad.RadarPipeline(wf)
+    stds = {}
+    for snr_in in (-20.0, 0.0):
+        raw = simulate_frame(wf, [orad.Target(float(ra[40]), 3.0, angle_deg=5.0, snr_db=snr_in)], rng=1)
+        d = max(p.process(raw).detections, key=lambda x: x.power)
+        assert d.range_std is not None and math.isfinite(d.range_std), d
+        assert 0 < d.range_std < dr, (d.range_std, dr)
+        stds[snr_in] = d.range_std
+    assert stds[0.0] < 0.5 * stds[-20.0]
+
+
+def test_interpolation_std_is_bounded_on_a_bin():
+    """An unwindowed peak exactly on a bin has its neighbours at spectral nulls; the error model
+    stays finite (noise floor) and never exceeds a uniform guess inside the bin."""
+    from radarbench.detection import interpolation_std
+    for snr in (1.0, 1e2, 1e6):
+        e = interpolation_std("rect", 64, 64, 0.0, snr)
+        assert math.isfinite(e) and 0 < e <= math.sqrt(1 / 12) + 1e-12

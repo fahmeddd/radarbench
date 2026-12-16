@@ -604,7 +604,8 @@ class RadarPipeline:
 
         Velocity and range: :func:`radarbench.detection.interpolation_std` for this
         window, FFT size and sub-bin offset at the detection's SNR (times the number
-        of channels summed). For radars whose range comes from a matched filter
+        of channels summed). An FMCW chirp (or the base chirp of a TDM-MIMO waveform)
+        uses the pipeline's range window and the chirp's sample count. For radars whose range comes from a matched filter
         rather than a windowed FFT, the range main lobe is modelled as an unwindowed
         (rect) one of the waveform's resolution. Azimuth: the array's Cramer-Rao bound
         (:func:`radarbench.detection.angle_std_deg`).
@@ -620,8 +621,9 @@ class RadarPipeline:
             v_std = float(sb * abs(dv)) if np.isfinite(sb) else None
         if wf.measures_range and dr and np.isfinite(snr):
             q = wf.range_resolution / abs(dr)  # range bins per resolution cell (zero-padding factor)
-            if hasattr(wf, "slope"):
-                n = len(wf.fast_time())
+            chirp = getattr(wf, "base", wf)  # TDM-MIMO: the range FFT is the base chirp's
+            if hasattr(chirp, "slope"):
+                n = len(chirp.fast_time())
                 sb = interpolation_std(self.range_window, n, q * n, r_off, k * snr)
             else:
                 sb = interpolation_std("rect", 64, q * 64, r_off, k * snr)
