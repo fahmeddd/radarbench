@@ -65,7 +65,7 @@ nav:
       - Beamforming: beamforming.md
       - Interference from other radars: interference.md
       - Vital signs: vitals.md
-      - "What's proven, and what's beta": maturity.md
+      - "What's proven, and what's not yet": maturity.md
       - RadarSimPy simulations: radarsimpy.md
       - RadarBench on real data: validation.md
       - Detection theory: detection_theory.md

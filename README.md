@@ -23,8 +23,9 @@ reviewed its development. Developed with AI-assisted coding.
 
 - **Radar types:** FMCW, TDM-MIMO FMCW, pulsed (plain, LFM, NLFM, Barker / Frank / P4
   codes), stepped frequency, PMCW (code-division MIMO), CW Doppler
-- **Status:** an early (0.x) release. Every part is tagged **stable** (checked on real recorded data or
-  pure maths) or **beta** (theory and simulation only): see [What's proven, and what's beta](https://fahmeddd.github.io/radarbench/maturity/)
+- **Status:** an early (0.x) release. Every part is tagged *alpha* (runs; numbers not yet trusted),
+  *beta* (matches theory and simulation) or **stable** (proven on real radar data, or pure maths); the
+  stable parts are being re-audited against a stricter ten-box bar: see [What's proven, and what's not yet](https://fahmeddd.github.io/radarbench/maturity/)
   and [RadarBench on real data](https://fahmeddd.github.io/radarbench/validation/)
 - **Dependency:** NumPy only (matplotlib for plots, PySide6 + pyqtgraph for Studio)
 - **License:** MIT · **Python:** 3.10+ · **Version:** 0.3.0
