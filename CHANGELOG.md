@@ -8,6 +8,36 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Changed (CFAR stable bar, 16 Dec 2026, owner decision)
+- **The CFAR stable bar is now 1e-3, 1e-4 and 1e-5** (measured false-alarm rate within 2x of design, upper 95 %
+  limit included); 1e-6 is reported, not required. Why: RadarBench is mostly used on short-range radars with a
+  tracker after CFAR, which typically run at 1e-4 to 1e-5 (on a 32,640-cell map, 1e-5 is about one false alarm
+  every 3 frames); 1e-6 is the long-range surveillance convention. The change was decided after seeing the
+  second exam fail at 1e-6; its 1e-3 and 1e-5 results were part of that exam's pre-registered grid. Under the new
+  bar the TI AWR1843 second exam passes (at most 1.41x), but only with the radar's own mover checks (labels alone:
+  3.43x at 1e-5); the third exam is undecided at 1e-5. 1e-6: reported, not validated (2.10x). CFAR stays beta:
+  a second, different radar is still missing.
+
+### Added (CFAR round 3: where the last alarms at 1e-6 come from)
+- **`cfar.balance_channels(..., neighbours=)`** (opt-in; the default 0 is unchanged). The range FFT's Hann
+  window spreads one receiver's extra noise from a strong reflector's column into the two columns on each side,
+  too weakly there to be flagged; `neighbours=2` balances them too. On the eight round-2 tuning recordings
+  (same 34.7 M cells) CA goes from 1.56x to 1.41x at 1e-6, OS and log from 1.53-1.56x to 1.33x; simulated
+  noise and detections of the labelled people, cyclist and car are unchanged, and 1e-4 moves by under 1 %.
+- **Diagnosis of the remaining excess** (docs/validation.md, section 8, round 3): the tail matches theory down
+  to 1e-4; beyond it, 41 % of the extra alarms come from a few persistent hot cells (a steady signal from one
+  direction at a fixed range and speed, not receiver noise) and 38 % from the reflector columns' neighbours.
+  After the change about half of what is left is the persistent signal, which a noise-only rule must handle, not
+  CFAR. `cfar_noise.long_term_level`, `GAO_BALANCE_NEIGHBOURS`, `gao_exam3_sequences`, and
+  `balance_neighbours=` on the AWR1843 harness functions.
+- A per-cell history ("clutter map") was tried and rejected: it cost 2.7 % of the real detections.
+- **Third TI AWR1843 exam** (`gao_exam3_sequences`: the last two unused recordings of the release), rule written
+  and method frozen before scoring, scored once: 1.06-1.11x at 1e-4 (passes 2x, upper limits included); too
+  small to test 1e-6 (one alarm, 0.6 expected), as stated before scoring. Every exam scoring is listed in the
+  exam log in docs/validation.md.
+- No second radar qualifies yet (round-3 survey of a dozen public datasets in docs/validation.md). CFAR stays
+  beta.
+
 ### Added (CFAR: measured looks; stricter real-noise validation)
 - **`cfar.effective_looks` and `looks=` on `ca_cfar_2d`, `os_cfar_2d` and `log_cfar_2d`** (opt-in; defaults
   unchanged). A CFAR set for K looks runs hot in a range column whose noise the K channels partly share (or that

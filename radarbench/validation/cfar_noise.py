@@ -88,8 +88,18 @@ GAO_EXAM_SEQUENCES = ("2019_04_09_pms2000", "2019_04_09_css1000", "2019_04_30_pb
 GAO_EXAM2_SEQUENCES = ("2019_04_09_pms3000", "2019_04_30_mlms000", "2019_04_30_mlms001", "2019_04_30_pcms001",
                        "2019_05_09_bm1s007", "2019_05_09_cm1s003", "2019_05_09_mlms003", "2019_05_09_pbms004",
                        "2019_05_09_pcms002", "2019_05_29_bcms000", "2019_05_29_mlms006", "2019_05_29_pbms007")
+#: Third final exam (round 3, December 2026): the only two recordings of the release (22 in all) whose radar data had
+#: never entered a CFAR rate, chosen by that rule before any of their radar data was read. A car in every labelled
+#: frame and only 88 + 137 labelled frames: 0.58 million scored cells (0.70 million from the
+#: labels alone), too few to test 1e-6 (even zero alarms
+#: would leave an upper 95 % limit of 5.3x); it can test 1e-4. Read from ``<root>/gao_exam3/Automotive/`` (only the
+#: labelled frames, re-saved as compressed MAT files).
+GAO_EXAM3_SEQUENCES = ("2019_04_30_cm1s000", "2019_05_29_cm1s014")
 #: Round 2 tuning set: the first tuning recordings plus the burned first exam.
 GAO_TUNING2_SEQUENCES = GAO_SEQUENCES[:3] + GAO_EXAM_SEQUENCES
+#: Round-3 method: channels balanced in the flagged columns and in this many columns either side of each
+#: (:func:`radarbench.cfar.balance_channels`, ``neighbours=``): a Hann range window's main lobe.
+GAO_BALANCE_NEIGHBOURS = 2
 GAO_REGION = {"v_min": 4.5, "r_min": 1.5, "r_max": 26.0, "object_gap_m": 2.5}
 GAO_BLOCK_FRAMES = 30   # bootstrap unit: 1 s of frames
 #: Noise-only rule v2 ("reach guard", December 2026, after the first final exam failed on an approaching
@@ -237,6 +247,11 @@ def gao_exam2_sequences(root=None) -> list[Path]:
     return _find_sequences(GAO_EXAM2_SEQUENCES, ("gao_exam2",), root)
 
 
+def gao_exam3_sequences(root=None) -> list[Path]:
+    """The third final exam's recordings (:data:`GAO_EXAM3_SEQUENCES`) that are present."""
+    return _find_sequences(GAO_EXAM3_SEQUENCES, ("gao_exam3",), root)
+
+
 def _gao_setup():
     """Pipeline, ring, K, per-method cell efficiencies and the Doppler correlation of the default chain."""
     import radarbench as rb
@@ -380,7 +395,8 @@ def _persistent_movers(cur, prev, nxt, fps: float = 30.0, tol_r: float = 0.5, to
 
 def gao_false_alarms(seq_dirs, methods=("ca", "os", "log"), pfas=PFAS, equalise: bool = True,
                      step: int = 1, max_frames: int | None = None, region: dict | None = None,
-                     looks: str = "channels", block: int = GAO_BLOCK_FRAMES, signal_gate: float | None = None) -> dict:
+                     looks: str = "channels", block: int = GAO_BLOCK_FRAMES, signal_gate: float | None = None,
+                     balance_neighbours: int = 0) -> dict:
     """Measured false-alarm rates of 2-D CFAR on real AWR1843 noise (see the module docstring).
 
     The map is the default pipeline's (8 virtual channels summed, K = 8). Each CFAR uses the
@@ -390,7 +406,9 @@ def gao_false_alarms(seq_dirs, methods=("ca", "os", "log"), pfas=PFAS, equalise:
     channels, the pipeline's Doppler correlation) to the detector; ``"channels"`` uses K = 8
     everywhere. Returns ``{method: [rows from summarise()]}`` plus ``n_integrated``, ``frames``,
     ``region``, ``looks`` and ``columns_adjusted`` (share of frame-columns given fewer looks).
-    Bootstrap units: blocks of ``block`` consecutive frames of one recording.
+    Bootstrap units: blocks of ``block`` consecutive frames of one recording. ``balance_neighbours``
+    (with ``looks="balanced"``) also balances that many columns either side of each flagged column
+    (:func:`radarbench.cfar.balance_channels`, round 3).
     """
     from . import raw_adc_awr1843 as G
     reg = dict(GAO_REGION, **(region or {}))
@@ -420,14 +438,14 @@ def gao_false_alarms(seq_dirs, methods=("ca", "os", "log"), pfas=PFAS, equalise:
                         score &= ~(np.abs(ra - math.hypot(px, py)) < reg["object_gap_m"])[None, :]
                     yield (seq.name, fi // block), G.read_frame(f), score, None, (seq.name, int(f.stem))
 
-    out = _gao_count(source, methods, pfas, equalise, looks, reg if reach else None, signal_gate)
+    out = _gao_count(source, methods, pfas, equalise, looks, reg if reach else None, signal_gate, balance_neighbours)
     out.update({"region": reg, "block_frames": block})
     return out
 
 
 def gao_simulated_false_alarms(n_frames: int, methods=("ca", "os", "log"), pfas=PFAS, equalise: bool = True,
                                looks: str = "channels", seed: int = 0, block: int = GAO_BLOCK_FRAMES,
-                               reach: bool = False) -> dict:
+                               reach: bool = False, balance_neighbours: int = 0) -> dict:
     """The same count on simulated receiver noise: complex white Gaussian noise in the AWR1843 raw
     layout (4 receivers x 510 chirps x 128 samples) through the same default pipeline, scored in the
     same speed and range region. Here the noise really is Gamma(8) in every cell, so every ratio
@@ -444,7 +462,8 @@ def gao_simulated_false_alarms(n_frames: int, methods=("ca", "os", "log"), pfas=
             raw = (rng.standard_normal((4, 510, 128)) + 1j * rng.standard_normal((4, 510, 128))) / np.sqrt(2)
             yield ("sim", i // block), raw, score, None, ("sim", i)
 
-    out = _gao_count(source, methods, pfas, equalise, looks, GAO_REGION_V2 if reach else None)
+    out = _gao_count(source, methods, pfas, equalise, looks, GAO_REGION_V2 if reach else None,
+                     balance_neighbours=balance_neighbours)
     out["cells_offered"] = n_frames * int(score_cells_per_frame())
     return out
 
@@ -458,7 +477,7 @@ def score_cells_per_frame() -> int:
 
 
 def _gao_count(source, methods, pfas, equalise: bool, looks: str, reach_reg: dict | None = None,
-               signal_gate: float | None = None) -> dict:
+               signal_gate: float | None = None, balance_neighbours: int = 0) -> dict:
     """Count false alarms over the frames ``source(pipe)`` yields as (unit, raw frame, scored-cell mask,
     label ranges, frame id). With ``reach_reg`` (rule v2) the radar's own detections of unlabelled movers
     also remove their reachable cells: flags just below the scored band (:func:`_guard_band_movers`) and
@@ -495,7 +514,7 @@ def _gao_count(source, methods, pfas, equalise: bool, looks: str, reach_reg: dic
             if looks == "balanced":   # balance the channels in the columns with too few looks, then measure again
                 lk0 = C.effective_looks(cube, exclude, k_int, rho_doppler=rho_d, signal_gate=signal_gate)
                 if np.any(lk0 < k_int):
-                    cube = C.balance_channels(cube, lk0[0] < k_int, exclude)
+                    cube = C.balance_channels(cube, lk0[0] < k_int, exclude, neighbours=balance_neighbours)
                     power = (cube.real ** 2 + cube.imag ** 2).sum(axis=0)
             rec = {"unit": unit, "score": score, "power": power, "cube": cube, "fid": fid,
                    "label_ranges": label_ranges or []}
@@ -632,6 +651,41 @@ def reflector_column_diagnosis(seq_dirs, columns=(24, 25, 81, 82), control=(40, 
     return out
 
 
+def long_term_level(seq_dir, balance_neighbours: int = 0, step: int = 1) -> np.ndarray:
+    """Each cell's long-term level relative to its CFAR training ring, over one whole recording (round 3).
+
+    For every ``step``-th frame: the balanced map (as ``looks="balanced"``) divided by equalised CA's own
+    noise estimate, i.e. the CFAR test statistic, averaged over frames and divided by its mean over the
+    scored speed band. On noise that is the same everywhere every cell reads 1.00 +- ~0.012 (about 900
+    frames of Gamma(8) noise). A cell that reads 1.05 or more holds something persistent that the ring
+    does not see: a fixed spur, or a steady signal at a fixed range and speed. Returns (Doppler, range).
+    Used to find the "persistent hot cells" of the round-3 diagnosis (docs/validation.md, section 8).
+    """
+    from radarbench import cfar as C
+
+    from . import raw_adc_awr1843 as G
+    pipe, guard, train, k_int, _n_ring, effs, rho_d = _gao_setup()
+    va, ra = pipe.velocity_axis, pipe.range_axis
+    exclude = np.repeat(pipe._notch[:, None], len(ra), axis=1)
+    band = (np.abs(va)[:, None] >= GAO_REGION["v_min"]) & (ra >= GAO_REGION["r_min"])[None, :] \
+        & (ra <= GAO_REGION["r_max"])[None, :]
+    acc = np.zeros((len(va), len(ra)))
+    n = 0
+    for f in sorted(Path(seq_dir, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))[::step]:
+        fr = pipe.process(G.read_frame(f))
+        cube, power = fr.rd_cube, fr.power
+        lk0 = C.effective_looks(cube, exclude, k_int, rho_doppler=rho_d)
+        if np.any(lk0 < k_int):
+            cube = C.balance_channels(cube, lk0[0] < k_int, exclude, neighbours=balance_neighbours)
+            power = (cube.real ** 2 + cube.imag ** 2).sum(axis=0)
+        res = C.ca_cfar_2d(power, guard, train, pfa=1e-2, n_integrated=k_int, exclude=exclude,
+                           cell_efficiency=effs["ca"], equalise=True)
+        acc += power / res.noise
+        n += 1
+    m = acc / max(n, 1)
+    return m / m[band].mean()
+
+
 def column_share(result: dict, method: str, pfa: float, columns=GAO_REFLECTOR_COLUMNS) -> dict:
     """Share of ``result``'s false alarms (and of its scored cells) that fall in ``columns``."""
     h = np.asarray(result["hits_by_column"][method][pfa])
@@ -645,7 +699,7 @@ def column_share(result: dict, method: str, pfa: float, columns=GAO_REFLECTOR_CO
 
 def gao_object_detections(seq_dirs, method: str = "ca", pfa: float = 1e-6, looks: str = "channels",
                           step: int = 1, max_frames: int | None = None, gate_m: float = 1.0,
-                          signal_gate: float | None = None) -> dict:
+                          signal_gate: float | None = None, balance_neighbours: int = 0) -> dict:
     """How often equalised 2-D CFAR flags the labelled object (real targets: the detection side).
 
     A labelled object counts as detected in a frame when any flagged cell outside the zero-speed
@@ -673,7 +727,7 @@ def gao_object_detections(seq_dirs, method: str = "ca", pfa: float = 1e-6, looks
             if looks == "balanced":
                 lk0 = C.effective_looks(cube, exclude, k_int, rho_doppler=rho_d, signal_gate=signal_gate)
                 if np.any(lk0 < k_int):
-                    cube = C.balance_channels(cube, lk0[0] < k_int, exclude)
+                    cube = C.balance_channels(cube, lk0[0] < k_int, exclude, neighbours=balance_neighbours)
                     power = (cube.real ** 2 + cube.imag ** 2).sum(axis=0)
             lk = (C.effective_looks(cube, exclude, k_int, rho_doppler=rho_d, signal_gate=signal_gate)
                   if looks in ("measured", "balanced") else None)
