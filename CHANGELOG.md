@@ -8,6 +8,21 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (Stone Soup cross-check, detection cache, test tiers)
+- **Optional Stone Soup tracking backend** (`radarbench.tracking_stonesoup`, extra `[stonesoup]`, not part of
+  `[all]`). `StoneSoupTracker` runs Stone Soup, an open-source tracking framework (Dstl, MIT licence;
+  https://github.com/dstl/Stone-Soup), with the same `update(detections, t)` call and track fields as
+  `radarbench.Tracker`, so both can be run on the same detections as a cross-check. Tracking stays beta.
+- **GOSPA and chance-level coverage** in `carrada.track_quality` and `raw_adc_awr1843` (`track_gospa`,
+  `tracked_chance`). GOSPA is one number per frame: how far tracks sit from objects plus a fixed penalty per
+  missed object and per false track. The chance level is the coverage the same tracks score against the truth
+  of another moment. `run_chain` and `track_quality` now accept a ready tracker object as `tracker=`.
+- **Opt-in detection cache** (`RADARBENCH_CACHE_DIR`): the real-data checks save each recording's detections
+  once and reuse them, bit for bit, while the inputs, settings and detection code are unchanged. Off unless
+  the variable is set.
+- **`slow` and `realdata` test tiers** (pytest markers). `python -m pytest -m "not slow and not realdata" tests`
+  is the quick everyday run; see CONTRIBUTING.md, "Running the tests".
+
 ### Changed
 - **`cluster_detections` now defaults to `uncertainty="spread"`** (was `"member"`). A car or a person is not a
   point: its strongest echo jumps between parts (torso, legs, wheels) from frame to frame, so a group's range and

@@ -1,7 +1,7 @@
 # Multi-target tracking, from first principles
 
 !!! warning "Beta"
-    Checked so far: In simulation, extended-object merging, sidelobe birth blanking and the range-rate test behave as designed (all three are off by default). On real data, with settings chosen on three CARRADA sequences and scored on others: about one track per object (1.00-1.17) except buses and trucks (1.6-1.9, RadarScenes); tracks on no labelled object 0.04-0.17 per frame on the held-out CARRADA sequences (was 0.21-0.61; the held-out car sequence 0.61 -> 0.06) and 0.33-0.66 per scan on RadarScenes (was 1.8-2.3). Where the detector sees the object, coverage is 90-96 % for most CARRADA objects but 61-71 % for several pedestrian and cyclist sequences, 52-81 % by class on RadarScenes, and 30 % for the car in the TI AWR1843 recordings (96-99 % for the person and the cyclist there). Track radial velocity within 0.02-0.05 m/s of the camera's range rate (TI AWR1843), sign right 95-97 %. The range-rate test never fired on real data. With everything at its defaults (TI AWR1843): person, cyclist and car tracked in 100 / 98 / 81 % of the frames the detector saw them, 1.2-1.5 tracks on the object, and 5.6-6.6 tracks per frame off the one labelled object (an upper bound on false tracks). Not yet proven: Coverage of at least 90 % for people and cyclists where the detector sees them (61-71 % in several sequences now), one track per bus or truck (1.6-1.9 now), objects crossing at near-zero radial speed, range_rate_check shown useful on real data, and an untouched final-exam recording. See [what's proven, and what's not yet](maturity.md).
+    Checked so far: tracking: beta. One track per object (1.00-1.09 for people, cyclists and cars; buses/trucks 1.6-1.9) and GOSPA at or below Stone Soup GNN/JPDA and the old tracker on the same detections (CARRADA held-out 1.00 vs 1.35 / 1.56). Not stable: coverage where the detector saw the object is below 90% for CARRADA held-out pedestrians/cyclists (0.66/0.86), the TI car (0.30) and RadarScenes (0.61-0.81), mainly the 5-hit confirmation delay on briefly seen objects. CARRADA held-out false tracks are 0.119 per frame (bar 0.1). Final-exam dataset not yet run (download blocked; settings frozen in tests/tracking_final_exam_settings.json). Not yet proven: Coverage of at least 90 % for people and cyclists where the detector sees them (66-86 % on CARRADA held-out now), one track per bus or truck (1.6-1.9 now), objects crossing at near-zero radial speed, range_rate_check shown useful on real data, and an untouched final-exam recording. See [what's proven, and what's not yet](maturity.md).
 
 This guide explains what `radarbench.tracking` does and *why*, starting from
 nothing. If you have done [Tutorial 4](tutorials/04_tracking.md) you have
@@ -475,6 +475,46 @@ the tracker follows the object in only 61–71 % of the frames where the detecto
 sees it. Details, and the failures, in
 [RadarBench on real data](validation.md#10-tracking-on-carrada-ti-awr1843-and-radarscenes).
 The settings used there are `radarbench.validation.carrada.ROBUST_TRACKING`.
+
+## 11d. Optional Stone Soup backend
+
+How do you know a tracker's numbers are good, and not just the best this one
+tracker can do? Run a second, independently written tracker on exactly the same
+detections and compare. RadarBench can do this with
+Stone Soup, an open-source tracking framework (Dstl, MIT licence; https://github.com/dstl/Stone-Soup).
+
+Stone Soup is not installed by default. It comes with an *extra*: an optional
+group of dependencies that pip installs only when you name it in square brackets.
+
+```bash
+pip install "radarbench[stonesoup]"
+```
+
+```python
+from radarbench.tracking_stonesoup import StoneSoupTracker
+
+trk = StoneSoupTracker(association="gnn", filter="ekf")   # or "jpda", "ukf"
+tracks = trk.update(detections, t)   # same call and same track fields as radarbench.Tracker
+```
+
+Inside, it wires up Stone Soup's own parts: *GNN* (global nearest neighbour,
+section 5: each detection goes to at most one track, picking the best overall
+pairing) or *JPDA* (joint probabilistic data association: each track blends
+every detection that could be its own, weighted by how likely each one is),
+with an *EKF* (extended Kalman filter, section 6) or a *UKF* (unscented Kalman
+filter, which pushes a few sample points through the measurement equations
+instead of linearising them).
+
+Use it as a **cross-check on the same detections**, not as a replacement. Any
+difference between the two trackers then comes from the tracker, never from the
+detector. On real data Stone Soup gives **more false tracks** (tracks on no real
+object) and **several tracks per car**, because it has neither of RadarBench's
+two fixes from section 11c: *extended-object merging* (joining tracks that move
+together as one long object, such as the front and rear of a car) and *sidelobe
+blanking* (not starting a track from an echo much weaker than another at the
+same Doppler, which is usually a leak of that stronger echo). The side-by-side
+numbers are in
+[RadarBench on real data, section 10](validation.md#10-tracking-on-carrada-ti-awr1843-and-radarscenes).
 
 ## 12. Parameter cheat sheet
 

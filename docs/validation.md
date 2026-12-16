@@ -1300,6 +1300,128 @@ dataset), tracked in each radar's own frame.
 | two-wheelers: tracked | 80–93 % | 63–80 % |
 | radial velocity vs the labelled objects' Doppler | within 0.03 m/s | within 0.04 m/s, sign right 99–100 % |
 
+### Cross-check against Stone Soup, with GOSPA and chance levels
+
+A tracker's score means little alone. So the tracker was compared with three others on **exactly
+the same detections** (computed once and reused for each, so any difference comes from the tracker,
+not the detector):
+
+- **old**: RadarBench's tracker with its earlier settings (3-of-5 confirmation, no merging or blanking);
+- **robust**: the current settings (`carrada.ROBUST_TRACKING`, `raw_adc_awr1843.ROBUST_TRACKER`);
+- **Stone Soup GNN / JPDA**: Stone Soup, an open-source tracking framework (Dstl, MIT licence;
+  https://github.com/dstl/Stone-Soup), through the optional backend
+  `radarbench.tracking_stonesoup` (see [tracking, section 11d](tracking.md#11d-optional-stone-soup-backend)).
+  GNN (global nearest neighbour) gives each detection to at most one track; JPDA (joint probabilistic
+  data association) lets each track blend all detections that could be its own. Both confirm a track
+  after 5 updates.
+
+New terms used in the tables:
+
+- **Coverage**: the share of frames where the detector saw the object *and* a confirmed track was on it.
+- **Chance**: the coverage the same tracks would score against the truth of another moment (the labels
+  shifted by half the sequence). It is what tracks unrelated to the object would get by luck, so real
+  coverage must sit well above it.
+- **GOSPA** (generalised optimal sub-pattern assignment): one number per frame, then averaged.
+  It adds up how far each track sits from the object it is paired with, plus a fixed penalty for each
+  missed object and for each false track. Lower is better; 0 means every object has exactly one track
+  right on it. Settings: p = 1 (distances are added, not squared), alpha = 2, and a cut-off c of 2
+  (CARRADA, in range metres and m/s, since it has no angle), 2 m (TI AWR1843) and 3 m (RadarScenes).
+  A pair further apart than c counts as one miss plus one false track; each miss or false track costs
+  c / 2. RadarBench's `radarbench.tracking.gospa` matches Stone Soup's `GOSPAMetric` to 1.8e-15 on 600
+  random cases.
+- **95 % intervals** (in square brackets) come from a cluster bootstrap: the data are resampled in whole
+  independent units, not single frames, since neighbouring frames are nearly copies of each other. For
+  coverage a unit is one continuous pass of one object; for false tracks and GOSPA it is a 2-second block
+  of time; on the TI recordings (one object each) it is a 1-second block. CARRADA has only 1-3 units per
+  class, so its intervals are wide.
+- **False/frame** (CARRADA): as defined above (complete frames only, tracks slower than 0.84 m/s left out).
+
+Settings were chosen only on CARRADA 2019-09-16-12-52-12, 2019-09-16-13-11-12 and 2020-02-28-12-16-05
+and RadarScenes sequence_1. Everything else is held out.
+
+**CARRADA, tuning (3 sequences pooled)**
+
+| tracker | coverage ped / cyc / car (chance) | tracks per object ped / cyc / car | false/frame | GOSPA |
+|---|---|---|---|---|
+| old | .98 / .98 / .94 (.01 / .00 / .09) | 1.08 / 1.16 / 1.91 | 0.85 | 2.12 |
+| robust (current) | .96 / .96 / .91 (.01 / .00 / .04) | 1.00 / 1.00 / 1.03 | 0.10 [.04, .17] | **1.00** [.86, 1.17] |
+| Stone Soup GNN | .98 / .98 / .93 | 1.00 / 1.00 / 1.76 | 1.06 | 2.19 |
+| Stone Soup JPDA | .98 / .98 / .93 | 1.00 / 1.00 / 1.74 | 0.96 | 2.08 |
+
+RadarBench's tracker with Stone Soup's confirmation rule (5 hits in any window) scored GOSPA 1.01 and
+0.115 false tracks per frame, so the robust settings stayed.
+
+**CARRADA, held out (5 sequences pooled)**
+
+| tracker | coverage ped / cyc / car (chance) | tracks per object ped / cyc / car | false/frame | GOSPA |
+|---|---|---|---|---|
+| old | .81 / .84 / .95 (.11 / .14 / .02) | 1.05 / 1.15 / 1.92 | 0.33 | 1.56 |
+| **robust (current)** | **.66 / .86 / .91** (.14 / .11 / .00) | 1.00 / 1.00 / 1.06 | **0.119** [.073, .170] | **1.00** [.89, 1.12] |
+| Stone Soup GNN | .89 / .94 / .93 (.13 / .13 / .02) | 1.00 / 1.00 / 1.57 | 0.28 | 1.35 |
+| RadarBench + Stone Soup confirmation | .69 / .87 / .91 | 1.00 / 1.00 / 1.07 | 0.128 | 1.00 |
+
+Track velocity against the boxes' Doppler (a consistency check, not independent truth): median within
+0.19 m/s, sign right 95-100 %.
+
+**TI AWR1843, all held out, camera truth (independent)**
+
+| recording | tracker | coverage [95 %] (chance) | tracks per object | GOSPA\* | velocity error / sign right (camera) |
+|---|---|---|---|---|---|
+| pedestrian | robust | .987 [.96, 1.0] (.30) | 1.06 | 1.60 | −0.02 m/s / 95 % |
+| pedestrian | old | .81 | 1.35 | 5.97 | −0.02 m/s / 95 % |
+| pedestrian | Stone Soup GNN | .61 | 1.08 | 5.23 | −0.03 m/s / 97 % |
+| pedestrian | Stone Soup JPDA | .61 | 1.07 | 3.83 | −0.03 m/s / 97 % |
+| cyclist | robust | .958 [.92, .99] (.004) | 1.08 | 2.15 | +0.05 m/s / 97 % |
+| cyclist | old | .36 | 1.23 | 6.41 | −0.20 m/s / 99 % |
+| cyclist | Stone Soup GNN | .34 | 1.13 | 5.80 | +0.08 m/s / 97 % |
+| cyclist | Stone Soup JPDA | .34 | 1.11 | 4.65 | +0.08 m/s / 97 % |
+| car | robust | **.30** [.21, .39] (.14) | 1.04 | 1.98 | −0.45 m/s (only 7 moving frames) |
+| car | Stone Soup | .05 | — | 4.0-5.4 | — |
+
+\*Only one object is labelled per TI recording, so tracks on other real things in the scene count as
+false. Use these GOSPA numbers to compare trackers, not as a false-track rate.
+
+**RadarScenes, robust tracker (labels made with the radar's help)**
+
+| data | car coverage [95 %] (chance) | other classes coverage | tracks per car | velocity | false/scan | GOSPA |
+|---|---|---|---|---|---|---|
+| tuning, sequence_1 | .81 [.57, .91] (.03) | — | 1.05 | sign right 99.9 % | 0.33 | 1.76 |
+| held out, sequences 10 + 100 | .68 [.65, .72] (.03) | pedestrian .61, pedestrian group .72, two-wheeler .67 | 1.09 | median 0.003 m/s, sign right 99.9 % | 0.62 [.56, .68] | 3.69 |
+
+Large vehicles get 1.59 tracks each. The old tracker on sequence_1: 1.76 false tracks per scan, GOSPA
+4.93, 2.2 tracks per car. Stone Soup was not finished on RadarScenes: it ran for over 30 CPU-minutes on
+sequence_1 and was stopped.
+
+**What this shows.** On the same detections the current tracker has the lowest GOSPA everywhere
+(CARRADA held-out 1.00 vs 1.35 for Stone Soup GNN and 1.56 for the old tracker) and about one track
+per object. Its weakness is coverage, not track quality. Plain Stone Soup GNN covers people better on
+CARRADA held-out (pedestrians .89 vs .66). That hints that RadarBench's own sidelobe blanking, merging or
+birth-exclusion rules cost people coverage; it was seen on held-out data, so it was reported and not
+acted on (acting on it would be tuning on the test data).
+
+### Why coverage is lost
+
+Diagnosed on the tuning sequence (RadarScenes sequence_1) only. Of the object-scans missed after a
+track had once been confirmed:
+
+- **422: the object had never had a track yet.** This is the confirmation delay: a new object needs 5
+  hits before its track is reported, and objects stay in one radar's view for a median of only about
+  36 scans.
+- **265: the object's track had been deleted** and a new one was being confirmed.
+- **211: a track was alive but off the object.**
+
+Tried on the tuning sequences, none of which moved coverage much (cars +0.5 to 1 point, at the cost of
+more false tracks and a higher GOSPA): Stone Soup's any-window confirmation, coasting longer before
+deleting a track, larger measurement noise, and score-based (likelihood-ratio) confirmation (real and
+spurious tracks had overlapping scores after 2-3 hits).
+
+### Final exam: blocked
+
+A *final exam* is a dataset scored once, with settings frozen beforehand, and never used for any
+choice. It was to be RadarScenes sequences 2, 77 and 131, with the settings frozen in
+`tests/tracking_final_exam_settings.json` (committed before any attempt). The download was refused
+(HTTP 403) on every try, and no other untouched data was at hand, so it has **not been run**.
+
 ### Failures, honestly
 
 - **Coverage misses the 90 % bar** for several pedestrian and cyclist sequences (64–71 % on
@@ -1309,13 +1431,16 @@ dataset), tracked in each radar's own frame.
 - **Buses and trucks still get 1.6–1.9 tracks.** They are longer than the 5 m merge distance.
 - **The range-rate test never fired on real data**, so it is checked in simulation only.
 - **Objects crossing in front of the radar** still vanish into the zero-velocity rows (section 7).
-- **No untouched final-exam dataset** was kept back for the tracker.
+- **The final exam has not been run** (download blocked; settings frozen in
+  `tests/tracking_final_exam_settings.json`).
+- **CARRADA held-out false tracks are 0.119 per frame**, above the 0.1 bar.
 
 So tracking **stays beta**.
 
 Reproduce: `radarbench.validation.carrada.track_quality`, `raw_adc_awr1843.run_chain(...,
 tracker=raw_adc_awr1843.ROBUST_TRACKER, cluster={"uncertainty": "spread"})` with
-`tracked_where_detected`; `tests/test_validation_tracking.py`.
+`tracked_where_detected`, `tracked_chance` and `track_gospa`; `tests/test_validation_tracking.py`
+and the Stone Soup cross-check `tests/test_validation_tracking_stonesoup.py`.
 
 ---
 

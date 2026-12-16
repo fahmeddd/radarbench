@@ -45,7 +45,8 @@ pip install "git+https://github.com/fahmeddd/radarbench"   # NumPy is the only d
 ```
 
 (`pip install radarbench` from PyPI is coming soon. Extras: `[plot]` for matplotlib
-plots, `[studio]` for RadarBench Studio. To follow the tutorials or contribute, clone
+plots, `[studio]` for RadarBench Studio, `[stonesoup]` for the optional Stone Soup tracker
+used as a cross-check. To follow the tutorials or contribute, clone
 the repository and run `pip install -e ".[dev]"` in its folder.)
 
 Simulate a 77 GHz radar looking down a street, detect what is there, and check
@@ -337,6 +338,7 @@ Simulated noise has unit power per sample.
 ```bash
 pip install -e ".[dev]"
 python -m pytest -q tests          # every test checks a physics prediction
+python -m pytest -q -m "not slow and not realdata" tests   # quick tier while you work (CONTRIBUTING.md)
 pip install -e ".[docs]" && mkdocs build --strict   # the documentation site
 ```
 

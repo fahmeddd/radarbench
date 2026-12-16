@@ -340,20 +340,15 @@ _ENTRIES = [
         evidence_test="tests/test_radars.py", evidence_type=SIMULATION),
     Maturity(
         "Tracking (EKF, IMM, adaptive, alpha-beta)", "radarbench.tracking", BETA,
-        "In simulation, extended-object merging, sidelobe birth blanking and the range-rate test behave as "
-        "designed (all three are off by default). On real data, with settings chosen on three CARRADA sequences "
-        "and scored on others: about one track per object (1.00-1.17) except buses and trucks (1.6-1.9, "
-        "RadarScenes); tracks on no labelled object 0.04-0.17 per frame on the held-out CARRADA sequences (was "
-        "0.21-0.61; the held-out car sequence 0.61 -> 0.06) and 0.33-0.66 per scan on RadarScenes (was 1.8-2.3). "
-        "Where the detector sees the object, coverage is 90-96 % for most CARRADA objects but 61-71 % for "
-        "several pedestrian and cyclist sequences, 52-81 % by class on RadarScenes, and 30 % for the car in "
-        "the TI AWR1843 recordings (96-99 % for the person and the cyclist there). Track radial velocity "
-        "within 0.02-0.05 m/s of the camera's range rate (TI AWR1843), sign right 95-97 %. The range-rate "
-        "test never fired on real data. With everything at its defaults (TI AWR1843): person, cyclist and car "
-        "tracked in 100 / 98 / 81 % of the frames the detector saw them, 1.2-1.5 tracks on the object, and "
-        "5.6-6.6 tracks per frame off the one labelled object (an upper bound on false tracks).",
-        to_prove="Coverage of at least 90 % for people and cyclists where the detector sees them (61-71 % in "
-                 "several sequences now), one track per bus or truck (1.6-1.9 now), objects crossing at "
+        "tracking: beta. One track per object (1.00-1.09 for people, cyclists and cars; buses/trucks 1.6-1.9) "
+        "and GOSPA at or below Stone Soup GNN/JPDA and the old tracker on the same detections (CARRADA "
+        "held-out 1.00 vs 1.35 / 1.56). Not stable: coverage where the detector saw the object is below 90% "
+        "for CARRADA held-out pedestrians/cyclists (0.66/0.86), the TI car (0.30) and RadarScenes "
+        "(0.61-0.81), mainly the 5-hit confirmation delay on briefly seen objects. CARRADA held-out false "
+        "tracks are 0.119 per frame (bar 0.1). Final-exam dataset not yet run (download blocked; settings "
+        "frozen in tests/tracking_final_exam_settings.json).",
+        to_prove="Coverage of at least 90 % for people and cyclists where the detector sees them (66-86 % on "
+                 "CARRADA held-out now), one track per bus or truck (1.6-1.9 now), objects crossing at "
                  "near-zero radial speed, range_rate_check shown useful on real data, and an untouched "
                  "final-exam recording.",
         scope="Range-Doppler(-angle) tracking of people, cyclists and cars from a fixed or car-mounted 77 GHz radar.",
@@ -364,6 +359,16 @@ _ENTRIES = [
         evidence_test="tests/test_validation_tracking.py",
         not_covered="Crossing objects hidden by the static-scene notch; large vehicles; crowded scenes.",
         evidence_type=REAL_DATA),
+    Maturity(
+        "Stone Soup tracking backend (optional cross-check)", "radarbench.tracking_stonesoup", BETA,
+        "In simulation, two moving targets among clutter each get one track (GNN and JPDA, with and without "
+        "angle): range within 0.5 m, radial velocity within 0.3 m/s and angle within 2 deg of the truth; "
+        "clutter alone confirms no track. On the same real detections as RadarBench's tracker (CARRADA, TI "
+        "AWR1843) it gives more false tracks and more tracks per car, as expected without extended-object "
+        "merging or sidelobe blanking.",
+        to_prove="Only a cross-check, not a replacement for radarbench.tracking: it would need its own real-data "
+                 "bar and evidence (it was not finished on RadarScenes, too slow here).",
+        evidence_test="tests/test_tracking_stonesoup.py", evidence_type=SIMULATION),
     _stable_pending(
         "Channel calibration", "radarbench.calibration",
         "Recovers known gain and phase errors in simulation. On real raw TI AWR1843 data a phase calibration "
