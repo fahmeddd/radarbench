@@ -7,6 +7,7 @@ that on small synthetic recordings written in the two datasets' file formats (no
 import json
 import math
 import os
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -276,3 +277,74 @@ def test_ready_tracker_object_cold_and_warm_identical(monkeypatch, gao_seq, carr
     same(ref, warm)
     same(ref_c, cold_c)
     same(ref_c, warm_c)
+
+
+def _module(tmp_path, monkeypatch, name, body):
+    import importlib
+    import sys
+    d = tmp_path / "mods"
+    d.mkdir(exist_ok=True)
+    (d / f"{name}.py").write_text(body)
+    monkeypatch.syspath_prepend(str(d))
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)   # so a reload reads the edited source
+    importlib.invalidate_caches()
+    return importlib.import_module(name)
+
+
+def test_module_edited_on_disk_after_import_is_hashed_as_loaded(monkeypatch, tmp_path):
+    """The key describes the code that runs (in memory), not the file on disk. Editing a module after
+    import must neither save the old code's result under the new source's key nor read it back once the
+    new code is loaded."""
+    import importlib
+    monkeypatch.setenv(K.ENV_VAR, str(tmp_path / "cache"))
+    mod = _module(tmp_path, monkeypatch, "_rb_cache_probe_mod", "def det(k):\n    return 1.0\n")
+    frame = tmp_path / "frame0.bin"
+    frame.write_bytes(b"x")
+    calls = []
+
+    def run():
+        def compute(k):
+            calls.append(k)
+            return [Detection(mod.det(k), 0.0, 0.0, 0.0, 0.0, 0, 0)]
+        return [d.range for _, ds in K.frame_detections("probe", [(0, frame)], compute, code=(mod.det,)) for d in ds]
+
+    assert run() == [1.0] and len(calls) == 1
+    (Path(mod.__file__)).write_text("def det(k):\n    return 22.0\n")   # edited, not reloaded
+    assert run() == [1.0] and len(calls) == 1      # still the old code in memory: its own entry, right
+    mod = importlib.reload(mod)                    # what a fresh process would load
+    assert run() == [22.0] and len(calls) == 2     # a miss: the old result is never read back
+    assert run() == [22.0] and len(calls) == 2
+    assert len(entries(tmp_path / "cache")) == 2
+
+
+def test_package_file_newer_than_import_turns_the_cache_off(monkeypatch, gao_seq, tmp_path, count_pipeline):
+    """A RadarBench file changed after ``import radarbench`` may differ from the code in memory, so the
+    disk-based package hash cannot be trusted: no entry is read or written."""
+    monkeypatch.setenv(K.ENV_VAR, str(tmp_path / "cache"))
+    G.run_chain(gao_seq, track=False)
+    assert len(entries(tmp_path / "cache")) == 1
+    monkeypatch.setattr(rb._import_time, "IMPORT_TIME_NS", 0)  # as if every package file was edited after import
+    with pytest.raises(K.Uncacheable):
+        K.package_digest()
+    G.run_chain(gao_seq, track=False)
+    assert count_pipeline["n"] == 12                # computed again, not read
+    assert len(entries(tmp_path / "cache")) == 1    # and nothing new written
+
+
+def test_unknown_global_types_are_uncacheable(monkeypatch, tmp_path):
+    mod = _module(tmp_path, monkeypatch, "_rb_cache_probe_glob",
+                  "import functools\nclass Thing:\n    pass\nSCALE = functools.partial(Thing)\nOBJ = Thing()\n"
+                  "def a(k):\n    return SCALE\ndef b(k):\n    return OBJ\n")
+    for fn in (mod.a, mod.b):
+        with pytest.raises(K.Uncacheable):
+            K.entry_key("t", [], code=(fn,))
+
+
+def test_failed_save_leaves_no_temporary_file(monkeypatch, tmp_path):
+    def boom(*a, **kw):
+        raise RuntimeError("disk on fire")
+
+    monkeypatch.setattr(K.np, "savez", boom)
+    with pytest.raises(RuntimeError):
+        K._save(tmp_path / "c" / "x.npz", [0], [K.encode([])], len(K._fields()[1]))
+    assert list((tmp_path / "c").iterdir()) == []

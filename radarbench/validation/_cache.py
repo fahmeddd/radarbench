@@ -17,22 +17,26 @@ Only when *everything* that produced it is the same. The entry's name is a SHA-2
 
 * the input files: path, size and modification time of every frame file, in order;
 * the calling function's name (``tag``) and the settings it passes (``params``), hashed by value
-  (arrays by their bytes, dataclasses field by field, functions by their source code);
-* the source code of the detection functions passed in ``code``, plus the module-level constants and
-  same-module helper functions they use (followed recursively);
+  (arrays by their bytes, dataclasses field by field, functions by their compiled code);
+* the compiled code *as loaded in memory* (bytecode, via ``marshal``) of the detection functions passed in
+  ``code``, plus the module-level values, same-module functions and classes, and validation-harness
+  helpers they use (followed recursively). Memory, not the file on disk: a module edited after import
+  still runs its old code until it is reloaded;
 * the source code of every RadarBench module that can feed a detection, i.e. the whole package except
   the tracker, the desktop app, the plotting helpers and the validation harnesses (whose detection
-  functions are covered by the previous point);
+  functions are covered by the previous point). Read from disk, so if any of these files changed
+  after ``import radarbench`` the cache turns itself off until Python is restarted;
 * the processing stages registered under the built-in names and under any name in ``params`` (so a
   plugin that replaces a built-in, or that the settings select, is hashed too);
-* RadarBench's version, the active compute backend, and the Python, NumPy and SciPy versions.
+* RadarBench's version, the active compute backend (and the Numba or CuPy version when one is active),
+  and the Python, NumPy and SciPy versions.
 
 One limit: code *outside* RadarBench reached through another module (a plugin stage calling a helper
 from your own package) is not followed; clear the cache folder after changing such a helper.
 
 Change any of these and the hash changes, so the old entry is simply never found again (delete the folder
 to reclaim the space). Anything that cannot be hashed safely (an object of unknown type in the
-settings, a function without source code) turns the cache off for that call instead of guessing.
+settings, a function without a code object) turns the cache off for that call instead of guessing.
 
 What is stored
 --------------
@@ -47,8 +51,8 @@ import dataclasses
 import enum
 import functools
 import hashlib
-import inspect
 import json
+import marshal
 import os
 import platform
 import sys
@@ -80,11 +84,58 @@ def cache_dir() -> Path | None:
 
 # ------------------------------------------------------------------------------------- hashing by value
 
-def _src(obj) -> str:
+def _code(fn) -> str:
+    """The function's compiled code as it is loaded in memory (not its file on disk, which may have been
+    edited since): ``marshal`` covers the bytecode, constants and every nested code object."""
     try:
-        return inspect.getsource(obj)
-    except (OSError, TypeError) as exc:
-        raise Uncacheable(f"no source code for {obj!r}") from exc
+        return hashlib.sha256(marshal.dumps(fn.__code__)).hexdigest()
+    except (AttributeError, ValueError) as exc:
+        raise Uncacheable(f"no code object for {fn!r}") from exc
+
+
+#: Class attributes that describe the class itself rather than its behaviour.
+_CLASS_SKIP = {"__dict__", "__weakref__", "__module__", "__qualname__", "__doc__", "__firstlineno__",
+               "__static_attributes__", "__annotations__", "__dataclass_params__", "__match_args__",
+               "__parameters__", "__orig_bases__", "__slots__", "__annotate_func__", "__annotations_cache__"}
+
+
+def _source_hashed(module: str) -> bool:
+    """True for a RadarBench module whose file is part of :func:`package_digest`."""
+    parts = module.split(".")
+    if parts[0] != "radarbench":
+        return False
+    first = parts[1] if len(parts) > 1 else "__init__"
+    return first not in EXCLUDED_SOURCES and first + ".py" not in EXCLUDED_SOURCES
+
+
+def _canon_class(cls, seen: set):
+    """A same-module class by the loaded code of its methods and the values of its other attributes."""
+    if id(cls) in seen:
+        return ["class-seen", cls.__module__, cls.__qualname__]
+    seen.add(id(cls))
+    out = []
+    for name in sorted(vars(cls)):
+        v = vars(cls)[name]
+        if name in _CLASS_SKIP:
+            continue
+        if isinstance(v, types.FunctionType) and (v.__code__.co_filename.startswith("<")
+                                                  or v.__module__ != cls.__module__):
+            continue  # generated (e.g. by @dataclass from the fields, hashed below) or library code
+        if name == "__dataclass_fields__":
+            out.append([name, [[f.name, _canon(None if f.default is dataclasses.MISSING else f.default, seen)]
+                               for f in v.values()]])
+        elif isinstance(v, (staticmethod, classmethod)):
+            out.append([name, type(v).__name__, _canon(v.__func__, seen)])
+        elif isinstance(v, property):
+            out.append([name, "property", [_canon(f, seen) for f in (v.fget, v.fset, v.fdel)]])
+        else:
+            try:
+                out.append([name, _canon(v, seen)])
+            except Uncacheable:
+                if not _source_hashed(cls.__module__):
+                    raise
+                out.append([name, ["opaque", type(v).__module__, type(v).__qualname__]])
+    return ["class", cls.__module__, cls.__qualname__, [b.__qualname__ for b in cls.__mro__], out]
 
 
 def _code_names(code: types.CodeType) -> set:
@@ -96,12 +147,13 @@ def _code_names(code: types.CodeType) -> set:
 
 
 def _canon_function(fn, seen: set):
-    """A function by its source, its defaults and closure, its attributes, and the module-level
-    constants and same-module functions it refers to (recursively)."""
+    """A function by its loaded code, its defaults and closure, its attributes, and the module-level
+    values, same-module functions and classes, and validation-harness helpers it refers to
+    (recursively)."""
     if id(fn) in seen:
         return ["fn-seen", fn.__module__, fn.__qualname__]
     seen.add(id(fn))
-    out = ["fn", fn.__module__, fn.__qualname__, _src(fn), _canon(fn.__defaults__, seen),
+    out = ["fn", fn.__module__, fn.__qualname__, _code(fn), _canon(fn.__defaults__, seen),
            _canon(fn.__kwdefaults__, seen)]
     if fn.__closure__:
         try:
@@ -118,13 +170,22 @@ def _canon_function(fn, seen: set):
         v = g[name]
         if isinstance(v, types.ModuleType):
             continue  # covered by the package source hash and the library versions
+        mod = getattr(v, "__module__", None) or ""
         if isinstance(v, type):
-            if v.__module__ == fn.__module__:
-                refs.append([name, ["class", _src(v)]])
+            if mod == fn.__module__:
+                refs.append([name, _canon_class(v, seen)])
             continue  # a class from elsewhere: covered by the package hash / library versions
-        if callable(v) and getattr(v, "__module__", None) != fn.__module__:
-            continue  # imported from elsewhere: covered by the package hash / library versions
-        refs.append([name, _canon(v, seen)])
+        if isinstance(v, types.FunctionType) and mod != fn.__module__ \
+                and not mod.startswith("radarbench.validation"):
+            continue  # imported from the package or a library: covered by the package hash / versions
+        try:
+            refs.append([name, _canon(v, seen)])
+        except Uncacheable:
+            if not _source_hashed(fn.__module__):
+                raise
+            # A module whose source is in the package hash defines this value in that source (a
+            # sentinel such as dataclasses.MISSING, say): name its type rather than give up.
+            refs.append([name, ["opaque", type(v).__module__, type(v).__qualname__]])
     out.append(["globals", refs])
     return out
 
@@ -176,22 +237,32 @@ def _canon(x, seen: set | None = None):
     raise Uncacheable(f"cannot hash a {type(x).__name__} by value")
 
 
+def _package_files() -> list[Path]:
+    root = Path(__file__).resolve().parent.parent
+    return [f for f in sorted(root.rglob("*.py")) if f.relative_to(root).parts[0] not in EXCLUDED_SOURCES]
+
+
 @functools.lru_cache(maxsize=1)
 def _package_sources() -> str:
     """SHA-256 over the source of every package module that can affect a detection."""
     root = Path(__file__).resolve().parent.parent
     h = hashlib.sha256()
-    for f in sorted(root.rglob("*.py")):
-        rel = f.relative_to(root)
-        if rel.parts[0] in EXCLUDED_SOURCES:
-            continue
-        h.update(rel.as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
+    for f in _package_files():
+        h.update(f.relative_to(root).as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
     return h.hexdigest()
 
 
 def package_digest() -> str:
-    """The package source hash. Computed once per process: the cache is for runs, not for live editing
-    inside one interpreter (a module changed after import is not what runs anyway)."""
+    """The package source hash, read from disk. It describes the code that runs only if no package file
+    changed after ``import radarbench``: a module edited later (in a notebook, say) keeps its old code
+    in memory, so its results must not be saved under the new source's hash, nor the new source's
+    results under the old hash. Any such file therefore turns the cache off for the whole process
+    (:class:`Uncacheable`); restart Python to use it again."""
+    from radarbench import _import_time
+    t0 = _import_time.IMPORT_TIME_NS
+    for f in _package_files():
+        if f.stat().st_mtime_ns > t0:
+            raise Uncacheable(f"{f.name} changed after radarbench was imported; restart Python to use the cache")
     return _package_sources()
 
 
@@ -227,8 +298,13 @@ def _environment(params=None) -> list:
         scipy_v = scipy.__version__
     except ImportError:
         scipy_v = None
+    backend = accel.get_backend()
+    try:
+        backend_v = __import__(backend).__version__ if backend in ("numba", "cupy") else None
+    except ImportError:
+        backend_v = None
     stages = _stages(params)
-    return [radarbench.__version__, accel.get_backend(), sys.version, platform.machine(), np.__version__,
+    return [radarbench.__version__, backend, backend_v, sys.version, platform.machine(), np.__version__,
             scipy_v, package_digest(), _canon(stages)]
 
 
@@ -323,12 +399,21 @@ def _save(path: Path, frame_ids: list, enc: list, n_fields: int) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    except OSError:
+        return  # an unwritable cache folder only costs the speed-up
+    try:
         with os.fdopen(fd, "wb") as fh:
             np.savez(fh, format=np.int64(FORMAT), frame_ids=np.asarray(frame_ids, np.int64),
                      counts=np.asarray([len(v) for v, _ in enc], np.int64), values=vals, kinds=kinds)
         os.replace(tmp, path)  # atomic: a reader sees the old file or the whole new one
-    except OSError:
-        pass  # an unwritable cache folder only costs the speed-up
+    except BaseException as exc:
+        try:
+            os.unlink(tmp)  # never leave a half-written file behind
+        except OSError:
+            pass
+        if isinstance(exc, OSError):
+            return  # a full or unwritable disk only costs the speed-up
+        raise
 
 
 def frame_detections(tag: str, frames, compute: Callable, *, params=None,

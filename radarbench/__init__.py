@@ -44,6 +44,7 @@ bench         score a chain against truth (Pd, false alarms, range/velocity/angl
 plotting      maps, spectrograms, point clouds, tracks, SAR images
 """
 
+from . import _import_time  # noqa: F401  (first: when the package was imported, for the detection cache)
 from . import (ambiguity, angle, beamforming, budget, calibration, cfar, clutter, coffeecan, datasets, detection,
                detection_theory, egomotion, inject, metrics, ml, microdoppler, multipath, pipeline, plotting,
                pointcloud, processing, registry, sar, scanning, simulate, tracking)
