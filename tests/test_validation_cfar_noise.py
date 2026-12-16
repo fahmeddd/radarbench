@@ -1,9 +1,12 @@
-"""CFAR false-alarm rates at strict settings on real receiver noise from two radars.
+"""CFAR false-alarm rates at strict settings on real receiver noise from several radars.
 
-Needs the TI AWR1843 raw ADC data (Gao et al.) under $RADARBENCH_DATA_DIR/gao_rawadc/Automotive/ and
-the KTH/SAAB file under $RADARBENCH_DATA_DIR/kth_saab/ (see docs/validation.md); skipped otherwise.
-These run on a subset of frames to stay quick; the full numbers are in docs/validation.md.
+Needs the TI AWR1843 raw ADC data (Gao et al.) under $RADARBENCH_DATA_DIR/gao_rawadc/Automotive/ (the
+final-exam recordings also under .../gao_exam/Automotive/), the KTH/SAAB file under
+$RADARBENCH_DATA_DIR/kth_saab/ and the Glasgow takes under $RADARBENCH_DATA_DIR/glasgow848/x/ (see
+docs/validation.md); each test is skipped without its data. These run on a subset of frames to stay
+quick; the full numbers are in docs/validation.md (re-run with RADARBENCH_SLOW=1).
 """
+import os
 import numpy as np
 import pytest
 
@@ -19,6 +22,28 @@ needs_kth = pytest.mark.skipif(KTH is None, reason="KTH/SAAB data not under RADA
 
 def _ratio(result, method, pfa):
     return next(r for r in result[method] if r["pfa"] == pfa)
+
+
+def test_block_bootstrap_matches_poisson_when_units_are_alike():
+    """Equal units with Poisson counts: the bootstrap interval is close to the exact one."""
+    rng = np.random.default_rng(0)
+    hits = rng.poisson(0.5, size=400)          # ~200 alarms in 4e8 cells at 5e-7: 200 expected, ratio ~1
+    cells = np.full(400, 1_000_000)
+    lo, hi = N.block_bootstrap_ratio_ci(hits, cells, 5e-7)
+    clo, chi = (x / 5e-7 for x in N.rate_ci(int(hits.sum()), int(cells.sum())))
+    assert abs(lo - clo) < 0.05 and abs(hi - chi) < 0.05, (lo, hi, clo, chi)
+    rows = N.summarise({5e-7: int(hits.sum())}, int(cells.sum()), {5e-7: hits}, cells)
+    assert rows[0]["units"] == 400 and rows[0]["ratio_upper"] >= chi
+
+
+def test_block_bootstrap_widens_when_alarms_bunch():
+    """The same total, but all in a few units: the cell-level exact interval is too narrow."""
+    hits = np.zeros(400, int)
+    hits[:10] = 20
+    cells = np.full(400, 1_000_000)
+    lo, hi = N.block_bootstrap_ratio_ci(hits, cells, 5e-7)
+    clo, chi = (x / 5e-7 for x in N.rate_ci(200, 400_000_000))
+    assert hi - lo > 2 * (chi - clo)
 
 
 def test_rate_ci_is_exact():
@@ -84,9 +109,36 @@ def test_saab_doppler_cfar_near_design_rate():
 @pytest.mark.realdata
 @needs_gao
 @pytest.mark.parametrize("method", ["ca", "os", "log"])
-def test_counting_matches_the_detectors_own_mask(method):
+def test_awr1843_measured_looks_at_design_rate(method):
+    """With each column's looks measured from the channels (cfar.effective_looks), each equalised
+    CFAR is within 0.5x-2x of design down to 1e-4, CI included, and a few per cent of columns
+    (the strong reflectors' ones) get fewer looks."""
+    r = N.gao_false_alarms(GAO, methods=(method,), pfas=(1e-2, 1e-3, 1e-4), step=10, looks="measured")
+    assert 0.005 < r["columns_adjusted"] < 0.25, r["columns_adjusted"]
+    for pfa in (1e-2, 1e-3, 1e-4):
+        row = _ratio(r, method, pfa)
+        assert 0.5 < row["ratio_ci95"][0] and row["ratio_upper"] < 2.0, (method, row)
+
+
+@pytest.mark.realdata
+@needs_gao
+def test_measured_looks_cost_no_real_detections():
+    """The detection side: the labelled person, cyclist and car are flagged as often with measured
+    looks as without (at most 1 % of object-frames fewer), at the default 1e-6."""
+    a = N.gao_object_detections(GAO, step=10)
+    b = N.gao_object_detections(GAO, step=10, looks="measured")
+    assert a["objects"] == b["objects"] > 200
+    assert a["share"] > 0.9 and b["detected"] >= a["detected"] - 0.01 * a["objects"], (a, b)
+
+
+@pytest.mark.realdata
+@needs_gao
+@pytest.mark.parametrize("method", ["ca", "os", "log"])
+@pytest.mark.parametrize("looks", ["channels", "measured"])
+def test_counting_matches_the_detectors_own_mask(method, looks):
     """gao_false_alarms runs one CFAR pass per frame and applies each pfa's threshold itself; that
-    must give exactly the cells the detector flags when run at that pfa."""
+    must give exactly the cells the detector flags when run at that pfa (with and without measured
+    looks)."""
     import radarbench as rb
     from radarbench import cfar as C
     from radarbench.pipeline import os_train_efficiency
@@ -99,10 +151,18 @@ def test_counting_matches_the_detectors_own_mask(method):
     fn = {"ca": C.ca_cfar_2d, "os": C.os_cfar_2d, "log": C.log_cfar_2d}[method]
     base = fn(power, (2, 2), (4, 8), pfa=1e-2, n_integrated=8, exclude=ex, cell_efficiency=eff, equalise=True)
     s2 = C.gain_log_variance(power, ex)
+    lk = None
+    if looks == "measured":
+        lk = C.effective_looks(pipe.process(G.read_frame(f)).rd_cube, ex, 8, rho_doppler=N._gao_setup()[-1])
+        lk[0, 25] = min(lk[0, 25], 6.5)   # make sure at least one column is adjusted in this frame
     for pfa in (1e-2, 1e-4):
         al = N._alphas(method, 248, eff, 8, [pfa])
-        mine = power / base.noise > al[pfa] * N._gain_factor(al, method, pfa, s2, 248, eff, 8)
-        res = fn(power, (2, 2), (4, 8), pfa=pfa, n_integrated=8, exclude=ex, cell_efficiency=eff, equalise=True)
+        thr = al[pfa] * N._gain_factor(al, method, pfa, s2, 248, eff, 8)
+        if lk is not None:
+            thr = thr * C._looks_factor(method, 248, eff, pfa, 8, lk)
+        mine = power / base.noise > thr
+        res = fn(power, (2, 2), (4, 8), pfa=pfa, n_integrated=8, exclude=ex, cell_efficiency=eff, equalise=True,
+                 looks=lk)
         assert np.array_equal(mine[~ex], res.mask[~ex])
 
 
@@ -129,3 +189,27 @@ def test_awr1843_headline_at_1e6_reproduces():
         for m, k in hits.items():
             row = _ratio(r, m, 1e-6)
             assert row["cells"] == cells and row["false_alarms"] == k, (name, m, row)
+
+
+GLA_ROOT = os.path.join(os.environ.get("RADARBENCH_DATA_DIR", ""), "glasgow848", "x")
+needs_gla = pytest.mark.skipif(not os.path.isdir(GLA_ROOT), reason="Glasgow data not under RADARBENCH_DATA_DIR")
+
+
+def _gla_take(name, subset):
+    from radarbench.validation import glasgow as GL
+    return next(f for f in GL.list_files(GLA_ROOT) if f["path"].name == name and f["subset_index"] == subset)
+
+
+@pytest.mark.realdata
+@needs_gla
+def test_glasgow_fast_cells_hold_doppler_lines_not_noise():
+    """Why the Glasgow 5.8 GHz radar cannot be the second radar: in about half its takes the
+    fast-speed cells hold narrow Doppler lines several dB above the floor, which CFAR rightly
+    flags (here > 50x the design rate at 1e-4), while a take without lines is near design."""
+    bad, clean = _gla_take("5P31A05R2.dat", 3), _gla_take("2P72A02R2.dat", 4)
+    assert N.glasgow_doppler_line_db(bad["path"]) > 3.0
+    assert N.glasgow_doppler_line_db(clean["path"]) < 1.0
+    r_bad = N.glasgow_false_alarms([bad], methods=("ca",), pfas=(1e-2, 1e-4))
+    r_clean = N.glasgow_false_alarms([clean], methods=("ca",), pfas=(1e-2, 1e-4))
+    assert _ratio(r_bad, "ca", 1e-4)["ratio"] > 50
+    assert _ratio(r_clean, "ca", 1e-2)["ratio_ci95"][1] < 1.5
