@@ -278,3 +278,31 @@ def test_persistent_movers_need_consistent_motion():
     assert [g[:2] for g in got] == [(3.0, 6.0)]
     assert N._persistent_movers(cur, None, far) == []
     assert N._persistent_movers(cur, {"fid": ("t", 9), "flags": cur["flags"]}, None) == []
+
+
+TUNING2 = N.gao_tuning2_sequences()
+EXAM2 = N.gao_exam2_sequences()
+
+
+@SLOW
+@pytest.mark.realdata
+@pytest.mark.skipif(len(TUNING2) < 8, reason="round-2 tuning recordings not under RADARBENCH_DATA_DIR")
+def test_round2_tuning_reproduces():
+    """Round 2 tuning (8 recordings, rule v2, balanced channels): the counts on the page."""
+    r = N.gao_false_alarms(TUNING2, pfas=(1e-4, 1e-6), looks="balanced", region=N.GAO_REGION_V2)
+    want = {"ca": (3781, 58), "os": (3870, 56), "log": (3790, 58)}
+    for m, (k4, k6) in want.items():
+        a, b = _ratio(r, m, 1e-4), _ratio(r, m, 1e-6)
+        assert a["cells"] == 36_032_768 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)
+
+
+@SLOW
+@pytest.mark.realdata
+@pytest.mark.skipif(len(EXAM2) < 12, reason="second-exam recordings not under RADARBENCH_DATA_DIR")
+def test_second_exam_reproduces():
+    """The second final exam as scored once (passes 2x at 1e-4, fails at 1e-6)."""
+    r = N.gao_false_alarms(EXAM2, pfas=(1e-4, 1e-6), looks="balanced", region=N.GAO_REGION_V2)
+    want = {"ca": (3890, 70), "os": (3935, 71), "log": (3895, 70)}
+    for m, (k4, k6) in want.items():
+        a, b = _ratio(r, m, 1e-4), _ratio(r, m, 1e-6)
+        assert a["cells"] == 33_065_490 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)

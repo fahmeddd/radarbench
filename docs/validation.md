@@ -1222,39 +1222,164 @@ exam result): `pms2000` 1.04x / 1.66x at 1e-4 / 1e-6, `css1000` 1.08x / 1.03x, `
 
 *Chance level* does not apply here (there is nothing to find, only noise to count).
 
+### Round 2 (December 2026): a noise-only rule moving objects cannot fool, channel balancing, a fresh exam
+
+The first exam was burned. Its five recordings joined the three method recordings as **tuning
+data** (eight recordings), and a new, untouched exam was chosen. Every exam scoring is logged here:
+first exam scored once (round 1, failed, above); second exam scored once (below).
+
+**1. A noise-only rule that a moving object cannot fool (rule v2, `GAO_REGION_V2`).** The first
+rule only kept cells 2.5 m from each labelled object. Rule v2 leaves out every cell an object
+could put echo energy into. It was written down before any rate was computed with it:
+
+- *How fast its echo can be.* The object's ground speed s comes from its labels' positions over
+  time (±5 and ±2 frames). Track ids are not used, because in this release they do not hold from
+  frame to frame; that is why the first, label-based choice read 0 m/s for pcms005's car. No part
+  of a walking person, a bicycle or a car moves faster than about 3 s (a swinging foot, the top of
+  a wheel). So its echoes stay at radial speeds |v| ≤ 3 s + 0.5 m/s. Doppler aliasing folds that
+  range back in, and beyond ±8.08 m/s every speed is reachable.
+- *Where its echo can come from.* Its nearest part is at r − half its length (0.5 m for a person,
+  2.5 m for anything else). A path that bounces via the object is longer, never shorter. So all of
+  its echoes lie at ranges ≥ r − half length − 2.5 m. That region, at the reachable speeds, is
+  left out, together with the old ±2.5 m gap.
+- *Objects nobody labelled.* The radar's own detections fill this gap. Two kinds of flag from the
+  default CFAR count as objects:
+  - flags just below the scored band (2–4.5 m/s);
+  - flags that move consistently between neighbouring frames (within 0.5 m of r + v·dt and
+    0.5 m/s of v). Independent noise alarms almost never do that: the chance is about 2e-4 per
+    alarm.
+
+  The second kind was added after tuning data showed an unlabelled object in `pbms002`, moving
+  away at 6 m/s 2.5–3.3 m from the radar, inside the scored band.
+
+On the tuning data the rule does what it must (CA at 1e-6, measured looks). `pcms005` reads 3
+alarms where 0.69 are expected; under the old rule it read 723 (this count was taken before the
+frame-to-frame check was added). `pbms002` reads 4 where 2.35 are expected, against 13 without
+the frame-to-frame check. On simulated noise the radar's
+checks remove 1.6 % of the cells and confirm no persistent mover (100 frames).
+
+What the rule costs, from labels alone (`label_only_cells`):
+
+- Tuning: 61.3 M cells under the old rule, 41.4 M under rule v2.
+- Fresh exam: 83.1 M and 40.9 M.
+- Recordings with nobody moving keep everything (`css1000`, `pbss000`). Busy ones keep 30–60 %.
+
+**2. Why the reflector columns run hot, and the fix.** `reflector_column_diagnosis` compares four
+reflector columns with four control columns (every 15th frame of the three method recordings):
+
+- The noise's main direction across the 8 channels sits mostly on **one channel**: 82 % of it
+  (median; 10–90 %: 44–92 %) against 33 % in the control columns.
+- It does **not** line up with the reflector's own channel vector at zero speed. The alignment is
+  0.087 in both groups, the level of chance.
+
+So the cause is not the reflector's phase noise or transmit-to-receive leakage, which every channel
+would see through the same steering phases. It is one channel carrying extra noise, and in 87 % of
+frames some channel is more than 1.5 dB above the mean (2 % in the control columns). A sum of
+unequal noise powers has a heavier tail than Gamma(8).
+
+The fix, `cfar.balance_channels` (opt-in, the harness's `looks="balanced"`):
+
+1. In the columns where `effective_looks` finds fewer than 8 looks, scale each channel so that its
+   noise level (the median over the column's Doppler cells, targets trimmed) equals the mean.
+2. Measure the looks again and pass them as `looks=`.
+
+On the three method recordings (old noise-only rule, CA), the reflector columns read **1.15x /
+1.54x / 2.14x** at 1e-4 / 1e-5 / 1e-6. With measured looks alone they read 1.55x / 2.39x / 3.42x,
+and with 8 looks everywhere 2.40x / 4.40x / 5.98x. Overall CA reads 1.01x / 1.06x / 1.44x (1e-6:
+38 alarms where 26.3 are expected, exact 1.02–1.98, bootstrap 0.99–1.90). A simulation test checks
+that a channel with four times the noise is brought back to the design rate.
+
+**Round-2 tuning results** (eight recordings, rule v2, 36.0 M cells in 6,466 frames, 217
+one-second blocks). Each cell shows the ratio, then the 95 % exact interval and the block-bootstrap
+interval. "8 looks everywhere" is the same rule with the plain K = 8 threshold (34.7 M cells: the
+reflector columns' extra flags remove more cells there):
+
+| design rate | CA, 8 looks everywhere | CA, balanced | OS, balanced | log, balanced |
+|---|---|---|---|---|
+| 1e-2 | 1.00x | 0.99x | 0.99x | 0.99x |
+| 1e-4 | 4,043 / 3,465: 1.17x (1.13–1.20; 1.12–1.21) | 3,781 / 3,603: **1.05x** (1.02–1.08; 1.01–1.09) | 1.07x (1.04–1.11; 1.03–1.11) | 1.05x (1.02–1.09; 1.01–1.09) |
+| 1e-5 | 1.43x | 1.21x | 1.23x | 1.19x |
+| 1e-6 | 74 / 34.7: 2.14x (1.68–2.68; 1.66–2.67) | 58 / 36.0: **1.61x** (1.22–2.08; 1.20–2.04) | 56: 1.55x (1.17–2.02; 1.15–1.96) | 58: 1.61x (1.22–2.08; 1.20–2.03) |
+
+With 8 looks everywhere, OS reads 1.18x / 2.05x and log 1.19x / 2.05x at 1e-4 / 1e-6.
+
+Simulation through the same chain (white noise, 1,500 frames, balanced plus the radar's mover
+checks): the checks remove 0.5 % of the cells and find no persistent mover. CA reads 0.95x / 0.90x /
+0.92x / 0.60x at 1e-2 / 1e-4 / 1e-5 / 1e-6; OS reads 0.82x and log 0.60x at 1e-6. That is the
+same as without the change.
+
+The method was then frozen and committed (cf1aebd): `equalise=True`, `looks="balanced"`, rule v2.
+
+**3. The second final exam, scored once.** The rule for choosing it was written from labels only,
+before any of its radar data was read: every recording of the release whose radar data had never
+entered a CFAR rate and that has at least 600 labelled frames. That gives 12 recordings
+(`GAO_EXAM2_SEQUENCES`): `pms3000`, `mlms000`, `mlms001`, `pcms001`, `bm1s007`, `cm1s003`,
+`mlms003`, `pbms004`, `pcms002`, `bcms000`, `mlms006` and `pbms007`. Under rule v2 they hold
+33,065,490 cells in 10,716 frames (360 blocks). Scored once:
+
+| design rate | CA | OS | log |
+|---|---|---|---|
+| 1e-2 | 1.02x | 1.02x | 1.02x |
+| 1e-3 | 1.05x | 1.07x | 1.06x |
+| 1e-4 | 3,890 / 3,307: **1.18x** (1.14–1.21; 1.13–1.22) | 1.19x (1.15–1.23; 1.15–1.23) | 1.18x (1.14–1.22; 1.13–1.23) |
+| 1e-5 | 1.22x | 1.27x | 1.23x |
+| 1e-6 | 70 / 33.1: **2.12x** (1.65–2.67; 1.62–2.63) | 71: 2.15x (1.68–2.71; 1.63–2.68) | 70: 2.12x (1.65–2.67; 1.64–2.63) |
+
+The alarms are spread across recordings and blocks (the bootstrap interval is no wider than the
+exact one), unlike the first exam's single car. **At 1e-4 the exam passes, upper limits
+included. At 1e-6 it fails**: 2.1x, upper limits 2.6–2.7x. The far tail of this receiver's noise
+is heavier than the model even after equalising and channel balancing.
+
+**4. A second radar.** None that can be reached qualifies:
+
+- **Rad-R** (Hugging Face `radr-anon-2026/radr`, CC BY 4.0, 2.4 GB, raw IQ of a 4-chip cascaded
+  77 GHz radar, 16 receivers) was downloaded and checked (`radr_capture_summary`). Every capture's
+  speed spectrum carries lines 6–25 dB above its median, and 3–8 % of the non-zero-speed cells sit
+  more than 13 dB above the median (thermal noise: about 1e-8). These are persistent signals, not
+  noise. With 200 frames of 64 chirps per capture there would also be too few cells. The file was
+  deleted after the check; re-download it to repeat.
+- **RaDICaL** (Illinois Data Bank) answers 403 from here.
+- **ColoRadar** sits behind a sign-in file share.
+- **RADIal** (Valeo; raw ADC on Google Drive, readable member by member) is reachable. It is a
+  moving car's radar with Doppler-division multiplexing, so every Doppler bin holds a copy of the
+  moving world. No rule fixed in advance could pick noise-only cells there without modelling the
+  whole scene, so it was not used.
+- **Glasgow** (above) and **KTH/SAAB** (too few cells) were tried before.
+
 ### Failures, honestly
 
-- **At the default 1e-6 the promise is not kept within 2x.** Tuning: 1.48–1.60x with upper
-  limits 2.02–2.16x after the measured-looks improvement (was 1.82–2.01x). Final exam: 22–60x,
-  driven by a target that the noise-only rule let in; even without it about 1.8x.
-- **At 1e-4 the exam reads 1.39x (CA) to 1.80x (log), upper limits 1.86–2.92x** (bootstrap).
-- **No second radar reaches 1e-6.** KTH/SAAB has too few noise cells (and CA runs 1.5x hot at
-  1e-4 there); the Glasgow radar's fast cells are full of Doppler lines.
-- **The noise-only rule is not safe for scenes with cars**: an approaching car's echo spreads
-  more than 2.5 m in range and above 4.5 m/s. A future rule needs a gap scaled to object size
-  and speed, or recordings with no moving vehicles at all.
-- **Measured looks only partly fix the reflector columns** (still 3.4x at 1e-6 there): some of
-  their excess is single cells where one receiver dominates, which a per-column look count
-  cannot capture.
+- **At the default 1e-6 the promise is not kept within 2x on this radar.** The second exam reads
+  2.12–2.15x (upper limits 2.63–2.71x); tuning 1.55–1.61x (upper 1.96–2.08x). The first exam
+  failed for a different reason, a car that the old noise-only rule let in.
+- **At 1e-4 the promise is kept**: the second exam reads 1.18–1.19x, upper limits 1.21–1.23x.
+- **No second radar can be tested.** The Glasgow and Rad-R radars' fast cells carry persistent
+  lines. KTH/SAAB has too few cells. RaDICaL and ColoRadar cannot be reached from here. RADIal
+  has no noise-only cells that a fixed physical rule could pick.
+- **Rule v2 costs cells**: about half of a busy recording's cells. It still trusts the labels
+  and the radar's own detections to find every mover. A mover that is never labelled, never
+  flagged below 4.5 m/s, and never flagged twice in a row could still slip through.
+- **Balancing is opt-in and measured on one radar only.** Real targets were checked for measured
+  looks (no change), not yet for balancing, which only touches the few columns with too few looks.
 - **Plain CFAR (the default, `equalise=False`) runs 7–34x hot on this receiver.** Use
   `equalise=True` (and `looks=`) on real raw data.
 - **CARRADA's archived maps can't pin strict rates:** with K = 28 measured on other sequences
   (held out), the equalised CFAR is conservative there, but unlabelled echoes still set a floor.
 
-So CFAR **stays beta**. To become stable it needs, on raw noise from two radars: 1e-6 within 2x
-with the upper limit included on an untouched final exam per radar, which needs at least ~10
-million noise-only cells (with fewer, even a perfect detector's upper limit lands near 2x) and
-in practice ~30 million to leave room for a modest excess,
-a noise-only rule that keeps every moving object out, a second multi-channel radar whose fast
-cells carry no persistent spurs, and an independent review.
+So CFAR **stays beta**. To become stable it needs 1e-6 within 2x (upper limit included) on an
+untouched exam, and a second radar: a multi-channel raw-data recording, from a still radar, with
+no persistent spurs, and with at least ~10 million (better ~30 million) noise-only cells. Then
+an independent review.
 
-Reproduce: `radarbench.validation.cfar_noise`: `gao_false_alarms` (tuning: `gao_sequences()`;
-exam: `gao_exam_sequences()`, with `looks="measured"`), `column_share`,
-`gao_simulated_false_alarms`, `gao_object_detections`, `kth_false_alarms`,
-`glasgow_false_alarms` with `glasgow_sample`, and `glasgow_doppler_line_db`;
-`tests/test_validation_cfar_noise.py` (the full counts with `RADARBENCH_SLOW=1`). The exam
-recordings are read from `$RADARBENCH_DATA_DIR/gao_exam/Automotive/` (same layout as
-`gao_rawadc`); the full tuning and exam runs take about 6 and 18 minutes per setting on one core.
+Reproduce: `radarbench.validation.cfar_noise`. Round 1: `gao_false_alarms` (tuning:
+`gao_sequences()`; first exam: `gao_exam_sequences()`, `looks="measured"`), `column_share`,
+`gao_simulated_false_alarms`, `gao_object_detections`, `kth_false_alarms`, and `glasgow_false_alarms`
+with `glasgow_sample` and `glasgow_doppler_line_db`. Round 2: `gao_false_alarms(...,
+looks="balanced", region=GAO_REGION_V2)` on `gao_tuning2_sequences()` and `gao_exam2_sequences()`,
+`label_only_cells`, `reflector_column_diagnosis`, `gao_simulated_false_alarms(reach=True)` and
+`radr_capture_summary`. The checks are in `tests/test_validation_cfar_noise.py` (full counts with
+`RADARBENCH_SLOW=1`) and `tests/test_cfar_looks.py`. The exam recordings are read from
+`$RADARBENCH_DATA_DIR/gao_exam/` and `gao_exam2/` (same layout as `gao_rawadc`; the second set's
+frames are re-saved as compressed MAT files). Full runs take 30–60 minutes per setting on one core.
 
 ## 9. Two objects closer than a beamwidth: TI AWR1843, camera truth
 
@@ -1599,7 +1724,7 @@ and `tracking_scores.radarscenes_track_scores(sequences, tracking)` for RadarSce
 | noise averaging measured from the maps | CARRADA 77 GHz | 23–24 looks on all 8 sequences |
 | CFAR false-alarm rate at design 1e-2 (CA / OS / log) | CARRADA 77 GHz | 0.86x / 0.88x / 1.06x; objects found 99–100 % (chance 52–54 %); floor of real echoes ~2e-3 |
 | tracks per object, grouped with defaults (people, bikes / cars) | CARRADA 77 GHz | 0.9–1.4 / 2.0–2.3; 0.3–5.6 tracks on no labelled object per frame |
-| CFAR false-alarm rate, equalised + measured looks, on raw receiver noise (beta) | TI AWR1843 77 GHz | three tuning recordings (26.3 M cells), CA / OS / log: 1.03 / 1.04 / 1.05x at 1e-4, 1.60 / 1.48 / 1.56x at 1e-6 (upper limits 2.02–2.16x); final exam (35.0 M cells): 1.39 / 1.76 / 1.80x at 1e-4 and 22–60x at 1e-6, one recording's car leaking into the noise-only cells; fails the 2x bar |
+| CFAR false-alarm rate, equalised + balanced channels, on raw receiver noise (beta) | TI AWR1843 77 GHz | second (untouched) exam, 33.1 M cells, CA / OS / log: 1.18 / 1.19 / 1.18x at 1e-4 (upper limits 1.21–1.23x), 2.12 / 2.15 / 2.12x at 1e-6 (upper 2.63–2.71x): passes 2x at 1e-4, fails at 1e-6; tuning 1.05–1.07x and 1.55–1.61x |
 | CFAR false-alarm rate on the fast-speed cells (tried as a second radar) | Glasgow 5.8 GHz | CA 50.6x at 1e-4, 2,664x at 1e-6: persistent Doppler lines, not noise; unusable for this test |
 | two objects closer than a beamwidth, both within 3° (beta) | TI AWR1843 77 GHz | IAA + split-start ML 0.64 (0.58–0.70), ESPRIT 0.54, Bartlett 0.01; chance ≤ 0.07; 19 object pairs |
 | tracker with merging and blanking (beta) | CARRADA, TI AWR1843, RadarScenes | 1.00–1.17 tracks per object (buses 1.6–1.9); tracks on no labelled object 0.04–0.17 per frame on the held-out CARRADA sequences (was 0.21–0.61; the held-out car sequence 0.61 → 0.06) and 0.33–0.66 per scan on RadarScenes (was 1.8–2.3); coverage 30–99 % |

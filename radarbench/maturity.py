@@ -265,35 +265,37 @@ _ENTRIES = [
     Maturity(
         "CFAR detectors", "radarbench.cfar", BETA,
         "False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation, also through the full TI "
-        "AWR1843 chain (white noise, 18.5 million cells: 0.89-0.98x at 1e-4 and 1e-5, 0.60-0.81x at 1e-6 from 11-15 "
-        "alarms where 18.5 were expected; slightly conservative). On real "
-        "raw AWR1843 noise (8 looks from the channel count, equalise=True) with each range column's looks measured "
-        "from the channels (looks=, cfar.effective_looks; December 2026): on the three tuning recordings (26.3 "
-        "million noise-only cells) CA / OS / log read 1.03 / 1.04 / 1.05x at 1e-4 and 1.60 / 1.48 / 1.56x at the "
-        "default 1e-6, upper 95 % limits 2.02-2.16x (8 looks everywhere: 1.13-1.15x and 1.82-2.01x); real targets "
-        "are found as often as before. The untouched final exam (five recordings, 35.0 million cells) fails: "
-        "1.39 / 1.76 / 1.80x at 1e-4 and 22-60x at 1e-6, almost all from one recording whose approaching car "
-        "leaks into the noise-only cells (about 1.8x without it, after the fact). KTH/SAAB (one channel, plain "
-        "Doppler-only CFAR): CA 1.53x and log 0.83x at 1e-4, 1e-6 out of reach. The Glasgow 5.8 GHz radar was "
-        "tried as the second radar and is unusable: its fast-speed cells hold persistent Doppler lines (CA 50.6x "
-        "at 1e-4). On CARRADA maps CA, OS and log land at 0.82-1.06x at 1e-2 and find 99-100 % of labelled "
-        "objects (chance 44-54 %).",
-        to_prove="The default 1e-6 within 2x (upper 95 % limit included, block bootstrap) on an untouched final "
-                 "exam of 10-30 million clean noise-only cells per radar, on two radars: needs a noise-only rule "
-                 "that keeps moving vehicles out (or recordings without them) and a second multi-channel raw-data "
-                 "radar without persistent spurs; then an independent review.",
-        scope="CA, OS and log-CFAR with equalise=True (and measured looks) on raw TI AWR1843 77 GHz noise; plain "
-              "Doppler-only CFAR on KTH/SAAB 77 GHz noise; plain CFAR on CARRADA's archived maps.",
+        "AWR1843 chain (white noise, 18.4 million cells: 0.89-0.98x at 1e-4 and 1e-5, 0.60-0.82x at 1e-6 from 11-15 "
+        "alarms where 18.4 were expected; slightly conservative). On real raw AWR1843 noise (8 looks from the "
+        "channel count, equalise=True) with the channels balanced in the columns that have too few looks "
+        "(cfar.effective_looks, cfar.balance_channels, looks=; the cause there is one channel carrying extra noise) "
+        "and a noise-only rule that keeps every cell a labelled or radar-seen mover could reach (December 2026, round "
+        "2): eight tuning recordings (36.0 million cells) read 1.05-1.07x at 1e-4 and 1.55-1.61x at 1e-6 (8 looks "
+        "everywhere: 1.17-1.19x and 2.05-2.14x); the second, untouched final exam (12 recordings chosen from labels "
+        "only, 33.1 million cells, scored once) reads CA / OS / log 1.18 / 1.19 / 1.18x at 1e-4, upper 95 % limits "
+        "1.21-1.23x, and 2.12 / 2.15 / 2.12x at 1e-6, upper limits 2.63-2.71x. The first exam (round 1) failed on a "
+        "car that the old noise-only rule let in. No second radar qualifies: Glasgow 5.8 GHz and Rad-R (cascaded "
+        "77 GHz) carry persistent Doppler lines, KTH/SAAB has too few cells (CA 1.53x and log 0.83x at 1e-4), "
+        "RaDICaL and ColoRadar are unreachable, RADIal (moving, Doppler-multiplexed) has no rule-defined noise "
+        "cells. On CARRADA maps CA, OS and log land at 0.82-1.06x at 1e-2 and find 99-100 % of labelled objects "
+        "(chance 44-54 %).",
+        to_prove="The default 1e-6 within 2x, upper 95 % limit included, on an untouched exam (the TI AWR1843 "
+                 "noise's far tail still reads 2.1x), and a second multi-channel raw-data radar from a still "
+                 "platform without persistent spurs and with 10-30 million noise-only cells; then an independent "
+                 "review.",
+        scope="CA, OS and log-CFAR with equalise=True (measured looks, balanced channels) on raw TI AWR1843 77 GHz "
+              "noise; plain Doppler-only CFAR on KTH/SAAB 77 GHz noise; plain CFAR on CARRADA's archived maps.",
         datasets=("TI AWR1843 raw ADC (Gao et al.)", "KTH/SAAB 77 GHz", "CARRADA 77 GHz maps",
-                  "Glasgow 5.8 GHz (tried, unusable for this test)"),
+                  "Glasgow 5.8 GHz and Rad-R 77 GHz (tried, unusable for this test)"),
         bar="Measured false-alarm rate within 2x of the design rate at 1e-4 and 1e-6, upper 95 % limit (the larger "
             "of exact and block-bootstrap) included, on raw noise from two radars, method fixed on tuning "
             "recordings and scored once on an untouched final exam.",
         evidence_test="tests/test_validation_cfar_noise.py",
-        final_exam="TI AWR1843 pms2000, css1000, pbms002, pbss000, pcms005 (scored once, December 2026: failed)",
-        not_covered="1e-6 on any radar but one; equalise=True and measured looks on any radar but the TI AWR1843; "
-                    "cells where a single receiver dominates (the reflector columns still run 3.4x at 1e-6); "
-                    "scenes with moving vehicles near the scored speeds; GO/SO-CFAR on real data; CARRADA's "
+        final_exam="TI AWR1843: first exam (5 recordings, round 1, failed, now tuning data); second exam "
+                   "GAO_EXAM2_SEQUENCES (12 recordings, scored once in round 2: passes at 1e-4, fails at 1e-6)",
+        not_covered="1e-6 within 2x on any radar; anything but the TI AWR1843 for equalise, measured looks and "
+                    "balancing; detection probability with balancing on real targets; movers that are never "
+                    "labelled and never seen by the radar's own checks; GO/SO-CFAR on real data; CARRADA's "
                     "archived maps below 1e-2 (real unlabelled echoes set a floor).",
         evidence_type=REAL_DATA),
     _stable_pending(

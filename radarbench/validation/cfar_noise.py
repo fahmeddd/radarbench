@@ -305,6 +305,29 @@ def reach_excluded(objects, va, ra, reg: dict) -> np.ndarray:
     return ex
 
 
+def label_only_cells(seq_dir, reg: dict | None = None) -> dict:
+    """Noise-only cells of one recording under rule v1 (+-2.5 m gap) and rule v2 (labelled objects' reach
+    only, before the radar's own mover checks), from its labels alone: what the rules cost, known before
+    any radar data is read."""
+    from . import raw_adc_awr1843 as G
+    reg = dict(GAO_REGION_V2, **(reg or {}))
+    pipe = _gao_setup()[0]
+    va, ra = pipe.velocity_axis, pipe.range_axis
+    base = (np.abs(va)[:, None] >= reg["v_min"]) & (ra >= reg["r_min"])[None, :] & (ra <= reg["r_max"])[None, :]
+    labels = G.read_labels(seq_dir)
+    speeds = label_speeds(labels, reg["label_frames"], reg["assoc_m"])
+    v1 = v2 = 0
+    for f, lab in labels.items():
+        gap = np.zeros(len(ra), bool)
+        for _t, _c, px, py in lab:
+            gap |= np.abs(ra - math.hypot(px, py)) < reg["object_gap_m"]
+        v1 += int((base & ~gap[None, :]).sum())
+        objs = [(math.hypot(px, py), sp, reg["half_length"].get(c, reg["default_half_length"]))
+                for (_t, c, px, py), sp in zip(lab, speeds[f])]
+        v2 += int((base & ~reach_excluded(objs, va, ra, reg)).sum())
+    return {"frames": len(labels), "rule_v1": v1, "rule_v2": v2}
+
+
 def _default_flags(power, pipe, exclude, effs, v_low: float) -> np.ndarray:
     """(range m, velocity m/s) of every cell the default CFAR (equalised CA, 1e-6) flags at |v| >= ``v_low``."""
     from radarbench import cfar as C
@@ -577,6 +600,7 @@ def reflector_column_diagnosis(seq_dirs, columns=(24, 25, 81, 82), control=(40, 
     for k, d in acc.items():
         out[k] = {q: np.percentile(v, [10, 50, 90]).round(3).tolist() for q, v in d.items() if q != "chan"}
         out[k]["channel_power_db"] = np.round(10 * np.log10(np.median(np.array(d["chan"]), axis=0)), 2).tolist()
+        out[k]["share_with_a_channel_over_1p5db"] = round(float(np.mean(np.array(d["chan"]).max(axis=1) > 10 ** 0.15)), 3)
     return out
 
 

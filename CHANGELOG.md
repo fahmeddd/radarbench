@@ -21,10 +21,20 @@ only fix bugs.
   exact ones; `gao_exam_sequences` (an untouched final exam of five recordings); `gao_simulated_false_alarms`;
   `gao_object_detections`; `column_share`; and `glasgow_false_alarms` / `glasgow_doppler_line_db`.
 
+- **`cfar.balance_channels`** (opt-in): in range columns where `effective_looks` finds too few looks, give
+  every channel the same noise level before the powers are added. On raw TI AWR1843 data the cause there is
+  one channel carrying extra noise (not the reflector's phase noise); the reflector columns go from 3.42x to
+  2.14x at 1e-6 (8 looks everywhere: 5.98x).
+- **Noise-only rule v2 for the real-noise checks** (`cfar_noise.GAO_REGION_V2`, `reach_excluded`,
+  `label_speeds`): every cell a labelled object could put echo into is left out (speeds up to 3x its
+  label-measured ground speed, from its nearest part outwards), and so are unlabelled movers the radar itself
+  sees. A second, untouched exam of 12 recordings (`gao_exam2_sequences`), scored once: 1.18x at 1e-4 (passes
+  2x, upper limit included), 2.12x at 1e-6 (fails). `radr_capture_summary` and `reflector_column_diagnosis`.
+
 ### Not changed: CFAR stays beta
-- The final exam failed (CA 1.39x at 1e-4, 22x at 1e-6: one recording's approaching car leaks past the range gap
-  into the noise-only cells; about 1.8x without it), and no second radar reaches 1e-6: the Glasgow 5.8 GHz
-  radar's fast-speed cells hold persistent Doppler lines (CA 50.6x at 1e-4), and KTH/SAAB has too few cells.
+- The first exam failed (an approaching car leaked into the noise-only cells); the second passes at 1e-4 but
+  reads 2.1x at 1e-6 (upper limit 2.6x). No second radar qualifies: the Glasgow 5.8 GHz and Rad-R 77 GHz radars'
+  fast cells hold persistent Doppler lines, KTH/SAAB has too few cells, RaDICaL and ColoRadar cannot be reached.
   See docs/validation.md, section 8.
 
 ### Added (Stone Soup cross-check, detection cache, test tiers)
