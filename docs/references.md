@@ -274,6 +274,12 @@ Used in: `tracking.Tracker` / `TrackScorer`, the [tracking guide](tracking.md).
 - K. Bernardin and R. Stiefelhagen, "Evaluating multiple object tracking
   performance: the CLEAR MOT metrics", *EURASIP J. Image and Video Processing*,
   2008.
+- The Stone Soup tracking framework, https://github.com/dstl/Stone-Soup (MIT
+  licence), version 1.9.1. `tracking_gnn.GNNTracker` is a port of its global
+  nearest neighbour pipeline (`GNNWith2DAssignment`, `DistanceHypothesiser`,
+  extended Kalman filter, `MultiMeasurementInitiator`, `UpdateTimeStepsDeleter`);
+  its licence notice is in `THIRD_PARTY_LICENSES`. The optional
+  `tracking_stonesoup` backend runs Stone Soup itself.
 
 ## Performance / algorithms
 

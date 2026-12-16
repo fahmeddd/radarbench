@@ -68,7 +68,7 @@ FORMAT = 1  # bump when the file layout changes
 #: Package files that cannot change a detection: the tracker, the desktop app, plots and the validation
 #: harnesses (a harness's detection functions are hashed through ``code`` instead). Paths relative to
 #: the package folder; a folder name excludes everything under it.
-EXCLUDED_SOURCES = ("tracking.py", "tracking_stonesoup.py", "plotting.py", "studio", "validation")
+EXCLUDED_SOURCES = ("tracking.py", "tracking_stonesoup.py", "tracking_gnn.py", "plotting.py", "studio", "validation")
 
 
 class Uncacheable(TypeError):

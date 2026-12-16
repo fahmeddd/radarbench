@@ -112,7 +112,9 @@ def run_chain(seq_dir, track: bool = True, max_frames: int | None = None, cluste
     returned are then the merged ones. ``settings`` is an optional ``PipelineSettings``.
     ``tracker``: extra :class:`radarbench.Tracker` keyword arguments (e.g. :data:`ROBUST_TRACKER`), or a
     ready tracker object with ``update(detections, t)`` (e.g. a
-    :class:`radarbench.tracking_stonesoup.StoneSoupTracker`), used as it is.
+    :class:`radarbench.tracking_stonesoup.StoneSoupTracker`), used as it is; ``"gnn"`` makes a
+    :class:`radarbench.tracking_gnn.GNNTracker` (the port of Stone Soup's GNN tracker) with the comparison
+    settings of ``tracking_scores.gnn_factory("ti")``.
     ``max_range_std``: a detection whose ``range_std`` is larger than this (m) is given none, so the
     tracker uses its own ``range_std``. Kept for old scripts; no longer needed: before December 2026
     the pipeline modelled a TDM-MIMO range peak as an unwindowed one, whose 3-point interpolation error
@@ -123,6 +125,11 @@ def run_chain(seq_dir, track: bool = True, max_frames: int | None = None, cluste
     from dataclasses import replace
     if not track:
         trk = None
+    elif isinstance(tracker, str):
+        from .tracking_scores import tracker_factory
+        make = tracker_factory("ti", tracker)
+        trk = make() if make is not None else rb.Tracker(
+            **{"sigma_a": 2.0, "range_std": 0.1, "angle_std_deg": 1.0, "velocity_std": 0.1})
     elif tracker is not None and not isinstance(tracker, dict):
         trk = tracker
     else:
@@ -242,6 +249,7 @@ def score(per_frame: dict, labels: dict, *, kind: str = "detections", gate_r: fl
         "velocity_off_by_2": float(np.mean(np.abs(dv) > 2.0)) if len(dv) else np.nan,
         "velocity_sign_agrees": float(np.mean(np.sign(got_v[mv]) == np.sign(true_v[mv]))) if len(dv) else np.nan,
         "fraction_moving": float(np.nanmean(np.abs(true_v) > moving)),
+        "velocity_errors": [(k, float(e)) for k, e in zip(np.array(keys)[mv], dv)],  # (label frame, error) pairs
     }
 
 

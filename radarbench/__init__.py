@@ -20,7 +20,8 @@ beamforming   tapers, nulls, MVDR/LCMV/GSC/SMI, robust MVDR, sidelobe canceller,
 detection     peak grouping, sub-bin interpolation, Detection objects
 pointcloud    3-D clouds, accumulation, DBSCAN, PCD/CSV export
 microdoppler  spectrograms, measured target models, features, classifiers
-tracking      EKF multi-target tracker, alpha-beta filter
+tracking      EKF multi-target tracker (beta, low false tracks), alpha-beta filter
+tracking_gnn  GNN tracker ported from Stone Soup: the default tracker (make_tracker)
 sar           synthetic-aperture imaging by backprojection
 ambiguity     staggered-PRF unwrapping, ambiguity function
 calibration   receive-channel calibration from a reference target [calib3d]
@@ -72,6 +73,7 @@ from .processing import (doppler_process, get_window, mti_filter, noncoherent_po
 from .sar import backproject
 from .simulate import CartesianTarget, Target, simulate_frame, simulate_scene
 from .tracking import AlphaBetaFilter, Track, Tracker
+from .tracking_gnn import GNNTracker, make_tracker
 from .waveforms import (FMCW, PMCW, TDMMIMO, C, CWDoppler, LFMPulse, MismatchedFilter, NLFMPulse, PhaseCodedPulse,
                         Pulsed, RectPulse, SteppedFrequency, Waveform, barker, codes, frank, p4, ula, ura)
 

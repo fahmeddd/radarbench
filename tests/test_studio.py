@@ -342,7 +342,8 @@ def test_device_registry_routing(tmp_path):
             "def f(dets, ctx):\n    return [d for d in dets if d.snr_db > 20]\n")
         registry.load_plugin(tmp_path / "strong.py")
         seen = []
-        out = core.run_map_compare(src2, core.ChainSpec(), core.ChainSpec(detections="studio_test_snr20"),
+        pin = {"tracker": "radarbench"}   # pinned: 4 frames; RadarBench's 3-of-5 confirms, GNN needs 5 updates
+        out = core.run_map_compare(src2, core.ChainSpec(**pin), core.ChainSpec(detections="studio_test_snr20", **pin),
                                    progress=lambda i, n, frs, scs, t: seen.append(frs))
         assert out["a"]["detections_per_frame"] == 2 and out["b"]["detections_per_frame"] == 1
         assert seen[-1][0].extras["device_tracks"][0]["id"] == 1

@@ -9,7 +9,9 @@
 
 ``--a`` / ``--b`` take comma-separated ``key=value`` pairs: clutter, cfar, angle,
 detections (or filter), pfa, guard (e.g. 2x2), train (e.g. 4x8), os_k_frac,
-range_window, doppler_window. Unset keys keep the stock defaults.
+range_window, doppler_window, and for tracking tracker (gnn, the default: the Stone Soup GNN port;
+or radarbench), association and motion (RadarBench's tracker only; setting either selects it).
+Unset keys keep the stock defaults.
 
 Batch exit codes (for CI): 0 = ran and B did not regress beyond the allowed margin
 (or there is no truth to judge), 1 = error (bad plugin, unknown stage or scenario),

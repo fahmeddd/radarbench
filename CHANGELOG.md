@@ -74,6 +74,95 @@ only fix bugs.
   reads 2.1x at 1e-6 (upper limit 2.6x). No second radar qualifies: the Glasgow 5.8 GHz and Rad-R 77 GHz radars'
   fast cells hold persistent Doppler lines, KTH/SAAB has too few cells, RaDICaL and ColoRadar cannot be reached.
   See docs/validation.md, section 8.
+### Changed (behaviour change: the default tracker)
+- **The default tracker is now the Stone Soup GNN port** (`radarbench.tracking_gnn.GNNTracker`), with
+  exactly the settings verified against Stone Soup (`sigma_a=2`, `range_std=0.1`, `angle_std_deg=1`,
+  `velocity_std=0.1`, `min_points=5`). It applies to `bench.run_chain` / `bench.compare` with
+  `track=True` or a `track` dict without `"tracker"`, RadarBench Studio (new `tracker` chain key and
+  "Tracker" box; GUI, batch and CLI) and the new `radarbench.make_tracker()`. It keeps hold of more objects,
+  people especially, but makes more fake tracks: on the round-3 CARRADA exam pedestrians 0.88 vs 0.73
+  covered, 0.33 vs 0.20 fake tracks per frame, 1.69 vs 1.00 tracks per car.
+- **To get the old tracker back:** `track={"tracker": "radarbench", ...}` in the bench (a `track` dict
+  with RadarBench-only settings such as `confirm_hits` and no `"tracker"` now raises a `TypeError` saying
+  so), `--b tracker=radarbench` in Studio (setting `association=` or `motion=` also selects it),
+  `radarbench.make_tracker("radarbench")`, or `radarbench.Tracker(...)`, which is unchanged. RadarBench's
+  tracker stays beta, now described as the optional low-false-track tracker. The validation harnesses keep
+  it as their default (their frozen settings files describe it); pass `tracker="gnn"` there.
+- `GNNTracker(use_angle="auto")` (used by `make_tracker`) decides once, on the first usable frame, whether the
+  radar measures angle. The GNN tracker needs range; CW Doppler-only radars need `tracker="radarbench"`.
+
+### Added (GNN tracker ported from Stone Soup)
+- **`radarbench.tracking_gnn.GNNTracker`**: a NumPy port (SciPy optional) of the Stone Soup tracking
+  framework's GNN pipeline, version 1.9.1 (MIT licence; adapted with credit, notice in the file header and
+  in the new `THIRD_PARTY_LICENSES`, which the sdist and wheel now ship): constant-velocity EKF with the
+  same finite-difference Jacobian and bearing wrapping, Mahalanobis gating with `missed_distance`,
+  `GNNWith2DAssignment`, `MultiMeasurementInitiator` and `UpdateTimeStepsDeleter`. Same `update(detections, t)`
+  call and track fields as `StoneSoupTracker`; no `stonesoup` package needed; 18-37x faster.
+- **Equivalence with real Stone Soup**, bar committed before any comparison
+  (`tests/gnn_port_equivalence_bar.json`): with identical detections the port gave the same tracks,
+  assignments, states and covariances, bit for bit, on every CARRADA, TI AWR1843 and RadarScenes sequence of
+  the parity runs, so every score equals Stone Soup's. `radarbench.validation.gnn_equivalence` (lockstep
+  comparison), golden reference `tests/gnn_port_golden.json` (`benchmarks/gnn_port_golden.py`), tests
+  `tests/test_tracking_gnn.py` (no Stone Soup needed) and `tests/test_validation_tracking_gnn.py` (real data).
+- **`tracker="gnn"`** in `carrada.track_quality`, `raw_adc_awr1843.run_chain` and `tracking_scores.ti_scores`,
+  `tracker_factory="gnn"` / `"stonesoup"` in `carrada_scores` and `radarscenes_track_scores`;
+  `tracking_scores.gnn_factory`, `tracker_factory`. Defaults unchanged.
+- New maturity entry, **stable** after an independent review (16 December 2026; scope "verified port of
+  Stone Soup 1.9.1's GNN; real-data performance reported, absolute bars not all met"), real-data
+  results in docs/validation.md section 10, and when to use which tracker in docs/tracking.md, section 11e.
+
+### Added (tracking round 3: the people coverage gap)
+- **`Tracker(confirm_window=None)`**: M hits at any time; a tentative track ends only after
+  `tentative_max_misses` misses in a row. Opt-in; default unchanged.
+- **`benchmarks/tracking_gap_study.py`**: cause of every pedestrian/cyclist frame Stone Soup GNN covers and
+  RadarBench misses, and component swaps. On 12 tuning sequences the gap is tracks not yet confirmed, not
+  missing detections.
+- **13 more CARRADA sequences** used, chosen by a written label-only rule: 9 tuning
+  (`carrada.ROUND3_TUNING_SEQUENCES`), 4 exam (`carrada.ROUND3_EXAM_SEQUENCES`, scored once);
+  `carrada.HELD_OUT_SEQUENCES` now names the five held-out sequences explicitly.
+- **`carrada.ANYWINDOW_TRACKING`** (frozen in `tests/tracking_final_exam_settings_r3.json`): raises people
+  coverage on the untouched exam set (pedestrians 0.73 -> 0.81) but does not reach parity with Stone Soup
+  GNN; tracking stays beta. `tests/test_validation_tracking_round3.py` re-runs the numbers.
+
+### Added (tracking round 2: grouping, parity with Stone Soup)
+- **Tracking bar for stable is now parity with Stone Soup GNN** on identical detections (set before the
+  results; tracking only). Coverage per class within 0.02, false tracks at most 1.10 x, tracks per object
+  at most +0.05, GOSPA at most 1.05 x, velocity bias at most 0.05 m/s worse; on every held-out dataset and
+  the final exam. Not met: the default tracker fails coverage on CARRADA and RadarScenes held-out; tracking
+  stays beta. See docs/validation.md, section 10.
+- **`cluster_detections(space="xy", xy_gap=..., noise_sigmas=...)`**: opt-in grouping by distance on the
+  ground (metres) and Doppler, optionally widened by each detection's position error. The default rule
+  splits most RadarScenes cars into 2+ groups; on the TI AWR1843 car, coverage rises from 0.30 to 0.67.
+- **`tracking_scores.parity_check`, `PARITY`, `stonesoup_factory`**; `carrada.PARITY_TRACKING` (a candidate,
+  frozen in `tests/tracking_final_exam_settings_parity.json` before held-out scoring);
+  `benchmarks/grouping_split_study.py`; `tests/test_validation_tracking_parity.py` (realdata, slow; its
+  Stone Soup RadarScenes part runs with `RADARBENCH_RUN_LONG=1`).
+
+### Added (tracking: confirmation and reporting rules)
+- **`Tracker(confirmed_first=True)`**: track-priority association. Confirmed tracks are paired with
+  detections first and tentative tracks share the rest, so a young duplicate track can no longer take the
+  detection its object's confirmed track needed. Off by default.
+- **`Tracker(report_misses=m)`**: a confirmed track is reported only while it has missed at most `m` frames
+  in a row; it is still kept until `max_misses`, so it resumes with the same id. Off by default.
+- **`carrada.PRIORITY_TRACKING`**: the robust settings plus both rules and 4-of-5 confirmation, chosen on the
+  tuning data. Scored once on held-out data: coverage up for every class except the TI pedestrian (CARRADA
+  pedestrians 0.66 -> 0.70, cyclists 0.86 -> 0.88, cars 0.91 -> 0.93; TI car 0.30 -> 0.38; RadarScenes cars
+  0.68 -> 0.71), RadarScenes false tracks 0.62 -> 0.48 per scan, CARRADA false tracks unchanged (0.12). It
+  still misses the stable bars, and is not the default (the frozen final exam fixes `ROBUST_TRACKING`).
+  Tracking stays beta. See docs/validation.md, section 10.
+- **`benchmarks/tracking_confirmation_study.py`**: M-of-N, score-based (likelihood-ratio) and clutter-map
+  confirmation, and the two new rules, compared on the tuning data at matched false-track rates. Score-based
+  and clutter-map confirmation were no better than M-of-N and were not added to the tracker.
+- **Velocity against truth with 95 % intervals** in `tracking_scores`: `carrada_scores` now reports each
+  class's velocity error (median with a cluster-bootstrap interval by object pass) and sign agreement;
+  `ti_scores` and `radarscenes_track_scores` add `velocity_error_ci` (the frozen RadarScenes outputs are
+  unchanged). New `tracking_scores.bootstrap_median`.
+- `tests/test_validation_tracking_priority.py` (realdata, slow) re-runs every new number.
+
+### Changed (tracking)
+- `Tracker`: the confirmation, tentative-deletion and clutter-density decisions are now small methods
+  (`_evidence_enough`, `_tentative_dead`, `_clutter_at`) so other rules can be studied by subclassing;
+  results are unchanged.
 
 ### Added (Stone Soup cross-check, detection cache, test tiers)
 - **`unfold_velocity(v_measured, v_max, v_hint)`** (`radarbench.ambiguity`, also top-level): recovers a

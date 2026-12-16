@@ -228,9 +228,56 @@ def extract_detections(
     return out
 
 
+def _group_xy(dets, xy_gap: float, velocity_gap: float, noise_sigmas: float, method: str) -> np.ndarray:
+    """Group labels for :func:`cluster_detections` with ``space="xy"``: distance on the ground (x, y) and in
+    Doppler. Pair i, j is close when (d_xy / g_ij)^2 + (dv / velocity_gap)^2 <= 1, with
+    g_ij = sqrt(xy_gap^2 + noise_sigmas^2 (s_i^2 + s_j^2)) and s the detection's position error along the
+    line joining them. "chain": single linkage; "seeded": the strongest free detection takes its close ones."""
+    n = len(dets)
+    r = np.array([d.range for d in dets], float)
+    th = np.radians([d.angle_deg for d in dets])
+    p = np.column_stack([r * np.sin(th), r * np.cos(th)])
+    v = np.array([d.velocity for d in dets], float)
+    d = p[:, None, :] - p[None, :, :]
+    dist = np.linalg.norm(d, axis=2)
+    g2 = np.full((n, n), xy_gap ** 2)
+    if noise_sigmas > 0:
+        rs = np.array([d_.range_std or 0.0 for d_ in dets], float)
+        cs = r * np.radians([d_.angle_std_deg or 0.0 for d_ in dets])  # cross-range error, m
+        u = np.column_stack([np.sin(th), np.cos(th)])                    # line of sight
+        with np.errstate(invalid="ignore", divide="ignore"):
+            e = np.where(dist[..., None] > 0, d / dist[..., None], 0.0)  # unit vector i -> j
+        along = np.abs(np.einsum("ijk,ik->ij", e, u))                   # cos of angle to i's line of sight
+        var_i = (rs[:, None] * along) ** 2 + (cs[:, None] ** 2) * (1 - along ** 2)
+        along_j = np.abs(np.einsum("ijk,jk->ij", e, u))
+        var_j = (rs[None, :] * along_j) ** 2 + (cs[None, :] ** 2) * (1 - along_j ** 2)
+        g2 = g2 + noise_sigmas ** 2 * (var_i + var_j)
+    dv = np.where(np.isfinite(v[:, None] - v[None, :]), v[:, None] - v[None, :], np.inf)
+    close = dist ** 2 / g2 + (dv / velocity_gap) ** 2 <= 1.0
+    labels = np.full(n, -1)
+    if method == "chain":
+        g = 0
+        for i in range(n):
+            if labels[i] >= 0:
+                continue
+            stack, labels[i] = [i], g
+            while stack:
+                k = stack.pop()
+                for j in np.flatnonzero(close[k] & (labels < 0)):
+                    labels[j] = g
+                    stack.append(j)
+            g += 1
+    else:
+        for g, i in enumerate(np.argsort([-d_.power for d_ in dets], kind="stable")):
+            if labels[i] < 0:
+                labels[close[i] & (labels < 0)] = g
+    return labels
+
+
 def cluster_detections(detections, range_gap: float = 1.0, velocity_gap: float = 2.0,
                        angle_gap_deg: float | None = 10.0, position: str = "centroid",
-                       method: str = "seeded", uncertainty: str = "spread") -> list[Detection]:
+                       method: str = "seeded", uncertainty: str = "spread", space: str = "polar",
+                       xy_gap: float = 2.5, noise_sigmas: float = 0.0) -> list[Detection]:
     """Merge the detections that belong to one object into a single detection.
 
     First principles: a radar's resolution cell is small (centimetres to tens of
@@ -273,6 +320,16 @@ def cluster_detections(detections, range_gap: float = 1.0, velocity_gap: float =
     member's values, which describe how well *one echo* was measured. A
     single-detection group keeps its own values.
 
+    ``space="xy"`` (opt-in, needs angles) measures the distance on the ground instead: positions
+    ``x, y`` in metres (gap ``xy_gap``) and Doppler (gap ``velocity_gap``). In range and angle a fixed
+    angle gap means very different distances: 10 deg is 0.9 m at 5 m but 8.7 m at 50 m, so a car
+    close by is split while two cars far away are joined. On the ground the gap is what it says.
+    ``noise_sigmas`` > 0 widens the position gap of each pair by that many standard deviations of
+    their position errors (``range_std`` along the line of sight, range x ``angle_std_deg`` across
+    it, from the detections), since two echoes of one object can only be judged as close as they are
+    measured. With ``space="xy"`` and ``uncertainty="spread"`` the merged detection's
+    ``angle_std_deg`` also includes the spread of the members' angles.
+
     The trade-off: objects closer than the gaps in *every* coordinate merge. Two
     people walking side by side at the same speed become one detection, as they
     would for any radar that cannot resolve them. Choose gaps just larger than one
@@ -288,6 +345,8 @@ def cluster_detections(detections, range_gap: float = 1.0, velocity_gap: float =
         raise ValueError("method must be 'seeded' or 'chain'")
     if uncertainty not in ("member", "spread"):
         raise ValueError("uncertainty must be 'member' or 'spread'")
+    if space not in ("polar", "xy"):
+        raise ValueError("space must be 'polar' or 'xy'")
     dets = list(detections)
     if len(dets) < 2:
         return dets
@@ -296,7 +355,10 @@ def cluster_detections(detections, range_gap: float = 1.0, velocity_gap: float =
     if use_angle:
         cols.append(np.array([d.angle_deg for d in dets]) / angle_gap_deg)
     pts = np.column_stack(cols)
-    if method == "chain":
+    xy = space == "xy" and all(math.isfinite(d.angle_deg) for d in dets)
+    if xy:
+        labels = _group_xy(dets, xy_gap, velocity_gap, noise_sigmas, method)
+    elif method == "chain":
         labels = dbscan(pts, eps=1.0, min_samples=1)
     else:
         labels = np.full(len(dets), -1)
@@ -320,16 +382,20 @@ def cluster_detections(detections, range_gap: float = 1.0, velocity_gap: float =
         def mean(attr, w=w, members=members):
             return float(np.dot(w, [getattr(d, attr) for d in members]))
 
-        extra = {}
+        extra: dict = {}
+        if uncertainty == "spread" and xy:
+            ang = np.array([d.angle_deg for d in members], float)
+            a_var = float(np.dot(w, (ang - np.dot(w, ang)) ** 2))
+            extra["angle_std_deg"] = float(math.sqrt((best.angle_std_deg or 0.0) ** 2 + a_var))
         if uncertainty == "spread":
             def spread_std(attr, own, w=w, members=members):
                 vals = np.array([getattr(d, attr) for d in members], float)
                 var = float(np.dot(w, (vals - np.dot(w, vals)) ** 2))
                 return float(math.sqrt((own or 0.0) ** 2 + var))
-            extra = {"range_std": spread_std("range", best.range_std),
-                     "velocity_std": spread_std("velocity", best.velocity_std)}
+            extra.update({"range_std": spread_std("range", best.range_std),
+                          "velocity_std": spread_std("velocity", best.velocity_std)})
         out.append(replace(best, range=mean("range"), velocity=mean("velocity"),
-                           angle_deg=mean("angle_deg") if use_angle else best.angle_deg,
+                           angle_deg=mean("angle_deg") if (use_angle or xy) else best.angle_deg,
                            power=float(sum(d.power for d in members)), **extra))
     out.sort(key=lambda d: d.range)
     return out

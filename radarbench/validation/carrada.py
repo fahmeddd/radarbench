@@ -290,6 +290,36 @@ ROBUST_TRACKING = {"tracker": {"confirm_hits": 5, "confirm_window": 6, "merge_ra
                                "sidelobe_db": 6.0},
                    "cluster": {"uncertainty": "spread"}}
 TUNING_SEQUENCES = ("2019-09-16-12-52-12", "2019-09-16-13-11-12", "2020-02-28-12-16-05")
+#: The five held-out sequences of section 10 (named, so adding more CARRADA sequences under the same data
+#: folder does not change them).
+HELD_OUT_SEQUENCES = ("2019-09-16-12-55-51", "2020-02-28-12-17-57", "2020-02-28-13-08-51", "2020-02-28-13-11-45",
+                      "2020-02-28-13-14-35")
+#: Round 3 (docs/validation.md, section 10), chosen by a written rule on labels only: sequences with a
+#: pedestrian or cyclist among other movers; split "Train" -> tuning, "Test"/"Validation" -> exam (scored once).
+ROUND3_TUNING_SEQUENCES = ("2020-02-28-12-12-16", "2020-02-28-12-22-05", "2020-02-28-13-05-44", "2020-02-28-13-06-53",
+                           "2020-02-28-13-09-58", "2020-02-28-13-10-51", "2020-02-28-13-12-42", "2020-02-28-13-13-43",
+                           "2020-02-28-13-15-36")
+ROUND3_EXAM_SEQUENCES = ("2020-02-28-12-13-54", "2020-02-28-12-20-22", "2020-02-28-12-23-30", "2020-02-28-13-07-38")
+#: Candidate settings from the December 2026 confirmation study (``benchmarks/tracking_confirmation_study.py``,
+#: chosen on the tuning data only): ROBUST_TRACKING plus track-priority association
+#: (``confirmed_first``), confirmed tracks reported for at most one missed frame (``report_misses``) and
+#: 4-of-5 confirmation. Scored once on the held-out data (docs/validation.md, section 10). Not the default:
+#: the frozen final exam (tests/tracking_final_exam_settings.json) fixes ROBUST_TRACKING.
+PRIORITY_TRACKING = {"tracker": {**ROBUST_TRACKING["tracker"], "confirm_hits": 4, "confirm_window": 5,
+                                 "confirmed_first": True, "report_misses": 1},
+                     "cluster": dict(ROBUST_TRACKING["cluster"])}
+#: Candidate for the parity bar (docs/validation.md, section 10): ROBUST_TRACKING with 3-of-5 confirmation,
+#: ``confirmed_first`` and ``report_misses=1``, chosen against Stone Soup GNN on the tuning data only and
+#: frozen in tests/tracking_final_exam_settings_parity.json before any held-out scoring. Not the default.
+PARITY_TRACKING = {"tracker": {**ROBUST_TRACKING["tracker"], "confirm_hits": 3, "confirm_window": 5,
+                               "confirmed_first": True, "report_misses": 1},
+                   "cluster": dict(ROBUST_TRACKING["cluster"])}
+#: Round-3 candidate (docs/validation.md, section 10): ROBUST_TRACKING with 4 hits at any time
+#: (``confirm_window=None``) and ``confirmed_first``; chosen against Stone Soup GNN on the tuning data only and
+#: frozen in tests/tracking_final_exam_settings_r3.json before it was scored. Not the default.
+ANYWINDOW_TRACKING = {"tracker": {**ROBUST_TRACKING["tracker"], "confirm_hits": 4, "confirm_window": None,
+                                  "confirmed_first": True},
+                      "cluster": dict(ROBUST_TRACKING["cluster"])}
 
 
 def incompletely_labelled_frames(seq_dir) -> set[int]:
@@ -387,11 +417,14 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
     tracks with ``id``, ``range`` and ``radial_velocity``, e.g.
     :class:`radarbench.tracking_stonesoup.StoneSoupTracker`) used instead of building
     :class:`radarbench.Tracker` from ``tracking["tracker"]``; ``tracking["cluster"]`` still applies.
+    ``tracker="gnn"`` uses :class:`radarbench.tracking_gnn.GNNTracker` (the port of Stone Soup's GNN
+    tracker) with the comparison settings of ``tracking_scores.gnn_factory("carrada")``.
 
     ``details=True`` adds ``"records"``, the per-frame raw material for pooling sequences and for
     bootstrap intervals (:mod:`radarbench.validation.tracking_scores`): ``boxes`` as (class, frame,
-    seen, tracks on it), ``chance`` as (class, frame, hit) and ``frames`` as (frame, complete, false
-    tracks, GOSPA).
+    seen, tracks on it), ``chance`` as (class, frame, hit), ``frames`` as (frame, complete, false
+    tracks, GOSPA) and ``velocity`` as (class, frame, track radial velocity, box Doppler centre) for the
+    boxes behind ``velocity_error_median``.
     """
     import radarbench as rb
     from radarbench.tracking import gospa
@@ -400,6 +433,10 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
     boxes = read_boxes(seq_dir)
     incomplete = incompletely_labelled_frames(seq_dir)
     v_ax, r_ax = axes()
+    if isinstance(tracker, str):
+        from .tracking_scores import tracker_factory
+        make = tracker_factory("carrada", tracker)
+        tracker = None if make is None else make()
     trk = tracker if tracker is not None else rb.Tracker(
         **{"sigma_a": 2.0, "range_std": 0.1, "velocity_std": 0.2, "use_angle": False, **cfg.get("tracker", {})})
     cluster = cfg.get("cluster")
@@ -410,7 +447,7 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
     shifted = {k: labelled[(i + len(labelled) // 2) % len(labelled)] for i, k in enumerate(labelled)}
     g_sum = np.zeros(4)
     tr_of, vis_of = {}, {}
-    rec_boxes, rec_frames = [], []
+    rec_boxes, rec_frames, rec_vel = [], [], []
     for k, raw in _map_detections(seq_dir, frames, k_int, pfa):
         dets = raw if cluster is None else rb.cluster_detections(raw, **{**cluster, "angle_gap_deg": None})
         tracks = trk.update(dets, k * CONVENTIONS["frame_period_s"])
@@ -438,6 +475,7 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
             if g.any() and abs(vc) > 0.5:
                 j = np.flatnonzero(g)[np.argmin(np.abs(tr[g, 1] - vc))]
                 per[c]["v"].append((tr[j, 1], vc))
+                rec_vel.append((CLASSES[c], k, float(tr[j, 1]), vc))
         off = ~used & (np.abs(tr[:, 1]) >= static_mps)
         g = None
         if k not in incomplete:
@@ -491,5 +529,5 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
             "velocity_sign_agrees": float(np.mean(np.sign(v[:, 0]) == np.sign(v[:, 1]))) if len(v) else float("nan"),
         }
     if details:
-        out["records"] = {"boxes": rec_boxes, "chance": rec_chance, "frames": rec_frames}
+        out["records"] = {"boxes": rec_boxes, "chance": rec_chance, "frames": rec_frames, "velocity": rec_vel}
     return out

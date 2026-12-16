@@ -1,0 +1,22 @@
+{
+  "what": "Equivalence bar for radarbench.tracking_gnn.GNNTracker, a pure NumPy/SciPy port of the Stone Soup GNN pipeline run by radarbench.tracking_stonesoup.StoneSoupTracker(association='gnn', filter='ekf') (Stone Soup 1.9.1). Set before any comparison was run.",
+  "set": "2026-12-16",
+  "compared_on": "identical detections, frame by frame, every track alive in either tracker (held tentative tracks and confirmed tracks), matched by their birth (frame and index of the detection that started them)",
+  "datasets": {
+    "carrada": "every CARRADA tuning, held-out and round-3 (tuning and exam) sequence on disk",
+    "ti_awr1843": ["2019_04_09_pms1000", "2019_04_09_bms1000", "2019_04_09_cms1000"],
+    "radarscenes": "the sequences used by tests/test_validation_tracking_parity.py (sequence_1, sequence_10, sequence_100)"
+  },
+  "tolerances": {
+    "track_count_per_frame": "identical (confirmed and held tracks)",
+    "assignments_per_frame": "identical: the same detection goes to the same track (or to no track) in every frame",
+    "state_abs": 1e-6,
+    "state_units": "m and m/s, every component of the state vector",
+    "covariance_rel": 1e-6,
+    "covariance_rule": "max |P_port - P_stonesoup| / max |P_stonesoup| per track and frame"
+  },
+  "metrics": "coverage, false tracks, tracks per object, GOSPA and velocity error equal to Stone Soup's to within rounding (3 decimals) once every mismatch is fixed or explained",
+  "why_not_bit_for_bit": "Stone Soup keeps bearings as Python objects and sums matrix products in a different order (object arrays, pinv per pair); the port uses float arrays and batched NumPy calls. Rounding differs in the last bits (about 1e-15 relative per operation), so exact floating-point equality is not expected; the tolerances are a million times larger than that and a million times smaller than anything that matters for a radar track.",
+  "result_note": "Added after the comparison: bit-exact everywhere, stricter than the bar; exact equality was not expected but was observed.",
+  "mismatch_rule": "every mismatch is investigated until it is fixed or explained (for example an exact cost tie that Stone Soup breaks by the memory order of a Python set)"
+}

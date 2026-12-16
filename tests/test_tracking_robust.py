@@ -191,6 +191,50 @@ def test_sidelobe_blanking_stops_ghost_births_only():
 def test_defaults_are_unchanged():
     t = rb.Tracker()
     assert t.range_rate_check is None and t.merge_range is None and t.sidelobe_db is None
+    assert t.confirmed_first is False and t.report_misses is None
+
+
+def _duplicate_steals(**kw):
+    """A confirmed track on an object; in frame 8 a weaker second echo of the object 0.25 m behind it
+    starts a tentative track; in frame 9 the object's only echo lies between the two, closer to the
+    tentative track's (looser) prediction. Returns which track id got frame 9's detection."""
+    trk = range_tracker(confirm_hits=3, confirm_window=5, **kw)
+    for k in range(12):
+        r = 30 - 3.0 * k * DT
+        d = [det(r, -3.0)]
+        if k == 8:
+            d.append(det(r + 0.25, -3.0, power=0.5))
+        if k == 9:
+            d = [det(r + 0.15, -3.0)]
+        trk.update(d, k * DT)
+        if k == 9:
+            got = [tid for tid, di in trk.last_assignment.items() if di == 0]
+    return got
+
+
+def test_confirmed_first_keeps_the_detection_on_the_confirmed_track():
+    assert _duplicate_steals() == [2]                       # old rule: the young duplicate wins
+    assert _duplicate_steals(confirmed_first=True) == [1]   # priority: the confirmed track keeps it
+
+
+def test_confirmed_first_same_as_gnn_without_tentative_tracks():
+    rng = np.random.default_rng(3)
+    frames = [[det(20 - 2 * k * DT + rng.normal(0, 0.05), -2 + rng.normal(0, 0.1)),
+               det(35 + 1 * k * DT + rng.normal(0, 0.05), 1 + rng.normal(0, 0.1))] for k in range(30)]
+    a = run(range_tracker(), frames)
+    b = run(range_tracker(confirmed_first=True), frames)
+    assert a == b
+
+
+def test_report_misses_hides_coasting_tracks_but_keeps_them():
+    frames = [[det(30 - 3 * k * DT, -3.0)] for k in range(10)] + [[]] * 3 + \
+             [[det(30 - 3 * k * DT, -3.0)] for k in range(13, 18)]
+    old = run(range_tracker(), frames)
+    new = run(range_tracker(report_misses=1), frames)
+    assert [len(f) for f in old[10:13]] == [1, 1, 1]   # coasted and reported for 3 frames
+    assert [len(f) for f in new[10:13]] == [1, 0, 0]   # reported for 1 missed frame only
+    assert {f[0][0] for f in new[13:] if f} == {old[9][0][0]}  # same id when the echoes come back
+    assert old[:10] == new[:10] and old[13:] == new[13:]
 
 
 def test_hand_over_deletes_the_weaker_partner_once():
@@ -214,3 +258,18 @@ def test_hand_over_deletes_the_weaker_partner_once():
     counts = Counter(tr.id for tr in trk.deleted_tracks)
     assert max(counts.values()) == 1, counts
     assert all(tr.status == "deleted" for tr in trk.deleted_tracks)
+
+
+def test_confirm_window_none_keeps_a_flickering_object():
+    """An object detected in frames 0,1,3,4,6 (two scattered misses): 5-of-6 drops its track at the second
+    miss and starts again; with no window it is confirmed at its 5th hit. Two misses in a row still end it."""
+    seen = [0, 1, 3, 4, 6, 7, 9, 10]
+    frames = [[det(30 - 3.0 * k * DT, -3.0)] if k in seen else [] for k in range(12)]
+    old = run(range_tracker(confirm_hits=5, confirm_window=6), frames)
+    new = run(range_tracker(confirm_hits=5, confirm_window=None), frames)
+    assert not any(old[:8]) and new[6]               # confirmed at the 5th hit (frame 6) only without a window
+    noise = [[det(10.0, 1.0)], [det(10.1, 1.0)], [], [], [det(10.4, 1.0)]]   # two misses in a row: gone
+    trk = range_tracker(confirm_hits=3, confirm_window=None)
+    run(trk, noise)
+    assert all(t.hits < 3 for t in trk.tracks) and not trk.confirmed_tracks
+    assert rb.Tracker().confirm_window == 5

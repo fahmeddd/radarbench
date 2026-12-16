@@ -71,6 +71,7 @@ from __future__ import annotations
 
 import functools
 import math
+import sys
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Sequence
@@ -522,6 +523,13 @@ class Tracker:
         N of the M-of-N rule. A tentative track is deleted as soon as M hits in
         its first N frames are impossible, or after ``tentative_max_misses``
         consecutive misses. (3-of-5 with 2 consecutive misses is the old rule.)
+        ``None`` (opt-in): no window. A tentative track is confirmed at its M-th
+        hit whenever that comes, and ends only after ``tentative_max_misses``
+        misses in a row (Stone Soup's MultiMeasurementInitiator works this way).
+        Why: a weak, flickering echo (a walking person) is often missed in two
+        scattered frames out of six; a fixed window then throws away a real
+        object's track and starts again from zero, while a false alarm rarely
+        survives two misses in a row anyway.
     association : {"gnn", "jpda", "nn"}
         ``"gnn"``: optimal one-to-one assignment (Hungarian algorithm, each
         assignment costs ``d^2 - gate``, so leaving a track unassigned costs the
@@ -642,11 +650,28 @@ class Tracker:
         same radial speed as a much stronger one (a person beside a car, at the
         car's speed) is not started while that lasts; existing tracks are never
         affected.
+    confirmed_first : bool
+        Track-priority association (GNN and NN only; ``False`` = the old
+        behaviour). The confirmed tracks are assigned their detections first,
+        and the tentative tracks share the detections that are left. Without it
+        a young duplicate track (a second echo of the same object that has not
+        been confirmed) competes on equal terms and can take the detection that
+        the object's own confirmed track needed, so the reported track misses a
+        frame in which the object was seen. A confirmed track has already shown
+        it is real; a tentative one has not, so it should not win a tie.
+    report_misses : int or None
+        Report a confirmed track only while it has missed at most this many
+        frames in a row (``None`` = report it until it is deleted, the old
+        behaviour). The track is still kept and predicted until ``max_misses``,
+        so it carries on with the same id when its detections come back. Why: a
+        track that coasts without detections is a guess, and the guess gets worse
+        each frame; when the object has stopped, left the beam or was never
+        there, every coasted frame is a reported track on nothing.
     """
 
     def __init__(self, sigma_a: float = 3.0, range_std: float = 1.0, angle_std_deg: float = 1.5,
                  velocity_std: float = 0.3, gate: float = 11.34, confirm_hits: int = 3,
-                 max_misses: int = 3, cross_velocity_std: float = 15.0, *, confirm_window: int = 5,
+                 max_misses: int = 3, cross_velocity_std: float = 15.0, *, confirm_window: int | None = 5,
                  tentative_max_misses: int = 2, association: str = "gnn", motion="cv",
                  turn_rate_std: float = 0.2, pd: float = 0.9, clutter_density: float = 1e-3,
                  birth_density: float | None = None, use_angle: bool = True, jpda_max_hypotheses: int = 20000,
@@ -655,7 +680,8 @@ class Tracker:
                  ego_estimator: dict | None = None, target_height: float = 0.0,
                  range_rate_check: float | None = None, range_rate_span: float = 0.4,
                  merge_range: float | None = None, merge_velocity: float = 0.5, merge_frames: int = 5,
-                 sidelobe_db: float | None = None, sidelobe_velocity: float = 0.5):
+                 sidelobe_db: float | None = None, sidelobe_velocity: float = 0.5,
+                 confirmed_first: bool = False, report_misses: int | None = None):
         self.sigma_a = sigma_a
         self.range_std, self.angle_std, self.velocity_std = range_std, math.radians(angle_std_deg), velocity_std
         self.R = np.diag([range_std**2, self.angle_std**2, velocity_std**2])
@@ -665,7 +691,8 @@ class Tracker:
         self._thr[3] = gate
         self._thr_ex_cache: dict[tuple[float, int], float] = {}  # see _exclusion_threshold
         self.confirm_hits = confirm_hits
-        self.confirm_window = max(confirm_window, confirm_hits)
+        # None: no window (M hits at any time while alive; see the docstring)
+        self.confirm_window = sys.maxsize if confirm_window is None else max(confirm_window, confirm_hits)
         self.tentative_max_misses = tentative_max_misses
         self.max_misses = max_misses
         self.cross_velocity_std = cross_velocity_std
@@ -692,6 +719,8 @@ class Tracker:
         self.merge_range, self.merge_velocity = merge_range, float(merge_velocity)
         self.merge_frames = max(1, int(merge_frames))
         self.sidelobe_db, self.sidelobe_velocity = sidelobe_db, float(sidelobe_velocity)
+        self.confirmed_first = bool(confirmed_first)
+        self.report_misses = None if report_misses is None else max(0, int(report_misses))
         self._together: dict[tuple[int, int], int] = {}  # (older id, younger id) -> frames moving together
         self.merged: list[tuple[int, int]] = []  # (kept id, removed id) of every merge
         self._ego = None  # world frame: the radar's EgoState at the current update
@@ -1006,7 +1035,7 @@ class Tracker:
         else:
             xs, ps, mu = [np.array([v])], [np.array([[rv]])], np.ones(1)
         tr = Track(self._next_id, np.full(4, np.nan), np.full((4, 4), np.nan), kind=kind, born=t,
-                   score=math.log(self.birth_density / self.clutter_density), model_probs=mu,
+                   score=math.log(self.birth_density / self._clutter_at(det)), model_probs=mu,
                    window=[True])
         if kind == "xy" and self._ego is not None:
             tr.frame, tr.ego = "world", self._ego
@@ -1240,6 +1269,27 @@ class Tracker:
         if pairs:
             self._remove(pairs)
 
+    def _clutter_at(self, det: Detection) -> float:
+        """False-alarm density where ``det`` lies (for the track score)."""
+        return self.clutter_density
+
+    def _met_m_of_n(self, tr: Track) -> bool:
+        return sum(tr.window[:self.confirm_window]) >= self.confirm_hits
+
+    def _evidence_enough(self, tr: Track) -> bool:
+        """Has a tentative track shown enough to be reported (before the range-rate and part-of tests)?"""
+        return sum(tr.window) >= self.confirm_hits
+
+    def _tentative_dead(self, tr: Track) -> bool:
+        """Should a tentative track be dropped this frame?"""
+        if self._met_m_of_n(tr):
+            # met M of N and waits only for the range-rate test (or for the confirmed track it
+            # moves with to end): it has shown it persists, so it ends like a confirmed track
+            return tr.misses > self.max_misses
+        left = max(self.confirm_window - len(tr.window), 0)
+        return (tr.misses >= self.tentative_max_misses
+                or sum(tr.window[:self.confirm_window]) + left < self.confirm_hits)
+
     def _confirm(self, tr: Track, t: float) -> None:
         tr.confirmed, tr.status, tr.confirmed_at = True, "confirmed", t
 
@@ -1315,6 +1365,20 @@ class Tracker:
             cost[ti, di] = d2 - self._threshold(dof)  # < 0: better than leaving the track unassigned
         cost[np.arange(n_t), n_d + np.arange(n_t)] = 0.0
         return [(ti, di) for ti, di in _assign(cost) if di < n_d and cost[ti, di] < big / 2]
+
+    def _assign_by_priority(self, gated, n_d) -> list[tuple[int, int]]:
+        """Confirmed tracks are assigned first; the other tracks share the detections left over."""
+        pairs = []
+        for group in ([ti for ti, tr in enumerate(self.tracks) if tr.confirmed],
+                      [ti for ti, tr in enumerate(self.tracks) if not tr.confirmed]):
+            taken = {di for _, di in pairs}
+            pos = {ti: a for a, ti in enumerate(group)}
+            sub = {(pos[ti], di): v for (ti, di), v in gated.items() if ti in pos and di not in taken}
+            if not sub:
+                continue
+            got = (self._assign_gnn(sub, len(group), n_d) if self.association == "gnn" else self._assign_nn(sub))
+            pairs += [(group[a], di) for a, di in got]
+        return pairs
 
     @staticmethod
     def _assign_nn(gated) -> list[tuple[int, int]]:
@@ -1454,13 +1518,16 @@ class Tracker:
             hits, det_weight = self._associate_jpda(gated, dets, t)
             unused = [di for di in range(len(dets)) if det_weight[di] < 0.5]
         else:
-            pairs = (self._assign_gnn(gated, len(self.tracks), len(dets)) if self.association == "gnn"
-                     else self._assign_nn(gated))
+            if self.confirmed_first:
+                pairs = self._assign_by_priority(gated, len(dets))
+            else:
+                pairs = (self._assign_gnn(gated, len(self.tracks), len(dets)) if self.association == "gnn"
+                         else self._assign_nn(gated))
             hits = set()
             for ti, di in pairs:
                 tr = self.tracks[ti]
                 d2, dof, comps, s = gated[(ti, di)]
-                tr.score += math.log(max(self.pd * _gauss(d2, s) / self.clutter_density, 1e-300))
+                tr.score += math.log(max(self.pd * _gauss(d2, s) / self._clutter_at(dets[di]), 1e-300))
                 tr.last_nis, tr.last_nis_dof = d2, dof
                 self._update_track(tr, [(1.0, dets[di], comps)])
                 self._record(tr, dets[di], t)
@@ -1483,8 +1550,7 @@ class Tracker:
                     tr.score += math.log(1 - pdpg)
             if not tr.confirmed:
                 tr.window.append(hit)
-                if (sum(tr.window) >= self.confirm_hits and self._range_rate_ok(tr)
-                        and not self._part_of_confirmed(tr)):
+                if self._evidence_enough(tr) and self._range_rate_ok(tr) and not self._part_of_confirmed(tr):
                     self._confirm(tr, t)
 
         # Birth exclusion: a detection just outside the gate of a track that got no
@@ -1505,17 +1571,7 @@ class Tracker:
             if tr.id in pending:  # already recorded in deleted_tracks by _remove
                 keep.append(tr)   # (dropped with the other merged tracks below)
                 continue
-            if tr.confirmed:
-                dead = tr.misses > self.max_misses
-            else:
-                left = max(self.confirm_window - len(tr.window), 0)
-                if sum(tr.window[:self.confirm_window]) >= self.confirm_hits:
-                    # met M of N and waits only for the range-rate test (or for the confirmed track it
-                    # moves with to end): it has shown it persists, so it ends like a confirmed track
-                    dead = tr.misses > self.max_misses
-                else:
-                    dead = (tr.misses >= self.tentative_max_misses
-                            or sum(tr.window[:self.confirm_window]) + left < self.confirm_hits)
+            dead = tr.misses > self.max_misses if tr.confirmed else self._tentative_dead(tr)
             if dead:
                 tr.status = "deleted"
                 self.deleted_tracks.append(tr)
@@ -1534,11 +1590,13 @@ class Tracker:
             tr.history.append((t, tr.state.copy()))
         if self._attitude_unknown and not self._turn_warned:
             self._check_unknown_turn()
-        return [tr for tr in self.tracks if tr.confirmed]
+        return self.confirmed_tracks
 
     @property
     def confirmed_tracks(self) -> list[Track]:
-        return [tr for tr in self.tracks if tr.confirmed]
+        """The confirmed tracks (with ``report_misses`` set: only those that missed at most that many frames in a row)."""
+        m = self.report_misses
+        return [tr for tr in self.tracks if tr.confirmed and (m is None or tr.misses <= m)]
 
 
 def nees(track: Track, truth_state) -> float:

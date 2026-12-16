@@ -1,7 +1,12 @@
 # Multi-target tracking, from first principles
 
 !!! warning "Beta"
-    Checked so far: One track per object (1.00-1.09 for people, cyclists and cars; buses and trucks 1.6-1.9). GOSPA (one number per frame for track distance, missed objects and false tracks; lower is better) on the same detections: CARRADA held-out 1.00 vs Stone Soup GNN 1.35, old tracker 1.56; JPDA compared on the tuning sequences only. Coverage where the detector saw the object is below the 90 % bar for CARRADA held-out pedestrians and cyclists (0.66 / 0.86; Stone Soup GNN covers those pedestrians better, 0.89), the TI car (0.30) and RadarScenes (tuning 0.81, held out 0.61-0.72), mainly because a new track needs 5 hits before it is reported and many objects are seen only briefly. CARRADA held-out false tracks: 0.119 per frame (bar 0.1). The final-exam dataset has not been run yet (download blocked; settings and scoring frozen in tests/tracking_final_exam_settings.json). Not yet proven: Coverage of at least 90 % for people and cyclists where the detector sees them (66-86 % on CARRADA held-out now), one track per bus or truck (1.6-1.9 now), objects crossing at near-zero radial speed, range_rate_check shown useful on real data, and an untouched final-exam recording. See [what's proven, and what's not yet](maturity.md).
+    Checked so far: Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA (pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six RadarScenes classes (cars 0.68 vs 0.75, pedestrians 0.61 vs 0.80). A candidate frozen beforehand (carrada.PARITY_TRACKING: 3-of-5, confirmed_first, report_misses=1) passes 19 of 20 RadarScenes tests but fails pedestrian coverage there (0.73 vs 0.80) and on CARRADA (0.78 vs 0.89), and tracks per object on two TI recordings. RadarBench has fewer false tracks (CARRADA 0.12 vs 0.28 per frame, RadarScenes 0.62 vs 0.94 per scan), fewer tracks per object and a lower GOSPA than Stone Soup everywhere. Neither meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground (cluster_detections space="xy", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers duplicates, false tracks and GOSPA on RadarScenes. Round 3 found, on 12 tuning sequences, that the people gap is a confirmation-timing effect (tracks on people not yet confirmed), not missing detections; a candidate confirming at 4 hits at any time (carrada.ANYWINDOW_TRACKING) raised people coverage on an untouched CARRADA exam set (pedestrians 0.73 to 0.81, cyclists 0.87 to 0.89 = Stone Soup) but still fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes final exam has not run (download blocked). Not yet proven: Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); an independent review. See [what's proven, and what's not yet](maturity.md).
+
+**Default tracker (since 16 December 2026):** the GNN tracker ported from the Stone Soup tracking
+framework, `radarbench.tracking_gnn.GNNTracker` ([section 11e](#11e-the-gnn-tracker-ported-from-stone-soup-the-default)).
+RadarBench's own tracker, explained on most of this page, stays available as `radarbench.Tracker` or
+`tracker="radarbench"`: fewer false tracks and duplicates, but it loses more people.
 
 This guide explains what `radarbench.tracking` does and *why*, starting from
 nothing. If you have done [Tutorial 4](tutorials/04_tracking.md) you have
@@ -319,6 +324,37 @@ switch; `Track.turn_rate` the estimated ω.)
   each miss adds `ln(1 − Pd·Pg)`. `Track.quality = 1 / (1 + e^(−score))` is the
   resulting probability that the track is real.
 
+**Three optional rules (off by default).**
+
+- **Confirmed tracks pick first (`confirmed_first=True`).** GNN (section 5)
+  finds the cheapest overall pairing of tracks and detections, and it treats
+  every track alike. But a young tentative track is often a second echo of an
+  object that already has a confirmed track, and its prediction is looser (it
+  has seen few detections), so it can sit "closer" in Mahalanobis terms and win
+  the object's detection. The confirmed track then misses a frame in which the
+  object was seen. With this option the confirmed tracks are paired first and
+  the tentative ones share what is left: a track that has already shown it is
+  real should not lose a tie to one that has not.
+- **Count hits at any time (`confirm_window=None`).** A fixed window (N of
+  M-of-N) throws away a tentative track that misses twice anywhere in its
+  first N frames. A walking person's echo flickers like that, so the track
+  starts again from zero and the person goes unreported for longer. With no
+  window, a tentative track is confirmed at its M-th hit whenever it comes,
+  and ends only after `tentative_max_misses` misses *in a row* (as in Stone
+  Soup's initiator); a false alarm rarely survives that anyway.
+- **Stop reporting a coasting track (`report_misses=m`).** A coasting track is
+  a guess that gets worse every frame. If the object has stopped, turned away
+  or was never there, each coasted frame is a reported track on nothing. With
+  this option a confirmed track is reported only while it has missed at most
+  `m` frames in a row. It is still kept and predicted until `max_misses`, so
+  if its detections return it carries on with the same ID.
+
+On real data (RadarScenes, CARRADA, TI AWR1843) these two, with 4-of-5
+confirmation (`radarbench.validation.carrada.PRIORITY_TRACKING`), raised
+coverage for every class and cut false tracks on RadarScenes, while CARRADA's
+false-track rate stayed the same; see
+[RadarBench on real data, section 10](validation.md#confirmation-and-reporting-rules-december-2026).
+
 **How many false tracks should I expect?** If false alarms arrive at density
 λ, a tentative track's gate of volume V catches at least one with probability
 `1 − exp(−λV)`. Following that through the M-of-N rule gives the expected
@@ -430,6 +466,16 @@ but sometimes swallow a weak object next to a strong one. Cars, longer than the
 default 1 m range gap, still get about two tracks; the next section deals with
 them.
 
+**Grouping on the ground (`space="xy"`, opt-in).** The default rule measures gaps in range (1 m),
+Doppler (2 m/s) and angle (10°). An angle gap is a different distance at every range: 10° is 0.9 m
+at 5 m but 8.7 m at 50 m, so a car close by falls apart into several groups while two cars far away
+can join. And a 1 m range gap is much shorter than a car. On RadarScenes the default rule splits most
+cars into two or more groups. `cluster_detections(dets, space="xy", xy_gap=3.0)` measures the gap on
+the ground in metres (plus Doppler). `noise_sigmas=k` widens each pair's gap by k standard deviations
+of their own position errors, because two echoes can only be judged as close as they are measured.
+On the TI AWR1843 car this lifted coverage from 30 % to 67 %. Numbers for every dataset are in
+[RadarBench on real data, section 10](validation.md#round-2-16-december-2026-grouping-and-parity-with-stone-soup-gnn).
+
 ## 11c. Parts, ghosts and spurs
 
 Grouping works inside one frame. Three more problems only show up over time, and
@@ -516,6 +562,94 @@ same Doppler, which is usually a leak of that stronger echo). The side-by-side
 numbers are in
 [RadarBench on real data, section 10](validation.md#10-tracking-on-carrada-ti-awr1843-and-radarscenes).
 
+**The bar for stable is parity with Stone Soup GNN.** Since 16 December 2026 the tracker is judged
+against Stone Soup GNN on identical detections, on every held-out dataset and on the final exam:
+coverage per class within 0.02 of Stone Soup's (or better), false tracks at most 1.10 × and GOSPA at
+most 1.05 × Stone Soup's, tracks per object at most 0.05 more, and velocity bias no more than 0.05 m/s
+worse. The absolute bars (90 % coverage, 0.1 false tracks per frame) are still reported. Details in
+[RadarBench on real data, section 10](validation.md#the-bar-for-stable-parity-with-stone-soup-gnn-set-16-december-2026-before-the-parity-results).
+
+## 11e. The GNN tracker ported from Stone Soup (the default)
+
+*Credit: `radarbench.tracking_gnn` is adapted from the Stone Soup tracking framework
+(https://github.com/dstl/Stone-Soup, version 1.9.1, MIT licence). Its copyright notice is at the top
+of the file and in `THIRD_PARTY_LICENSES`.*
+
+The Stone Soup backend of section 11d needs the `stonesoup` package. `GNNTracker` is the same tracker
+rewritten with NumPy alone (SciPy, if installed, solves the assignment exactly as Stone Soup does), so
+anyone can run it. **It is RadarBench's default tracker**: `bench.run_chain(..., track=True)`, RadarBench
+Studio and `radarbench.make_tracker()` use it. Its default settings are exactly the configuration
+verified against Stone Soup on the TI recordings (`sigma_a=2`, `range_std=0.1`, `angle_std_deg=1`,
+`velocity_std=0.1`, `min_points=5`). These differ from `StoneSoupTracker()`'s own defaults
+(`range_std=1.0`, `angle_std_deg=1.5`, `velocity_std=0.3`, `min_points=3`); the equivalence runs
+passed explicit settings to both. `make_tracker()` adds `use_angle="auto"`: the tracker decides **once**,
+on the first frame with a usable detection, whether to use angle (yes if any detection in that frame has
+one), and keeps that choice for the whole run.
+
+```python
+import radarbench as rb
+
+trk = rb.make_tracker()                 # the default: rb.GNNTracker(use_angle="auto"), verified settings
+old = rb.make_tracker("radarbench")     # RadarBench's own tracker (beta), same as rb.Tracker()
+tracks = trk.update(detections, t)      # same call for both
+```
+
+To get the old default back: `bench.run_chain(..., track={"tracker": "radarbench", ...})`, Studio
+`--b tracker=radarbench` (setting `association=` or `motion=` selects it too) or the "Tracker" box in
+the Studio window, or construct `radarbench.Tracker(...)` directly. The validation harnesses
+(`carrada.track_quality`, `raw_adc_awr1843.run_chain`, `tracking_scores.*`) keep RadarBench's tracker as
+their default, because their frozen settings files describe it; pass `tracker="gnn"` (or
+`tracker_factory="gnn"`) there. The GNN tracker needs range: for CW Doppler-only radars use
+RadarBench's tracker.
+
+**What it does, from first principles.** It repeats the steps of sections 2-8, in Stone Soup's way:
+
+1. *Predict* every track with a constant-velocity Kalman filter: move it by velocity x time, and grow
+   its uncertainty because the object may have accelerated.
+2. *Predict the measurement*: bearing, range and range rate (Doppler) that the radar would report.
+   These are curved functions of position and velocity, so the *extended* Kalman filter uses their
+   local slopes (the Jacobian), found as Stone Soup finds them: by nudging each state component by a
+   tiny step and watching the output change.
+3. *Gate*: for every track and detection, the Mahalanobis distance (the miss divided by its expected
+   spread, section 4). A detection further than `missed_distance` is not a candidate for that track.
+4. *Assign* with GNN (global nearest neighbour, section 5): the one-to-one pairing of tracks with
+   detections, or with "not seen this frame", whose total distance is smallest. "Not seen" costs
+   `missed_distance`, so a track only takes a detection that fits better than missing it would.
+5. *Update* each paired track with the Kalman gain (section 6); an unpaired one keeps its prediction.
+6. *Manage tracks*: a detection no track took starts a *held* track; it is confirmed after `min_points`
+   updates (its first detection counts as one), at any time, and dropped after `init_max_misses` frames
+   without one. A confirmed track ends after `max_misses + 1` frames without an update.
+
+Bearings wrap: +179° and −179° are 2° apart. Every angle difference is wrapped into [−180°, 180°),
+exactly where Stone Soup wraps it.
+
+**Is it really the same tracker?** Yes, to the last bit on all the data we have: on 21 CARRADA sequences,
+3 TI AWR1843 recordings (two groupings each) and the RadarScenes sequences of the parity runs, both
+trackers were fed identical detections and compared frame by frame. Every track, every assignment,
+every state and every covariance matched exactly (the bar allowed 1e-6), so every score is identical. It
+runs 18-37 times faster than Stone Soup. Details in
+[RadarBench on real data, section 10](validation.md#a-port-of-stone-soups-gnn-tracker-the-equivalence-bar-set-16-december-2026-before-any-comparison).
+
+**Which tracker should I use?** The GNN tracker (the default) keeps hold of more objects, people
+especially, but makes more fake tracks. RadarBench's tracker makes fewer fake tracks and duplicates but
+loses more people. On the untouched round-3 CARRADA exam (4 sequences, identical detections):
+
+| tracker | pedestrians covered | cyclists | cars | fake tracks per frame | tracks per car |
+|---|---|---|---|---|---|
+| GNN (default) | 0.877 | 0.894 | 0.944 | 0.333 | 1.69 |
+| RadarBench (`carrada.ROBUST_TRACKING`) | 0.734 | 0.868 | 0.873 | 0.198 | 1.00 |
+
+| you want | use | why |
+|---|---|---|
+| the most frames covered, especially people | `GNNTracker` (the default) | it confirms after 5 updates at any time, so people and cyclists are covered sooner; on CARRADA held-out pedestrians 0.89 vs 0.66 |
+| few false tracks, one track per car | `radarbench.Tracker` (`tracker="radarbench"`, with `carrada.ROBUST_TRACKING`) | merging, sidelobe blanking and M-of-N confirmation cut false tracks to about half of GNN's and give about 1.0-1.2 tracks per car instead of 1.6-2.0 |
+| a reference result that others can reproduce with a published framework | `GNNTracker` (or `StoneSoupTracker`) | it is Stone Soup's GNN tracker, so results compare directly with Stone Soup's |
+| range-Doppler data with merging, IMM manoeuvre models or JPDA | `radarbench.Tracker` | the port is the GNN + EKF configuration only |
+
+Neither tracker meets the absolute bars on the held-out data (coverage ≥ 0.90 and ≤ 0.1 false tracks
+per frame): the GNN tracker misses the false-track bar by 3x or more, RadarBench's tracker misses the
+coverage bar for people.
+
 ## 12. Parameter cheat sheet
 
 | parameter | what it means physically | default |
@@ -523,7 +657,7 @@ numbers are in
 | `sigma_a` | how hard targets accelerate, m/s² | 3.0 |
 | `range_std`, `angle_std_deg`, `velocity_std` | radar measurement noise (range and velocity: only for detections without their own) | 1.0 m, 1.5°, 0.3 m/s |
 | `gate` | d² threshold (99 % of true detections) | 11.34 |
-| `confirm_hits`, `confirm_window` | M-of-N confirmation | 3, 5 |
+| `confirm_hits`, `confirm_window` | M-of-N confirmation (`confirm_window=None`: M hits at any time, ended only by `tentative_max_misses` misses in a row) | 3, 5 |
 | `max_misses` | coasting frames before deletion | 3 |
 | `association` | `"gnn"`, `"jpda"` or `"nn"` | `"gnn"` |
 | `motion` | `"cv"`, `"ct"`, `"imm"`, `"adaptive"`, a model or an `IMM` | `"cv"` |
@@ -532,6 +666,8 @@ numbers are in
 | `merge_range`, `merge_velocity`, `merge_frames` | merge two tracks that stay this close (m), at this speed difference (m/s), for this many frames | off (`None`), 0.5, 5 |
 | `sidelobe_db`, `sidelobe_velocity` | don't start a track from an echo this much weaker (dB) than another at the same Doppler (± m/s) | off (`None`), 0.5 |
 | `range_rate_check`, `range_rate_span` | confirm only when range slope and Doppler agree within this (m/s), over at least this long (s) | off (`None`), 0.4 |
+| `confirmed_first` | pair confirmed tracks with detections before tentative ones | `False` |
+| `report_misses` | report a confirmed track only while it has missed at most this many frames in a row | off (`None`) |
 
 ## References
 

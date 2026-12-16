@@ -249,8 +249,9 @@ class ChainSpec:
     os_k_frac: float = 0.75
     range_window: str = "default"
     doppler_window: str = "hann"
-    association: str = "gnn"  # tracker: how detections are assigned to tracks (gnn / jpda / nn)
-    motion: str = "cv"  # tracker: motion model (cv / ct / imm / adaptive)
+    association: str = "gnn"  # RadarBench tracker: how detections are assigned to tracks (gnn / jpda / nn)
+    motion: str = "cv"  # RadarBench tracker: motion model (cv / ct / imm / adaptive)
+    tracker: str = "gnn"  # "gnn" (Stone Soup GNN port, the default) or "radarbench" (beta, fewer false tracks)
 
     def to_settings(self) -> PipelineSettings:
         """Translate to :class:`PipelineSettings` (registry names are passed through)."""
@@ -273,8 +274,8 @@ class ChainSpec:
 
     def label(self) -> str:
         out = f"clutter={self.clutter}, cfar={self.cfar}, angle={self.angle}, detections={self.detections}"
-        if (self.association, self.motion) != ("gnn", "cv"):
-            out += f", association={self.association}, motion={self.motion}"
+        if self.tracker != "gnn":
+            out += f", tracker={self.tracker}, association={self.association}, motion={self.motion}"
         return out
 
 
@@ -305,6 +306,7 @@ def parse_chain_arg(text: str | None, base: ChainSpec | None = None) -> ChainSpe
     if not text:
         return spec
     valid = {f.name for f in fields(ChainSpec)}
+    keys = set()
     for part in text.split(","):
         part = part.strip()
         if not part:
@@ -316,6 +318,11 @@ def parse_chain_arg(text: str | None, base: ChainSpec | None = None) -> ChainSpe
             key = "detections"
         if key not in valid:
             raise ValueError(f"unknown chain key {key!r}; valid keys: {sorted(valid)}")
+        keys.add(key)
+        if key == "tracker":
+            val = {"classic": "radarbench"}.get(val, val)
+            if val not in ("gnn", "radarbench"):
+                raise ValueError("tracker must be gnn or radarbench")
         if key == "association" and val not in ("gnn", "jpda", "nn"):
             raise ValueError("association must be gnn, jpda or nn")
         if key == "motion" and val not in ("cv", "ct", "imm", "adaptive"):
@@ -327,6 +334,8 @@ def parse_chain_arg(text: str | None, base: ChainSpec | None = None) -> ChainSpe
             setattr(spec, key, (int(a), int(b)))
         else:
             setattr(spec, key, val)
+    if keys & {"association", "motion"} and "tracker" not in keys:
+        spec.tracker = "radarbench"   # association and motion are RadarBench-tracker settings
     return spec
 
 
@@ -813,7 +822,7 @@ def run_map_compare(source: MapSource, spec_a: ChainSpec, spec_b: ChainSpec, pro
     fns = [(registry.resolve("cfar", s.cfar_method),
             None if s.detection_filter is None else registry.resolve("detections", s.detection_filter))
            for s in settings]
-    trackers = [ChainTracker(sp.association, sp.motion) for sp in (spec_a, spec_b)]
+    trackers = [ChainTracker(sp.association, sp.motion, tracker=sp.tracker) for sp in (spec_a, spec_b)]
     scores = ([], [])
     for i, mf in enumerate(source.maps()):
         if stop is not None and stop():
@@ -1363,7 +1372,8 @@ def run_batch(scenario: str | None, spec_a: ChainSpec, spec_b: ChainSpec, plugin
             res = run_map_compare(sc, spec_a, spec_b)
         else:
             period = float(getattr(sc, "frame_period", 0.0) or 0.0) or 0.1
-            trk = (ChainTracker(spec_a.association, spec_a.motion), ChainTracker(spec_b.association, spec_b.motion))
+            trk = (ChainTracker(spec_a.association, spec_a.motion, tracker=spec_a.tracker),
+                   ChainTracker(spec_b.association, spec_b.motion, tracker=spec_b.tracker))
 
             dwell = float(getattr(getattr(sc, "waveform", None), "dwell_time", 0.0) or 0.0)
             targets = getattr(sc, "targets", None)
@@ -1830,6 +1840,11 @@ TRACK_HELP = {
                         "the direction of motion; n/a otherwise).",
 }
 TRACKER_HELP = {
+    "tracker": ("Tracker - which tracker follows the detections.\n\n"
+                "- gnn (default): the global nearest neighbour tracker ported from the Stone Soup tracking "
+                "framework. Keeps hold of more objects, people especially, but makes more false tracks.\n"
+                "- radarbench: RadarBench's own tracker (beta). Fewer false tracks and duplicates, loses more "
+                "people. The association and motion settings below apply to it only."),
     "association": ("Association - which detection belongs to which track, each frame.\n\n"
                     "- gnn (global nearest neighbour): the single best one-to-one assignment over all tracks; "
                     "fast and usually right when objects are apart.\n"
@@ -1851,15 +1866,36 @@ TRACKER_HELP = {
 class ChainTracker:
     """A tracker plus a scorer for one chain. ``step`` once per frame; ``summary`` at the end."""
 
-    def __init__(self, association: str = "gnn", motion: str = "cv", frame_period: float | None = None):
-        from ..tracking import Tracker, TrackScorer
-        self.tracker = Tracker(association=association, motion=motion)
+    def __init__(self, association: str = "gnn", motion: str = "cv", frame_period: float | None = None,
+                 tracker: str = "gnn"):
+        from ..tracking import TrackScorer
+        from ..tracking_gnn import make_tracker
+        self.kind = {"classic": "radarbench"}.get(tracker, tracker)
+        self.tracker = (make_tracker("radarbench", association=association, motion=motion)
+                        if self.kind == "radarbench" else make_tracker("gnn"))
         self.scorer = TrackScorer()
         self.frame_period = frame_period
         self.scored = False
+        self._trails: dict = {}
 
     def step(self, detections, t: float, truth=None) -> list[dict]:
         """Update with this frame's detections; returns drawable snapshots of the tracks (all statuses)."""
+        if self.kind == "gnn":   # the GNN port reports confirmed tracks only; keep their trails here
+            confirmed = self.tracker.update(list(detections or []), float(t))
+            if truth is not None:
+                self.scorer.add(float(t), confirmed, list(truth))
+                self.scored = True
+            alive = {tr.id for tr in confirmed}
+            self._trails = {k: v for k, v in self._trails.items() if k in alive}
+            out = []
+            for tr in confirmed:
+                hist = self._trails.setdefault(tr.id, [])
+                snap = track_snapshot(tr)
+                hist.append((float(t), np.asarray(tr.state, float)))
+                del hist[:-20]
+                snap["trail"] = np.array([h[1][:2] for h in hist]) if hist else np.zeros((0, 2))
+                out.append(snap)
+            return out
         tracks = self.tracker.update(list(detections or []), float(t))
         confirmed = [tr for tr in self.tracker.tracks if tr.confirmed and tr.status != "deleted"]
         if truth is not None:
@@ -1882,7 +1918,7 @@ class ChainTracker:
 def track_snapshot(tr, trail: int = 20) -> dict:
     """A frozen copy of what the top-down view draws (tracks keep changing after this frame)."""
     st = np.asarray(tr.state, float)
-    hist = [np.asarray(h[1], float)[:2] for h in (tr.history or [])[-trail:]]
+    hist = [np.asarray(h[1], float)[:2] for h in (getattr(tr, "history", None) or [])[-trail:]]
     cov = np.asarray(tr.cov, float)[:2, :2] if getattr(tr, "cov", None) is not None and np.size(tr.cov) >= 4 \
         else None
     return {"id": int(tr.id), "x": float(st[0]) if st.size > 0 else math.nan,

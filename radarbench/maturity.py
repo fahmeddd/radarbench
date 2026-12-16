@@ -376,25 +376,43 @@ _ENTRIES = [
         evidence_test="tests/test_radars.py", evidence_type=SIMULATION),
     Maturity(
         "Tracking (EKF, IMM, adaptive, alpha-beta)", "radarbench.tracking", BETA,
-        "One track per object (1.00-1.09 for people, cyclists and cars; buses and trucks 1.6-1.9). GOSPA (one "
-        "number per frame for track distance, missed objects and false tracks; lower is better) on the same "
-        "detections: CARRADA held-out 1.00 vs Stone Soup GNN 1.35, old tracker 1.56; JPDA compared on the "
-        "tuning sequences only. Coverage where the detector saw the object is below the 90 % bar for CARRADA "
-        "held-out pedestrians and cyclists (0.66 / 0.86; Stone Soup GNN covers those pedestrians better, "
-        "0.89), the TI car (0.30) and RadarScenes (tuning 0.81, held out 0.61-0.72), mainly because a new "
-        "track needs 5 hits before it is reported and many objects are seen only briefly. CARRADA held-out "
-        "false tracks: 0.119 per frame (bar 0.1). The final-exam dataset has not been run yet (download "
-        "blocked; settings and scoring frozen in tests/tracking_final_exam_settings.json).",
-        to_prove="Coverage of at least 90 % for people and cyclists where the detector sees them (66-86 % on "
-                 "CARRADA held-out now), one track per bus or truck (1.6-1.9 now), objects crossing at "
-                 "near-zero radial speed, range_rate_check shown useful on real data, and an untouched "
-                 "final-exam recording.",
-        scope="Range-Doppler(-angle) tracking of people, cyclists and cars from a fixed or car-mounted 77 GHz radar.",
+        "Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical "
+        "detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA "
+        "(pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six "
+        "RadarScenes classes (cars 0.68 vs 0.75, pedestrians 0.61 vs 0.80). A candidate frozen beforehand "
+        "(carrada.PARITY_TRACKING: 3-of-5, confirmed_first, report_misses=1) passes 19 of 20 RadarScenes tests "
+        "but fails pedestrian coverage there (0.73 vs 0.80) and on CARRADA (0.78 vs 0.89), and tracks per object "
+        "on two TI recordings. RadarBench has fewer false tracks (CARRADA 0.12 vs 0.28 per frame, RadarScenes "
+        "0.62 vs 0.94 per scan), fewer tracks per object and a lower GOSPA than Stone Soup everywhere. Neither "
+        "meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent "
+        "truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground "
+        "(cluster_detections space=\"xy\", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers "
+        "duplicates, false tracks and GOSPA on RadarScenes. Round 3 found, on 12 tuning sequences, that the "
+        "people gap is a confirmation-timing effect (tracks on people not yet confirmed), not missing detections; "
+        "a candidate confirming at 4 hits at any time (carrada.ANYWINDOW_TRACKING) raised people coverage on an "
+        "untouched CARRADA exam set (pedestrians 0.73 to 0.81, cyclists 0.87 to 0.89 = Stone Soup) but still "
+        "fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes "
+        "final exam has not run (download blocked).",
+        to_prove="Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) "
+                 "without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians "
+                 "near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the "
+                 "untouched final-exam recordings (blocked download); an independent review.",
+        scope="The optional low-false-track tracker (make_tracker('radarbench') or radarbench.Tracker; the default "
+              "is the GNN port, radarbench.tracking_gnn): range-Doppler(-angle) tracking of people, cyclists and "
+              "cars from a fixed or car-mounted 77 GHz radar.",
         datasets=("CARRADA 77 GHz", "TI AWR1843 raw ADC, Gao et al. (camera truth)", "RadarScenes 77 GHz"),
-        bar="About one track per object (at most 1.2), at least 90 % of the frames where the detector sees "
-            "the object tracked, false tracks well below the old tracker's, velocity within 0.15 m/s of an "
-            "independent truth.",
-        evidence_test="tests/test_validation_tracking.py",
+        bar="Parity with Stone Soup GNN (set 16 December 2026, before the parity results; replaces the "
+            "absolute coverage and false-track limits for tracking only, every other box still applies). On "
+            "every held-out dataset (CARRADA held-out, TI AWR1843, RadarScenes sequences 10 and 100) and on "
+            "the RadarScenes final exam, the default tracker (the settings frozen in "
+            "tests/tracking_final_exam_settings.json) against Stone Soup GNN on identical detections: "
+            "coverage per class at least Stone Soup's minus 0.02; false tracks per frame/scan at most 1.10 x "
+            "Stone Soup's; tracks per object at most Stone Soup's + 0.05; GOSPA at most 1.05 x Stone Soup's; "
+            "velocity bias against the truth no worse than Stone Soup's by more than 0.05 m/s; coverage well "
+            "above chance. Point values with 95 % cluster-bootstrap intervals. The absolute bars (coverage "
+            "at least 0.90 where the detector saw the object, at most 0.1 false tracks per frame) stay "
+            "reported and are not met; a stable status would say so in its scope.",
+        evidence_test="tests/test_validation_tracking_parity.py",
         not_covered="Crossing objects hidden by the static-scene notch; large vehicles; crowded scenes.",
         evidence_type=REAL_DATA),
     Maturity(
@@ -406,6 +424,50 @@ _ENTRIES = [
         to_prove="Only a cross-check, not a replacement for radarbench.tracking: it would need its own real-data "
                  "bar and evidence (it was not finished on RadarScenes, too slow here).",
         evidence_test="tests/test_tracking_stonesoup.py", evidence_type=SIMULATION),
+    Maturity(
+        "GNN tracker (port of Stone Soup's GNN; the default tracker)", "radarbench.tracking_gnn", STABLE,
+        "The default tracker since 16 December 2026 (bench, Studio, make_tracker), with the defaults verified "
+        "below. Equivalence bar (set 16 December 2026 and committed before any comparison, "
+        "tests/gnn_port_equivalence_bar.json): with identical detections, the same tracks, assignments, "
+        "states (1e-6 m, m/s) and covariances (1e-6 relative) as real Stone Soup 1.9.1 every frame. Met with "
+        "no mismatch at all, to the last bit: 21 CARRADA sequences (tuning, held-out, round-3 tuning and exam; "
+        "8,304 frames), 3 TI AWR1843 recordings with two groupings (5,386 frames) and RadarScenes sequences 1, "
+        "10 and 100 as in the parity runs (42,002 scans); 964,546 track states compared in all; every score "
+        "therefore equals Stone Soup's exactly. Real-data "
+        "results (nothing tuned; Stone Soup comparison settings): CARRADA held-out coverage pedestrians 0.887 "
+        "[0.880, 0.901], cyclists 0.935 [0.828, 1.000], cars 0.930 [0.901, 0.958] (chance 0.02-0.19), "
+        "0.278 [0.183, 0.394] false tracks per frame, 1.57 tracks per car; round-3 exam 0.877 / 0.894 / 0.944, "
+        "0.333 false tracks per frame; RadarScenes 10 and 100 cars 0.752, pedestrians 0.801, 0.938 false tracks per "
+        "scan. TI pedestrian velocity against the camera -0.05 m/s [-0.14, 0.07] with ground-plane grouping "
+        "(-0.03 [-0.14, 0.16] with the default grouping). "
+        "Misses the absolute bars: false tracks about 3x the 0.1 limit on CARRADA, about 9x per scan on RadarScenes "
+        "(0.94); coverage below 0.90 for people "
+        "on CARRADA and on TI without ground-plane grouping. 18-37x faster than Stone Soup.",
+        scope="Verified port of Stone Soup 1.9.1's GNN; real-data performance reported, absolute bars not all met "
+              "(see numbers). The default tracker. Covers the configuration StoneSoupTracker(association='gnn', filter='ekf') "
+              "builds: constant-velocity EKF with bearing, range and range rate (or range and range rate), "
+              "Mahalanobis gating, GNNWith2DAssignment, MultiMeasurementInitiator, UpdateTimeStepsDeleter.",
+        datasets=("CARRADA 77 GHz", "TI AWR1843 raw ADC, Gao et al. (camera truth)", "RadarScenes 77 GHz",
+                  "Stone Soup 1.9.1 (reference output)"),
+        bar="Equivalence with Stone Soup 1.9.1 on identical detections (tests/gnn_port_equivalence_bar.json, set "
+            "before any comparison): identical track count and assignments every frame, states within 1e-6 m "
+            "and m/s, covariances within 1e-6 relative, on every CARRADA, TI and RadarScenes sequence of the "
+            "parity runs; scores then equal to Stone Soup's. Real-data performance reported against the "
+            "absolute tracking bars (coverage at least 0.90, at most 0.1 false tracks per frame), which are "
+            "not all met.",
+        evidence_test="tests/test_validation_tracking_gnn.py",
+        final_exam="The untouched test for the port claim was the independent reviewer's fresh synthetic lockstep "
+                   "(crossing targets, +-180 deg wrap, clutter, forced misses, an empty frame, mixed noise; 10 runs, "
+                   "bit-exact), plus the bar committed before any comparison. Real-data performance is not "
+                   "stable-claimed; the RadarScenes final exam is still blocked.",
+        reviewed="Independent review 16 Dec 2026: re-ran equivalence on 2 CARRADA sequences and 1 TI recording, "
+                 "plus the synthetic lockstep; licence and sdist/wheel checked.",
+        not_covered="Real-data tracking performance (reported, not claimed stable; the absolute bars are not met); "
+                    "JPDA, the unscented filter and other Stone Soup components; Stone Soup versions other than "
+                    "1.9.1; exact ties in the assignment (Stone Soup breaks them by the memory order of a "
+                    "Python set; none occurred in the data). Merging and sidelobe blanking are RadarBench "
+                    "tracker features, not part of this tracker.",
+        evidence_type=REAL_DATA),
     _stable_pending(
         "Channel calibration", "radarbench.calibration",
         "Recovers known gain and phase errors in simulation. On real raw TI AWR1843 data a phase calibration "
