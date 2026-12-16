@@ -1233,7 +1233,7 @@ exam result): `pms2000` 1.04x / 1.66x at 1e-4 / 1e-6, `css1000` 1.08x / 1.03x, `
 
 The first exam was burned. Its five recordings joined the three method recordings as **tuning
 data** (eight recordings), and a new, untouched exam was chosen. Every exam scoring is logged here:
-first exam scored once (round 1, failed, above); second exam scored once (below).
+first exam scored once (round 1, failed, above); second exam scored once (below), then re-analysed once for reporting only (fixed-detector mover flags and a labels-only bound; not re-scored, no decision changed).
 
 **1. A noise-only rule that a moving object cannot fool (rule v2, `GAO_REGION_V2`).** The first
 rule only kept cells 2.5 m from each labelled object. Rule v2 leaves out every cell an object
@@ -1318,7 +1318,7 @@ cell shows the ratio, then the 95 % Clopper-Pearson interval and the block-boots
 With 8 looks everywhere, OS reads 1.18x / 2.05x and log 1.19x / 2.05x at 1e-4 / 1e-6. (Before the
 fixed-detector change the balanced column was scored on 36.0 M cells: CA 1.05x / 1.61x.)
 
-- **Removed by the radar's own checks:** 6,742,410 cells, holding 775 CA alarms at 1e-4 (3.3x)
+- **Removed by the radar's own checks:** 6,742,410 cells, holding 775 CA alarms at 1e-4 (1.15x)
   and 40 at 1e-6 (5.9x) with balancing.
 - **Labels alone** (41,396,608 cells, the bound): balanced CA 1.06x at 1e-4 (1.03–1.10;
   1.02–1.11) and 2.27x at 1e-6 (1.83–2.78; 1.38–3.50). With 8 looks everywhere: 1.19x and 3.09x.
