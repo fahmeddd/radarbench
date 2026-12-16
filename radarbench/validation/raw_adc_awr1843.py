@@ -48,6 +48,10 @@ FPS = 30.0
 #: Measured on the pedestrian sequence 2019_04_09_pms1000, then held fixed for every other sequence.
 CONVENTIONS = {"frame_offset": 2, "x_sign": -1, "doppler_sign": +1}
 RANGE_RATE_HALF_WINDOW = 7  # frames either side for the truth range rate
+#: Extended-object merging, sidelobe birth blanking and 5-of-6 confirmation, as chosen on
+#: CARRADA (see ``carrada.ROBUST_TRACKING``) and applied here unchanged; use with
+#: ``cluster={"uncertainty": "spread"}`` and ``max_range_std=1.0`` in :func:`run_chain`.
+ROBUST_TRACKER = {"confirm_hits": 5, "confirm_window": 6, "merge_range": 5.0, "merge_velocity": 1.0, "sidelobe_db": 6.0}
 CLASSES = {0: "person", 2: "car", 3: "motorbike", 5: "bus", 7: "truck", 80: "cyclist"}
 
 
@@ -99,23 +103,34 @@ class ChainResult:
 
 
 def run_chain(seq_dir, track: bool = True, max_frames: int | None = None, cluster: dict | None = None,
-              settings=None) -> ChainResult:
+              settings=None, tracker: dict | None = None, max_range_std: float | None = None) -> ChainResult:
     """Run RadarBench's standard pipeline (default settings) and, optionally, its default tracker.
 
     ``cluster`` (keyword arguments for :func:`radarbench.cluster_detections`, ``{}`` for its
     defaults) merges each object's detections before they reach the tracker; the detections
     returned are then the merged ones. ``settings`` is an optional ``PipelineSettings``.
+    ``tracker``: extra :class:`radarbench.Tracker` keyword arguments (e.g. :data:`ROBUST_TRACKER`).
+    ``max_range_std``: a detection whose ``range_std`` is larger than this (m) is given none, so the
+    tracker uses its own ``range_std``. Needed with this waveform: the pipeline models its range peak
+    as an unwindowed one, whose 3-point interpolation error blows up (to ~1e12 m) for a peak exactly
+    on a bin, and about half the detections get such a value; the tracker then ignores their range.
     """
     import radarbench as rb
+    from dataclasses import replace
     wf = waveform()
     pipe = rb.RadarPipeline(wf, settings)
-    trk = rb.Tracker(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1) if track else None
+    trk = (rb.Tracker(**{"sigma_a": 2.0, "range_std": 0.1, "angle_std_deg": 1.0, "velocity_std": 0.1, **(tracker or {})})
+           if track else None)
     files = sorted(Path(seq_dir, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))[:max_frames]
     dets, tracks = {}, {}
     for f in files:
         k = int(f.stem)
         res = pipe.process(read_frame(f))
-        found = res.detections if cluster is None else rb.cluster_detections(res.detections, **cluster)
+        raw = res.detections
+        if max_range_std is not None:
+            raw = [replace(d, range_std=None) if d.range_std is not None and d.range_std > max_range_std else d
+                   for d in raw]
+        found = raw if cluster is None else rb.cluster_detections(raw, **cluster)
         dets[k] = np.array([(d.range, d.velocity, d.angle_deg, d.snr_db) for d in found]).reshape(-1, 4)
         if trk is not None:
             tr = trk.update(found, k / FPS)
@@ -325,3 +340,28 @@ def angle_method_errors(seq_dir, methods=ANGLE_METHODS, calibration=None, max_fr
                   "mad": float(np.median(np.abs(inl - med))) if len(inl) else float("nan"),
                   "rms_all": float(np.sqrt(np.mean(e ** 2))) if len(e) else float("nan")}
     return res
+
+
+def tracked_where_detected(per_frame_dets: dict, tracks: dict, labels: dict, *, gate_r: float = 1.5,
+                           gate_a: float = 10.0) -> dict:
+    """Coverage and tracks per object over the frames where the *detector* saw the object.
+
+    A tracker cannot follow what the detector does not report, so this scores the tracker alone:
+    over the labelled frames with at least one detection inside the gate (range +-``gate_r``,
+    angle +-``gate_a``), ``tracked`` = fraction with a confirmed track in the gate, and
+    ``tracks_per_object`` = mean number of tracks in the gate over the frames that have one.
+    """
+    c = CONVENTIONS
+    n_on, vis = [], []
+    for k, (r, az, _rr) in truth(labels, c["x_sign"]).items():
+        d, t = per_frame_dets.get(k + c["frame_offset"]), tracks.get(k + c["frame_offset"])
+        if d is None or t is None:
+            continue
+        seen = bool(len(d) and np.any((np.abs(d[:, 0] - r) < gate_r) & (np.abs(d[:, 2] - az) < gate_a)))
+        g = (np.abs(t[:, 0] - r) < gate_r) & (np.abs(t[:, 2] - az) < gate_a) if len(t) else np.zeros(0, bool)
+        n_on.append(int(g.sum()))
+        vis.append(seen)
+    n, v = np.array(n_on), np.array(vis, bool)
+    return {"frames": len(n), "visible": int(v.sum()), "tracked": float(np.mean(n[v] >= 1)) if v.any() else float("nan"),
+            "tracked_all": float(np.mean(n >= 1)) if len(n) else float("nan"),
+            "tracks_per_object": float(n[n >= 1].mean()) if (n >= 1).any() else float("nan")}

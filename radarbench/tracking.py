@@ -386,6 +386,8 @@ class Track:
     ego: object = field(default=None, repr=False)  # world frame: the radar's EgoState at the last update
     _xs: list = field(default_factory=list, repr=False)
     _ps: list = field(default_factory=list, repr=False)
+    _meas: list = field(default_factory=list, repr=False)  # (t, range, velocity, range_std) of each hit
+    _power_db: float = float("nan")  # running mean echo power of its detections, dB (for merging)
 
     @property
     def quality(self) -> float:
@@ -556,6 +558,54 @@ class Tracker:
         when the ego velocity is estimated from the detections.
     target_height : float
         World frame: height of tracked objects above the radar, m (0 = same height).
+    range_rate_check : float or None
+        Doppler / range-rate consistency test for confirmation, tolerance in m/s
+        (None = off, the old behaviour). First principles: a real object's range
+        changes at exactly the speed its Doppler says (d|r|/dt = radial
+        velocity, also for an object crossing at an angle). An echo that is not an
+        object breaks that: a spurious tone or leakage sits at a fixed range with
+        a non-zero Doppler, a Doppler sidelobe or limb echo sits at an object's
+        range (moving at the body's speed) with another Doppler, and a range
+        sidelobe ridge scatters in range. A tentative track is confirmed only
+        when, besides M of N hits, the straight-line slope of its measured ranges
+        over at least ``range_rate_span`` seconds agrees with its mean measured
+        Doppler within ``range_rate_check`` plus 3 sigma of the slope (sigma from
+        the detections' range uncertainty, or from the scatter of the ranges
+        about the line when that is larger, as for an extended object). Until it agrees it stays tentative (not
+        reported); it is re-tested on each hit. Tracks without range skip the test.
+    range_rate_span : float
+        Seconds of hits the consistency test needs before it can confirm (a
+        longer span measures the range slope better: 0.4 s with 0.1 m range noise
+        gives about 0.3 m/s).
+    merge_range, merge_velocity, merge_frames : float, float, int
+        Extended-object track merging (``merge_range=None`` = off, the old
+        behaviour). A car is several metres long and its front, wheels and rear
+        echo separately, so it can carry two tracks. But all parts of one rigid
+        object share one radial velocity and stay a fixed distance apart, while
+        two separate objects rarely stay that close at the same speed for long.
+        Two confirmed tracks closer than ``merge_range`` metres (in range for
+        range tracks, in position for range+angle tracks) whose radial velocities
+        differ by less than ``merge_velocity`` m/s for ``merge_frames``
+        consecutive frames are one object: the track with the weaker echo (running
+        mean detection power) is deleted, since the strongest echo is the body of
+        the object and weaker ones its parts or ghosts. ``Tracker.merged`` lists
+        (kept id, removed id). A tentative track that already moves with a
+        confirmed one is not confirmed at all if its echo is weaker (it is a
+        part of that object, reported only if that track ends); if it is
+        stronger it is confirmed and takes over (the weaker one is deleted).
+    sidelobe_db, sidelobe_velocity : float or None, float
+        Sidelobe birth blanking (``sidelobe_db=None`` = off, the old behaviour).
+        A strong echo leaks into other range cells *at its own Doppler* (range
+        sidelobes of the window, and spurs along that Doppler row), and those
+        leaks move in range exactly as the strong echo does, so they pass every
+        motion test. What gives them away is that they share the strong echo's
+        Doppler while being much weaker. A detection that no track took does not
+        start a new track when another detection in the same frame, within
+        ``sidelobe_velocity`` m/s in Doppler, is stronger by more than
+        ``sidelobe_db`` dB. The cost: a genuinely weaker object moving at the
+        same radial speed as a much stronger one (a person beside a car, at the
+        car's speed) is not started while that lasts; existing tracks are never
+        affected.
     """
 
     def __init__(self, sigma_a: float = 3.0, range_std: float = 1.0, angle_std_deg: float = 1.5,
@@ -566,7 +616,10 @@ class Tracker:
                  birth_density: float | None = None, use_angle: bool = True, jpda_max_hypotheses: int = 20000,
                  keep_deleted: int = 1000, birth_exclusion_probability: float = 0.9999,
                  second_order: bool = True, iterations: int = 10, frame: str = "radar", platform=None,
-                 ego_estimator: dict | None = None, target_height: float = 0.0):
+                 ego_estimator: dict | None = None, target_height: float = 0.0,
+                 range_rate_check: float | None = None, range_rate_span: float = 0.4,
+                 merge_range: float | None = None, merge_velocity: float = 0.5, merge_frames: int = 5,
+                 sidelobe_db: float | None = None, sidelobe_velocity: float = 0.5):
         self.sigma_a = sigma_a
         self.range_std, self.angle_std, self.velocity_std = range_std, math.radians(angle_std_deg), velocity_std
         self.R = np.diag([range_std**2, self.angle_std**2, velocity_std**2])
@@ -597,6 +650,13 @@ class Tracker:
         self.frame, self.platform = frame, platform
         self.ego_estimator = dict(ego_estimator or {})
         self.target_height = float(target_height)
+        self.range_rate_check = range_rate_check
+        self.range_rate_span = float(range_rate_span)
+        self.merge_range, self.merge_velocity = merge_range, float(merge_velocity)
+        self.merge_frames = max(1, int(merge_frames))
+        self.sidelobe_db, self.sidelobe_velocity = sidelobe_db, float(sidelobe_velocity)
+        self._together: dict[tuple[int, int], int] = {}  # (older id, younger id) -> frames moving together
+        self.merged: list[tuple[int, int]] = []  # (kept id, removed id) of every merge
         self._ego = None  # world frame: the radar's EgoState at the current update
         self.last_ego_estimate = None  # world frame: the EgoVelocityEstimate of the last frame (if estimated)
         self.turn_warning_deg = 1.0  # deg/s of apparent turn before warning (see _check_unknown_turn)
@@ -902,7 +962,8 @@ class Tracker:
             tr.frame, tr.ego = "world", self._ego
         tr._xs, tr._ps = xs, ps
         self._combine(tr)
-        if self.confirm_hits <= 1:
+        self._record(tr, det, t)
+        if self.confirm_hits <= 1 and self._range_rate_ok(tr):
             self._confirm(tr, t)
         self._next_id += 1
         return tr
@@ -999,6 +1060,135 @@ class Tracker:
                           "given: the world frame turns with the radar and ground velocities come out rotated. "
                           "Pass a Platform, or an EgoState with the heading (e.g. from a yaw-rate gyro), when the "
                           "radar turns.", RuntimeWarning, stacklevel=3)
+
+    def _record(self, tr: Track, det: Detection, t: float) -> None:
+        """Keep the raw range and Doppler of a hit, for the range-rate test (tentative tracks only), and
+        the track's running echo power."""
+        if det.power is not None and det.power > 0:
+            p_db = 10 * math.log10(det.power)
+            tr._power_db = p_db if not math.isfinite(tr._power_db) else 0.7 * tr._power_db + 0.3 * p_db
+        if self.range_rate_check is None or tr.confirmed:
+            if tr._meas:
+                tr._meas = []
+            return
+        rs = det.range_std if det.range_std is not None and det.range_std > 0 else self.range_std
+        tr._meas.append((t, det.range, det.velocity, rs))
+
+    def range_rate_consistency(self, tr: Track) -> tuple[float, float, float] | None:
+        """(range slope, mean Doppler, 1-sigma of the slope), m/s, from a tentative track's hits so far,
+        or None with fewer than 3 hits that carry range and Doppler. (Hits are kept only while the
+        track is tentative and ``range_rate_check`` is on.)"""
+        m = np.array(tr._meas, float).reshape(-1, 4)
+        m = m[np.isfinite(m[:, 1]) & np.isfinite(m[:, 2])]
+        if len(m) < 3 or m[-1, 0] <= m[0, 0]:
+            return None
+        # weighted least-squares line through the ranges (weight 1 / range variance: a detection whose range
+        # is poorly known, e.g. at the edge of the range axis, barely counts)
+        w = 1.0 / np.maximum(m[:, 3], 1e-6) ** 2
+        t = m[:, 0] - np.average(m[:, 0], weights=w)
+        stt = float(np.sum(w * t * t))
+        if stt <= 0:
+            return None
+        r = m[:, 1] - np.average(m[:, 1], weights=w)
+        slope = float(np.sum(w * t * r) / stt)
+        # scale by the reduced chi-square when the ranges scatter more than their uncertainties say
+        # (an extended object's echo centre jitters by more than one echo's measurement error)
+        chi2 = float(np.sum(w * (r - slope * t) ** 2)) / (len(m) - 2)
+        return slope, float(np.average(m[:, 2], weights=w)), float(math.sqrt(max(chi2, 1.0) / stt))
+
+    def _range_rate_ok(self, tr: Track) -> bool:
+        """True when the range-rate test is off, cannot apply, or passes; False to keep waiting."""
+        if self.range_rate_check is None:
+            return True
+        if not tr._meas or not all(math.isfinite(x[1]) and math.isfinite(x[2]) for x in tr._meas[:1]):
+            return True
+        c = self.range_rate_consistency(tr)
+        if c is None or tr._meas[-1][0] - tr._meas[0][0] < self.range_rate_span:
+            return False
+        slope, vel, sigma = c
+        return abs(slope - vel) <= self.range_rate_check + 3.0 * sigma
+
+    def _sidelobes(self, dets) -> set[int]:
+        """Indices of detections much weaker than another detection at the same Doppler (see ``sidelobe_db``)."""
+        v = np.array([d.velocity for d in dets], float)
+        p = np.array([d.power for d in dets], float)
+        out = set()
+        if len(dets) < 2:
+            return out
+        ratio = 10 ** (self.sidelobe_db / 10)
+        for i in range(len(dets)):
+            if not (math.isfinite(v[i]) and p[i] > 0):
+                continue
+            same = np.abs(v - v[i]) <= self.sidelobe_velocity
+            if np.any(same & (p > ratio * p[i])):
+                out.add(i)
+        return out
+
+    def _together_with(self, a: Track, b: Track) -> bool:
+        """Are two tracks close enough in position and radial velocity to be parts of one object?"""
+        if a.kind == "xy" and b.kind == "xy":
+            dist = float(np.hypot(*(np.asarray(a.state[:2]) - np.asarray(b.state[:2]))))
+            # with angle the full 2-D velocity is known: a car crossing past parked cars has the same
+            # (near-zero) radial velocity as they do, but not the same velocity
+            if float(np.hypot(*(np.asarray(a.state[2:4]) - np.asarray(b.state[2:4])))) > 2 * self.merge_velocity:
+                return False
+        elif a.kind != "doppler" and b.kind != "doppler":
+            dist = abs(a.range - b.range)
+        else:
+            return False
+        return dist <= self.merge_range and abs(a.radial_velocity - b.radial_velocity) <= self.merge_velocity
+
+    @staticmethod
+    def _stronger(a: Track, b: Track) -> bool:
+        """Is a's echo at least as strong as b's (the main body of an object, not a weaker part)?"""
+        pa, pb = a._power_db, b._power_db
+        if not (math.isfinite(pa) and math.isfinite(pb)):
+            return (a.born, a.id) <= (b.born, b.id)  # unknown power: the older one
+        return pa >= pb
+
+    def _part_of_confirmed(self, tr: Track) -> bool:
+        """With merging on: a tentative track moving with a confirmed one is a part of that object, not a
+        new one. If the confirmed one has the stronger echo, the tentative one is not confirmed (it is
+        reported only if that track ends). If the tentative one is stronger, it is the object's main
+        echo: it is confirmed and the weaker confirmed partners are deleted (a hand-over)."""
+        if self.merge_range is None:
+            return False
+        partners = [o for o in self.tracks if o.confirmed and o is not tr and self._together_with(o, tr)]
+        if any(self._stronger(o, tr) for o in partners):
+            return True
+        if partners:
+            self._remove([(tr.id, o.id) for o in partners])
+        return False
+
+    def _remove(self, pairs) -> None:
+        """Delete the second track of each (kept id, removed id) pair, recording the merge."""
+        gone = {b for _, b in pairs}
+        self.merged.extend(pairs)
+        for tr in self.tracks:
+            if tr.id in gone:
+                tr.status = "deleted"
+                self.deleted_tracks.append(tr)
+        self._pending_removal = getattr(self, "_pending_removal", set()) | gone
+
+    def _merge_extended(self) -> None:
+        """Of two confirmed tracks that have moved together for ``merge_frames`` frames, delete the one
+        with the weaker echo (see ``merge_range``)."""
+        conf = sorted((tr for tr in self.tracks if tr.confirmed), key=lambda tr: (tr.born, tr.id))
+        seen, pairs, gone = {}, [], set()
+        for i, a in enumerate(conf):
+            for b in conf[i + 1:]:
+                if a.id in gone or b.id in gone:
+                    continue
+                key = (a.id, b.id)
+                if self._together_with(a, b):
+                    seen[key] = self._together.get(key, 0) + 1
+                    if seen[key] >= self.merge_frames:
+                        keep, drop = (a, b) if self._stronger(a, b) else (b, a)
+                        gone.add(drop.id)
+                        pairs.append((keep.id, drop.id))
+        self._together = {k: v for k, v in seen.items() if k[0] not in gone and k[1] not in gone}
+        if pairs:
+            self._remove(pairs)
 
     def _confirm(self, tr: Track, t: float) -> None:
         tr.confirmed, tr.status, tr.confirmed_at = True, "confirmed", t
@@ -1182,6 +1372,8 @@ class Tracker:
                 tr.last_nis, tr.last_nis_dof = float("nan"), 0
                 if beta[a, -1] < 0.5:
                     hits.add(ti)
+                    best = max(range(len(items)), key=lambda b: items[b][0])
+                    self._record(tr, items[best][1], t)
         return hits, det_weight
 
     # ---- public -----------------------------------------------------------
@@ -1221,6 +1413,7 @@ class Tracker:
                 tr.score += math.log(max(self.pd * _gauss(d2, s) / self.clutter_density, 1e-300))
                 tr.last_nis, tr.last_nis_dof = d2, dof
                 self._update_track(tr, [(1.0, dets[di], comps)])
+                self._record(tr, dets[di], t)
                 self.last_assignment[tr.id] = di
                 hits.add(ti)
             used = {di for _, di in pairs}
@@ -1237,7 +1430,8 @@ class Tracker:
                     tr.score += math.log(1 - pdpg)
             if not tr.confirmed:
                 tr.window.append(hit)
-                if sum(tr.window) >= self.confirm_hits:
+                if (sum(tr.window) >= self.confirm_hits and self._range_rate_ok(tr)
+                        and not self._part_of_confirmed(tr)):
                     self._confirm(tr, t)
 
         # Birth exclusion: a detection just outside the gate of a track that got no
@@ -1246,8 +1440,9 @@ class Tracker:
         # does not start a duplicate track. Tracks that did get a detection do not
         # exclude anything, so a new object appearing next to them still starts one.
         lonely = [ti for ti in range(len(self.tracks)) if ti not in hits]
+        blanked = self._sidelobes(dets) if self.sidelobe_db is not None else set()
         for di in unused:
-            if any((ti, di) in self._near for ti in lonely):
+            if di in blanked or any((ti, di) in self._near for ti in lonely):
                 continue
             self.tracks.append(self._new_track(dets[di], t))
 
@@ -1256,14 +1451,26 @@ class Tracker:
             if tr.confirmed:
                 dead = tr.misses > self.max_misses
             else:
-                left = self.confirm_window - len(tr.window)
-                dead = (tr.misses >= self.tentative_max_misses or sum(tr.window) + left < self.confirm_hits)
+                left = max(self.confirm_window - len(tr.window), 0)
+                if sum(tr.window[:self.confirm_window]) >= self.confirm_hits:
+                    # met M of N and waits only for the range-rate test (or for the confirmed track it
+                    # moves with to end): it has shown it persists, so it ends like a confirmed track
+                    dead = tr.misses > self.max_misses
+                else:
+                    dead = (tr.misses >= self.tentative_max_misses
+                            or sum(tr.window[:self.confirm_window]) + left < self.confirm_hits)
             if dead:
                 tr.status = "deleted"
                 self.deleted_tracks.append(tr)
             else:
                 keep.append(tr)
         self.tracks = keep
+        if self.merge_range is not None:
+            self._merge_extended()
+            gone = getattr(self, "_pending_removal", set())
+            if gone:
+                self.tracks = [tr for tr in self.tracks if tr.id not in gone]
+                self._pending_removal = set()
         for tr in self.tracks:
             if tr.frame == "world":
                 tr.ego = self._ego
