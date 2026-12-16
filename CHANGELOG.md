@@ -9,6 +9,10 @@ only fix bugs.
 ## [Unreleased]
 
 ### Added (Stone Soup cross-check, detection cache, test tiers)
+- **`unfold_velocity(v_measured, v_max, v_hint)`** (`radarbench.ambiguity`, also top-level): recovers a
+  target's true velocity from its aliased measurement when a hint (a tracker prediction, a second chirp
+  rate) is within `v_max` of the truth, returning the unfolded speed and the alias number `k`. Accepts
+  arrays as well as single numbers.
 - **Optional Stone Soup tracking backend** (`radarbench.tracking_stonesoup`, extra `[stonesoup]`, not part of
   `[all]`). `StoneSoupTracker` runs Stone Soup, an open-source tracking framework (Dstl, MIT licence;
   https://github.com/dstl/Stone-Soup), with the same `update(detections, t)` call and track fields as

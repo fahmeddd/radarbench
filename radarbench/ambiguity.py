@@ -72,6 +72,44 @@ def fold(value, span):
     return (np.asarray(value) + span / 2) % span - span / 2
 
 
+def unfold_velocity(v_measured, v_max, v_hint):
+    """Recover a true velocity from its aliased measurement plus a speed hint.
+
+    A radar samples the echo phase once per chirp, so the phase step between
+    chirps is only known modulo one full turn. A target whose true velocity
+    ``v`` therefore reads as ``v_measured = v - 2 * v_max * k`` for some whole
+    number ``k``, where ``v_max`` is the largest unambiguous speed: every
+    candidate ``v_measured + 2 * v_max * k`` produces exactly the same phase
+    steps, so the measurement alone cannot tell them apart.
+
+    A hint breaks the tie — for example a tracker's prediction, or a second
+    measurement at a different chirp rate. This picks the candidate closest
+    to ``v_hint`` and returns ``(v_unfolded, k)``. That is the true velocity
+    whenever the hint is within ``v_max`` of the truth, because the candidates
+    are ``2 * v_max`` apart, so the true one is then strictly the nearest to
+    the hint. If the hint is ``v_max`` or more away from the truth, a wrong
+    candidate can be nearer and is picked instead (at exactly ``v_max`` the
+    two neighbouring candidates tie): the result is then wrong by a whole
+    multiple of ``2 * v_max``, with nothing in the measurement to warn about
+    it. The hint's accuracy is what makes this work, not the radar's.
+
+    ``v_measured`` and ``v_hint`` may be single numbers or NumPy arrays (they
+    are broadcast against each other); scalars in give scalars out, arrays in
+    give arrays of the broadcast shape, with ``k`` as integers.
+    """
+    if not np.isfinite(v_max) or v_max <= 0:
+        raise ValueError(f"v_max must be a positive, finite speed, got {v_max!r}")
+    measured = np.asarray(v_measured, dtype=float)
+    hint = np.asarray(v_hint, dtype=float)
+    # k that puts the candidate nearest the hint; floor(x + 1/2) rounds ties
+    # consistently (up), where np.round would round them to even.
+    k = np.floor((hint - measured) / (2.0 * v_max) + 0.5).astype(int)
+    unfolded = measured + 2.0 * v_max * k
+    if unfolded.ndim == 0:
+        return float(unfolded), int(k)
+    return unfolded, k
+
+
 def max_unambiguous(spans: list) -> float:
     """Largest |value| two or more spans can resolve in principle (half their LCM).
 
