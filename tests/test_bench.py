@@ -319,7 +319,9 @@ def test_warmup_keeps_one_off_setup_out_of_timing():
     sc = SCENARIOS["street_77ghz"]
     first = run_chain(sc, orad.PipelineSettings(cfar_method=cached_cfar), max_frames=3).summary["mean_ms"]
     second = run_chain(sc, orad.PipelineSettings(cfar_method=cached_cfar), max_frames=3).summary["mean_ms"]
-    assert first < 2 * second + 5 and first < 200
+    # If the 0.3 s set-up leaked into the timing it would add 300 ms / 3 frames = 100 ms to the mean.
+    # Allow half of that for ordinary run-to-run noise on shared CI machines (a 2x ratio was too tight).
+    assert first - second < 50 and first < 200
 
 
 def test_matching_is_optimal_assignment():
