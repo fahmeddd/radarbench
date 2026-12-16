@@ -213,3 +213,30 @@ def test_glasgow_fast_cells_hold_doppler_lines_not_noise():
     r_clean = N.glasgow_false_alarms([clean], methods=("ca",), pfas=(1e-2, 1e-4))
     assert _ratio(r_bad, "ca", 1e-4)["ratio"] > 50
     assert _ratio(r_clean, "ca", 1e-2)["ratio_ci95"][1] < 1.5
+
+
+EXAM = N.gao_exam_sequences()
+
+
+@SLOW
+@pytest.mark.realdata
+@needs_gao
+def test_awr1843_measured_looks_headline_reproduces():
+    """The tuning-recording counts with measured looks (docs/validation.md section 8), every frame."""
+    r = N.gao_false_alarms(GAO, pfas=(1e-4, 1e-6), looks="measured")
+    want = {"ca": (2722, 42), "os": (2749, 39), "log": (2761, 41)}
+    for m, (k4, k6) in want.items():
+        a, b = _ratio(r, m, 1e-4), _ratio(r, m, 1e-6)
+        assert a["cells"] == 26_330_304 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)
+
+
+@SLOW
+@pytest.mark.realdata
+@pytest.mark.skipif(len(EXAM) < 5, reason="final-exam recordings not under RADARBENCH_DATA_DIR")
+def test_awr1843_final_exam_reproduces():
+    """The final exam as scored once (it fails the 2x bar; the page says why)."""
+    r = N.gao_false_alarms(EXAM, pfas=(1e-4, 1e-6), looks="measured")
+    want = {"ca": (4851, 784), "os": (6145, 1865), "log": (6307, 2086)}
+    for m, (k4, k6) in want.items():
+        a, b = _ratio(r, m, 1e-4), _ratio(r, m, 1e-6)
+        assert a["cells"] == 34_968_752 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)

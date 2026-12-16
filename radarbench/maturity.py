@@ -264,28 +264,37 @@ _ENTRIES = [
         unmet=(1, 5, 6, 9)),
     Maturity(
         "CFAR detectors", "radarbench.cfar", BETA,
-        "False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation. On real raw noise from a "
-        "TI AWR1843 (8 looks known from the channel count), with equalise=True: on the three recordings that "
-        "set the method (26.3 million noise-only cells) CA / OS / log read 1.13 / 1.14 / 1.15x their design "
-        "rate at 1e-4 and 2.01x (95 % CI 1.51-2.63) / 1.82x (1.34-2.42) / 1.94x (1.44-2.55) at the default "
-        "1e-6; on a fourth recording kept untouched for the CFAR rates (8.5 million cells) 1.10 / 1.14 / 1.10x "
-        "at 1e-4 and 1.66x (0.90-2.78) / 2.13x (1.26-3.36) / 1.42x (0.73-2.48) at 1e-6. Plain CA-CFAR on the "
-        "three method recordings reads 6.85x at 1e-4 and 33.8x at 1e-6 (the noise floor is uneven across "
-        "range). A second radar (KTH/SAAB, plain Doppler-only CFAR, one channel): CA 1.53x and log 0.83x at "
-        "1e-4; 1e-6 cannot be reached there (too few cells). On CARRADA maps CA, OS and log land at "
-        "0.82-1.06x at 1e-2 and find 99-100 % of labelled objects (chance 44-54 %).",
-        to_prove="The default 1e-6 within 2x (upper 95 % limit included) on a second radar's raw noise, scored "
-                 "on an untouched final-exam recording, detection probability with equalise=True checked on "
-                 "real targets, and an independent review of the numbers.",
-        scope="CA, OS and log-CFAR with equalise=True on raw TI AWR1843 77 GHz noise; plain Doppler-only CFAR "
-              "on KTH/SAAB 77 GHz noise; plain CFAR on CARRADA's archived maps.",
-        datasets=("TI AWR1843 raw ADC (Gao et al.)", "KTH/SAAB 77 GHz", "CARRADA 77 GHz maps"),
-        bar="Measured false-alarm rate within 2x of the design rate, upper 95 % limit included, at every "
-            "design rate down to the default 1e-6, on raw noise from more than one radar.",
+        "False-alarm rates match exact theory (CA, OS, GO/SO, log-CFAR) in simulation, also through the full TI "
+        "AWR1843 chain (white noise, 18.5 million cells: 0.89-0.98x at 1e-4 and 1e-5, 0.60-0.81x at 1e-6 from 11-15 "
+        "alarms where 18.5 were expected; slightly conservative). On real "
+        "raw AWR1843 noise (8 looks from the channel count, equalise=True) with each range column's looks measured "
+        "from the channels (looks=, cfar.effective_looks; December 2026): on the three tuning recordings (26.3 "
+        "million noise-only cells) CA / OS / log read 1.03 / 1.04 / 1.05x at 1e-4 and 1.60 / 1.48 / 1.56x at the "
+        "default 1e-6, upper 95 % limits 2.02-2.16x (8 looks everywhere: 1.13-1.15x and 1.82-2.01x); real targets "
+        "are found as often as before. The untouched final exam (five recordings, 35.0 million cells) fails: "
+        "1.39 / 1.76 / 1.80x at 1e-4 and 22-60x at 1e-6, almost all from one recording whose approaching car "
+        "leaks into the noise-only cells (about 1.8x without it, after the fact). KTH/SAAB (one channel, plain "
+        "Doppler-only CFAR): CA 1.53x and log 0.83x at 1e-4, 1e-6 out of reach. The Glasgow 5.8 GHz radar was "
+        "tried as the second radar and is unusable: its fast-speed cells hold persistent Doppler lines (CA 50.6x "
+        "at 1e-4). On CARRADA maps CA, OS and log land at 0.82-1.06x at 1e-2 and find 99-100 % of labelled "
+        "objects (chance 44-54 %).",
+        to_prove="The default 1e-6 within 2x (upper 95 % limit included, block bootstrap) on an untouched final "
+                 "exam of 10-30 million clean noise-only cells per radar, on two radars: needs a noise-only rule "
+                 "that keeps moving vehicles out (or recordings without them) and a second multi-channel raw-data "
+                 "radar without persistent spurs; then an independent review.",
+        scope="CA, OS and log-CFAR with equalise=True (and measured looks) on raw TI AWR1843 77 GHz noise; plain "
+              "Doppler-only CFAR on KTH/SAAB 77 GHz noise; plain CFAR on CARRADA's archived maps.",
+        datasets=("TI AWR1843 raw ADC (Gao et al.)", "KTH/SAAB 77 GHz", "CARRADA 77 GHz maps",
+                  "Glasgow 5.8 GHz (tried, unusable for this test)"),
+        bar="Measured false-alarm rate within 2x of the design rate at 1e-4 and 1e-6, upper 95 % limit (the larger "
+            "of exact and block-bootstrap) included, on raw noise from two radars, method fixed on tuning "
+            "recordings and scored once on an untouched final exam.",
         evidence_test="tests/test_validation_cfar_noise.py",
-        not_covered="1e-6 on any radar but one; equalise=True on any radar but the TI AWR1843; detection "
-                    "probability with equalise=True on real targets (only a synthetic test); GO/SO-CFAR on "
-                    "real data; CARRADA's archived maps below 1e-2 (real unlabelled echoes set a floor).",
+        final_exam="TI AWR1843 pms2000, css1000, pbms002, pbss000, pcms005 (scored once, December 2026: failed)",
+        not_covered="1e-6 on any radar but one; equalise=True and measured looks on any radar but the TI AWR1843; "
+                    "cells where a single receiver dominates (the reflector columns still run 3.4x at 1e-6); "
+                    "scenes with moving vehicles near the scored speeds; GO/SO-CFAR on real data; CARRADA's "
+                    "archived maps below 1e-2 (real unlabelled echoes set a floor).",
         evidence_type=REAL_DATA),
     _stable_pending(
         "Peak grouping and sub-bin interpolation", "radarbench.detection",

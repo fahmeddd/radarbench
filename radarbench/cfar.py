@@ -930,8 +930,8 @@ def effective_looks(cube: np.ndarray, exclude: np.ndarray | None = None, n_integ
     if the K channels carry *equal and independent* noise. Where they do not (one receiver
     picks up a spur, a strong reflector's residue is shared by several channels) the sum
     behaves like fewer looks and its tail is heavier, so a CFAR set for K runs hot there.
-    On raw TI AWR1843 data the columns of strong static reflectors measure about 6.7-7 looks
-    of 8 and hold a fifth of all false alarms at strict settings.
+    On raw TI AWR1843 data nine range columns with strong static reflectors (9 % of the cells)
+    held 19 % of the false alarms at 1e-4 and ran 6x hot at 1e-6 (docs/validation.md, section 8).
 
     The textbook measure of "how many equal, independent looks is this sum worth" is the
     effective number of degrees of freedom (Satterthwaite 1946):

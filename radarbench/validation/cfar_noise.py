@@ -37,8 +37,9 @@ those columns and runs 7x hot at 1e-4 (34x at 1e-6). ``equalise=True`` (:func:`r
 flattens the floor first; both are reported.
 
 A second weakness, found in December 2026: the columns of strong static reflectors hold noise that
-the 8 channels share in part (one receiver carries most of a spur), so it behaves like ~6.7-7 looks,
-not 8, and a fifth of the strict-setting false alarms sat in 4 of ~110 columns.
+the 8 channels share in part (or that sits mostly in one receiver), so it behaves like fewer than 8
+looks: nine such columns (9 % of the cells) held 562 of the 2,979 CA false alarms at 1e-4 and ran
+6x hot at 1e-6 (:func:`column_share`).
 ``looks="measured"`` measures each column's looks from the channels
 (:func:`radarbench.cfar.effective_looks`) and raises the threshold only where they are clearly
 below 8.
@@ -77,7 +78,8 @@ GAO_SEQUENCES = ("2019_04_09_bms1000", "2019_04_09_cms1000", "2019_04_09_pms1000
 #: More recordings of the same release, chosen from their labels only (at most 2 labelled objects per
 #: frame, every label track slower than 4.5 m/s radially) before any of their radar data was read,
 #: and kept untouched for the CFAR rates: with pms2000 they form the final exam. Read from
-#: ``<root>/gao_exam/Automotive/`` (or ``gao_rawadc/Automotive/``).
+#: ``<root>/gao_exam/Automotive/`` (or ``gao_rawadc/Automotive/``). Scored once (December 2026); it
+#: failed, mostly because pcms005's approaching car leaks past the range gap into the scored cells.
 GAO_EXAM_SEQUENCES = ("2019_04_09_pms2000", "2019_04_09_css1000", "2019_04_30_pbms002", "2019_04_30_pbss000",
                       "2019_05_29_pcms005")
 GAO_REGION = {"v_min": 4.5, "r_min": 1.5, "r_max": 26.0, "object_gap_m": 2.5}
@@ -324,6 +326,7 @@ def _gao_count(source, methods, pfas, equalise: bool, looks: str) -> dict:
     out.update({"n_integrated": k_int, "frames": frames, "equalise": equalise, "looks": looks,
                 "columns_adjusted": adj / cols if cols else 0.0,
                 "hits_by_column": {m: {p: v.tolist() for p, v in d.items()} for m, d in by_col.items()},
+                "units": {f"{k[0]}:{k[1]}": {"cells": u["cells"], **{m: u[m] for m in methods}} for k, u in units.items()},
                 "cells_by_column": cells_by_col.tolist()})
     return out
 
