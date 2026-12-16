@@ -147,10 +147,9 @@ def _mc_alpha(sampler, pfa: float, n_integrated: int, n_mc: int, seed: int) -> f
 _LOG_FLOOR = 1e-300
 
 
-@lru_cache(maxsize=1024)
-def _alpha_log_int(n_train: int, pfa: float, n_integrated: int = 1,
-                   n_mc: int = 50_000, seed: int = 0) -> float:
-    """Calibrate log-CFAR multiplier for ``n_train`` independent Gamma(K, 1) cells."""
+@lru_cache(maxsize=64)
+def _log_estimates(n_train: int, n_integrated: int, n_mc: int = 50_000, seed: int = 0) -> np.ndarray:
+    """Simulated log-CFAR noise estimates (geometric means of ``n_train`` Gamma(K, 1) cells)."""
     rng = np.random.default_rng(seed)
     acc = np.zeros(n_mc)
     rem = n_train
@@ -159,6 +158,15 @@ def _alpha_log_int(n_train: int, pfa: float, n_integrated: int = 1,
         acc += np.log(np.maximum(rng.gamma(n_integrated, 1.0, size=(b, n_mc)), _LOG_FLOOR)).sum(axis=0)
         rem -= b
     s = np.exp(acc / n_train)
+    s.flags.writeable = False
+    return s
+
+
+@lru_cache(maxsize=1024)
+def _alpha_log_int(n_train: int, pfa: float, n_integrated: int = 1,
+                   n_mc: int = 50_000, seed: int = 0) -> float:
+    """Calibrate log-CFAR multiplier for ``n_train`` independent Gamma(K, 1) cells."""
+    s = _log_estimates(n_train, n_integrated, n_mc, seed)
     return _solve_decreasing(lambda a: float(np.mean(_gamma_q(n_integrated, a * s))), pfa)
 
 
@@ -779,6 +787,213 @@ def _alpha_os_eff(n: int, k: int, pfa: float, n_integrated: int, efficiency: flo
     return alpha_os(ne, ke, pfa, n_integrated)
 
 
+_GAMMA_SF_MAX_ITER = 5000
+
+
+def _gamma_sf(a: float, x) -> np.ndarray:
+    """P(Gamma(a, 1) > x) for any real shape ``a`` > 0 (regularised upper incomplete gamma).
+
+    Textbook evaluation (Press et al., *Numerical Recipes*, section 6.2): a power series for
+    the lower tail where ``x < a + 1``, a continued fraction (modified Lentz) for the upper tail
+    elsewhere; both stop when every point has converged to machine precision. Needed for a
+    cell under test whose number of looks is not a whole number (:func:`effective_looks`).
+    """
+    x = np.atleast_1d(np.asarray(x, dtype=float))
+    out = np.empty_like(x)
+    pos = x > 0
+    out[~pos] = 1.0
+    lg = math.lgamma(a)
+    lo = pos & (x < a + 1.0)
+    hi = pos & ~lo
+    tiny = 1e-300
+    if lo.any():
+        z = x[lo]
+        term = np.full(z.shape, 1.0 / a)
+        total = term.copy()
+        ap = a
+        for _ in range(_GAMMA_SF_MAX_ITER):
+            ap += 1.0
+            term = term * z / ap
+            total = total + term
+            if np.all(np.abs(term) <= np.abs(total) * 1e-15):
+                break
+        out[lo] = 1.0 - total * np.exp(-z + a * np.log(z) - lg)
+    if hi.any():
+        z = x[hi]
+        b = z + 1.0 - a
+        c = np.full(z.shape, 1.0 / tiny)
+        d = 1.0 / b
+        h = d.copy()
+        for i in range(1, _GAMMA_SF_MAX_ITER):
+            an = -i * (i - a)
+            b = b + 2.0
+            d = an * d + b
+            d = np.where(np.abs(d) < tiny, tiny, d)
+            c = b + an / c
+            c = np.where(np.abs(c) < tiny, tiny, c)
+            d = 1.0 / d
+            delta = d * c
+            h = h * delta
+            if np.all(np.abs(delta - 1.0) <= 1e-15):
+                break
+        out[hi] = np.exp(-z + a * np.log(z) - lg) * h
+    return np.clip(out, 0.0, 1.0)
+
+
+@lru_cache(maxsize=4096)
+def alpha_cut_looks(method: str, n_train: float, pfa: float, n_integrated: int, cut_looks: float,
+                    k_os: float | None = None) -> float:
+    """Threshold multiplier when the cell under test has fewer looks than the training cells.
+
+    First principles: CFAR's alpha assumes every cell, the one under test included, is the sum of
+    ``n_integrated`` = K equal, independent looks (Gamma(K) noise). A column of a real map can hold
+    noise that is *less* averaged: when the K channels share part of it (one receiver's spur, a
+    strong reflector's residue that several channels see alike) the sum behaves like fewer looks,
+    K_c < K, with the same mean. Fewer looks means a heavier tail: with K = 8, alpha set for 1e-6
+    and K_c = 7.5 already gives 2x the false alarms, K_c = 7 gives 4x.
+
+    This returns alpha for a Gamma(K_c) cell under test (same mean, any real K_c in (0, K]) against
+    a training ring of Gamma(K) cells: Pfa(alpha) = E_s[ Q(K_c, alpha s K_c / K) ], averaged over
+    the exact density of the noise estimate s (CA: Gamma(N K)/N; OS: the k-th order statistic;
+    log: the same simulated geometric means as :func:`alpha_log`). With K_c = K it equals the
+    ordinary alpha. ``n_train`` (and ``k_os``) may be effective, non-integer counts.
+    """
+    K, kc = int(n_integrated), float(cut_looks)
+    if not 0 < kc <= K:
+        raise ValueError("cut_looks must be in (0, n_integrated]")
+    if method == "ca":
+        m = float(n_train) * K
+        x, w = _estimate_density_grid(lambda x: (m - 1) * np.log(x) - x - math.lgamma(m), m)
+        s = x / float(n_train)
+    elif method == "os":
+        if k_os is None:
+            raise ValueError("OS needs k_os")
+        s, w = _os_grid(float(n_train), float(k_os), K)
+    elif method == "log":
+        n_lo, n_hi = max(1, math.floor(n_train)), max(1, math.ceil(n_train))
+        if n_lo != n_hi:  # interpolate log(alpha) in the cell count, as alpha_log does
+            a_lo = math.log(alpha_cut_looks("log", float(n_lo), pfa, K, kc))
+            a_hi = math.log(alpha_cut_looks("log", float(n_hi), pfa, K, kc))
+            return math.exp(a_lo + (float(n_train) - n_lo) * (a_hi - a_lo))
+        s = _log_estimates(n_lo, K)
+        w = np.full(len(s), 1.0 / len(s))
+    else:
+        raise ValueError("method must be 'ca', 'os' or 'log'")
+    keep = w > 1e-18 * w.max()   # the rest holds < 1e-14 of the probability: below any useful pfa
+    s, w = s[keep], w[keep]
+    return _solve_decreasing(lambda a: float(np.dot(w, _gamma_sf(kc, a * s * kc / K))), pfa)
+
+
+def _looks_factor(method: str, n_full: int, efficiency: float, pfa: float, n_integrated: int,
+                  looks, k_frac: float = 0.75) -> np.ndarray:
+    """Per-range-column factor alpha(K_c) / alpha(K) for a ``looks`` row (1.0 where K_c = K)."""
+    lk = np.asarray(looks, dtype=float).reshape(1, -1)
+    ne = _eff(n_full, efficiency)
+    if method == "os":
+        k = max(1, min(n_full, int(round(k_frac * n_full))))
+        ke = float(k) if efficiency >= 1.0 else min(ne, max(1.0, round(k * efficiency, 3)))
+        base = _alpha_os_eff(n_full, k, pfa, n_integrated, efficiency)
+        fn = lambda kc: alpha_cut_looks("os", ne, pfa, n_integrated, kc, ke)  # noqa: E731
+    elif method == "log":
+        base = alpha_log(ne, pfa, n_integrated)
+        fn = lambda kc: alpha_cut_looks("log", ne, pfa, n_integrated, kc)  # noqa: E731
+    else:
+        base = alpha_ca(ne, pfa, n_integrated)
+        fn = lambda kc: alpha_cut_looks("ca", ne, pfa, n_integrated, kc)  # noqa: E731
+    f = np.ones_like(lk)
+    for kc in np.unique(lk):
+        if kc < n_integrated:
+            f[lk == kc] = fn(float(kc)) / base
+    return f
+
+
+def _apply_looks(res: CFARResult, power: np.ndarray, factor: np.ndarray) -> CFARResult:
+    """Raise the threshold column by column by ``factor`` (from :func:`_looks_factor`)."""
+    if np.all(factor == 1.0):
+        return res
+    res.threshold = res.threshold * factor
+    res.alpha = np.asarray(res.alpha, dtype=float) * factor
+    with np.errstate(invalid="ignore"):
+        res.mask = power > res.threshold
+    return res
+
+
+LOOKS_STEP = 0.05
+"""Resolution of :func:`effective_looks` (values are rounded down to it, so thresholds stay cacheable)."""
+
+
+def effective_looks(cube: np.ndarray, exclude: np.ndarray | None = None, n_integrated: int | None = None,
+                    rho_doppler=None, gate: float = 4.0, trim: float = 3.0) -> np.ndarray:
+    """How many independent looks the noise in each range column really has, measured from the channels.
+
+    First principles: a power map made by adding K channels' powers holds Gamma(K) noise only
+    if the K channels carry *equal and independent* noise. Where they do not (one receiver
+    picks up a spur, a strong reflector's residue is shared by several channels) the sum
+    behaves like fewer looks and its tail is heavier, so a CFAR set for K runs hot there.
+    On raw TI AWR1843 data the columns of strong static reflectors measure about 6.7-7 looks
+    of 8 and hold a fifth of all false alarms at strict settings.
+
+    The textbook measure of "how many equal, independent looks is this sum worth" is the
+    effective number of degrees of freedom (Satterthwaite 1946):
+
+        K_eff = tr(R)^2 / tr(R^2),
+
+    with R the channels' noise covariance (K for K equal, independent channels; 1 for K copies
+    of one signal). Here R is measured per range column from that column's Doppler cells
+    (rows in ``exclude`` left out, and cells above ``trim`` x the column's median summed power,
+    i.e. targets, left out). A finite sample makes tr(R^2) come out high by tr(R)^2 / n_eff,
+    which is subtracted; n_eff = cells used x the Doppler efficiency 1 / (1 + 2 sum_l rho_l)
+    from ``rho_doppler`` (power correlation by Doppler lag, as for :func:`effective_cells`; e.g.
+    0.51 for a Hann window). Leave ``rho_doppler`` out only for unwindowed Doppler FFTs.
+
+    A column is given its measured value only when it is clearly below K: below
+    ``1 - gate x sigma`` of K, sigma being the robust spread (MAD) of the ratio K_eff / K over
+    the map's columns. Elsewhere it keeps K exactly, so on ideal noise (nothing to find) the
+    detector is unchanged. Values are rounded *down* to :data:`LOOKS_STEP`.
+
+    ``cube``: (n_channels, n_doppler, n_range) complex, the map before the channels' powers are
+    added (e.g. ``RadarPipeline.process(...).rd_cube``). ``n_integrated`` defaults to the number
+    of channels. Returns a (1, n_range) array to pass as ``looks=`` to :func:`ca_cfar_2d`,
+    :func:`os_cfar_2d` or :func:`log_cfar_2d`.
+    """
+    x = np.asarray(cube)
+    if x.ndim != 3:
+        raise ValueError("cube must be (n_channels, n_doppler, n_range)")
+    n_ch, n_d, n_r = x.shape
+    K = int(n_integrated) if n_integrated is not None else n_ch
+    if n_ch < 2 or K < 2:
+        return np.full((1, n_r), float(K))
+    p = (x.real ** 2 + x.imag ** 2).sum(axis=0)
+    use = np.ones((n_d, n_r), bool) if exclude is None else ~np.broadcast_to(np.asarray(exclude, bool), (n_d, n_r))
+    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        med = np.nanmedian(np.where(use, p, np.nan), axis=0)
+    use = use & (p < trim * med[None, :])
+    n = use.sum(axis=0)
+    xu = x * use[None]
+    cov = np.einsum("idr,jdr->rij", xu, xu.conj()) / np.maximum(n, 1)[:, None, None]
+    t1 = np.real(np.einsum("rii->r", cov))
+    t2 = np.sum(np.abs(cov) ** 2, axis=(1, 2))
+    if rho_doppler is None:
+        deff = 1.0
+    else:
+        rho = np.asarray(rho_doppler, dtype=float)
+        deff = 1.0 / (1.0 + 2.0 * float(np.sum(rho[1:])))
+    n_eff = n * deff
+    ok = n >= MIN_EQUALISE_ROWS
+    with np.errstate(divide="ignore", invalid="ignore"):
+        t2u = t2 - t1 ** 2 / n_eff
+        k_hat = np.where(ok & (t2u > 0), t1 ** 2 / t2u, float(K))
+    r = k_hat / K
+    looks = np.full(n_r, float(K))
+    if ok.sum() >= 8:
+        rr = r[ok]
+        sigma = 1.4826 * float(np.median(np.abs(rr - np.median(rr))))
+        low = ok & (r < 1.0 - gate * sigma)
+        looks[low] = np.clip(np.floor(k_hat[low] / LOOKS_STEP) * LOOKS_STEP, 1.0, float(K))
+    return looks[None, :]
+
+
 def _alpha_map(n_map: np.ndarray, fn) -> np.ndarray:
     """Evaluate alpha once per distinct training-cell count."""
     out = np.full(n_map.shape, np.inf)
@@ -841,6 +1056,7 @@ def ca_cfar_2d(
     cell_efficiency: float = 1.0,
     dequantise_mode="auto",
     equalise: bool = False,
+    looks=None,
 ) -> CFARResult:
     """2-D cell-averaging CFAR on a (Doppler, range) power map.
 
@@ -871,11 +1087,19 @@ def ca_cfar_2d(
     returned in the original units. Recommended on real raw data with a Doppler
     axis of 16 rows or more; measure ``n_integrated`` on equalised maps too
     (:func:`estimate_n_integrated` with ``equalise=True``).
+
+    ``looks`` (optional, shape (1, n_range), each value <= ``n_integrated``): the number of
+    looks the noise of each range column really has, usually from :func:`effective_looks`.
+    Where it is below ``n_integrated`` the threshold is raised to the exact value for a
+    Gamma(looks) cell under test against Gamma(n_integrated) training cells
+    (:func:`alpha_cut_looks`); elsewhere nothing changes. Same in :func:`os_cfar_2d` and
+    :func:`log_cfar_2d`.
     """
     power = dequantise(power, dequantise_mode)
     if equalise:
         return _equalised(ca_cfar_2d, power, exclude, guard=guard, train=train, pfa=pfa, n_integrated=n_integrated,
-                          wrap=wrap, min_train_fraction=min_train_fraction, cell_efficiency=cell_efficiency)
+                          wrap=wrap, min_train_fraction=min_train_fraction, cell_efficiency=cell_efficiency,
+                          looks=looks)
     gd, gr = guard
     od, orr = gd + train[0], gr + train[1]
 
@@ -904,6 +1128,8 @@ def ca_cfar_2d(
                                                            cell_efficiency=cell_efficiency, dequantise_mode=None),
                              n_full, min_train_fraction)
         res.mask = power > res.threshold
+    if looks is not None:
+        res = _apply_looks(res, power, _looks_factor("ca", n_full, cell_efficiency, pfa, n_integrated, looks))
     return res
 
 
@@ -920,6 +1146,7 @@ def os_cfar_2d(
     cell_efficiency: float = 1.0,
     dequantise_mode="auto",
     equalise: bool = False,
+    looks=None,
 ) -> CFARResult:
     """2-D ordered-statistic CFAR: noise = k-th smallest training cell.
 
@@ -933,7 +1160,8 @@ def os_cfar_2d(
     power = dequantise(power, dequantise_mode)
     if equalise:
         return _equalised(os_cfar_2d, power, exclude, guard=guard, train=train, pfa=pfa, k_frac=k_frac, n_integrated=n_integrated,
-                          wrap=wrap, min_train_fraction=min_train_fraction, cell_efficiency=cell_efficiency)
+                          wrap=wrap, min_train_fraction=min_train_fraction, cell_efficiency=cell_efficiency,
+                          looks=looks)
     gd, gr = guard
     td, tr = train
     od, orr = gd + td, gr + tr
@@ -966,6 +1194,8 @@ def os_cfar_2d(
                                                            cell_efficiency=cell_efficiency, dequantise_mode=None),
                              n_full, min_train_fraction)
         res.mask = power > res.threshold
+    if looks is not None:
+        res = _apply_looks(res, power, _looks_factor("os", n_full, cell_efficiency, pfa, n_integrated, looks, k_frac))
     return res
 
 
@@ -981,6 +1211,7 @@ def log_cfar_2d(
     cell_efficiency: float = 1.0,
     dequantise_mode="auto",
     equalise: bool = False,
+    looks=None,
 ) -> CFARResult:
     """2-D log-CFAR on a (Doppler, range) power map: CA-CFAR on log power.
 
@@ -995,7 +1226,8 @@ def log_cfar_2d(
     power = dequantise(power, dequantise_mode)
     if equalise:
         return _equalised(log_cfar_2d, power, exclude, guard=guard, train=train, pfa=pfa, n_integrated=n_integrated,
-                          wrap=wrap, min_train_fraction=min_train_fraction, cell_efficiency=cell_efficiency)
+                          wrap=wrap, min_train_fraction=min_train_fraction, cell_efficiency=cell_efficiency,
+                          looks=looks)
     log_p = np.log(np.maximum(power, _LOG_FLOOR))
     gd, gr = guard
     od, orr = gd + train[0], gr + train[1]
@@ -1027,4 +1259,10 @@ def log_cfar_2d(
                                                             cell_efficiency=cell_efficiency, dequantise_mode=None),
                              n_full, min_train_fraction)
         res.mask = (log_p - np.log(np.maximum(res.noise, _LOG_FLOOR))) > np.log(res.alpha)
+    if looks is not None:
+        f = _looks_factor("log", n_full, cell_efficiency, pfa, n_integrated, looks)
+        if not np.all(f == 1.0):
+            res.threshold = res.threshold * f
+            res.alpha = np.asarray(res.alpha, dtype=float) * f
+            res.mask = (log_p - np.log(np.maximum(res.noise, _LOG_FLOOR))) > np.log(res.alpha)
     return res
