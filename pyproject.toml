@@ -54,6 +54,7 @@ ros = ["zstandard>=0.19", "lz4>=4.0"]               # compressed MCAP chunks (ro
 serial = ["pyserial>=3.5"]                          # live TI mmWave / OmniPreSense over a serial port
 fast = ["numba>=0.59"]                              # JIT-compiled OS-CFAR + SAR backprojection (radarbench.accel)
 ml = ["torch>=2.0"]                                 # optional PyTorch Dataset / tiny CNN in radarbench.ml
+stonesoup = ["stonesoup>=1.4"]                      # optional Stone Soup tracking backend (radarbench.tracking_stonesoup)
 all = ["radarbench[studio,plot,hdf5,ros,serial,fast,ml]"]
 test = ["pytest>=7", "matplotlib>=3.5", "h5py>=3.0", "scipy>=1.9"]  # scipy: independent reference values in the review tests
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5", "mkdocstrings[python]>=0.26", "mkdocs-gen-files>=0.5",

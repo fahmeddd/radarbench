@@ -38,6 +38,7 @@ that **chance level**, by pairing each frame with the label from 7 s earlier.
 """
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -109,7 +110,9 @@ def run_chain(seq_dir, track: bool = True, max_frames: int | None = None, cluste
     ``cluster`` (keyword arguments for :func:`radarbench.cluster_detections`, ``{}`` for its
     defaults) merges each object's detections before they reach the tracker; the detections
     returned are then the merged ones. ``settings`` is an optional ``PipelineSettings``.
-    ``tracker``: extra :class:`radarbench.Tracker` keyword arguments (e.g. :data:`ROBUST_TRACKER`).
+    ``tracker``: extra :class:`radarbench.Tracker` keyword arguments (e.g. :data:`ROBUST_TRACKER`), or a
+    ready tracker object with ``update(detections, t)`` (e.g. a
+    :class:`radarbench.tracking_stonesoup.StoneSoupTracker`), used as it is.
     ``max_range_std``: a detection whose ``range_std`` is larger than this (m) is given none, so the
     tracker uses its own ``range_std``. Kept for old scripts; no longer needed: before December 2026
     the pipeline modelled a TDM-MIMO range peak as an unwindowed one, whose 3-point interpolation error
@@ -120,8 +123,12 @@ def run_chain(seq_dir, track: bool = True, max_frames: int | None = None, cluste
     from dataclasses import replace
     wf = waveform()
     pipe = rb.RadarPipeline(wf, settings)
-    trk = (rb.Tracker(**{"sigma_a": 2.0, "range_std": 0.1, "angle_std_deg": 1.0, "velocity_std": 0.1, **(tracker or {})})
-           if track else None)
+    if not track:
+        trk = None
+    elif tracker is not None and not isinstance(tracker, dict):
+        trk = tracker
+    else:
+        trk = rb.Tracker(**{"sigma_a": 2.0, "range_std": 0.1, "angle_std_deg": 1.0, "velocity_std": 0.1, **(tracker or {})})
     files = sorted(Path(seq_dir, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))[:max_frames]
     dets, tracks = {}, {}
     for f in files:
@@ -344,17 +351,21 @@ def angle_method_errors(seq_dir, methods=ANGLE_METHODS, calibration=None, max_fr
 
 
 def tracked_where_detected(per_frame_dets: dict, tracks: dict, labels: dict, *, gate_r: float = 1.5,
-                           gate_a: float = 10.0) -> dict:
+                           gate_a: float = 10.0, chance_shift: int = 210) -> dict:
     """Coverage and tracks per object over the frames where the *detector* saw the object.
 
     A tracker cannot follow what the detector does not report, so this scores the tracker alone:
     over the labelled frames with at least one detection inside the gate (range +-``gate_r``,
     angle +-``gate_a``), ``tracked`` = fraction with a confirmed track in the gate, and
     ``tracks_per_object`` = mean number of tracks in the gate over the frames that have one.
+    ``tracked_chance``: the same coverage with each frame's tracks held against the truth
+    ``chance_shift`` label frames (7 s) later: what tracks unrelated to the object would score.
     """
     c = CONVENTIONS
-    n_on, vis = [], []
-    for k, (r, az, _rr) in truth(labels, c["x_sign"]).items():
+    n_on, vis, chance = [], [], []
+    tr_all = truth(labels, c["x_sign"])
+    ks = sorted(tr_all)
+    for i, (k, (r, az, _rr)) in enumerate(tr_all.items()):
         d, t = per_frame_dets.get(k + c["frame_offset"]), tracks.get(k + c["frame_offset"])
         if d is None or t is None:
             continue
@@ -362,7 +373,34 @@ def tracked_where_detected(per_frame_dets: dict, tracks: dict, labels: dict, *, 
         g = (np.abs(t[:, 0] - r) < gate_r) & (np.abs(t[:, 2] - az) < gate_a) if len(t) else np.zeros(0, bool)
         n_on.append(int(g.sum()))
         vis.append(seen)
-    n, v = np.array(n_on), np.array(vis, bool)
+        r2, az2, _ = tr_all[ks[(i + chance_shift) % len(ks)]]
+        chance.append(bool(len(t) and np.any((np.abs(t[:, 0] - r2) < gate_r) & (np.abs(t[:, 2] - az2) < gate_a))))
+    n, v, ch = np.array(n_on), np.array(vis, bool), np.array(chance, bool)
     return {"frames": len(n), "visible": int(v.sum()), "tracked": float(np.mean(n[v] >= 1)) if v.any() else float("nan"),
+            "tracked_chance": float(np.mean(ch[v])) if v.any() else float("nan"),
             "tracked_all": float(np.mean(n >= 1)) if len(n) else float("nan"),
             "tracks_per_object": float(n[n >= 1].mean()) if (n >= 1).any() else float("nan")}
+
+
+def track_gospa(tracks: dict, labels: dict, cutoff: float = 2.0) -> dict:
+    """Mean per labelled frame of :func:`radarbench.tracking.gospa` (p = 1) between the camera's object
+    position and ALL confirmed tracks (x, y in metres; cut-off ``cutoff``). Only one object is
+    labelled, so tracks on other real things in the scene count as false here: compare trackers
+    with it, do not read its false part as a false-track rate."""
+    from radarbench.tracking import gospa
+
+    c = CONVENTIONS
+    acc = np.zeros(4)
+    n = 0
+    for k, (r, az, _rr) in truth(labels, c["x_sign"]).items():
+        t = tracks.get(k + c["frame_offset"])
+        if t is None:
+            continue
+        x = np.array([[r * math.sin(math.radians(az)), r * math.cos(math.radians(az))]])
+        y = (np.column_stack([t[:, 0] * np.sin(np.radians(t[:, 2])), t[:, 0] * np.cos(np.radians(t[:, 2]))])
+             if len(t) else np.zeros((0, 2)))
+        g = gospa(y, x, c=cutoff, p=1.0)
+        acc += (g["gospa"], g["localisation"], g["n_missed"], g["n_false"])
+        n += 1
+    m = acc / max(n, 1)
+    return {"frames": n, "gospa": float(m[0]), "localisation": float(m[1]), "missed": float(m[2]), "false": float(m[3])}
