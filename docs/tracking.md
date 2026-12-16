@@ -1,7 +1,7 @@
 # Multi-target tracking, from first principles
 
 !!! warning "Beta"
-    Checked so far: Position and velocity errors vs truth in simulated traffic; not yet on real detections with truth. Not yet proven: Tracks on a real recording with GPS or measured trajectories. See [what's proven, and what's beta](maturity.md).
+    Checked so far: On raw TI AWR1843 data the tracker follows a pedestrian (99 %) and a cyclist with radial velocity within 0.06 m/s of the labelled range rate. Grouping each object's detections first (cluster_detections) cuts tracks per person from 7.7 to 1.5. On CARRADA (8 sequences, range-Doppler only, every mover labelled), grouping takes tracks per object from 1.2-4.4 to 0.8-2.0 and tracks on no labelled object from 0.3-7.9 to 0.3-2.6 per frame, tracking 71-95 % of objects. Not yet proven: One track per object for extended objects too (cars still get about two), objects crossing at near-zero radial speed (hidden by the static-scene notch), and tracking with angle on a fully labelled recording. See [what's proven, and what's beta](maturity.md).
 
 This guide explains what `radarbench.tracking` does and *why*, starting from
 nothing. If you have done [Tutorial 4](tutorials/04_tracking.md) you have
@@ -380,6 +380,41 @@ Truth can be given as `CartesianTarget` (a straight-line trajectory, evaluated
 at each frame's time), as the polar `Target` snapshots that
 `radarbench.simulate_scene` yields (radial velocity only, so the 2-D velocity
 error is NaN), or as `TruthPoint(label, x, y, vx, vy)`.
+
+## 11b. One object, one track: group detections first
+
+A radar resolution cell is small, and most objects are bigger: a car fills
+several range cells, and a walking person's arms and legs move at different
+speeds, so their echo spreads over several Doppler cells (*micro-Doppler*).
+After CFAR, one object often gives several detections, and a tracker that gets
+them all starts a track for each. On real 77 GHz car-radar data that meant 7–9
+tracks per walking person.
+
+`radarbench.cluster_detections` merges them first. It takes the strongest
+detection as a seed, gathers every detection within (`range_gap`,
+`velocity_gap`, `angle_gap_deg`) of it, replaces the group with one detection,
+and repeats. Because groups grow around a seed and never chain from one
+detection to the next, a weak object beside a strong one keeps its own
+detection.
+
+```python
+import radarbench as rb
+
+person = [rb.Detection(10.0, 1.2, 5.0, 30.0, 100.0, 0, 0),     # torso
+          rb.Detection(10.3, 2.6, 6.0, 25.0, 40.0, 0, 0),      # swinging arm
+          rb.Detection(10.1, -0.3, 5.0, 24.0, 30.0, 0, 0)]     # leg
+car = [rb.Detection(25.0, -8.0, -10.0, 35.0, 500.0, 0, 0)]
+merged = rb.cluster_detections(person + car)
+print(len(merged), "detections:", [(round(d.range, 1), round(d.velocity, 2)) for d in merged])
+assert len(merged) == 2
+```
+
+On the real recordings (see [RadarBench on real data](validation.md)) this
+takes tracks per walking person from 7.7 to 1.5, keeps the person tracked in
+99 % of frames, and leaves the velocity error at 0.06 m/s. The trade-off is in
+the gaps: wider gaps give fewer tracks per object but sometimes swallow a weak
+object next to a strong one. Cars, longer than the default 1 m range gap, still
+get about two tracks.
 
 ## 12. Parameter cheat sheet
 

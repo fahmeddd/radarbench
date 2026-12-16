@@ -1,7 +1,7 @@
 # Tutorial 4: tracking objects from frame to frame
 
 !!! warning "Beta"
-    Checked so far: Position and velocity errors vs truth in simulated traffic; not yet on real detections with truth. Not yet proven: Tracks on a real recording with GPS or measured trajectories. See [what's proven, and what's beta](../maturity.md).
+    Checked so far: On raw TI AWR1843 data the tracker follows a pedestrian (99 %) and a cyclist with radial velocity within 0.06 m/s of the labelled range rate. Grouping each object's detections first (cluster_detections) cuts tracks per person from 7.7 to 1.5. On CARRADA (8 sequences, range-Doppler only, every mover labelled), grouping takes tracks per object from 1.2-4.4 to 0.8-2.0 and tracks on no labelled object from 0.3-7.9 to 0.3-2.6 per frame, tracking 71-95 % of objects. Not yet proven: One track per object for extended objects too (cars still get about two), objects crossing at near-zero radial speed (hidden by the static-scene notch), and tracking with angle on a fully labelled recording. See [what's proven, and what's beta](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/04_tracking.ipynb)
 

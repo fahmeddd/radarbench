@@ -8,6 +8,40 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (false alarms, angle methods, one track per object)
+- `radarbench.cfar.estimate_n_integrated`: measures how many independent looks a power map averages, from the map
+  itself (spread of log power against its neighbourhood, strong targets set aside). Recovers K = 1-64 within 5 % or one look in
+  simulation, also with targets, sidelobe ridges and windowing. A CFAR needs this number; for maps made by someone
+  else it is often unknown (CARRADA's maps average 23-24 looks, not the radar's 8 channels).
+- `radarbench.cluster_detections` (`radarbench.detection`): merges one object's detections (extended objects,
+  micro-Doppler) before tracking. Seed-based by default (a weak object beside a strong one keeps its detection);
+  `method="chain"` for single linkage; centroid or peak position.
+- `radarbench.validation.carrada`: CFAR false-alarm rates and tracker false tracks on CARRADA (Ouaknine et al.), where
+  every mover is labelled. CA / OS / log-CFAR at 0.86x / 0.88x / 1.06x their design rate of 1e-2, finding 99-100 %
+  of labelled objects (chance 52-54 %, `objects_found_chance`); 2-4x and 14-27x at 1e-3 and 1e-4, where real
+  unlabelled echoes dominate; tracks per object halved by grouping. Tests in `tests/test_validation_carrada.py`.
+- `raw_adc_awr1843.angle_method_errors`, `fit_calibration`, `track_counts` and `run_chain(cluster=...)`: nine angle
+  methods on the same real detections (all within -1.1 to -2.9 deg of the camera), a calibration fitted on one
+  recording and applied to another (ESPRIT's extra offset 0.73 -> 0.10 deg), and 1.5 tracks per walking person
+  (was 7.7). Sections 6 and 7 of the real-data page.
+- Now **stable**: angle finding (one object; separating close objects is a new beta entry) and channel
+  calibration. CFAR and tracking stay beta with the new numbers (CFAR is proven on real maps at a design rate of
+  1e-2 only; the default is 1e-6).
+
+### Changed
+- `estimate_calibration` fits each channel by least squares (strong snapshots count more; it used to average
+  `steering / snapshot`, which let the weakest snapshots dominate) and accepts one reference angle per snapshot.
+  A single snapshot gives the same answer as before.
+
+### Added (real raw ADC)
+- `radarbench.validation.raw_adc_awr1843`: the full standard chain (FFTs, clutter removal, CFAR, angle, tracker) on
+  real raw ADC from a TI AWR1843 car radar (Gao et al., camera-derived truth). Pedestrian found in 100 % of frames
+  (chance 22 %), held-out cyclist 79 % (chance 0.4 %); range within ~0.4 m, angle within 1-3.5 deg, Doppler within
+  0.04 m/s of the labelled range rate (sign right 94-97 %); tracker velocity as good, but 7-9 tracks per object.
+  Section 5 of the real-data page; tests in `tests/test_validation_raw_adc.py`.
+- Now **stable**: the processing chain (`pipeline`), peak grouping (`detection`) and the TDM-MIMO waveform model.
+  CFAR, angle finding and tracking stay beta, with the new evidence and what is still missing.
+
 ### Changed (maturity)
 - **Every part is now tagged stable or beta** (`radarbench.maturity`, docs page "What's proven, and what's beta").
   Stable = checked on real recorded data with a known truth or a published reference, or pure maths checked against

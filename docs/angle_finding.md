@@ -1,8 +1,5 @@
 # Angle finding, from first principles
 
-!!! warning "Beta"
-    Checked so far: Angles match the truth and the Cramér-Rao bound in simulation; no real multi-channel recording yet. Not yet proven: A real multi-antenna recording with targets at measured angles. See [what's proven, and what's beta](maturity.md).
-
 This guide explains how a radar with several receive antennas works out *where*
 an echo came from. It starts from the phase of a wave and builds up to the
 methods in `radarbench.angle`. It then shows what limits their accuracy (the
@@ -186,7 +183,14 @@ unitary_esprit  [-3.51  3.51]
    effective aperture.
 4. **Calibration errors.** Every method assumes the steering vectors are
    exactly right. Unequal channel gains or phases (see
-   `radarbench.calibration`) hurt the high-resolution methods most.
+   `radarbench.calibration`) hurt the high-resolution methods most. Real
+   example: on a TI AWR1843 board two of the four receivers sit about 18° off
+   in phase. All nine methods still put a walking person within 2–3° of the
+   camera, but ESPRIT, which uses only the phase step between neighbouring
+   antennas, lands about 1° further off than the rest. A phase calibration fitted
+   on one recording (`estimate_calibration` with the camera's angle for each
+   snapshot) and applied to another closes that gap from 0.73° to 0.10°. See
+   [RadarBench on real data](validation.md).
 
 ```python
 s = (rng.standard_normal((100, 1)) + 1j * rng.standard_normal((100, 1))) * 10

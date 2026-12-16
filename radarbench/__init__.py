@@ -61,7 +61,7 @@ from .budget import (RadarHardware, albersheim_snr_db, link_budget, max_detectio
                      pd_from_snr, processing_gain_db, received_power)
 from .calibration import apply_calibration, estimate_calibration
 from .cfar import ca_cfar_2d, cfar_1d, os_cfar_2d
-from .detection import Detection, extract_detections, local_maxima
+from .detection import Detection, cluster_detections, extract_detections, local_maxima
 from .metrics import match_detections, match_tracks, report
 from .microdoppler import extract_features, spectrogram
 from .pipeline import FrameResult, PipelineSettings, RadarPipeline
