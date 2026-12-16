@@ -90,6 +90,7 @@ def rs_first():
     return seq, RS.load_sensors(PATHS["radarscenes"])
 
 
+@pytest.mark.realdata
 @needs_radarscenes
 def test_radarscenes_frames_match_dataset_compensation(rs_first):
     """The dataset's own ego compensation implies an ego velocity per scan; it must match
@@ -100,6 +101,7 @@ def test_radarscenes_frames_match_dataset_compensation(rs_first):
     assert res["dataset_implied_vs_odometry"]["p95_abs"] < 0.05
 
 
+@pytest.mark.realdata
 @needs_radarscenes
 def test_radarscenes_ego_velocity_vs_odometry(rs_first):
     seq, sensors = rs_first
@@ -114,6 +116,7 @@ def test_radarscenes_ego_velocity_vs_odometry(rs_first):
     assert res["stationary_vs_labels"]["accuracy"] > 0.85
 
 
+@pytest.mark.realdata
 @needs_radarscenes
 def test_radarscenes_tracked_and_multi_sensor(rs_first):
     seq, sensors = rs_first
@@ -125,6 +128,7 @@ def test_radarscenes_tracked_and_multi_sensor(rs_first):
     assert r["tracked_accepted"]["outlier_fraction"] < 0.02
 
 
+@pytest.mark.realdata
 @needs_radarscenes
 def test_radarscenes_cluster_classification_beats_chance():
     X, y, g = [], [], []
@@ -156,6 +160,7 @@ def kth_table():
     return tab
 
 
+@pytest.mark.realdata
 @needs_kth
 def test_kth_doppler_sign_and_velocity(kth_table):
     sign = K.doppler_sign(kth_table["v_body"], kth_table["v_truth"])
@@ -169,6 +174,7 @@ def test_kth_doppler_sign_and_velocity(kth_table):
     assert rep["person"]["p50_abs"] < 0.4
 
 
+@pytest.mark.realdata
 @needs_kth
 def test_kth_classification_recording_disjoint(kth_table):
     r = K.cross_validate(kth_table["X"], kth_table["y"], kth_table["group"])
@@ -179,6 +185,7 @@ def test_kth_classification_recording_disjoint(kth_table):
 # ----------------------------------------------------------------------------- Glasgow
 
 
+@pytest.mark.realdata
 @needs_glasgow
 def test_glasgow_header_and_format():
     files = G.list_files(GLASGOW_DIR)
@@ -188,6 +195,7 @@ def test_glasgow_header_and_format():
     assert hdr["bandwidth"] == 4e8 and ch.shape[1] == 128 and ch.shape[0] >= 4000
 
 
+@pytest.mark.realdata
 @needs_glasgow
 def test_glasgow_activity_classification_person_disjoint():
     files = [f for f in G.list_files(GLASGOW_DIR) if f["subset_index"] == 1 and f["repeat"] == 1]

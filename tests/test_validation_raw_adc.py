@@ -53,6 +53,7 @@ def _check(seq, *, min_found, max_chance):
     return cr, lab
 
 
+@pytest.mark.realdata
 @needs_seq("2019_04_09_pms1000")
 def test_pedestrian_conventions_and_accuracy():
     cr, lab = _check("2019_04_09_pms1000", min_found=0.95, max_chance=0.3)
@@ -60,6 +61,7 @@ def test_pedestrian_conventions_and_accuracy():
     assert V.fit_conventions(cr.detections, lab) == V.CONVENTIONS
 
 
+@pytest.mark.realdata
 @needs_seq("2019_04_09_bms1000")
 def test_cyclist_held_out_accuracy():
     """Conventions fitted on the pedestrian, applied unchanged: a held-out check."""
@@ -69,6 +71,7 @@ def test_cyclist_held_out_accuracy():
 # ------------------------------------------------------------- high-resolution angle methods
 
 
+@pytest.mark.realdata
 @needs_seq("2019_04_09_pms1000")
 def test_every_angle_method_matches_the_camera():
     """Nine angle methods on the same real detections (first 450 frames of the pedestrian):
@@ -85,6 +88,7 @@ def test_every_angle_method_matches_the_camera():
         assert abs(r["median"]) < (3.5 if "esprit" in m else 3.0), (m, r["median"])
 
 
+@pytest.mark.realdata
 @needs_seq("2019_04_09_pms1000")
 @needs_seq("2019_04_09_bms1000")
 def test_calibration_fitted_on_one_recording_fixes_esprit_on_another():
@@ -104,6 +108,7 @@ def test_calibration_fitted_on_one_recording_fixes_esprit_on_another():
 # ------------------------------------------------------------- one track per object
 
 
+@pytest.mark.realdata
 @needs_seq("2019_04_09_pms1000")
 def test_grouping_detections_gives_about_one_track_per_person():
     """Without grouping, a walking person's several echoes start 7-9 tracks; grouping them first

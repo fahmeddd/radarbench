@@ -33,6 +33,7 @@ def gao_eq():
     return N.gao_false_alarms(GAO, pfas=(1e-2, 1e-3, 1e-4), step=10)
 
 
+@pytest.mark.realdata
 @needs_gao
 @pytest.mark.parametrize("method", ["ca", "os", "log"])
 def test_awr1843_equalised_cfar_at_design_rate(gao_eq, method):
@@ -44,6 +45,7 @@ def test_awr1843_equalised_cfar_at_design_rate(gao_eq, method):
         assert 0.5 < r["ratio_ci95"][0] and r["ratio_ci95"][1] < 2.0, (method, r)
 
 
+@pytest.mark.realdata
 @needs_gao
 def test_awr1843_plain_ca_cfar_runs_hot_on_the_uneven_floor():
     """The weakness equalisation fixes: without it CA-CFAR is several times hot at 1e-4."""
@@ -51,6 +53,7 @@ def test_awr1843_plain_ca_cfar_runs_hot_on_the_uneven_floor():
     assert _ratio(r, "ca", 1e-4)["ratio_ci95"][0] > 3.0, r
 
 
+@pytest.mark.realdata
 @needs_gao
 def test_awr1843_noise_is_eight_looks():
     """The theory value K = 8 agrees with the noise's own roughness (a check, not how K is set)."""
@@ -64,6 +67,7 @@ def test_awr1843_noise_is_eight_looks():
     assert estimate_n_integrated(maps, exclude=ex, equalise=True) == 8
 
 
+@pytest.mark.realdata
 @needs_kth
 def test_saab_doppler_cfar_near_design_rate():
     """A second, unrelated radar (one channel, K = 1): Doppler-only CA- and log-CFAR within
@@ -77,6 +81,7 @@ def test_saab_doppler_cfar_near_design_rate():
             assert 0.5 < r["ratio_ci95"][0] and r["ratio_ci95"][1] < 2.0, (m, r)
 
 
+@pytest.mark.realdata
 @needs_gao
 @pytest.mark.parametrize("method", ["ca", "os", "log"])
 def test_counting_matches_the_detectors_own_mask(method):
@@ -107,6 +112,7 @@ PMS2000 = [p for p in N.gao_sequences() if p.name == "2019_04_09_pms2000"]
 
 
 @SLOW
+@pytest.mark.realdata
 @needs_gao
 def test_awr1843_headline_at_1e6_reproduces():
     """Re-runs the published 1e-6 headline on every frame (docs/validation.md section 8): the three

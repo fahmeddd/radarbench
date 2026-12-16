@@ -153,6 +153,7 @@ MIT_WAV = next((p for p in (Path(MIT_DIR) / "sar_files" / "towardswarehouse.wav"
 HAVE_MIT = MIT_WAV is not None
 
 
+@pytest.mark.realdata
 @pytest.mark.skipif(not HAVE_MIT, reason="MIT's SAR files not found (set RADARBENCH_MIT_COFFEECAN_DIR)")
 def test_mit_figure_is_our_image_with_rail_direction_minus_x():
     """MIT's final_image.jpg blobs (ft, read off the figure) match rail_direction='-x' and match

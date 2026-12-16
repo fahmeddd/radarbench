@@ -534,6 +534,7 @@ MIT_WAV = next((p for p in (Path(MIT_DIR) / "sar_files" / "towardswarehouse.wav"
 HAVE_MIT = MIT_WAV is not None
 
 
+@pytest.mark.realdata
 @pytest.mark.skipif(not HAVE_MIT, reason="MIT's SAR files not found (set RADARBENCH_MIT_COFFEECAN_DIR)")
 def test_mit_warehouse_recording_matches_mits_published_image():
     """MIT OCW 'Build a Small Radar' (G. L. Charvat, CC BY-NC-SA): towardswarehouse.wav.

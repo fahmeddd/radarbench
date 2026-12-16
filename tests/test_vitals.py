@@ -376,6 +376,7 @@ needs_data = pytest.mark.skipif(_vc().data_dir() is None,
                                 reason="clinical vital-signs data not found under RADARBENCH_DATA_DIR/vitals")
 
 
+@pytest.mark.realdata
 @needs_data
 def test_real_loader_reads_and_bridges_gaps():
     pytest.importorskip("scipy")
@@ -387,6 +388,7 @@ def test_real_loader_reads_and_bridges_gaps():
     assert np.all(np.isfinite(rec.iq)) and np.all(np.isfinite(rec.ecg[0]))
 
 
+@pytest.mark.realdata
 @needs_data
 @pytest.mark.parametrize("subject", ["GDN0001", "GDN0004", "GDN0010"])
 def test_real_resting_heart_rate_and_intervals(subject):
@@ -402,6 +404,7 @@ def test_real_resting_heart_rate_and_intervals(subject):
     assert res["br_err"]["within"] > 0.9  # breathing vs thoracic impedance, +/- 2 /min
 
 
+@pytest.mark.realdata
 @needs_data
 def test_real_all_recordings_pooled():
     pytest.importorskip("scipy")
