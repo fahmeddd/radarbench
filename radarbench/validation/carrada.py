@@ -304,6 +304,12 @@ PRIORITY_TRACKING = {"tracker": {**ROBUST_TRACKING["tracker"], "confirm_hits": 4
 PARITY_TRACKING = {"tracker": {**ROBUST_TRACKING["tracker"], "confirm_hits": 3, "confirm_window": 5,
                                "confirmed_first": True, "report_misses": 1},
                    "cluster": dict(ROBUST_TRACKING["cluster"])}
+#: Round-3 candidate (docs/validation.md, section 10): ROBUST_TRACKING with 4 hits at any time
+#: (``confirm_window=None``) and ``confirmed_first``; chosen against Stone Soup GNN on the tuning data only and
+#: frozen in tests/tracking_final_exam_settings_r3.json before it was scored. Not the default.
+ANYWINDOW_TRACKING = {"tracker": {**ROBUST_TRACKING["tracker"], "confirm_hits": 4, "confirm_window": None,
+                                  "confirmed_first": True},
+                      "cluster": dict(ROBUST_TRACKING["cluster"])}
 
 
 def incompletely_labelled_frames(seq_dir) -> set[int]:

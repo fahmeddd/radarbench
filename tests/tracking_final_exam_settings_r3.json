@@ -1,0 +1,17 @@
+{
+  "purpose": "Frozen settings for the round-3 tracker candidate (carrada.ANYWINDOW_TRACKING), judged against Stone Soup GNN under the parity bar (docs/validation.md section 10). Written and committed before this candidate was scored on any held-out or exam data.",
+  "frozen_on": "2026-12-16",
+  "chosen_by": "Parity with Stone Soup GNN on tuning data only: CARRADA 2019-09-16-12-52-12, 2019-09-16-13-11-12, 2020-02-28-12-16-05 plus the 9 round-3 tuning sequences (rule in docs/validation.md, round 3), and RadarScenes sequence_1. Three iterations; this one passes 11/11 CARRADA tuning tests and 13/14 RadarScenes tuning tests (fails 'other'-class coverage, 3 objects).",
+  "tracker": {"confirm_hits": 4, "confirm_window": null, "confirmed_first": true,
+              "merge_range": 5.0, "merge_velocity": 1.0, "sidelobe_db": 6.0},
+  "tracker_base": {"carrada": {"sigma_a": 2.0, "range_std": 0.1, "velocity_std": 0.2, "use_angle": false},
+                   "radarscenes": {"sigma_a": 2.0, "range_std": 0.15, "angle_std_deg": 1.5, "velocity_std": 0.1},
+                   "ti": "raw_adc_awr1843.run_chain defaults"},
+  "cluster": {"uncertainty": "spread"},
+  "comparison": "Stone Soup GNN via radarbench.validation.tracking_scores.stonesoup_factory on the same detections; rules tracking_scores.PARITY via parity_check",
+  "exam": {"carrada": ["2020-02-28-12-13-54", "2020-02-28-12-20-22", "2020-02-28-12-23-30", "2020-02-28-13-07-38"],
+           "carrada_note": "untouched round-3 exam set, chosen by the written label-only rule (split Test/Validation); scored once",
+           "also_scored_once": "TI AWR1843 held-out recordings and RadarScenes sequences 10 and 100 (both used before in this project)",
+           "radarscenes_final_exam": ["sequence_2", "sequence_77", "sequence_131"],
+           "radarscenes_note": "not downloadable here (Zenodo 403)"}
+}
