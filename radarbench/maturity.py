@@ -362,9 +362,17 @@ _ENTRIES = [
                  "an independent review.",
         scope="Range-Doppler(-angle) tracking of people, cyclists and cars from a fixed or car-mounted 77 GHz radar.",
         datasets=("CARRADA 77 GHz", "TI AWR1843 raw ADC, Gao et al. (camera truth)", "RadarScenes 77 GHz"),
-        bar="About one track per object (at most 1.2), at least 90 % of the frames where the detector sees "
-            "the object tracked, false tracks well below the old tracker's, velocity within 0.15 m/s of an "
-            "independent truth.",
+        bar="Parity with Stone Soup GNN (set 16 December 2026, before the parity results; replaces the "
+            "absolute coverage and false-track limits for tracking only, every other box still applies). On "
+            "every held-out dataset (CARRADA held-out, TI AWR1843, RadarScenes sequences 10 and 100) and on "
+            "the RadarScenes final exam, the default tracker (the settings frozen in "
+            "tests/tracking_final_exam_settings.json) against Stone Soup GNN on identical detections: "
+            "coverage per class at least Stone Soup's minus 0.02; false tracks per frame/scan at most 1.10 x "
+            "Stone Soup's; tracks per object at most Stone Soup's + 0.05; GOSPA at most 1.05 x Stone Soup's; "
+            "velocity bias against the truth no worse than Stone Soup's by more than 0.05 m/s; coverage well "
+            "above chance. Point values with 95 % cluster-bootstrap intervals. The absolute bars (coverage "
+            "at least 0.90 where the detector saw the object, at most 0.1 false tracks per frame) stay "
+            "reported and are not met; a stable status would say so in its scope.",
         evidence_test="tests/test_validation_tracking.py",
         not_covered="Crossing objects hidden by the static-scene notch; large vehicles; crowded scenes.",
         evidence_type=REAL_DATA),

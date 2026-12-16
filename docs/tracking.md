@@ -540,6 +540,13 @@ same Doppler, which is usually a leak of that stronger echo). The side-by-side
 numbers are in
 [RadarBench on real data, section 10](validation.md#10-tracking-on-carrada-ti-awr1843-and-radarscenes).
 
+**The bar for stable is parity with Stone Soup GNN.** Since 16 December 2026 the tracker is judged
+against Stone Soup GNN on identical detections, on every held-out dataset and on the final exam:
+coverage per class within 0.02 of Stone Soup's (or better), false tracks at most 1.10 × and GOSPA at
+most 1.05 × Stone Soup's, tracks per object at most 0.05 more, and velocity bias no more than 0.05 m/s
+worse. The absolute bars (90 % coverage, 0.1 false tracks per frame) are still reported. Details in
+[RadarBench on real data, section 10](validation.md#the-bar-for-stable-parity-with-stone-soup-gnn-set-16-december-2026-before-the-parity-results).
+
 ## 12. Parameter cheat sheet
 
 | parameter | what it means physically | default |

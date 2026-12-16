@@ -1586,6 +1586,31 @@ mirror to use. The exam is ready to run as soon as sequences 2, 77 and 131 are p
 
 So tracking **stays beta**.
 
+### The bar for stable: parity with Stone Soup GNN (set 16 December 2026, before the parity results)
+
+The project owner set this bar for tracking only, replacing the absolute coverage and false-track limits
+in box 1 (every other box still applies). It was written down and committed **before** any parity result
+was computed. The absolute bars stay in this section and keep being reported.
+
+On **every held-out dataset** (CARRADA held-out, TI AWR1843, RadarScenes sequences 10 and 100) **and on the
+RadarScenes final exam** once it can run, the default tracker (the settings frozen in
+`tests/tracking_final_exam_settings.json`) against Stone Soup GNN, on identical detections:
+
+| metric | pass when |
+|---|---|
+| coverage, per class | ≥ Stone Soup's − 0.02 |
+| false tracks per frame / scan | ≤ 1.10 × Stone Soup's |
+| tracks per object | ≤ Stone Soup's + 0.05 |
+| GOSPA | ≤ 1.05 × Stone Soup's |
+| velocity bias against the truth | no worse than Stone Soup's by more than 0.05 m/s |
+
+Point values with 95 % cluster-bootstrap intervals; coverage must also stay well above its chance level.
+If parity holds and boxes 2–10 are met, the status may become stable, with a scope that says near the
+top: "Stable by parity with Stone Soup GNN on these datasets; does not yet meet the absolute bars
+(coverage ≥ 0.90, ≤ 0.1 false tracks)", followed by the actual numbers. Another tracker setting (such as
+`PRIORITY_TRACKING` or a grouping change) can only be the one judged if a new final-exam settings file is
+frozen for it first.
+
 ### The ten boxes for stable (status, December 2026)
 
 | box | status |
