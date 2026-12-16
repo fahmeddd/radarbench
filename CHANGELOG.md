@@ -8,6 +8,12 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Fixed
+- The GNN port's golden-file test failed on other platforms by about 1e-6 (last-digit floating-point differences,
+  amplified by the finite-difference Jacobian). It now uses its own cross-platform tolerance (1e-4), while track
+  counts, ids, ages and assignments must still match exactly. The same-machine equivalence bar against live Stone
+  Soup (1e-6; observed bit-exact) is unchanged.
+
 ### Changed (CFAR stable bar, 16 Dec 2026, owner decision)
 - **The CFAR stable bar is now 1e-3, 1e-4 and 1e-5** (measured false-alarm rate within 2x of design, upper 95 %
   limit included); 1e-6 is reported, not required. Why: RadarBench is mostly used on short-range radars with a
