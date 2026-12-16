@@ -623,7 +623,7 @@ exactly where Stone Soup wraps it.
 3 TI AWR1843 recordings (two groupings each) and the RadarScenes sequences of the parity runs, both
 trackers were fed identical detections and compared frame by frame. Every track, every assignment,
 every state and every covariance matched exactly (the bar allowed 1e-6), so every score is identical. It
-runs about 20-40 times faster than Stone Soup. Details in
+runs 18-37 times faster than Stone Soup. Details in
 [RadarBench on real data, section 10](validation.md#a-port-of-stone-soups-gnn-tracker-the-equivalence-bar-set-16-december-2026-before-any-comparison).
 
 **Which tracker should I use?** The GNN tracker (the default) keeps hold of more objects, people

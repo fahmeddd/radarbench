@@ -396,13 +396,15 @@ _ENTRIES = [
         "states (1e-6 m, m/s) and covariances (1e-6 relative) as real Stone Soup 1.9.1 every frame. Met with "
         "no mismatch at all, to the last bit: 21 CARRADA sequences (tuning, held-out, round-3 tuning and exam; "
         "8,304 frames), 3 TI AWR1843 recordings with two groupings (5,386 frames) and RadarScenes sequences 1, "
-        "10 and 100 as in the parity runs; every score therefore equals Stone Soup's exactly. Real-data "
+        "10 and 100 as in the parity runs (42,002 scans); 964,546 track states compared in all; every score "
+        "therefore equals Stone Soup's exactly. Real-data "
         "results (nothing tuned; Stone Soup comparison settings): CARRADA held-out coverage pedestrians 0.887 "
         "[0.880, 0.901], cyclists 0.935 [0.828, 1.000], cars 0.930 [0.901, 0.958] (chance 0.02-0.19), "
         "0.278 [0.183, 0.394] false tracks per frame, 1.57 tracks per car; round-3 exam 0.877 / 0.894 / 0.944, "
-        "0.333 false tracks per frame. TI: velocity against the camera -0.03 m/s [-0.14, 0.16] (pedestrian). "
+        "0.333 false tracks per frame; RadarScenes 10 and 100 cars 0.752, pedestrians 0.801, 0.938 false tracks per "
+        "scan. TI: velocity against the camera -0.03 m/s [-0.14, 0.16] (pedestrian). "
         "Misses the absolute bars: false tracks about 3x the 0.1 limit, coverage below 0.90 for people "
-        "on CARRADA and on TI without ground-plane grouping. 20-40x faster than Stone Soup.",
+        "on CARRADA and on TI without ground-plane grouping. 18-37x faster than Stone Soup.",
         to_prove="Promotion is for an independent reviewer: re-derive the equivalence counts and the real-data "
                  "table (box 9). The untouched RadarScenes final exam is blocked (box 5).",
         scope="Verified port: stable as a verified port of Stone Soup's GNN tracker; real-data results reported, "

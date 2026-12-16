@@ -1859,6 +1859,139 @@ below anything that matters for a radar track. Every mismatch is investigated un
 explained (for example an exact tie between two assignments, which Stone Soup breaks by the memory
 order of a Python set).
 
+### The GNN port against Stone Soup: results (16 December 2026)
+
+*Credit: `radarbench.tracking_gnn` is adapted from the Stone Soup tracking framework
+(https://github.com/dstl/Stone-Soup, version 1.9.1, MIT licence); notice in `THIRD_PARTY_LICENSES`.*
+
+**What is compared.** A tracker keeps, for each object, a *state* (position and velocity) and a
+*covariance* (how unsure it is of that state). Each frame it predicts every track forward with a Kalman
+filter, *gates* (rules out detections too far from a track's prediction, measured in units of the
+expected spread: the Mahalanobis distance), lets GNN (global nearest neighbour) pick the one-to-one
+pairing of tracks and detections with the smallest total distance, and updates. Two trackers that do
+all this identically must agree, frame by frame, on how many tracks exist, which detection each one
+took, and the states and covariances that result. `radarbench.validation.gnn_equivalence.Lockstep` feeds
+the same detections to the port and to real Stone Soup (1.9.1, `StoneSoupTracker`, the comparison
+settings of `tracking_scores.stonesoup_factory`) and checks all four, every frame, for every track,
+including held tentative ones.
+
+**Equivalence.** Not one mismatch, and every difference exactly zero: the port reproduced Stone Soup
+bit for bit (better than the 1e-6 the bar allowed), so there was nothing to investigate.
+
+| data | sequences | frames | track states compared | frames with a mismatch (count / assignment / state / covariance / returned tracks) | largest state difference | largest covariance difference |
+|---|---|---|---|---|---|---|
+| CARRADA tuning | 3 | 2,171 | 41,007 | 0 / 0 / 0 / 0 / 0 | 0 | 0 |
+| CARRADA held-out | 5 | 1,949 | 37,767 | 0 / 0 / 0 / 0 / 0 | 0 | 0 |
+| CARRADA round-3 tuning | 9 | 2,464 | 44,866 | 0 / 0 / 0 / 0 / 0 | 0 | 0 |
+| CARRADA round-3 exam | 4 | 1,720 | 31,277 | 0 / 0 / 0 / 0 / 0 | 0 | 0 |
+| TI AWR1843, default grouping | 3 | 2,693 | 43,848 | 0 / 0 / 0 / 0 / 0 | 0 | 0 |
+| TI AWR1843, ground-plane grouping | 3 | 2,693 | 28,399 | 0 / 0 / 0 / 0 / 0 | 0 | 0 |
+| RadarScenes sequence_1 (tuning), default grouping | 1 (4 radars) | 4,658 scans | 83,707 | 0 / 0 / 0 / 0 / 0 | 0 | 0 |
+| RadarScenes 10 + 100, default grouping | 2 (4 radars each) | 18,672 scans | 353,060 | 0 / 0 / 0 / 0 / 0 | 0 | 0 |
+| RadarScenes 10 + 100, ground-plane grouping | 2 (4 radars each) | 18,672 scans | 300,615 | 0 / 0 / 0 / 0 / 0 | 0 | 0 |
+| **total** | | **55,692** | **964,546** | **0 / 0 / 0 / 0 / 0** | **0** | **0** |
+
+So every score (coverage, chance level, tracks per object, false tracks, GOSPA, velocity error, and their
+intervals) came out identical to Stone Soup's, not just to within rounding: the score dictionaries are
+equal key by key.
+
+**Real-data performance of the port** (nothing tuned: the Stone Soup comparison settings, confirmation
+after 5 updates, the same grouping as RadarBench's tracker). Because of the equivalence these are also
+Stone Soup GNN's numbers. Coverage is per class with a 95 % cluster-bootstrap interval (units: object
+passes), chance in brackets after it; velocity error is the track's radial velocity minus the truth,
+median and 95 % interval.
+
+CARRADA (range and Doppler only; truth = labelled boxes, partly made with the radar, so velocity is a
+consistency check):
+
+| set | tracker | pedestrian coverage (chance) | cyclist | car | tracks per car | false tracks per frame | GOSPA | velocity error, pedestrian / cyclist / car (m/s) |
+|---|---|---|---|---|---|---|---|---|
+| held-out (5) | GNN port | 0.887 [0.880, 0.901] (0.19) | 0.935 [0.828, 1.000] (0.14) | 0.930 [0.901, 0.958] (0.02) | 1.57 [1.34, 1.74] | 0.278 [0.183, 0.394] | 1.35 [1.10, 1.63] | +0.16 [−0.01, 0.20] / +0.13 [−0.19, 0.20] / 0.00 [−0.20, 0.12] |
+| held-out (5) | RadarBench | 0.661 [0.640, 0.673] (0.19) | 0.863 [0.714, 0.911] (0.12) | 0.908 [0.875, 0.932] (0.00) | 1.06 [1.00, 1.11] | 0.119 [0.075, 0.166] | 1.00 [0.89, 1.12] | +0.11 [0.03, 0.16] / +0.09 [−0.15, 0.18] / +0.01 [−0.20, 0.16] |
+| round-3 exam (4) | GNN port | 0.877 [0.818, 0.922] (0.16) | 0.894 [0.765, 1.000] (0.09) | 0.944 (one pass) (0.00) | 1.69 | 0.333 [0.227, 0.456] | 1.19 [1.02, 1.38] | −0.01 [−0.08, 0.01] / 0.00 [−0.00, 0.07] / −0.19 |
+| round-3 exam (4) | RadarBench | 0.734 [0.654, 0.822] (0.12) | 0.868 [0.729, 0.981] (0.09) | 0.873 (one pass) (0.00) | 1.00 | 0.198 [0.130, 0.270] | 1.03 [0.92, 1.13] | −0.03 [−0.10, 0.01] / +0.01 [−0.00, 0.03] / −0.20 |
+
+TI AWR1843 (range, Doppler and angle; truth = camera positions, independent of the radar; one object per
+recording, intervals over 1-s blocks; default grouping, then ground-plane grouping `space="xy"`):
+
+| recording | tracker | coverage (chance), default | tracks per object | GOSPA | coverage (chance), ground plane | GOSPA | velocity error vs camera (m/s), ground plane |
+|---|---|---|---|---|---|---|---|
+| pedestrian (pms1000) | GNN port | 0.607 [0.467, 0.730] (0.12) | 1.08 | 5.23 | 0.998 [0.993, 1.000] (0.31) | 3.46 | −0.05 [−0.14, 0.07] |
+| pedestrian (pms1000) | RadarBench | 0.987 [0.964, 0.999] (0.30) | 1.06 | 1.60 | 0.987 [0.964, 0.999] (0.30) | 0.80 | −0.03 [−0.13, 0.09] |
+| cyclist (bms1000) | GNN port | 0.343 [0.223, 0.472] (0.01) | 1.13 | 5.80 | 0.979 [0.956, 0.994] (0.01) | 4.20 | +0.04 [−0.13, 0.21] |
+| cyclist (bms1000) | RadarBench | 0.958 [0.915, 0.986] (0.00) | 1.08 | 2.15 | 0.964 [0.925, 0.990] (0.01) | 1.40 | +0.02 [−0.15, 0.22] |
+| car (cms1000) | GNN port | 0.049 [0.000, 0.114] (0.04) | 1.00 | 5.39 | 0.809 [0.697, 0.902] (0.33) | 4.24 | +0.44 [−0.69, 0.68] (38 frames) |
+| car (cms1000) | RadarBench | 0.297 [0.209, 0.400] (0.14) | 1.04 | 1.98 | 0.670 [0.572, 0.764] (0.19) | 1.10 | +0.45 [−0.64, 0.59] (38 frames) |
+
+RadarScenes sequences 10 and 100 (four car radars, range, Doppler and angle; truth = hand labels, so
+velocity is against the labelled points' Doppler, a consistency check; interval units: labelled objects;
+the frozen grouping `uncertainty="spread"`):
+
+| class (objects) | GNN port coverage (chance) | RadarBench coverage (chance) | tracks per object, GNN / RadarBench |
+|---|---|---|---|
+| car (350) | 0.752 [0.720, 0.784] (0.04) | 0.684 [0.651, 0.717] (0.03) | 1.63 / 1.09 |
+| large vehicle (25) | 0.798 [0.736, 0.846] (0.03) | 0.751 [0.686, 0.805] (0.02) | 2.89 / 1.59 |
+| two-wheeler (10) | 0.703 [0.568, 0.797] (0.02) | 0.668 [0.521, 0.771] (0.01) | 1.10 / 1.04 |
+| pedestrian (28) | 0.801 [0.750, 0.835] (0.00) | 0.609 [0.558, 0.648] (0.00) | 1.07 / 1.01 |
+| pedestrian group (14) | 0.827 [0.743, 0.863] (0.00) | 0.720 [0.613, 0.782] (0.00) | 1.21 / 1.05 |
+| other (8) | 0.625 [0.371, 0.775] (0.00) | 0.545 [0.387, 0.696] (0.00) | 1.71 / 1.12 |
+| false tracks per scan | 0.938 [0.848, 1.029] | 0.619 [0.557, 0.684] | |
+| GOSPA | 5.08 [4.66, 5.52] | 3.68 [3.38, 3.98] | |
+
+Velocity error against the labels (median per class): within ±0.01 m/s for the GNN port and within
+±0.04 m/s for RadarBench's tracker in every class. With ground-plane grouping the GNN port has 0.775
+false tracks per scan and GOSPA 3.87 (RadarBench 0.576 and 3.49), pedestrians 0.760 (0.586), cars
+0.734 (0.676).
+
+**Where it falls short of the absolute bars** (coverage at least 0.90, at most 0.1 false tracks per
+frame). False tracks: 0.28 (held-out) and 0.33 (exam) per frame on CARRADA and 0.94 per scan on RadarScenes 10 and 100, about three times
+the limit. Coverage: pedestrians 0.887 and 0.877 on CARRADA, cyclists 0.894 on the exam; on TI with the
+default grouping 0.61, 0.34 and 0.05 (a GNN track there is often on a different part of the object than
+the camera point, which ground-plane grouping fixes: 0.998, 0.979, 0.809, the car still short); RadarScenes 10 and 100: every class between 0.63 and 0.83.
+
+**The trade-off: when to use which.** The GNN port confirms a track after 5 updates at any time and has
+no merging or sidelobe blanking. So it covers people sooner (CARRADA held-out pedestrians 0.887 vs
+0.661) but starts more false tracks (0.278 vs 0.119 per frame) and more tracks per car (1.57 vs 1.06),
+and its GOSPA is higher everywhere. RadarBench's tracker keeps its advantage of fewer false tracks (RadarScenes 0.62 vs 0.94 per scan) and
+loses more people (RadarScenes pedestrians 0.61 vs 0.80). Since 16 December 2026 the GNN port is
+RadarBench's default tracker (the owner's decision); RadarBench's tracker stays selectable
+(`tracker="radarbench"`). Use
+the GNN port when coverage of people matters most, or as a reference anyone can reproduce with a
+published framework; use RadarBench's tracker when false tracks and one track per object matter most
+(and for its other features: merging, IMM manoeuvre models, JPDA). Velocity: both trackers agree with
+the camera on TI within a few cm/s for the pedestrian and cyclist.
+
+**Speed** (time inside each tracker's `update`, same detections, same machine, both under the same
+load from other jobs on 2 cores):
+
+| data | Stone Soup | GNN port | faster by |
+|---|---|---|---|
+| CARRADA 2019-09-16-12-52-12 (1,017 frames, range-Doppler) | 50.6 s | 2.8 s | 18x |
+| TI AWR1843 pms1000 (898 frames, with angle) | 126.6 s | 6.6 s | 19x |
+| RadarScenes sequence_1 (4,658 scans, 4 radars, with angle) | 1,290 s | 34.6 s | 37x |
+| RadarScenes 10 + 100 (18,672 scans, default grouping) | 2,923 s | 82.3 s | 36x |
+
+Reproduce: `tests/test_validation_tracking_gnn.py` (port scores: data only; lockstep with Stone Soup on
+one CARRADA sequence and one TI recording; the full sweep with `RADARBENCH_RUN_LONG=1`) and
+`tests/test_tracking_gnn.py` (golden Stone Soup output in `tests/gnn_port_golden.json`, written by
+`benchmarks/gnn_port_golden.py`; runs without Stone Soup or data).
+
+**The boxes for the port** (claim: "stable as a verified port of Stone Soup's GNN tracker; real-data
+results reported, not all absolute bars met"). Status beta until an independent reviewer decides.
+
+| box | status for the port |
+|---|---|
+| 1. Bar before results | met: the equivalence bar was committed (16 December 2026, 14:43 CST) before any comparison |
+| 2. Real data, independent truth | met: the reference is Stone Soup's own output (a published framework) on real CARRADA, TI and RadarScenes data; performance also against TI camera truth |
+| 3. Chance levels | met: beside every coverage above |
+| 4. Held-out scoring | met: nothing was tuned; the settings are the earlier comparison settings, scored on held-out and exam sets |
+| 5. Untouched final exam, once | arguable: nothing in the algorithm changed after the first comparison (one later edit only made SciPy optional, with identical results when it is installed) and every dataset was compared once, but no dataset was set aside unseen for the port; the RadarScenes final exam is still blocked |
+| 6. Counts and 95 % intervals | met: frame and track counts above; cluster-bootstrap intervals |
+| 7. Velocity against truth | met as reporting: TI camera (independent), CARRADA and RadarScenes labels (radar-made) |
+| 8. A test that re-runs the evidence | met: `tests/test_validation_tracking_gnn.py`, `tests/test_tracking_gnn.py` |
+| 9. Independent review | not done |
+| 10. Scope | met: the maturity entry |
+
 ### The ten boxes for stable (status, December 2026)
 
 | box | status |
@@ -1916,6 +2049,7 @@ and `tracking_scores.radarscenes_track_scores(sequences, tracking)` for RadarSce
 | CFAR false-alarm rate, equalised, on raw receiver noise (beta) | TI AWR1843 77 GHz | three method recordings (26.3 M cells), CA / OS / log: 1.13 / 1.14 / 1.15x at 1e-4, 2.01 / 1.82 / 1.94x at 1e-6; recording untouched for these rates (8.5 M cells): 1.10 / 1.14 / 1.10x and 1.66 / 2.13 / 1.42x |
 | two objects closer than a beamwidth, both within 3° (beta) | TI AWR1843 77 GHz | IAA + split-start ML 0.64 (0.58–0.70), ESPRIT 0.54, Bartlett 0.01; chance ≤ 0.07; 19 object pairs |
 | tracker with merging and blanking (beta) | CARRADA, TI AWR1843, RadarScenes | 1.00–1.17 tracks per object (buses 1.6–1.9); tracks on no labelled object 0.04–0.17 per frame on the held-out CARRADA sequences (was 0.21–0.61; the held-out car sequence 0.61 → 0.06) and 0.33–0.66 per scan on RadarScenes (was 1.8–2.3); coverage 30–99 % |
+| GNN tracker ported from Stone Soup (the default) vs Stone Soup 1.9.1, identical detections | CARRADA, TI AWR1843, RadarScenes | identical tracks, assignments, states and covariances on 55,692 frames (0 mismatches); held-out CARRADA pedestrians 0.89 covered, 0.28 false tracks per frame |
 
 Reproduce: every number on this page comes from `radarbench.validation`.
 `kth_saab.recording_table` + `cross_validate`;

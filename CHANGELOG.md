@@ -31,7 +31,7 @@ only fix bugs.
   in the new `THIRD_PARTY_LICENSES`, which the sdist and wheel now ship): constant-velocity EKF with the
   same finite-difference Jacobian and bearing wrapping, Mahalanobis gating with `missed_distance`,
   `GNNWith2DAssignment`, `MultiMeasurementInitiator` and `UpdateTimeStepsDeleter`. Same `update(detections, t)`
-  call and track fields as `StoneSoupTracker`; no `stonesoup` package needed; 20-40x faster.
+  call and track fields as `StoneSoupTracker`; no `stonesoup` package needed; 18-37x faster.
 - **Equivalence with real Stone Soup**, bar committed before any comparison
   (`tests/gnn_port_equivalence_bar.json`): with identical detections the port gave the same tracks,
   assignments, states and covariances, bit for bit, on every CARRADA, TI AWR1843 and RadarScenes sequence of
