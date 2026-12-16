@@ -351,7 +351,12 @@ _ENTRIES = [
         "meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent "
         "truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground "
         "(cluster_detections space=\"xy\", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers "
-        "duplicates, false tracks and GOSPA on RadarScenes. The final exam has not run (download blocked).",
+        "duplicates, false tracks and GOSPA on RadarScenes. Round 3 found, on 12 tuning sequences, that the "
+        "people gap is a confirmation-timing effect (tracks on people not yet confirmed), not missing detections; "
+        "a candidate confirming at 4 hits at any time (carrada.ANYWINDOW_TRACKING) raised people coverage on an "
+        "untouched CARRADA exam set (pedestrians 0.73 to 0.81, cyclists 0.87 to 0.89 = Stone Soup) but still "
+        "fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes "
+        "final exam has not run (download blocked).",
         to_prove="Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) "
                  "without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians "
                  "near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the "

@@ -18,7 +18,7 @@ from radarbench.validation import tracking_scores as TS
 
 CSEQ = {p.name: p for p in CA.sequences()}
 TUNE = [CSEQ[n] for n in CA.TUNING_SEQUENCES if n in CSEQ]
-HELD = [p for n, p in sorted(CSEQ.items()) if n not in CA.TUNING_SEQUENCES]
+HELD = [p for n, p in sorted(CSEQ.items()) if n in CA.HELD_OUT_SEQUENCES]
 RS_TUNE = TS.radarscenes_dir("sequence_1")
 RS_HELD = [TS.radarscenes_dir(s) for s in ("sequence_10", "sequence_100")]
 GSEQ = {p.name: p for p in G.sequences()}

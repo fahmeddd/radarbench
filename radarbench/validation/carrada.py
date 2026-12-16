@@ -290,6 +290,16 @@ ROBUST_TRACKING = {"tracker": {"confirm_hits": 5, "confirm_window": 6, "merge_ra
                                "sidelobe_db": 6.0},
                    "cluster": {"uncertainty": "spread"}}
 TUNING_SEQUENCES = ("2019-09-16-12-52-12", "2019-09-16-13-11-12", "2020-02-28-12-16-05")
+#: The five held-out sequences of section 10 (named, so adding more CARRADA sequences under the same data
+#: folder does not change them).
+HELD_OUT_SEQUENCES = ("2019-09-16-12-55-51", "2020-02-28-12-17-57", "2020-02-28-13-08-51", "2020-02-28-13-11-45",
+                      "2020-02-28-13-14-35")
+#: Round 3 (docs/validation.md, section 10), chosen by a written rule on labels only: sequences with a
+#: pedestrian or cyclist among other movers; split "Train" -> tuning, "Test"/"Validation" -> exam (scored once).
+ROUND3_TUNING_SEQUENCES = ("2020-02-28-12-12-16", "2020-02-28-12-22-05", "2020-02-28-13-05-44", "2020-02-28-13-06-53",
+                           "2020-02-28-13-09-58", "2020-02-28-13-10-51", "2020-02-28-13-12-42", "2020-02-28-13-13-43",
+                           "2020-02-28-13-15-36")
+ROUND3_EXAM_SEQUENCES = ("2020-02-28-12-13-54", "2020-02-28-12-20-22", "2020-02-28-12-23-30", "2020-02-28-13-07-38")
 #: Candidate settings from the December 2026 confirmation study (``benchmarks/tracking_confirmation_study.py``,
 #: chosen on the tuning data only): ROBUST_TRACKING plus track-priority association
 #: (``confirmed_first``), confirmed tracks reported for at most one missed frame (``report_misses``) and

@@ -8,6 +8,19 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (tracking round 3: the people coverage gap)
+- **`Tracker(confirm_window=None)`**: M hits at any time; a tentative track ends only after
+  `tentative_max_misses` misses in a row. Opt-in; default unchanged.
+- **`benchmarks/tracking_gap_study.py`**: cause of every pedestrian/cyclist frame Stone Soup GNN covers and
+  RadarBench misses, and component swaps. On 12 tuning sequences the gap is tracks not yet confirmed, not
+  missing detections.
+- **13 more CARRADA sequences** used, chosen by a written label-only rule: 9 tuning
+  (`carrada.ROUND3_TUNING_SEQUENCES`), 4 exam (`carrada.ROUND3_EXAM_SEQUENCES`, scored once);
+  `carrada.HELD_OUT_SEQUENCES` now names the five held-out sequences explicitly.
+- **`carrada.ANYWINDOW_TRACKING`** (frozen in `tests/tracking_final_exam_settings_r3.json`): raises people
+  coverage on the untouched exam set (pedestrians 0.73 -> 0.81) but does not reach parity with Stone Soup
+  GNN; tracking stays beta. `tests/test_validation_tracking_round3.py` re-runs the numbers.
+
 ### Added (tracking round 2: grouping, parity with Stone Soup)
 - **Tracking bar for stable is now parity with Stone Soup GNN** on identical detections (set before the
   results; tracking only). Coverage per class within 0.02, false tracks at most 1.10 x, tracks per object

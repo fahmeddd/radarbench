@@ -53,17 +53,15 @@ SWAPS = {
 
 def tuning_sequences(extra_roots=()):
     seqs = [p for p in CA.sequences() if p.name in CA.TUNING_SEQUENCES]
-    for root in extra_roots:
-        seqs += [p for p in CA.sequences(root) if p.name in NEW_TUNING]
+    names = {p.name for p in seqs}
+    for root in (None, *extra_roots):
+        new = [p for p in CA.sequences(root) if p.name in NEW_TUNING and p.name not in names]
+        seqs += new
+        names |= {p.name for p in new}
     return seqs
 
 
-#: Chosen by a written rule on labels only (docs/validation.md, section 10, round 3), split "Train".
-NEW_TUNING = ("2020-02-28-12-12-16", "2020-02-28-12-22-05", "2020-02-28-13-05-44", "2020-02-28-13-06-53",
-              "2020-02-28-13-09-58", "2020-02-28-13-10-51", "2020-02-28-13-12-42", "2020-02-28-13-13-43",
-              "2020-02-28-13-15-36")
-#: Same rule, splits "Test" and "Validation": the untouched round-3 exam set.
-NEW_EXAM = ("2020-02-28-12-13-54", "2020-02-28-12-20-22", "2020-02-28-12-23-30", "2020-02-28-13-07-38")
+NEW_TUNING, NEW_EXAM = CA.ROUND3_TUNING_SEQUENCES, CA.ROUND3_EXAM_SEQUENCES
 
 
 def causes(seqs, cfg=None):

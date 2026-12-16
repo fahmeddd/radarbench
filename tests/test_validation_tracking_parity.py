@@ -22,7 +22,7 @@ from radarbench.validation import tracking_scores as TS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 FROZEN = json.loads((ROOT / "tests" / "tracking_final_exam_settings.json").read_text())
-HELD = [p for p in CA.sequences() if p.name not in CA.TUNING_SEQUENCES]
+HELD = [p for p in CA.sequences() if p.name in CA.HELD_OUT_SEQUENCES]
 GSEQ = {p.name: p for p in G.sequences()}
 XY = {"uncertainty": "spread", "space": "xy", "method": "seeded", "xy_gap": 3.0}
 
@@ -85,6 +85,9 @@ def test_radarscenes_parity():
     ss = TS.radarscenes_track_scores(seqs, default, tracker_factory=TS.stonesoup_factory("radarscenes"))
     assert failures(ours, ss) == RS_OURS_FAIL
     assert failures(cand, ss) == RS_CAND_FAIL
+    r3 = TS.radarscenes_track_scores(seqs, CA.ANYWINDOW_TRACKING)   # round 3, scored once
+    assert round(r3["pedestrian"]["coverage"][0], 3) == 0.671 and round(r3["false_per_scan"][0], 3) == 0.922
+    assert failures(r3, ss) == [("coverage", "pedestrian"), ("coverage", "pedestrian_group")]
     xy = {"tracker": FROZEN["tracker"], "cluster": XY}
     ours_xy = TS.radarscenes_track_scores(seqs, xy)
     ss_xy = TS.radarscenes_track_scores(seqs, xy, tracker_factory=TS.stonesoup_factory("radarscenes"))

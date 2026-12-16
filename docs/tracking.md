@@ -1,7 +1,7 @@
 # Multi-target tracking, from first principles
 
 !!! warning "Beta"
-    Checked so far: Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA (pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six RadarScenes classes (cars 0.68 vs 0.75, pedestrians 0.61 vs 0.80). A candidate frozen beforehand (carrada.PARITY_TRACKING: 3-of-5, confirmed_first, report_misses=1) passes 19 of 20 RadarScenes tests but fails pedestrian coverage there (0.73 vs 0.80) and on CARRADA (0.78 vs 0.89), and tracks per object on two TI recordings. RadarBench has fewer false tracks (CARRADA 0.12 vs 0.28 per frame, RadarScenes 0.62 vs 0.94 per scan), fewer tracks per object and a lower GOSPA than Stone Soup everywhere. Neither meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground (cluster_detections space="xy", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers duplicates, false tracks and GOSPA on RadarScenes. The final exam has not run (download blocked). Not yet proven: Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); an independent review. See [what's proven, and what's not yet](maturity.md).
+    Checked so far: Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA (pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six RadarScenes classes (cars 0.68 vs 0.75, pedestrians 0.61 vs 0.80). A candidate frozen beforehand (carrada.PARITY_TRACKING: 3-of-5, confirmed_first, report_misses=1) passes 19 of 20 RadarScenes tests but fails pedestrian coverage there (0.73 vs 0.80) and on CARRADA (0.78 vs 0.89), and tracks per object on two TI recordings. RadarBench has fewer false tracks (CARRADA 0.12 vs 0.28 per frame, RadarScenes 0.62 vs 0.94 per scan), fewer tracks per object and a lower GOSPA than Stone Soup everywhere. Neither meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground (cluster_detections space="xy", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers duplicates, false tracks and GOSPA on RadarScenes. Round 3 found, on 12 tuning sequences, that the people gap is a confirmation-timing effect (tracks on people not yet confirmed), not missing detections; a candidate confirming at 4 hits at any time (carrada.ANYWINDOW_TRACKING) raised people coverage on an untouched CARRADA exam set (pedestrians 0.73 to 0.81, cyclists 0.87 to 0.89 = Stone Soup) but still fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes final exam has not run (download blocked). Not yet proven: Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); an independent review. See [what's proven, and what's not yet](maturity.md).
 
 This guide explains what `radarbench.tracking` does and *why*, starting from
 nothing. If you have done [Tutorial 4](tutorials/04_tracking.md) you have
@@ -319,7 +319,7 @@ switch; `Track.turn_rate` the estimated ω.)
   each miss adds `ln(1 − Pd·Pg)`. `Track.quality = 1 / (1 + e^(−score))` is the
   resulting probability that the track is real.
 
-**Two optional rules (off by default).**
+**Three optional rules (off by default).**
 
 - **Confirmed tracks pick first (`confirmed_first=True`).** GNN (section 5)
   finds the cheapest overall pairing of tracks and detections, and it treats
@@ -330,6 +330,13 @@ switch; `Track.turn_rate` the estimated ω.)
   object was seen. With this option the confirmed tracks are paired first and
   the tentative ones share what is left: a track that has already shown it is
   real should not lose a tie to one that has not.
+- **Count hits at any time (`confirm_window=None`).** A fixed window (N of
+  M-of-N) throws away a tentative track that misses twice anywhere in its
+  first N frames. A walking person's echo flickers like that, so the track
+  starts again from zero and the person goes unreported for longer. With no
+  window, a tentative track is confirmed at its M-th hit whenever it comes,
+  and ends only after `tentative_max_misses` misses *in a row* (as in Stone
+  Soup's initiator); a false alarm rarely survives that anyway.
 - **Stop reporting a coasting track (`report_misses=m`).** A coasting track is
   a guess that gets worse every frame. If the object has stopped, turned away
   or was never there, each coasted frame is a reported track on nothing. With
@@ -564,7 +571,7 @@ worse. The absolute bars (90 % coverage, 0.1 false tracks per frame) are still r
 | `sigma_a` | how hard targets accelerate, m/s² | 3.0 |
 | `range_std`, `angle_std_deg`, `velocity_std` | radar measurement noise (range and velocity: only for detections without their own) | 1.0 m, 1.5°, 0.3 m/s |
 | `gate` | d² threshold (99 % of true detections) | 11.34 |
-| `confirm_hits`, `confirm_window` | M-of-N confirmation | 3, 5 |
+| `confirm_hits`, `confirm_window` | M-of-N confirmation (`confirm_window=None`: M hits at any time, ended only by `tentative_max_misses` misses in a row) | 3, 5 |
 | `max_misses` | coasting frames before deletion | 3 |
 | `association` | `"gnn"`, `"jpda"` or `"nn"` | `"gnn"` |
 | `motion` | `"cv"`, `"ct"`, `"imm"`, `"adaptive"`, a model or an `IMM` | `"cv"` |

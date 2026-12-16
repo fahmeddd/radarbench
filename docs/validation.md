@@ -1735,15 +1735,110 @@ retried 16 December 2026). Pedestrians are the class that fails parity on two da
 mechanism found for them on tuning data is confirmation timing. A fair next step needs a new tuning set
 with pedestrians near other movers. Using these held-out sequences for that would be tuning on the test.
 
+### Round 3 (16 December 2026): where the people coverage gap comes from
+
+**Fresh data first.** By round 3 the five held-out CARRADA sequences had been scored several times, so
+they were no longer a clean test. Thirteen more CARRADA sequences were fetched (range-Doppler maps, boxes
+and labels only, 541 MB on disk, streamed from the dataset's official archive). Which ones, and what each
+would be used for, was fixed by a rule written down before anything was fetched, using only the dataset's
+own labels and split: sequences with a pedestrian or cyclist among other movers; the authors' "Train"
+split became 9 new **tuning** sequences (`carrada.ROUND3_TUNING_SEQUENCES`), "Test"/"Validation" 4 new
+**exam** sequences (`carrada.ROUND3_EXAM_SEQUENCES`), scored once at the end.
+
+**Diagnosis before any change** (`benchmarks/tracking_gap_study.py`, the 12 tuning sequences). For every
+pedestrian or cyclist frame that the detector saw, that Stone Soup GNN covers and RadarBench misses, the
+one reason (first that applies): (a) no grouped detection near the object; (b) its echo grouped into a
+detection centred on another object; (c) its detection taken by another track; (d) a track on it, not yet
+confirmed; (e) a confirmed track on it but hidden or deleted for missing; (f) suppressed by a neighbour rule
+(blanking, birth exclusion, merging); (g) other.
+
+| class | frames seen | Stone Soup covers, RadarBench misses | (a) | (b) | (c) | (d) | (e) | (f) | (g) |
+|---|---|---|---|---|---|---|---|---|---|
+| pedestrian | 1154 | 34 | 0 | 0 | 1 | **30** | 0 | 3 | 0 |
+| cyclist | 1024 | 32 | 0 | 0 | 0 | **32** | 0 | 0 | 0 |
+
+Then RadarBench with one part switched to Stone Soup's behaviour at a time, everything else fixed (same
+tuning sequences, same detections):
+
+| tracker | coverage ped / cyc / car | tracks per object ped / cyc / car | false/frame | GOSPA |
+|---|---|---|---|---|
+| RadarBench robust (current default) | .929 / .894 / .922 | 1.00 / 1.01 / 1.10 | 0.172 | 1.173 |
+| no sidelobe blanking | .931 / .894 / .918 | 1.00 / 1.01 / 1.11 | 0.253 | 1.254 |
+| no merging | .930 / .895 / .927 | 1.00 / 1.02 / 1.46 | 0.250 | 1.359 |
+| no birth exclusion | .932 / .890 / .910 | 1.00 / 1.01 / 1.09 | 0.161 | 1.150 |
+| Stone Soup confirmation (5 hits in any window, confirmed first) | **.939 / .909** / .936 | 1.00 / 1.01 / 1.10 | 0.183 | 1.176 |
+| all four (RadarBench made Stone-Soup-like) | .943 / .904 / .934 | 1.00 / 1.02 / 1.62 | 0.542 | 1.695 |
+| Stone Soup GNN | .953 / .919 / .955 | 1.00 / 1.05 / 1.72 | 0.680 | 1.876 |
+
+**Conclusion.** On the tuning data the people gap is almost entirely cause (d): a track sits on the person
+but has not been confirmed yet. It is not missing detections (cause (a) is zero, so this is not a detector
+problem), and not blanking, merging or birth exclusion: switching those off barely moves people's coverage
+but multiplies false tracks and duplicates. The one component that explains it is the confirmation rule.
+RadarBench's 5-of-6 throws away a tentative track after two scattered misses in its first six frames,
+which is exactly what a person's flickering echo does. Stone Soup counts 5 hits at any time and only drops
+a held track after two misses *in a row*.
+
+**The change** (opt-in; defaults unchanged): `Tracker(confirm_window=None)` confirms a tentative track at
+its M-th hit whenever that comes, and ends it only after `tentative_max_misses` misses in a row. Settings
+were tried on the tuning data only, scoring parity against Stone Soup GNN after each change (three
+iterations, recorded): 5 hits + `confirmed_first`; 4 hits + `confirmed_first`; the same with
+`report_misses=1`. The second passed every CARRADA tuning test and 13 of 14 on RadarScenes sequence_1
+(it fails "other"-class coverage, 3 objects). It was frozen as `carrada.ANYWINDOW_TRACKING` in
+`tests/tracking_final_exam_settings_r3.json` before being scored anywhere else.
+
+Tuning data, before → after (Stone Soup GNN in brackets):
+
+| data | coverage | tracks per object | false tracks | GOSPA |
+|---|---|---|---|---|
+| CARRADA, 12 sequences | ped .929 → .947 (.953), cyc .894 → .923 (.919), car .922 → .958 (.955) | car 1.10 → 1.15 (1.72) | 0.172 → 0.203 (0.680) per frame | 1.173 → 1.216 (1.876) |
+| RadarScenes sequence_1 | car .810 → .838 (.848), large .708 → .815 (.801), other .778 → .802 (.892), ped .231 → .415 (.308) | car 1.05 → 1.09 (1.97) | 0.331 → 0.575 (0.593) per scan | 1.757 → 2.158 (2.929) |
+
+**The single test** (scored once, no change afterwards). Identical detections; 95 % intervals in
+brackets, chance level in parentheses.
+
+*CARRADA round-3 exam set (4 untouched sequences: 804 pedestrian, 189 cyclist, 71 car frames seen; 5, 2
+and 1 object passes)*
+
+| | default | candidate | Stone Soup GNN | parity limit |
+|---|---|---|---|---|
+| coverage pedestrian | .734 [.65, .82] (.12) | .813 [.76, .87] (.14) | .877 [.82, .92] (.16) | ≥ .857 |
+| coverage cyclist | .868 [.73, .98] (.08) | .894 [.76, 1.0] (.08) | .894 [.76, 1.0] (.08) | ≥ .874 |
+| coverage car | .873 (.00) | .901 (.00) | .944 (.00) | ≥ .924 |
+| tracks per object ped / cyc / car | 1.00 / 1.00 / 1.00 | 1.00 / 1.02 / 1.08 | 1.00 / 1.00 / 1.69 | ≤ SS + 0.05 |
+| false tracks per frame | 0.198 [.13, .27] | 0.233 [.16, .31] | 0.333 [.23, .46] | ≤ 0.366 |
+| GOSPA | 1.026 [.92, 1.13] | 1.033 [.93, 1.15] | 1.188 [1.02, 1.38] | ≤ 1.247 |
+| velocity error ped / cyc / car, m/s | −0.03 / +0.01 / −0.20 | −0.03 [−0.09, 0.01] / +0.02 [0.01, 0.05] / −0.17 | −0.01 / +0.01 / −0.19 | within 0.05 of SS |
+| **parity** | fails ped, cyc, car coverage | **fails** pedestrian and car coverage (9 of 11 pass) | | |
+
+(The single car is one pass, so its interval is a point.)
+
+*TI AWR1843 held-out, candidate (Stone Soup GNN from the table above):* pedestrian .997 [.99, 1.0] (chance
+.31), 1.12 tracks per object, velocity −0.03 [−0.13, 0.09] m/s: **passes**. Cyclist .974 [.95, .99] (.009),
+1.18 tracks per object against a limit of 1.179: **fails** tracks per object by 0.003. Car .535 [.44, .63]
+(.23), 1.08 tracks per object against 1.05: **fails** tracks per object.
+
+*RadarScenes held-out (10 and 100), candidate:* car .733 [.70, .76], large vehicle .806, two-wheeler .753,
+other .625, pedestrian .671 [.62, .71] (limit .781), pedestrian group .785 (limit .807); false tracks 0.922
+[.84, 1.01] per scan (Stone Soup 0.938), GOSPA 4.165 (5.079). **Fails** pedestrian and pedestrian-group
+coverage (18 of 20 pass).
+
+**What this round shows.** The fix addressed the cause found on the tuning data and raised people's
+coverage on fresh data (CARRADA exam pedestrians .734 → .813, cyclists .868 → .894, now equal to Stone
+Soup). It does **not** reach parity on any dataset: pedestrians still trail Stone Soup on the CARRADA exam
+(.813 vs .877) and on RadarScenes (.671 vs .801). It also spent most of RadarBench's lead on false tracks
+on RadarScenes (0.92 vs 0.94 per scan, from 0.62). The tuning data said the confirmation rule explains
+the people gap; fresh data say it explains part of it. Tracking stays **beta**. RadarScenes is still
+blocked for the final exam (retried once more, 403).
+
 ### The ten boxes for stable (status, December 2026)
 
 | box | status |
 |---|---|
-| 1. Bar written before the results | met as a written bar: parity with Stone Soup GNN (set 16 December 2026, before the parity results); **not passed** on CARRADA or RadarScenes held-out (above). The absolute bars (90 % coverage, 0.1 false tracks) are also not met |
+| 1. Bar written before the results | met as a written bar: parity with Stone Soup GNN (set 16 December 2026, before the parity results); **not passed**: the default fails on CARRADA and RadarScenes held-out, the round-3 candidate on the round-3 CARRADA exam, TI and RadarScenes (above). The absolute bars (90 % coverage, 0.1 false tracks) are also not met |
 | 2. Real data with independent truth | met: TI AWR1843 with camera positions; CARRADA and RadarScenes labels were made partly with the radar (consistency only) |
 | 3. Chance level beside every score | met for coverage on all three datasets (table rows above) |
 | 4. Held-out scoring | met: settings chosen on 3 CARRADA sequences and RadarScenes sequence_1; scored on 5 CARRADA sequences, 3 TI recordings, RadarScenes 10 and 100 |
-| 5. Untouched final exam, used once | **not met**: two settings files frozen (default, and the parity candidate), but the data cannot be downloaded here |
+| 5. Untouched final exam, used once | **not met** for RadarScenes (three settings files frozen; data still blocked). A fresh CARRADA exam set (4 sequences, chosen by a written rule) was used once in round 3 |
 | 6. Counts and 95 % intervals over independent units | met: cluster bootstrap by object pass / labelled object / time block; counts in the tables |
 | 7. Velocity against truth | met as reporting: TI pedestrian −0.02 and cyclist +0.05 m/s against the camera, intervals above; the TI car has too few moving frames |
 | 8. A test that re-runs the evidence | met: `tests/test_validation_tracking.py`, `tests/test_validation_tracking_priority.py`, `tests/test_validation_tracking_parity.py` (its RadarScenes Stone Soup part, about 2 hours, runs with `RADARBENCH_RUN_LONG=1`), `tests/test_tracking_scores.py`, `tests/test_validation_tracking_stonesoup.py` |
