@@ -66,6 +66,23 @@ def bootstrap_ratio(num, den, n_boot: int = N_BOOT, seed: int = 0) -> tuple[floa
     return (float(num.sum() / den.sum()), float(np.percentile(s, 2.5)), float(np.percentile(s, 97.5)))
 
 
+def bootstrap_median(values, units, n_boot: int = N_BOOT, seed: int = 0) -> tuple[float, float, float]:
+    """Median of ``values`` and its 95 % cluster-bootstrap interval, resampling whole ``units`` (one label
+    per value, e.g. the object pass each velocity error comes from). Returns (value, low, high); NaNs when
+    empty."""
+    v = np.asarray(values, float)
+    if len(v) == 0:
+        return (math.nan, math.nan, math.nan)
+    keys = sorted(set(units), key=str)
+    ix = {k: i for i, k in enumerate(keys)}
+    lab = np.array([ix[u] for u in units])
+    groups = [v[lab == i] for i in range(len(keys))]
+    rng = np.random.default_rng(seed)
+    meds = [float(np.median(np.concatenate([groups[i] for i in rng.integers(0, len(groups), len(groups))])))
+            for _ in range(n_boot)]
+    return (float(np.median(v)), float(np.percentile(meds, 2.5)), float(np.percentile(meds, 97.5)))
+
+
 def object_passes(frames, gap: int = 10) -> dict:
     """Pass number of each frame: sorted frame numbers split where they jump by more than ``gap``."""
     out, cur, last = {}, 0, None
@@ -104,13 +121,15 @@ def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=No
     RadarBench's tracker. Other keyword arguments go to ``track_quality``.
 
     Returns per class: ``coverage`` and ``tracks_per_object`` as (value, low, high) by object pass,
-    ``chance``, ``visible``, ``passes``; and ``false_per_frame`` and ``gospa`` as (value, low, high)
+    ``chance``, ``visible``, ``passes``, and the track velocity against the boxes' Doppler centre
+    (boxes faster than 0.5 m/s; see ``carrada.track_quality``): ``velocity_error_median`` as (value,
+    low, high) by object pass, ``velocity_sign_agrees`` and ``velocity_frames``; and ``false_per_frame`` and ``gospa`` as (value, low, high)
     over the completely labelled frames, by ``block_s`` time blocks within each sequence.
     """
     from . import carrada as CA
     period = CA.CONVENTIONS["frame_period_s"]
     bsize = max(1, int(round(block_s / period)))
-    boxes, chance, frames = [], [], []
+    boxes, chance, frames, vel = [], [], [], []
     for sd in seq_dirs:
         trk = tracker_factory() if tracker_factory is not None else None
         res = CA.track_quality(sd, tracking, tracker=trk, details=True, **kw)
@@ -120,6 +139,7 @@ def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=No
                   for c in {cc for cc, *_ in rec["boxes"]}}
         boxes += [(c, (name, c, passes[c][k]), seen, n) for c, k, seen, n in rec["boxes"]]
         chance += [(c, hit) for c, _, hit in rec["chance"]]
+        vel += [(c, (name, c, passes[c][k]), v, vc) for c, k, v, vc in rec["velocity"]]
         frames += [(name, k // bsize, f, g) for k, complete, f, g in rec["frames"] if complete]
     out = {}
     for c in sorted({b[0] for b in boxes}):
@@ -128,10 +148,16 @@ def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=No
         cov = _by_unit(units, [b[2] and b[3] >= 1 for b in B], [b[2] for b in B])
         tpo = _by_unit(units, [b[3] if b[3] >= 1 else 0 for b in B], [b[3] >= 1 for b in B])
         ch = [h for cc, h in chance if cc == c]
+        V = [x for x in vel if x[0] == c]
         out[c] = {"visible": int(sum(b[2] for b in B)), "passes": len(set(units)),
                   "coverage": bootstrap_ratio(*cov, n_boot=n_boot, seed=seed),
                   "tracks_per_object": bootstrap_ratio(*tpo, n_boot=n_boot, seed=seed),
-                  "chance": float(np.mean(ch)) if ch else math.nan}
+                  "chance": float(np.mean(ch)) if ch else math.nan,
+                  "velocity_frames": len(V),
+                  "velocity_error_median": bootstrap_median([v - vc for _, _, v, vc in V], [x[1] for x in V],
+                                                            n_boot=n_boot, seed=seed),
+                  "velocity_sign_agrees": float(np.mean([np.sign(v) == np.sign(vc) for _, _, v, vc in V]))
+                  if V else math.nan}
     blocks = [(n, b) for n, b, _, _ in frames]
     out["frames_complete"] = len(frames)
     out["false_per_frame"] = _blocked([f for *_, f, _ in frames], blocks, n_boot, seed)
@@ -144,7 +170,8 @@ def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=No
 def ti_scores(seq_dir, tracker=None, *, cluster: dict | None = None, block_s: float = 1.0,
               gospa_cutoff: float = 2.0, n_boot: int = N_BOOT, seed: int = 0) -> dict:
     """One TI AWR1843 recording (camera truth): coverage with a time-block interval, its chance level,
-    tracks per object, GOSPA and velocity against the camera.
+    tracks per object, GOSPA and velocity against the camera (``velocity_error_ci``: the median error
+    with a time-block interval, over ``velocity_frames`` frames where the object moves radially).
 
     ``tracker``: Tracker keyword arguments (default :data:`raw_adc_awr1843.ROBUST_TRACKER`) or a ready
     tracker object. ``cluster`` defaults to ``{"uncertainty": "spread"}``.
@@ -160,7 +187,10 @@ def ti_scores(seq_dir, tracker=None, *, cluster: dict | None = None, block_s: fl
     cov = bootstrap_ratio(*_by_unit([b for b, _ in vis], [h for _, h in vis], [1] * len(vis)),
                           n_boot=n_boot, seed=seed)
     sc = G.score(res.tracks, lab, kind="tracks")
-    return {"coverage": cov, "chance": tw["tracked_chance"], "tracks_per_object": tw["tracks_per_object"],
+    ve = sc["velocity_errors"]
+    return {"velocity_error_ci": bootstrap_median([e for _, e in ve], [k // bsize for k, _ in ve],
+                                                  n_boot=n_boot, seed=seed),
+            "velocity_frames": len(ve),"coverage": cov, "chance": tw["tracked_chance"], "tracks_per_object": tw["tracks_per_object"],
             "visible": tw["visible"], "gospa": G.track_gospa(res.tracks, lab, cutoff=gospa_cutoff)["gospa"],
             "velocity_error_median": sc["velocity_error_median"], "velocity_sign_agrees": sc["velocity_sign_agrees"]}
 
@@ -197,6 +227,9 @@ def radarscenes_track_scores(seq_dirs, tracking: dict | None = None, *, tracker_
       time blocks as interval units.
     * Chance: each scan's tracks against the objects of the same radar's scan ``chance_shift`` scans
       later.
+    * Velocity (per class): the on-object track nearest the object's median Doppler against it, objects
+      faster than 0.5 m/s: ``velocity_error_median``, ``velocity_sign_agrees`` and (added later, not part
+      of the frozen scoring) ``velocity_error_ci``, the median with its 95 % interval by labelled object.
     """
     from . import carrada as CA
     tracking = CA.ROBUST_TRACKING if tracking is None else tracking
@@ -213,13 +246,15 @@ def radarscenes_track_scores(seq_dirs, tracking: dict | None = None, *, tracker_
         cov = _by_unit(units, [x[2] >= 1 for x in R], [1] * len(R))
         tpo = _by_unit(units, [x[2] if x[2] >= 1 else 0 for x in R], [x[2] >= 1 for x in R])
         v = np.array([x[3] for x in R if x[3] is not None], float).reshape(-1, 2)
+        vu = [x[1] for x in R if x[3] is not None]
         ch = [h for cc, h in chance if cc == c]
         out[c] = {"object_scans": len(R), "objects": len(set(units)),
                   "coverage": bootstrap_ratio(*cov, n_boot=n_boot, seed=seed),
                   "tracks_per_object": bootstrap_ratio(*tpo, n_boot=n_boot, seed=seed),
                   "chance": float(np.mean(ch)) if ch else math.nan,
                   "velocity_error_median": float(np.median(v[:, 0] - v[:, 1])) if len(v) else math.nan,
-                  "velocity_sign_agrees": float(np.mean(np.sign(v[:, 0]) == np.sign(v[:, 1]))) if len(v) else math.nan}
+                  "velocity_sign_agrees": float(np.mean(np.sign(v[:, 0]) == np.sign(v[:, 1]))) if len(v) else math.nan,
+                  "velocity_error_ci": bootstrap_median(v[:, 0] - v[:, 1], vu, n_boot=n_boot, seed=seed)}
     blocks = [x[0] for x in fr]
     out["false_per_scan"] = _blocked([x[1] for x in fr], blocks, n_boot, seed)
     out["gospa"] = _blocked([x[2] for x in fr], blocks, n_boot, seed)

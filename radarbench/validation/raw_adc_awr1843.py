@@ -242,6 +242,7 @@ def score(per_frame: dict, labels: dict, *, kind: str = "detections", gate_r: fl
         "velocity_off_by_2": float(np.mean(np.abs(dv) > 2.0)) if len(dv) else np.nan,
         "velocity_sign_agrees": float(np.mean(np.sign(got_v[mv]) == np.sign(true_v[mv]))) if len(dv) else np.nan,
         "fraction_moving": float(np.nanmean(np.abs(true_v) > moving)),
+        "velocity_errors": [(k, float(e)) for k, e in zip(np.array(keys)[mv], dv)],  # (label frame, error) pairs
     }
 
 

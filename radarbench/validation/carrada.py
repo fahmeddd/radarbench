@@ -290,6 +290,14 @@ ROBUST_TRACKING = {"tracker": {"confirm_hits": 5, "confirm_window": 6, "merge_ra
                                "sidelobe_db": 6.0},
                    "cluster": {"uncertainty": "spread"}}
 TUNING_SEQUENCES = ("2019-09-16-12-52-12", "2019-09-16-13-11-12", "2020-02-28-12-16-05")
+#: Candidate settings from the December 2026 confirmation study (``benchmarks/tracking_confirmation_study.py``,
+#: chosen on the tuning data only): ROBUST_TRACKING plus track-priority association
+#: (``confirmed_first``), confirmed tracks reported for at most one missed frame (``report_misses``) and
+#: 4-of-5 confirmation. Scored once on the held-out data (docs/validation.md, section 10). Not the default:
+#: the frozen final exam (tests/tracking_final_exam_settings.json) fixes ROBUST_TRACKING.
+PRIORITY_TRACKING = {"tracker": {**ROBUST_TRACKING["tracker"], "confirm_hits": 4, "confirm_window": 5,
+                                 "confirmed_first": True, "report_misses": 1},
+                     "cluster": dict(ROBUST_TRACKING["cluster"])}
 
 
 def incompletely_labelled_frames(seq_dir) -> set[int]:
@@ -390,8 +398,9 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
 
     ``details=True`` adds ``"records"``, the per-frame raw material for pooling sequences and for
     bootstrap intervals (:mod:`radarbench.validation.tracking_scores`): ``boxes`` as (class, frame,
-    seen, tracks on it), ``chance`` as (class, frame, hit) and ``frames`` as (frame, complete, false
-    tracks, GOSPA).
+    seen, tracks on it), ``chance`` as (class, frame, hit), ``frames`` as (frame, complete, false
+    tracks, GOSPA) and ``velocity`` as (class, frame, track radial velocity, box Doppler centre) for the
+    boxes behind ``velocity_error_median``.
     """
     import radarbench as rb
     from radarbench.tracking import gospa
@@ -410,7 +419,7 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
     shifted = {k: labelled[(i + len(labelled) // 2) % len(labelled)] for i, k in enumerate(labelled)}
     g_sum = np.zeros(4)
     tr_of, vis_of = {}, {}
-    rec_boxes, rec_frames = [], []
+    rec_boxes, rec_frames, rec_vel = [], [], []
     for k, raw in _map_detections(seq_dir, frames, k_int, pfa):
         dets = raw if cluster is None else rb.cluster_detections(raw, **{**cluster, "angle_gap_deg": None})
         tracks = trk.update(dets, k * CONVENTIONS["frame_period_s"])
@@ -438,6 +447,7 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
             if g.any() and abs(vc) > 0.5:
                 j = np.flatnonzero(g)[np.argmin(np.abs(tr[g, 1] - vc))]
                 per[c]["v"].append((tr[j, 1], vc))
+                rec_vel.append((CLASSES[c], k, float(tr[j, 1]), vc))
         off = ~used & (np.abs(tr[:, 1]) >= static_mps)
         g = None
         if k not in incomplete:
@@ -491,5 +501,5 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
             "velocity_sign_agrees": float(np.mean(np.sign(v[:, 0]) == np.sign(v[:, 1]))) if len(v) else float("nan"),
         }
     if details:
-        out["records"] = {"boxes": rec_boxes, "chance": rec_chance, "frames": rec_frames}
+        out["records"] = {"boxes": rec_boxes, "chance": rec_chance, "frames": rec_frames, "velocity": rec_vel}
     return out
