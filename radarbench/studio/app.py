@@ -1349,7 +1349,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         # plugin names, or with wider system fonts on Windows); the full text shows in the open list
         for cb in left.findChildren(QtWidgets.QComboBox):
             cb.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
-            cb.setMinimumContentsLength(10)
+            # 8 characters: with Linux and macOS CI fonts, 10 squeezed the boxes 4-6 px below their minimum
+            # at 1280x800; longer entries elide in the closed box and show in full in the open list
+            cb.setMinimumContentsLength(8)
             cb.view().setTextElideMode(QtCore.Qt.ElideNone)
         scroll_area = _scrolling(left, "sidebarScroll", sideways=True)
         # Run / Stop / progress stay visible below the scrolling settings
