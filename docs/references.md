@@ -167,10 +167,13 @@ the tutorials explain. Every method in RadarBench is a generic, published one.
 - **Micro-Doppler:** V. C. Chen, *The Micro-Doppler Effect in Radar*, Artech
   House, 2011 (rotor and gait signatures). Used in: `microdoppler`, tutorial 5,
   alongside the measurements listed above.
-- **Windows for the DFT** (Hann, Hamming, Blackman, Kaiser; sidelobes and
+- **Windows for the DFT** (Hann, Hamming, Blackman, Blackman-Harris, Kaiser; sidelobes and
   losses): F. J. Harris, "On the use of windows for harmonic analysis with the
   discrete Fourier transform", *Proc. IEEE* 66(1), 51–83, 1978. Used in:
   `processing.get_window`, `sar`.
+- **Very-low-sidelobe 4-term window (Nuttall):** A. H. Nuttall, "Some windows with
+  very good sidelobe behavior", *IEEE Trans. Acoust., Speech, Signal Process.*
+  29(1), 84–91, 1981. Used in: `processing.get_window` (`nuttall`).
 
 - **Array processing (angle finding):**
   - H. L. Van Trees, *Optimum Array Processing*, Wiley, 2002. Used in: beamscan, MVDR and the Cramér–Rao bound in `angle`.

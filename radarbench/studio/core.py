@@ -27,7 +27,7 @@ import numpy as np
 from ..pipeline import PipelineSettings
 
 STAGE_KINDS = ("clutter", "cfar", "angle", "detections")
-WINDOWS = ("default", "rect", "hann", "hamming", "blackman", "taylor", "chebyshev", "kaiser")
+WINDOWS = ("default", "rect", "hann", "hamming", "blackman", "blackmanharris", "nuttall", "taylor", "chebyshev", "kaiser")
 SUMMARY_ROWS = ("pd", "false_per_frame", "range_rmse", "velocity_rmse", "angle_rmse", "detections_per_frame",
                 "mean_ms", "n_frames")
 TRUTH_ROWS = ("pd", "false_per_frame", "range_rmse", "velocity_rmse", "angle_rmse")  # need ground truth

@@ -119,6 +119,9 @@ WINDOW_HELP = {
     "hamming": ("hamming: nearest sidelobe about 43 dB down, peak about 1.45x wider than rect; the far sidelobes "
                 "fall off more slowly than Hann's."),
     "blackman": "blackman: sidelobes about 58 dB down, but the peak is about 1.8x wider than rect.",
+    "blackmanharris": ("blackmanharris: 4-term window, highest sidelobe about 92 dB down; the peak is about 2.0 bins "
+                       "wide. Use when a weak target sits next to a very strong one."),
+    "nuttall": "nuttall: 4-term window, highest sidelobe about 98 dB down; the peak is about 2.0 bins wide.",
     "taylor": ("taylor: sidelobes held near 35 dB down (nbar 4) with only about 1.3x peak widening - a good "
                "compromise, popular in radar."),
     "chebyshev": "chebyshev: every sidelobe exactly 60 dB down (equal ripple); the peak is about 1.6x wider than rect.",
