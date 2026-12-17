@@ -485,7 +485,9 @@ class RadarPipeline:
         carries extra noise the sum behaves like fewer looks and a CFAR set for K runs hot there.
         ``cfar.effective_looks`` measures the looks per range column; ``balance_channels`` first evens
         out the channels' noise in the flagged columns (the configuration scored in docs/validation.md,
-        section 8). The angle stage still sees the un-balanced channels.
+        section 8). The angle stage still sees the un-balanced channels. Both measurements leave out the
+        rows in ``ctx.exclude``: the clutter notch and also the Doppler rows the waveform marks invalid
+        (``invalid_doppler_bins``), which hold no real noise.
         """
         from .cfar import balance_channels, effective_looks
 

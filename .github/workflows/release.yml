@@ -138,8 +138,8 @@ jobs:
       - name: Smoke-test the frozen app (batch run + offscreen screenshot)
         shell: bash
         run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then EXE=dist/RadarBenchStudio/RadarBenchStudio.exe; \
-          else EXE=dist/RadarBenchStudio/RadarBenchStudio; fi
+          if [ "$RUNNER_OS" = "Windows" ]; then EXE=dist/RadarBenchStudio/RadarBenchStudio-cli.exe; \
+          else EXE=dist/RadarBenchStudio/RadarBenchStudio-cli; fi
           "$EXE" --batch --scenario traffic_cw_24ghz --frames 2 --b cfar=os
           "$EXE" --screenshot frozen.png --scenario traffic_cw_24ghz --frames 2
           test -s frozen.png

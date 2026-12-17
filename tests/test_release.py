@@ -9,6 +9,7 @@ import ast
 import importlib.util
 import json
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -127,3 +128,55 @@ def test_installer_workflow_smoke_tests_every_installer_before_upload():
         assert (ROOT / f).is_file(), f
     iss = (ROOT / "packaging/windows/radarbench_studio.iss").read_text(encoding="utf-8")
     assert "{group}" in iss and "{uninstallexe}" in iss and "LicenseFile=LICENSE" in iss
+
+
+def _studio_entry():
+    spec = importlib.util.spec_from_file_location("studio_entry", ROOT / "packaging" / "studio_entry.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_frozen_app_entry_writes_a_startup_log(tmp_path, monkeypatch, capsys):
+    """packaging/studio_entry.py: every start leaves startup.log (how it started, exit code, any error);
+    the windowed launcher (no stdout / stderr) sends Studio's output there too."""
+    entry = _studio_entry()
+    monkeypatch.setenv("RADARBENCH_STUDIO_LOG_DIR", str(tmp_path))
+    assert entry.log_dir() == tmp_path
+    assert entry.run(["--list"]) == 0
+    log = (tmp_path / "startup.log").read_text(encoding="utf-8")
+    assert "launcher: console" in log and "arguments: ['--list']" in log and log.endswith("exit code 0\n")
+    assert "scenarios:" in capsys.readouterr().out       # console: output still on the terminal
+    assert entry.run(["--batch"]) == 2                    # a command-line mistake keeps its exit code
+    assert "exit code 2" in (tmp_path / "startup.log").read_text(encoding="utf-8")
+    # windowed: no streams at all; output and a crash both land in the log
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    monkeypatch.setattr(entry, "_tell_user", lambda text: None)
+    try:
+        assert entry.run(["--list"]) == 0
+        log = (tmp_path / "startup.log").read_text(encoding="utf-8")
+        assert "launcher: windowed" in log and "scenarios:" in log
+        import radarbench.studio.__main__ as m
+        monkeypatch.setattr(m, "main", lambda argv=None: 1 / 0)
+        assert entry.run([]) == 1
+        log = (tmp_path / "startup.log").read_text(encoding="utf-8")
+        assert "Studio stopped with an error" in log and "ZeroDivisionError" in log
+    finally:
+        import faulthandler
+        faulthandler.disable()
+    # platform folders when no override is set
+    monkeypatch.delenv("RADARBENCH_STUDIO_LOG_DIR")
+    assert entry.log_dir().name in ("logs", "RadarBench Studio", "radarbench-studio")
+
+
+def test_installer_bundles_a_windowed_and_a_console_launcher():
+    spec = (ROOT / "packaging" / "studio.spec").read_text(encoding="utf-8")
+    assert '_launcher(APP_NAME, console=False)' in spec and '_launcher(f"{APP_NAME}-cli", console=True)' in spec
+    assert "AppImage" not in spec
+    wf = (ROOT / ".github" / "workflows" / "installers.yml").read_text(encoding="utf-8")
+    smoke = [line for line in wf.splitlines() if "python packaging/smoke_test.py" in line]
+    assert len(smoke) == 3 and all("-cli" in line for line in smoke)
+    assert wf.count("--windowed") == 3
+    iss = (ROOT / "packaging" / "windows" / "radarbench_studio.iss").read_text(encoding="utf-8")
+    assert '#define AppExe "RadarBenchStudio.exe"' in iss          # Start menu = the windowed launcher

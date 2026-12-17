@@ -18,7 +18,8 @@ chmod +x "$STAGE/$NAME/install.sh"
 cat > "$STAGE/$NAME/README.txt" <<TXT
 RadarBench Studio $VERSION for Linux (x86-64)
 
-Run it:      ./RadarBenchStudio/RadarBenchStudio
+Run it:      ./RadarBenchStudio/RadarBenchStudio       (the window)
+             ./RadarBenchStudio/RadarBenchStudio-cli   (terminal: --batch, --list, --help)
 Install it:  ./install.sh          (menu entry + 'radarbench-studio-app' command, for you only)
 Remove it:   ./install.sh --uninstall
 

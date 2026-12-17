@@ -3,13 +3,19 @@
 # What PyInstaller does, from first principles: it starts at studio_entry.py,
 # follows every `import` to find the Python modules the app needs, copies them
 # plus a private Python interpreter, NumPy, SciPy and the Qt libraries into one
-# folder, and adds a small launcher executable. The user double-clicks the
+# folder, and adds two small launchers that share it. The user double-clicks the
 # launcher; no Python installation is needed.
+#
+# The two launchers (same program, packaging/studio_entry.py):
+#   RadarBenchStudio      windowed (console=False): no console window beside Studio. The Start menu,
+#                         the macOS .app and the Linux menu entry start this one. Problems before the
+#                         window appears are written to a startup.log (see studio_entry.log_dir).
+#   RadarBenchStudio-cli  console (console=True): for --batch / --list in a terminal, and the smoke tests.
 #
 # "One-folder" (not "one-file") is used because it starts faster (nothing is
 # unpacked to a temp dir at each launch) and antivirus tools flag it less often.
 # The installers (.github/workflows/installers.yml) wrap this folder: Inno Setup
-# on Windows, a .dmg on macOS, an AppImage and a .tar.gz on Linux.
+# on Windows, a .dmg on macOS and a .tar.gz on Linux.
 #
 # Build (from the repository root), best in a fresh virtual environment so that
 # only what Studio needs is bundled (a big environment with PyTorch etc. would
@@ -18,7 +24,8 @@
 #     pip install ".[studio,hdf5]" scipy "pyinstaller>=6.0"
 #     pyinstaller packaging/studio.spec --noconfirm --clean
 # Output: dist/RadarBenchStudio/   (on macOS also dist/RadarBenchStudio.app)
-# Smoke test: dist/RadarBenchStudio/RadarBenchStudio --batch --scenario street_77ghz --frames 2
+# Smoke test: python packaging/smoke_test.py dist/RadarBenchStudio/RadarBenchStudio-cli \
+#                 --windowed dist/RadarBenchStudio/RadarBenchStudio --licences dist/RadarBenchStudio
 
 import shutil
 import sys
@@ -78,24 +85,28 @@ a = Analysis(  # noqa: F821
 )
 pyz = PYZ(a.pure)  # noqa: F821
 
-exe = EXE(  # noqa: F821
-    pyz,
-    a.scripts,
-    [],
-    exclude_binaries=True,      # one-folder: libraries go next to the exe, not inside it
-    name=APP_NAME,
-    debug=False,
-    strip=False,
-    upx=False,                  # UPX compression trips antivirus scanners; not worth it
-    # console=True keeps a terminal window so --batch output and error messages are
-    # visible. Windows/macOS users launching by double-click get a console alongside
-    # the window, which is also where a crash report would appear.
-    console=True,
-    icon=str(ICON) if ICON else None,
-)
+def _launcher(name, console):
+    return EXE(  # noqa: F821
+        pyz,
+        a.scripts,
+        [],
+        exclude_binaries=True,      # one-folder: libraries go next to the exe, not inside it
+        name=name,
+        debug=False,
+        strip=False,
+        upx=False,                  # UPX compression trips antivirus scanners; not worth it
+        console=console,
+        icon=str(ICON) if ICON else None,
+    )
+
+
+# The windowed launcher comes first: the macOS .app starts the first executable it holds.
+exe_gui = _launcher(APP_NAME, console=False)
+exe_cli = _launcher(f"{APP_NAME}-cli", console=True)
 
 coll = COLLECT(  # noqa: F821
-    exe,
+    exe_gui,
+    exe_cli,
     a.binaries,
     a.datas,
     strip=False,
@@ -115,5 +126,7 @@ if sys.platform == "darwin":
         name=f"{APP_NAME}.app",
         icon=str(ICON),
         bundle_identifier="io.github.fahmeddd.radarbench.studio",
-        info_plist={"NSHighResolutionCapable": True, "CFBundleDisplayName": "RadarBench Studio"},
+        # start the windowed launcher (the -cli one sits beside it in Contents/MacOS for terminal use)
+        info_plist={"NSHighResolutionCapable": True, "CFBundleDisplayName": "RadarBench Studio",
+                    "CFBundleExecutable": APP_NAME},
     )
