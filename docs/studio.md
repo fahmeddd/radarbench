@@ -280,8 +280,16 @@ well the current choice is proven, taken from RadarBench's
 [maturity registry](maturity.md): *stable* (proven on real radar data within a stated scope),
 *stable, re-audit pending* (stable, with some evidence boxes still open), *beta* (matches
 theory and simulations with known truth), *alpha* (runs; do not trust its numbers yet), or
-*opt-in, outside ...'s stable claim* (the part is stable, but this setting was not part of
-what was proven). Studio itself is alpha.
+*... but not this combination* (the part is stable, but your settings as a whole are not what
+was proven; the line says what differs). Studio itself is alpha.
+
+**CFAR is judged as a whole.** CFAR's stable claim (see [maturity](maturity.md), "CFAR
+detectors") covers one combination: a built-in CFAR (ca, os or log), `equalise=on`,
+`looks=balanced`, `neighbours=0`, no signal gate, and a Pfa from 1e-3 to 1e-5, measured on the
+TI AWR1843. Studio's default Pfa, 1e-6, is *reported, not validated*, and the default chain does
+not equalise or balance, so the stock chain is **not** inside the claim. The tooltip says
+"within its stable claim" only when every item holds, and otherwise lists what differs, for
+example *"Pfa 1e-6: reported, not validated; looks=channels: outside the stable claim"*.
 
 **Angle method (ported).** Each detection's direction comes from the phase step between
 antennas (section 1). *default* keeps the Angle estimator above. The other names are methods
@@ -290,7 +298,7 @@ ported from published libraries and checked to give those libraries' answers: fr
 `doatools_esprit`, `esprit_tls`, `cml`, `aml`, `wsf`), Acoular's `clean_sc` and
 pyroomacoustics' `srp_phat`. They need antennas evenly spaced on one horizontal line and use
 the detected cell and its 3 x 3 neighbours as snapshots (several looks at the same echo).
-Maturity: stable as verified ports; how accurate they are on real data is reported, not claimed.
+They are stable as verified ports; how accurate they are on real data is reported, not claimed.
 
 **CFAR equalise.** On a real radar the noise is not equally strong at every range; the CFAR's
 training cells then mix quiet and loud ranges and the false-alarm rate rises. `equalise=on`
@@ -303,15 +311,14 @@ tail is heavier, and false alarms pile up in that range column.
 
 - `channels` (default): assume K looks everywhere.
 - `measured`: measure each range column's looks from the channels and raise the threshold where
-  they are fewer. Opt-in, outside CFAR's stable claim (alone it under-corrects).
+  they are fewer (alone it under-corrects unequal channels).
 - `balanced`: first give every channel the same noise level in those columns, then measure again.
-  With `equalise=on` and `neighbours=0` this is the configuration CFAR's stable claim covers
-  (false-alarm control at 1e-3 to 1e-5 on the TI AWR1843).
+  This is the configuration CFAR's stable claim is about (with the other conditions above).
 - `neighbours=2` (with `balanced`) also balances two columns on each side, because the range
   window spreads a column's extra noise into its neighbours. `signal_gate=0.5` keeps K in a
   column where no channel dominates, as for a real echo spread in Doppler (a wheel, a fan),
-  so the threshold is not raised right where a target is. Both are opt-in, outside CFAR's stable
-  claim. Recordings that hold ready-made maps (no channels) cannot use `looks`.
+  so the threshold is not raised right where a target is. Both are opt-in and not part of
+  the stable claim. Recordings that hold ready-made maps (no channels) cannot use `looks`.
 
 **Windows.** The range and Doppler window lists include *blackmanharris* and *nuttall*
 (4-term, highest sidelobes about -92 dB and -98 dB), for a weak target next to a very strong one.

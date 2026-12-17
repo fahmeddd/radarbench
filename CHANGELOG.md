@@ -12,6 +12,16 @@ only fix bugs.
 - The Intel Mac (`macos-x64`) Studio installer is built but has not yet passed its install-and-run smoke test
   (Windows, Apple-silicon Mac and Linux have). It may not work; `pip install "radarbench[studio]"` is the fallback.
 
+### Fixed (Studio review, 16 Dec 2026)
+- **Studio's CFAR maturity lines now follow the registry's whole CFAR scope.** They said "within CFAR's stable
+  claim" for single options (e.g. looks=balanced) even at Studio's default Pfa 1e-6, which the claim does not
+  cover (1e-6 is reported, not validated). Now `core.cfar_claim` judges the whole chain against
+  `core.CFAR_STABLE_SCOPE` (built-in CFAR, equalise on, looks balanced, neighbours 0, no signal gate, Pfa 1e-3 to
+  1e-5; the Pfa range is re-read from the "CFAR detectors" entry and a test checks every phrase against it), and a
+  tooltip says "within its stable claim" only when all hold, otherwise it lists what differs (e.g. "Pfa 1e-6:
+  reported, not validated; looks=channels: outside the stable claim"). help.py no longer states the claim itself.
+- release.yml's release notes point to README "Install Studio" and mention macOS 15+ "Open Anyway".
+
 ### Added (Studio: today's library options, and installers, 16 Dec 2026)
 - **Studio installers for people without Python**: a Windows setup `.exe` (Inno Setup: Start-menu entry,
   uninstaller, per-user, no administrator password), macOS `.dmg` files (Apple silicon arm64 and Intel x64;
@@ -27,8 +37,8 @@ only fix bugs.
   `angle_method` (`default`, or a ported method from `angle.PORTED_METHODS`, called through
   `estimate_angles(method=...)` on the cell and its 3x3 neighbours), and the CFAR options `equalise`,
   `looks` (`channels` / `measured` / `balanced`), `neighbours` and `signal_gate`. Every tooltip and drop-down
-  entry ends with one line of maturity from `radarbench.maturity` (e.g. neighbours=2: "opt-in, outside CFAR's
-  stable claim"). The tracker's motion help names the verified FilterPy filters (not wired into the trackers).
+  entry ends with one line of maturity from `radarbench.maturity` (for CFAR, judged on the whole chain: see
+  "Fixed" above). The tracker's motion help names the verified FilterPy filters (not wired into the trackers).
   The Blackman-Harris and Nuttall windows (#32) are in both window lists. `--size WxH` for `--screenshot`.
 - `PipelineSettings.cfar_looks` (`"channels"` default, `"measured"`, `"balanced"`), `cfar_balance_neighbours`
   (0) and `cfar_signal_gate` (None), and `StageContext.looks`: opt-in, so the pipeline can run the measured-looks

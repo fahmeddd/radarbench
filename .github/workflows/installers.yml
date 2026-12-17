@@ -43,8 +43,8 @@ jobs:
     name: Windows installer (x64)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Install Studio + SciPy + PyInstaller (clean runner, so nothing extra is bundled)
@@ -77,7 +77,7 @@ jobs:
           Start-Sleep -Seconds 3
           if (Test-Path "$dir\RadarBenchStudio.exe") { throw "the uninstaller left the app behind" }
           Get-ChildItem release | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: studio-installer-windows-x64
           path: release/*-setup.exe
@@ -95,8 +95,8 @@ jobs:
           - os: macos-15-intel   # Intel runner: an x86-64 app. Not universal2: NumPy/SciPy ship no universal2 wheels
             arch: x64
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Install Studio + SciPy + PyInstaller
@@ -126,7 +126,7 @@ jobs:
           hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$MNT"
           python packaging/smoke_test.py "$MNT/RadarBenchStudio.app/Contents/MacOS/RadarBenchStudio" --licences "$MNT"
           hdiutil detach "$MNT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: studio-installer-macos-${{ matrix.arch }}
           path: release/*.dmg
@@ -138,8 +138,8 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Qt runtime libraries (libxcb-cursor0 is then bundled into the app)
@@ -167,7 +167,7 @@ jobs:
           HOME="$T/home" sh "$D/install.sh" --uninstall
           test ! -e "$T/home/.local/share/radarbench-studio"
           du -sh "$D/RadarBenchStudio" release/*.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: studio-installer-linux-x64
           path: release/*.tar.gz
@@ -181,7 +181,7 @@ jobs:
     permissions:
       contents: write    # upload files to the release
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: studio-installer-*
           path: installers/

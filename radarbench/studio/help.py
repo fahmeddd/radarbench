@@ -6,6 +6,15 @@ Assume the reader has never processed radar data before.
 
 from __future__ import annotations
 
+# CFAR's stable claim covers ONE combination of settings; Studio's tooltip line (core.maturity_note,
+# from core.CFAR_STABLE_SCOPE and radarbench.maturity) says whether the chain is it. No help text states
+# the claim's contents itself, so it cannot drift from the registry.
+CFAR_CLAIM_NOTE = (
+    "How far to trust it: CFAR's stable claim covers one whole combination (which CFAR, Pfa, equalise, looks, "
+    "neighbours and signal gate together); the Maturity line below says whether this chain is it and, "
+    "if not, what differs."
+)
+
 STAGE_HELP = {
     "clutter": (
         "Clutter removal - runs first, on the raw echoes.\n\n"
@@ -52,7 +61,8 @@ STAGE_HELP = {
         "The chance that a cell holding only noise is (wrongly) called a target. A range-Doppler map "
         "has tens of thousands of cells, so Pfa = 1e-6 means roughly one false alarm every few dozen "
         "frames. Larger Pfa (e.g. 1e-4) lowers the threshold: weaker targets are found but more false "
-        "alarms appear. Enter as e.g. 1e-6."
+        "alarms appear. Enter as e.g. 1e-6.\n"
+        + CFAR_CLAIM_NOTE
     ),
     "guard": (
         "Guard cells (velocity, range) on each side of the cell under test.\n\n"
@@ -84,8 +94,8 @@ STAGE_HELP = {
         "- any other name: that method, through radarbench.angle.estimate_angles(method=...). If it finds no "
         "angle for one detection (an optimiser that did not converge), that detection uses the Angle "
         "estimator above instead.\n"
-        "Maturity: stable as a verified port; how accurate each is on real data is reported, not claimed "
-        "(on the TI AWR1843 recordings none beat estimate_angles' default, root-MUSIC)."
+        "How accurate each is on real data is reported, not claimed: on the TI AWR1843 recordings none beat "
+        "estimate_angles' default, root-MUSIC (the Maturity line below gives the level)."
     ),
     "equalise": (
         "CFAR equalise - flatten the noise floor across range before CFAR.\n\n"
@@ -94,7 +104,7 @@ STAGE_HELP = {
         "columns and runs hot. Equalise divides each range column by its own noise level first (and "
         "raises the factor alpha a little for the error of that estimate). Simulated noise is already flat, "
         "so here it mostly costs a little sensitivity.\n"
-        "Maturity: on = within CFAR's stable claim (with looks=balanced, neighbours 0); off is the default."
+        + CFAR_CLAIM_NOTE
     ),
     "looks": (
         "CFAR looks - how many independent 'looks' the noise in each range column really has.\n\n"
@@ -103,17 +113,17 @@ STAGE_HELP = {
         "noise, the sum behaves like fewer looks, its tail is heavier, and CFAR raises false alarms there.\n"
         "- channels (default): assume K = the number of channels everywhere, as always.\n"
         "- measured: measure each column's looks from the channels (Satterthwaite: tr(R)^2 / tr(R^2)) and raise "
-        "the threshold where they are fewer. Opt-in, outside CFAR's stable claim: used alone it under-corrects.\n"
-        "- balanced: first give every channel the same noise level in the flagged columns, then measure again. "
-        "Within CFAR's stable claim (with equalise on and neighbours 0).\n"
-        "Only the built-in CFARs (ca, os, log) use it; recordings with ready-made maps have no channels to measure."
+        "the threshold where they are fewer. Used alone it under-corrects unequal channels.\n"
+        "- balanced: first give every channel the same noise level in the flagged columns, then measure again.\n"
+        "Only the built-in CFARs (ca, os, log) use it; recordings with ready-made maps have no channels to measure.\n"
+        + CFAR_CLAIM_NOTE
     ),
     "neighbours": (
         "Balance neighbours - with looks=balanced, also balance this many range columns on each side.\n\n"
         "The range window spreads anything in one range bin over its main lobe (Hann: the bin and two on each "
         "side), so one channel's extra noise leaks next door, too weakly to be flagged. 2 matches a Hann window. "
         "0 = only the flagged columns (default).\n"
-        "Maturity: 0 is within CFAR's stable claim; 1 or more is opt-in, outside CFAR's stable claim."
+        + CFAR_CLAIM_NOTE
     ),
     "signal_gate": (
         "Signal gate - with looks=measured or balanced, do not lower the looks for a real echo.\n\n"
@@ -122,7 +132,7 @@ STAGE_HELP = {
         "keeps K in a flagged column when no channel holds more than this fraction of its strongest noise "
         "direction (a coherent echo is spread over all channels; extra receiver noise sits on one). "
         "off = no gate (default); 0.5 is a typical value.\n"
-        "Maturity: off is within CFAR's stable claim; on is opt-in, outside CFAR's stable claim."
+        + CFAR_CLAIM_NOTE
     ),
     "os_k": (
         "OS-CFAR rank (fraction).\n\n"
@@ -292,7 +302,8 @@ do not move).</li>
 <li><b>stable, re-audit pending</b> - stable, but some evidence boxes are still open.</li>
 <li><b>beta</b> - matches theory and simulations with known truth; not yet proven on real data.</li>
 <li><b>alpha</b> - runs and is tested for basic cases; do not trust its numbers yet.</li>
-<li><b>opt-in, outside ... stable claim</b> - the part is stable, but this setting was not part of what was proven.</li>
+<li><b>... but not this combination</b> - the part is stable, but your settings as a whole are not what was
+proven; the line lists what differs (for CFAR, e.g. "Pfa 1e-6: reported, not validated").</li>
 </ul>
 <p>Studio itself is <b>alpha</b>: for an important result, re-run it with the library directly.</p>
 

@@ -1,6 +1,7 @@
 """RadarBench Studio: GUI-free logic, plugins, batch mode, file sources and an offscreen GUI smoke test."""
 
 import math
+from dataclasses import replace
 import os
 import sys
 from pathlib import Path
@@ -1305,23 +1306,73 @@ def test_default_ab_summary_is_unchanged():
         assert s["angle_rmse"] == pytest.approx(0.1, abs=5e-3)
 
 
-def test_maturity_notes_come_from_the_registry():
+def _entry(prefix):
     from radarbench import maturity
-    lv = {e.name.split(" (")[0].split(":")[0]: e for e in maturity.all_entries()}
-    assert core.maturity_note("neighbours", 2) == "Maturity: opt-in, outside CFAR's stable claim."
-    assert core.maturity_note("signal_gate", 0.5) == "Maturity: opt-in, outside CFAR's stable claim."
-    assert "within CFAR's stable claim" in core.maturity_note("looks", "balanced")
-    assert "outside CFAR's stable claim" in core.maturity_note("looks", "measured")
-    assert core.maturity_note("cfar", "ca").startswith(
-        "Maturity: stable, re-audit pending" if lv["CFAR detectors"].pending_reaudit else "Maturity: stable")
-    assert core.maturity_note("angle_method", "clean_sc").startswith("Maturity: stable (verified port")
-    assert core.maturity_note("tracker", "gnn") == "Maturity: stable."
-    assert core.maturity_note("tracker", "radarbench") == "Maturity: beta."
-    assert core.maturity_note("motion", "imm").startswith("Maturity: beta")
+    return next(e for e in maturity.all_entries() if e.name.startswith(prefix))
+
+
+def _level(e):
+    return "stable, re-audit pending" if e.status == "stable" and e.pending_reaudit else e.status
+
+
+def test_cfar_scope_constant_matches_the_registry_entry():
+    """core.CFAR_STABLE_SCOPE must say what the registry's CFAR entry says: every phrase it relies on
+    is in the entry's scope, and the Pfa range Studio uses is the one written there."""
+    import re
+    e = _entry("CFAR detectors")
+    for phrase in core.CFAR_STABLE_SCOPE["phrases"]:
+        assert phrase in e.scope, phrase
+    m = re.search(r"at (\S+) to (\S+) on", e.scope)
+    hi, lo = float(m.group(1)), float(m.group(2))
+    assert core.CFAR_STABLE_SCOPE["pfa"] == (lo, hi) == core.cfar_stable_scope()["pfa"]
+    for p in core.CFAR_STABLE_SCOPE["reported_pfa"]:
+        assert f"{core._fmt_p(p)} reported, not validated" in e.scope
+    assert "neighbours=2" in e.scope and "not covered" in e.scope   # neighbours != 0 is outside
+    # the bar agrees on the validated rates and on 1e-6 being reported only
+    assert "1e-3, 1e-4 and 1e-5" in e.bar and "1e-6 reported, not required" in e.bar
+
+
+def test_maturity_notes_follow_the_registry():
+    sc = core.cfar_stable_scope()
+    lo, hi = sc["pfa"]
+    level = _level(_entry("CFAR detectors"))
+    inside = core.ChainSpec(cfar="os", equalise=True, looks="balanced", pfa=math.sqrt(lo * hi))
+    assert core.cfar_claim(inside) == (True, [])
+    for opt in ("cfar", "pfa", "equalise", "looks", "neighbours", "signal_gate"):
+        note = core.maturity_note(opt, getattr(inside, opt), inside)
+        assert note.startswith(f"Maturity: CFAR is {level}, and this combination is within its stable claim")
+    # each departure from the claimed combination is named, and alone takes the chain outside it
+    for change, reason in ((dict(pfa=sc["reported_pfa"][0]), "Pfa 1e-6: reported, not validated"),
+                           (dict(pfa=hi * 10), "Pfa 1e-2: outside the validated 1e-3 to 1e-5"),
+                           (dict(equalise=False), "equalise off: outside the stable claim"),
+                           (dict(looks="measured"), "looks=measured: outside the stable claim"),
+                           (dict(looks="channels"), "looks=channels: outside the stable claim"),
+                           (dict(neighbours=2), "neighbours=2: opt-in, outside the stable claim"),
+                           (dict(signal_gate=0.5), "signal_gate=0.5: opt-in, outside the stable claim"),
+                           (dict(cfar="trimmed_mean"), "cfar=trimmed_mean: outside the stable claim")):
+        ok, why = core.cfar_claim(replace(inside, **change))
+        assert not ok and why == [reason], (change, why)
+    # Studio's stock chain (Pfa 1e-6, no equalise, channels) is NOT inside the claim, and says why
+    note = core.maturity_note("looks", "balanced")   # balanced alone is not enough
+    assert "within" not in note and "Pfa 1e-6: reported, not validated" in note and "equalise off" in note
+    assert "within" not in core.maturity_note("cfar", "ca")
     assert "plugin" in core.maturity_note("cfar", "trimmed_mean")
+    # the other levels are the registry's own
+    assert core.maturity_note("angle_method", "clean_sc").startswith(
+        f"Maturity: {_level(_entry('Angle: verified ports'))} (verified port")
+    assert core.maturity_note("tracker", "gnn") == f"Maturity: {_level(_entry('GNN tracker'))}."
+    assert core.maturity_note("tracker", "radarbench") == f"Maturity: {_level(_entry('Multi-target tracker'))}."
+    assert core.maturity_note("motion", "imm").startswith(f"Maturity: {_level(_entry('Multi-target tracker'))}")
     for w in ("blackmanharris", "nuttall"):
-        assert w in core.WINDOWS and "stable" in core.maturity_note("range_window", w)
+        assert w in core.WINDOWS
+        assert core.maturity_note("range_window", w).startswith(f"Maturity: {_level(_entry('Signal processing'))}")
+    from radarbench import maturity
     assert maturity.status("radarbench.studio") == "alpha"  # Studio itself stays alpha
+    # no help text states the claim's contents itself (it would drift from the registry)
+    from radarbench.studio import help as studio_help
+    for key in ("pfa", "equalise", "looks", "neighbours", "signal_gate"):
+        txt = studio_help.STAGE_HELP[key]
+        assert "within CFAR" not in txt and "1e-3" not in txt and studio_help.CFAR_CLAIM_NOTE in txt
 
 
 def test_radarbench_tracker_filters_are_selectable_and_run(capsys):
@@ -1351,10 +1402,19 @@ def test_gui_new_controls_round_trip_and_show_maturity(qapp, tmp_path):
         assert p.spec() == spec, text
     p.set_spec(core.parse_chain_arg("looks=balanced,neighbours=2"))
     assert p.neighbours.isEnabled() and p.signal_gate.isEnabled()
-    assert p.neighbours.toolTip().endswith("Maturity: opt-in, outside CFAR's stable claim.")
+    assert "neighbours=2: opt-in, outside the stable claim" in p.neighbours.toolTip()
     p.set_spec(core.ChainSpec())
     assert not p.neighbours.isEnabled() and not p.signal_gate.isEnabled()
-    assert "within CFAR's stable claim" in p.neighbours.toolTip()
+    assert "Pfa 1e-6: reported, not validated" in p.pfa.toolTip()   # the stock chain is not in the claim
+    assert "within" not in p.looks.toolTip()
+    # the whole combination, Pfa included: only then does the tooltip say "within"
+    p.set_spec(core.ChainSpec(equalise=True, looks="balanced", pfa=1e-4))
+    for w in (p.pfa, p.looks, p.equalise, p.neighbours, p.signal_gate, p.combos["cfar"]):
+        assert "this combination is within its stable claim" in w.toolTip(), w
+    p.pfa.setText("1e-6")
+    assert "Pfa 1e-6: reported, not validated" in p.looks.toolTip()
+    i = p.looks.findText("balanced")
+    assert "Pfa 1e-6" in p.looks.itemData(i, QtCore.Qt.ToolTipRole)   # open drop-down entries follow too
     # every entry of every drop-down carries a maturity line
     for cb in (*p.combos.values(), p.angle_method, p.looks, p.rwin, p.dwin, p.tracker_kind, p.motion, p.assoc):
         for i in range(cb.count()):

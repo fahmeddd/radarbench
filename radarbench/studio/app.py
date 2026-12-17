@@ -223,6 +223,7 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.pfa = QtWidgets.QLineEdit("1e-6")
         self.pfa.setValidator(QtGui.QDoubleValidator(1e-15, 0.5, 15))
         self._row(form, "Pfa", self.pfa, "pfa")
+        self.pfa.textChanged.connect(self._refresh_badges)
 
         def pair(lo, hi, a, b, key):
             w = QtWidgets.QWidget()
@@ -258,6 +259,7 @@ class ChainPanel(QtWidgets.QGroupBox):
         # ---- CFAR options (16 Dec 2026): defaults reproduce the stock chain exactly ----
         self.equalise = QtWidgets.QCheckBox("flatten noise across range")
         self.equalise.toggled.connect(self.changed)
+        self.equalise.toggled.connect(self._refresh_badges)
         self._row(form, "CFAR equalise", self.equalise, "equalise")
         self.looks = QtWidgets.QComboBox()
         self.looks.addItems(["channels", "measured", "balanced"])
@@ -342,7 +344,7 @@ class ChainPanel(QtWidgets.QGroupBox):
         self._looks_changed()
 
     # maturity (radarbench.maturity) of the current choice, appended to each control's tooltip
-    _BADGE_KEYS = {"range_window": "rwin", "doppler_window": "dwin", "equalise": "equalise", "looks": "looks",
+    _BADGE_KEYS = {"pfa": "pfa", "range_window": "rwin", "doppler_window": "dwin", "equalise": "equalise", "looks": "looks",
                    "neighbours": "neighbours", "signal_gate": "signal_gate", "angle_method": "angle_method",
                    "tracker": "tracker_kind", "association": "assoc", "motion": "motion"}
 
@@ -359,21 +361,35 @@ class ChainPanel(QtWidgets.QGroupBox):
         return w.value()
 
     def _refresh_badges(self, *_):
-        """Re-write every tooltip as help text + one line of maturity for the current choice."""
+        """Re-write every tooltip as help text + one line of maturity for the current choice.
+
+        The CFAR options are judged together with the rest of the chain (Pfa included), as the chain
+        will actually run (core.cfar_claim), so a tooltip never says "within the stable claim" for a
+        combination that was not proven."""
+        if not hasattr(self, "angle_method"):
+            return  # still building the panel
+        sp = self.spec()
         for key in (*self.combos, *self._BADGE_KEYS):
             w = self.combos[key] if key in self.combos else getattr(self, self._BADGE_KEYS[key], None)
             if w is None or w not in self._help:
                 continue
-            tip = self._help[w] + "\n\n" + core.maturity_note(key, self._value(key))
+            value = getattr(sp, key) if key in core._CFAR_OPTIONS else self._value(key)
+            tip = self._help[w] + "\n\n" + core.maturity_note(key, value, sp)
             w.setToolTip(tip)
             if w in self._labels:
                 self._labels[w].setToolTip(tip)
+        for cb, (key, texts) in self._item_texts.items():  # open drop-downs: each entry in this chain
+            self._item_tips(cb, key, texts, sp)
 
-    def _item_tips(self, cb: QtWidgets.QComboBox, key: str, texts: dict):
+    def _item_tips(self, cb: QtWidgets.QComboBox, key: str, texts: dict, spec=None):
         """Per-entry tooltips in an open drop-down: what the choice is + its maturity line."""
+        if not hasattr(self, "_item_texts"):
+            self._item_texts = {}
+        self._item_texts[cb] = (key, texts)
         for i in range(cb.count()):
             name = cb.itemData(i) if cb.itemData(i) is not None else cb.itemText(i)
-            cb.setItemData(i, f"{texts.get(name, name)}\n{core.maturity_note(key, name)}", QtCore.Qt.ToolTipRole)
+            cb.setItemData(i, f"{texts.get(name, name)}\n{core.maturity_note(key, name, spec)}",
+                           QtCore.Qt.ToolTipRole)
 
     def _looks_changed(self, *_):
         """Neighbours act only with looks=balanced, the signal gate only with measured looks: grey them out."""
@@ -421,10 +437,11 @@ class ChainPanel(QtWidgets.QGroupBox):
             cur = cb.currentData() or getattr(defaults, kind)
             cb.blockSignals(True)
             cb.clear()
+            descs = {}
             for name, desc in core.available(kind):
                 cb.addItem(name, name)
-                cb.setItemData(cb.count() - 1, f"{desc or name}\n{core.maturity_note(kind, name)}",
-                               QtCore.Qt.ToolTipRole)
+                descs[name] = desc or name
+            self._item_tips(cb, kind, descs)
             i = cb.findData(cur)
             cb.setCurrentIndex(i if i >= 0 else 0)
             cb.blockSignals(False)

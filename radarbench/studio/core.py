@@ -396,34 +396,116 @@ _MATURITY_ENTRY = {  # option group -> start of the radarbench.maturity entry na
     "gnn": "GNN tracker",
     "radarbench": "Multi-target tracker",
 }
-_CFAR_SCOPE = "within CFAR's stable claim"
-_CFAR_OUT = "opt-in, outside CFAR's stable claim"
+# What CFAR's stable claim covers, in ONE place. The facts come from the "CFAR detectors" entry of
+# radarbench.maturity (its ``scope``); tests/test_studio.py checks every phrase in ``phrases`` still
+# appears there, and cfar_stable_scope() re-reads the Pfa range from that text, so the two cannot drift
+# apart silently. A Studio chain is inside the claim only when EVERY item holds at once.
+CFAR_STABLE_SCOPE = {
+    "methods": ("ca", "os", "log"),     # scope: "for CA, OS and log-CFAR"
+    "equalise": True,                   # scope: "with equalise=True"
+    "looks": "balanced",                # scope: "measured looks and balanced channels"
+    "neighbours": 0,                    # scope: "neighbours=0"
+    "signal_gate": None,                # the scored configuration had no signal gate
+    "pfa": (1e-5, 1e-3),                # scope: "False-alarm control at 1e-3 to 1e-5"
+    "reported_pfa": (1e-6,),            # scope: "1e-6 reported, not validated"
+    "radar": "the TI AWR1843",          # scope: "on the TI AWR1843"
+    "phrases": ("1e-3 to 1e-5", "CA, OS and log-CFAR", "equalise=True", "balanced channels", "neighbours=0",
+                "1e-6 reported, not validated", "TI AWR1843"),
+}
+_CFAR_OPTIONS = ("cfar", "pfa", "equalise", "looks", "neighbours", "signal_gate")
+
+
+def _maturity_entry(prefix: str):
+    try:
+        from .. import maturity
+        return next((e for e in maturity.all_entries() if e.name.startswith(prefix)), None)
+    except Exception:
+        return None
 
 
 def _entry_level(prefix: str) -> str:
     """"stable", "stable, re-audit pending", "beta" or "alpha" for the maturity entry named ``prefix...``."""
-    try:
-        from .. import maturity
-        for e in maturity.all_entries():
-            if e.name.startswith(prefix):
-                if e.status == maturity.STABLE and getattr(e, "pending_reaudit", False):
-                    return "stable, re-audit pending"
-                return e.status
-    except Exception:
-        pass
-    return "unrated"
+    e = _maturity_entry(prefix)
+    if e is None:
+        return "unrated"
+    if e.status == "stable" and getattr(e, "pending_reaudit", False):
+        return "stable, re-audit pending"
+    return e.status
 
 
-def maturity_note(option: str, value=None) -> str:
+def cfar_stable_scope() -> dict:
+    """:data:`CFAR_STABLE_SCOPE`, with the validated Pfa range re-read from the registry's CFAR scope text."""
+    import re
+
+    out = dict(CFAR_STABLE_SCOPE)
+    e = _maturity_entry(_MATURITY_ENTRY["cfar"])
+    m = re.search(r"at (\d(?:\.\d+)?e-\d+) to (\d(?:\.\d+)?e-\d+)", getattr(e, "scope", "") or "")
+    if m:
+        hi, lo = float(m.group(1)), float(m.group(2))
+        out["pfa"] = (min(hi, lo), max(hi, lo))
+    return out
+
+
+def _fmt_p(p: float) -> str:
+    """1e-06 -> "1e-6", 0.001 -> "1e-3", 2.5e-05 -> "2.5e-5" (how Pfa is written in the docs)."""
+    m, e = f"{float(p):.3e}".split("e")
+    m = m.rstrip("0").rstrip(".")
+    return f"{m}e{int(e)}"
+
+
+def _close(a: float, b: float) -> bool:
+    return abs(math.log10(a) - math.log10(b)) < 0.01
+
+
+def cfar_claim(spec: "ChainSpec") -> tuple[bool, list[str]]:
+    """Is this chain's CFAR inside CFAR's stable claim? ``(inside, reasons it is not)``.
+
+    Inside means every fact of :func:`cfar_stable_scope` holds at once: a built-in CFAR, equalise on,
+    looks balanced, neighbours 0, no signal gate and a Pfa inside the validated range.
+    """
+    sc = cfar_stable_scope()
+    why = []
+    if spec.cfar not in sc["methods"]:
+        why.append(f"cfar={spec.cfar}: outside the stable claim")
+    lo, hi = sc["pfa"]
+    p = float(spec.pfa)
+    if not (lo * (1 - 1e-9) <= p <= hi * (1 + 1e-9)):
+        if any(_close(p, r) for r in sc["reported_pfa"]):
+            why.append(f"Pfa {_fmt_p(p)}: reported, not validated")
+        else:
+            why.append(f"Pfa {_fmt_p(p)}: outside the validated {_fmt_p(hi)} to {_fmt_p(lo)}")
+    if bool(spec.equalise) != sc["equalise"]:
+        why.append("equalise off: outside the stable claim")
+    if spec.looks != sc["looks"]:
+        why.append(f"looks={spec.looks}: outside the stable claim")
+    if int(spec.neighbours) != sc["neighbours"]:
+        why.append(f"neighbours={spec.neighbours}: opt-in, outside the stable claim")
+    if spec.signal_gate != sc["signal_gate"]:
+        why.append(f"signal_gate={spec.signal_gate:g}: opt-in, outside the stable claim")
+    return not why, why
+
+
+def maturity_note(option: str, value=None, spec: "ChainSpec | None" = None) -> str:
     """One line saying how far an option's numbers can be trusted, from :mod:`radarbench.maturity`.
 
-    ``option`` is a ChainSpec field (``"cfar"``, ``"angle_method"``, ``"looks"``, ``"range_window"`` ...)
-    and ``value`` the choice. Levels: stable (proven on real data within a stated scope), stable,
-    re-audit pending (some evidence boxes still open), beta (matches theory), alpha (runs).
+    ``option`` is a ChainSpec field (``"cfar"``, ``"pfa"``, ``"angle_method"``, ``"looks"`` ...), ``value``
+    the choice, and ``spec`` the rest of the chain (default: the stock chain). Levels: stable (proven on
+    real data within a stated scope), stable, re-audit pending (some evidence boxes still open), beta
+    (matches theory), alpha (runs). The CFAR options are judged as a whole (:func:`cfar_claim`): a chain is
+    "within" CFAR's stable claim only when the full combination, Pfa included, is the one that was proven.
     """
     builtin = lambda kind: value in {n for n, e in _builtin_names(kind)}  # noqa: E731
     if option in ("clutter", "cfar", "angle", "detections") and not builtin(option):
         return "Maturity: your plugin - not rated (Studio cannot know how well it works)."
+    if option in _CFAR_OPTIONS:
+        s = replace(spec if spec is not None else ChainSpec(), **{option: value})
+        level = _entry_level(_MATURITY_ENTRY["cfar"])
+        inside, why = cfar_claim(s)
+        if inside:
+            sc = cfar_stable_scope()
+            return f"Maturity: CFAR is {level}, and this combination is within its stable claim (Pfa " \
+                   f"{_fmt_p(sc['pfa'][1])} to {_fmt_p(sc['pfa'][0])}, on {sc['radar']})."
+        return f"Maturity: CFAR is {level}, but not this combination: {'; '.join(why)}."
     if option == "angle_method" and value in ("default", None, ""):
         return "Maturity: as the Angle estimator above."
     if option == "angle_method":
@@ -433,20 +515,6 @@ def maturity_note(option: str, value=None) -> str:
         return f"Maturity: {_entry_level(_MATURITY_ENTRY['window'])} (signal processing)."
     if option in ("clutter", "angle", "detections"):
         return f"Maturity: {_entry_level(_MATURITY_ENTRY[option])}."
-    if option == "cfar":
-        return f"Maturity: {_entry_level(_MATURITY_ENTRY['cfar'])} (stable scope: equalise on, looks balanced, " \
-               "neighbours 0, on the TI AWR1843)."
-    if option == "equalise":
-        return f"Maturity: {_CFAR_SCOPE}." if value else \
-            "Maturity: default (off); CFAR's stable real-data claim is with equalise on."
-    if option == "looks":
-        return {"channels": "Maturity: default; CFAR's stable real-data claim uses looks=balanced.",
-                "measured": f"Maturity: {_CFAR_OUT} (measured looks alone under-correct unequal channels).",
-                "balanced": f"Maturity: {_CFAR_SCOPE} (with equalise on and neighbours 0)."}.get(value, "")
-    if option == "neighbours":
-        return f"Maturity: {_CFAR_SCOPE}." if not value else f"Maturity: {_CFAR_OUT}."
-    if option == "signal_gate":
-        return f"Maturity: {_CFAR_SCOPE} (off)." if value is None else f"Maturity: {_CFAR_OUT}."
     if option == "tracker":
         return f"Maturity: {_entry_level(_MATURITY_ENTRY.get(value, 'GNN tracker'))}."
     if option in ("association", "motion"):
