@@ -116,7 +116,7 @@ tutorial in your browser with nothing to install (the notebooks in
 | # | Tutorial | You learn | Run it |
 |---|---|---|---|
 | 1 | [Your first radar frame](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md) *(beta)* | range from beat frequency, velocity from phase steps, checking against truth | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/01_first_frame.ipynb) |
-| 2 | [Range-Doppler and CFAR](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/02_range_doppler_cfar.md) *(beta)* | noise statistics, CA/OS-CFAR, clutter removal, masking | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/02_range_doppler_cfar.ipynb) |
+| 2 | [Range-Doppler and CFAR](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/02_range_doppler_cfar.md) *(stable, re-audit pending)* | noise statistics, CA/OS-CFAR, clutter removal, masking | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/02_range_doppler_cfar.ipynb) |
 | 3 | [Angle finding and point clouds](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/03_angle_point_clouds.md) *(beta)* | phase across antennas, beamforming, MUSIC, 3-D clouds, DBSCAN | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/03_angle_point_clouds.ipynb) |
 | 4 | [Tracking](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/04_tracking.md) *(beta)* | alpha–beta and Kalman filters, recovering 2-D velocity | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/04_tracking.ipynb) |
 | 5 | [Micro-Doppler classification](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/05_micro_doppler.md) | rotor blade-tip speed and flashes, spectrograms, a classifier | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/05_micro_doppler.ipynb) |
@@ -153,7 +153,7 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 |---|---|---|
 | `waveforms` | `FMCW`, `TDMMIMO`, `Pulsed` (+ `RectPulse`, `LFMPulse`, `NLFMPulse`, `PhaseCodedPulse`, `barker`, `frank`, `p4`), `SteppedFrequency`, `PMCW` (Hadamard code-division MIMO), `CWDoppler`; `codes` (P1/P2/P3, Zadoff-Chu, minimum-sidelobe binary, m-sequences), least-squares `MismatchedFilter`; arrays `ula`, `ura` | FMCW, CW, TDM-MIMO: **stable**; pulsed, stepped, PMCW: *beta* |
 | `processing` | windows (Hann … Taylor, Chebyshev, Kaiser), static-clutter notch, MTI cancellers, Doppler, range–Doppler | **stable** |
-| `cfar` | CA, OS, GO, SO and log detectors, 1-D and 2-D, thresholds from exact Pfa maths, noise averaging measured from a map (`estimate_n_integrated`), range-floor equalisation for uneven noise (`equalise=True`) | *beta* |
+| `cfar` | CA, OS, GO, SO and log detectors, 1-D and 2-D, thresholds from exact Pfa maths, noise averaging measured from a map (`estimate_n_integrated`), range-floor equalisation for uneven noise (`equalise=True`) | **stable** (re-audit pending: TI AWR1843, 1e-3 to 1e-5, `equalise=True`; box 1 open, bar set after the results) |
 | `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement (with split starts for close pairs), Cramér–Rao bound, MDL source counting, beam patterns | **stable** (separating close objects: *beta*) |
 | `angle_doatools` | ports of doatools.py (MIT): MUSIC, Min-Norm, root-MUSIC, ESPRIT (LS/TLS), MVDR, CML, AML, WSF, spatial smoothing, MDL/AIC, Cramér–Rao bounds; `estimate_angles(method=...)`; checked against doatools | **stable** (verified port; real-data performance reported, not claimed) |
 | `angle_cleansc` | CLEAN-SC ported from Acoular (BSD-3): a weak source next to a strong one | **stable** (verified port; real-data performance reported, not claimed) |
@@ -304,11 +304,17 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
   pyroomacoustics SRP-PHAT), both independently reviewed on 16 December 2026, none of the stable parts has yet had an
   untouched final-exam dataset or an independent review that re-derived its numbers, so each is marked
   *re-audit pending*.
-- **CFAR is beta.** With `equalise=True` (`PipelineSettings(cfar_equalise=True)` in the pipeline) it
-  holds its design false-alarm rate within about 1.15x down to 1e-4 on one radar's raw noise, but at the
-  default 1e-6 it reads 1.4–2.1x (upper 95 % limits 2.4–3.4x), 1e-6 has been measured on one radar only,
-  and its effect on detecting real targets is unchecked. Without it (the default) an uneven noise floor
-  makes CFAR run 7–34x hot on raw data, which also applies to the stable processing chain.
+- **CFAR is stable, re-audit pending, on one radar, with the bar set after the results** (the single reviewed exception, 16 Dec 2026). With `equalise=True`
+  (`PipelineSettings(cfar_equalise=True)`), measured looks and balanced channels it holds its design
+  false-alarm rate within 2x (upper 95 % limits included, at most 1.41x) at 1e-3, 1e-4 and 1e-5 on an
+  untouched exam of TI AWR1843 raw noise, but only with the radar's own mover checks defining the noise
+  cells (labels alone: 3.4-5.0x at 1e-5). The bar was moved to those rates, and the second-radar
+  requirement dropped, after the exams (16 Dec 2026, owner decision). The independent review recommends
+  *stable, re-audit pending* (box 1 open); that needs the owner to approve an exception to the rule that
+  only parts stable before the ladder may be *re-audit pending*. Other
+  radars are not validated. At the default 1e-6 it reads 2.1x (reported, not validated). Without
+  `equalise=True` (the default) an uneven noise floor makes CFAR run 7-34x hot on raw data, which also
+  applies to the stable processing chain.
 - **Separating two objects closer than a beamwidth is beta.** On real recordings the best method gets
   both angles within 3° for 64 % of pairs, but only with a channel calibration and larger snapshots than
   the default, from just 19 distinct object pairs; source counting (MDL) over-counts people.

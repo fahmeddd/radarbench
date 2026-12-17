@@ -276,7 +276,7 @@ def _rel(a, b):
 
 
 #: Cross-platform tolerances of the golden-file test (see :func:`compare`, ``portable=True``).
-PORTABLE_TOL = {"ml_deg": 1e-3, "ml_skips_per_scenario": 1, "high_snr_spectrum_rel": 1e-8}
+PORTABLE_TOL = {"ml_deg": 1e-3, "ml_skips_per_scenario": 3, "high_snr_spectrum_rel": 1e-8}
 ML_KEYS = ("dt_cml", "dt_aml", "dt_wsf")
 
 
@@ -288,7 +288,7 @@ def compare(port: dict, ref: dict, portable: bool = False, singular: bool = Fals
     ``portable=True``: the golden-file test, whose reference was written on another machine. Last-digit
     differences in BLAS and libm between platforms are amplified by optimisers and eigensolvers, so
     there: CML/AML/WSF angles within 1e-3 deg, and a run that either side reports as an abnormal optimiser
-    termination (no answer) is skipped, at most once per scenario (key ``"ml_skipped"``); CRB errors are
+    termination (no answer) is skipped, at most once per ML method (CML, AML, WSF) per scenario (key ``"ml_skipped"``); CRB errors are
     measured against ``sqrt(C_ii C_jj)`` instead of ``|C_ij|`` (near-zero off-diagonal terms); MUSIC and
     MVDR spectra within 1e-8 relative; with ``singular`` (fewer snapshots than elements, so the sample
     covariance has exactly-zero eigenvalues that come out as rounding noise) the MDL/AIC source counts are

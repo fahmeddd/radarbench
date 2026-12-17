@@ -306,15 +306,20 @@ def test_round2_tuning_reproduces():
 def test_second_exam_reproduces():
     """The second final exam, re-analysed for reporting with the fixed-detector radar checks (the
     first scoring, with flags from the balanced map, gave 33,065,490 cells and CA 3,890 / 70 alarms
-    at 1e-4 / 1e-6; code of commit cf1aebd). Passes 2x at 1e-4, fails at 1e-6, also labels-only."""
-    r = N.gao_false_alarms(EXAM2, pfas=(1e-4, 1e-6), looks="balanced", region=N.GAO_REGION_V2)
-    want = {"ca": (3803, 68), "os": (3847, 69), "log": (3809, 68)}
-    for m, (k4, k6) in want.items():
-        a, b = _ratio(r, m, 1e-4), _ratio(r, m, 1e-6)
-        assert a["cells"] == 32_309_460 and (a["false_alarms"], b["false_alarms"]) == (k4, k6), (m, a, b)
+    at 1e-4 / 1e-6; code of commit cf1aebd). Passes 2x at 1e-3, 1e-4 and 1e-5 (the bar since 16 Dec 2026), fails
+    at 1e-6; from the labels alone it fails at 1e-5."""
+    r = N.gao_false_alarms(EXAM2, pfas=(1e-3, 1e-4, 1e-5, 1e-6), looks="balanced", region=N.GAO_REGION_V2)
+    want = {"ca": (34037, 3803, 398, 68), "os": (34525, 3847, 412, 69), "log": (34227, 3809, 400, 68)}
+    for m, ks in want.items():
+        rows = [_ratio(r, m, p) for p in (1e-3, 1e-4, 1e-5, 1e-6)]
+        assert rows[0]["cells"] == 32_309_460 and tuple(x["false_alarms"] for x in rows) == ks, (m, rows)
+        # the stable bar as changed on 16 Dec 2026: 1e-3, 1e-4 and 1e-5 within 2x, upper limit included
+        assert all(x["ratio_upper"] < 2.0 for x in rows[:3]) and rows[3]["ratio_upper"] > 2.0
     assert r["radar_removed"]["cells"] == 8_476_684 and r["radar_removed"]["hits"]["ca"][1e-6] == 832
-    lo4, lo6 = _ratio(r["labels_only"], "ca", 1e-4), _ratio(r["labels_only"], "ca", 1e-6)
-    assert lo4["cells"] == 40_786_144 and (lo4["false_alarms"], lo6["false_alarms"]) == (5782, 900)
+    lo = [_ratio(r["labels_only"], "ca", p) for p in (1e-4, 1e-5, 1e-6)]
+    assert lo[0]["cells"] == 40_786_144 and tuple(x["false_alarms"] for x in lo) == (5782, 1398, 900)
+    assert lo[1]["ratio"] > 3.0   # labels alone fail at 1e-5: the pass leans on the radar's own mover checks
+    assert tuple(_ratio(r["labels_only"], m, 1e-5)["false_alarms"] for m in ("os", "log")) == (2042, 1984)
 
 
 # ----------------------------------------------------------------------------- round 3 (December 2026)

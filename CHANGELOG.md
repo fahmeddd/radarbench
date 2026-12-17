@@ -26,7 +26,18 @@ only fix bugs.
   (unchanged evidence) and "Single-target filters: verified port of FilterPy" (new). No default changed: on
   held-out TI AWR1843 single objects every filter ties, so the Tracker keeps its filter.
 
+### Changed (CFAR promoted, 16 Dec 2026, owner decision)
+- **CFAR is now "Stable -- re-audit pending" (box 1 open)**, as the single reviewed exception to the frozen
+  re-audit list (`PENDING_REAUDIT_ALLOWED`), after the independent review recommended it. Scope: false-alarm
+  control at 1e-3 to 1e-5 on the TI AWR1843 with `equalise=True`, measured looks and balanced channels
+  (neighbours=0), noise-only cells from the camera labels plus the radar's own mover checks. Box 1 stays open
+  because the bar was set after the results; a new untouched exam scored once against it would close it.
+
 ### Fixed
+- Angle-port tests on macOS and Windows CI: the golden test now allows one skipped optimiser run per
+  ML method (CML, AML, WSF) per scenario, not one in total, and the `estimate_angles(method=...)` test accepts
+  an empty answer from these three when SciPy's L-BFGS-B reports an abnormal termination (as doatools does).
+  Any answer they do give must still be right; all other comparisons are unchanged.
 - The GNN port's golden-file test failed on other platforms by about 1e-6 (last-digit floating-point differences,
   amplified by the finite-difference Jacobian). It now uses its own cross-platform tolerance (1e-4), while track
   counts, ids, ages and assignments must still match exactly. The same-machine equivalence bar against live Stone
@@ -78,14 +89,28 @@ only fix bugs.
   "Changed" above.)
 
 ### Changed (CFAR stable bar, 16 Dec 2026, owner decision)
+- **Scope change (16 Dec 2026, owner decision): the second-radar requirement is dropped.** All CFAR false-alarm
+  evidence comes from one radar, the TI AWR1843 (77 GHz, Gao et al. recordings); other radars are not validated
+  (their noise and spurs may differ). Scope: stable-bar evidence for false-alarm control at 1e-3 to 1e-5 on the
+  TI AWR1843; 1e-6 reported, not validated. The ten stable boxes are gone through in docs/validation.md
+  (section 8). `test_second_exam_reproduces` now also checks 1e-3 and 1e-5, that the upper limit at 1e-6 is above
+  2x, and the labels-only results at 1e-5 (CA / OS / log 1,398 / 2,042 / 1,984 alarms: 3.43 / 5.01 / 4.86x).
+- **CFAR: recommended for "Stable -- re-audit pending"** (box 1 open: the bar was set after the results) by the
+  independent review of 16 Dec 2026; still beta, because the registry lets only parts stable before the ten-box
+  ladder be "re-audit pending" and an exception needs the owner's approval. Proposed scope: false-alarm control at 1e-3 to 1e-5 on the TI AWR1843 (77 GHz, Gao et
+  al. recordings) for CA, OS and log-CFAR with equalise=True, measured looks and balanced channels, neighbours=0
+  (the round-2 configuration scored on the second exam), with noise-only cells defined by the camera labels plus
+  the radar's own mover checks. Not covered: balance_channels(neighbours=2) (opt-in; tested only on the
+  0.58-million-cell third exam, undecided at 1e-5); on labels alone 1e-5 fails (CA / OS / log 3.43 / 5.01 /
+  4.86x); other radars not validated; 1e-6 reported, not validated.
 - **The CFAR stable bar is now 1e-3, 1e-4 and 1e-5** (measured false-alarm rate within 2x of design, upper 95 %
   limit included); 1e-6 is reported, not required. Why: RadarBench is mostly used on short-range radars with a
   tracker after CFAR, which typically run at 1e-4 to 1e-5 (on a 32,640-cell map, 1e-5 is about one false alarm
   every 3 frames); 1e-6 is the long-range surveillance convention. The change was decided after seeing the
   second exam fail at 1e-6; its 1e-3 and 1e-5 results were part of that exam's pre-registered grid. Under the new
   bar the TI AWR1843 second exam passes (at most 1.41x), but only with the radar's own mover checks (labels alone:
-  3.43x at 1e-5); the third exam is undecided at 1e-5. 1e-6: reported, not validated (2.10x). CFAR stays beta:
-  a second, different radar is still missing.
+  CA / OS / log 3.43 / 5.01 / 4.86x at 1e-5); the third exam is undecided at 1e-5. 1e-6: reported, not validated
+  (2.10x). (At the time CFAR stayed beta for want of a second radar; that requirement was dropped the same day.)
 
 ### Added (CFAR round 3: where the last alarms at 1e-6 come from)
 - **`cfar.balance_channels(..., neighbours=)`** (opt-in; the default 0 is unchanged). The range FFT's Hann
