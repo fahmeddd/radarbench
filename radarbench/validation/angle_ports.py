@@ -42,10 +42,11 @@ ACOUSTIC_GRID_DEG = np.arange(-60.0, 60.0 + 1e-9, 1.0)
 GOLDEN_PATH = Path(__file__).resolve().parents[2] / "tests" / "angle_ports_golden.json"
 
 
-def make_scenario(seed: int, n_elements: int = 8, n_sources: int = 2, n_snapshots: int = 27, snr_db: float = 10.0,
+def make_scenario(seed: int, n_elements: int = 8, n_sources: int = 2, n_snapshots: int = 27, snr_db=10.0,
                   coherent: bool = False, spacing: float = 0.5) -> dict:
     """A random scenario: source angles drawn in +-50 deg at least 3 deg apart, complex Gaussian signals
-    (one shared waveform with random fixed phases if ``coherent``), unit noise. Wavelength 1."""
+    (one shared waveform with random fixed phases if ``coherent``), unit noise. Wavelength 1. ``snr_db``:
+    one value for every source, or one per source."""
     rng = np.random.default_rng(seed)
     while True:
         th = np.sort(rng.uniform(-50, 50, n_sources))
@@ -53,7 +54,7 @@ def make_scenario(seed: int, n_elements: int = 8, n_sources: int = 2, n_snapshot
             break
     x = np.arange(n_elements) * spacing
     a = np.exp(2j * np.pi * np.outer(np.sin(np.radians(th)), x))  # (K, M)
-    amp = np.sqrt(10 ** (snr_db / 10))
+    amp = np.sqrt(10 ** (np.broadcast_to(np.asarray(snr_db, dtype=float), (n_sources,)) / 10))  # per source
     if coherent:
         s = (rng.standard_normal((n_snapshots, 1)) + 1j * rng.standard_normal((n_snapshots, 1))) / np.sqrt(2)
         s = s * np.exp(1j * rng.uniform(0, 2 * np.pi, n_sources))[None, :]
@@ -65,8 +66,14 @@ def make_scenario(seed: int, n_elements: int = 8, n_sources: int = 2, n_snapshot
     R = X.T @ X.conj() / n_snapshots
     p_hat = s.T @ s.conj() / n_snapshots
     x0 = th + rng.uniform(-1.5, 1.5, n_sources)  # ML starting angles (deg)
-    return {"seed": seed, "m": n_elements, "k": n_sources, "T": n_snapshots, "snr_db": snr_db, "coherent": coherent,
+    snr = float(snr_db) if np.ndim(snr_db) == 0 else [float(v) for v in snr_db]
+    return {"seed": seed, "m": n_elements, "k": n_sources, "T": n_snapshots, "snr_db": snr, "coherent": coherent,
             "d": spacing, "wavelength": 1.0, "angles_deg": th, "X": X, "R": R, "P_hat": p_hat, "x0_deg": x0}
+
+
+def _source_powers(sc) -> np.ndarray:
+    """Per-source power (linear, noise = 1) as a vector of length K."""
+    return np.array(np.broadcast_to(10 ** (np.asarray(sc["snr_db"], dtype=float) / 10), (sc["k"],)))
 
 
 def _sv(sc, grid_deg):
@@ -127,9 +134,9 @@ def port_outputs(sc: dict) -> dict:
         if k < m:
             out[f"dt_{name}"] = _est(fn(R, x0, loc, lam))
     th = np.radians(sc["angles_deg"])
-    p = 10 ** (sc["snr_db"] / 10)
+    p = _source_powers(sc)
     out["crb_sto"] = dt.crb_sto_farfield_1d(loc, th, lam, p, 1.0, T).tolist()
-    out["crb_stouc"] = dt.crb_stouc_farfield_1d(loc, th, lam, np.full(k, p), 1.0, T).tolist()
+    out["crb_stouc"] = dt.crb_stouc_farfield_1d(loc, th, lam, p, 1.0, T).tolist()
     try:
         cd = dt.crb_det_farfield_1d(loc, th, lam, sc["P_hat"], 1.0, T)
         out["crb_det"] = cd.tolist()
@@ -244,9 +251,9 @@ def reference_outputs(sc: dict, libraries=("doatools", "acoular", "pyroomacousti
             if k < m:
                 out[f"dt_{name}"] = _est(cls(ula, lam).estimate(R, model.FarField1DSourcePlacement(x0)))
         src = model.FarField1DSourcePlacement(np.radians(sc["angles_deg"]))
-        p = 10 ** (sc["snr_db"] / 10)
+        p = _source_powers(sc)
         out["crb_sto"] = perf.crb_sto_farfield_1d(ula, src, lam, p, 1.0, T).tolist()
-        out["crb_stouc"] = perf.crb_stouc_farfield_1d(ula, src, lam, np.full(k, p), 1.0, T).tolist()
+        out["crb_stouc"] = perf.crb_stouc_farfield_1d(ula, src, lam, p, 1.0, T).tolist()
         try:
             out["crb_det"] = perf.crb_det_farfield_1d(ula, src, lam, sc["P_hat"], 1.0, T).tolist()
         except np.linalg.LinAlgError:
@@ -268,10 +275,27 @@ def _rel(a, b):
     return float(np.max(np.abs(a - b)) / den) if den > 0 else float(np.max(np.abs(a - b)) if a.size else 0.0)
 
 
-def compare(port: dict, ref: dict) -> dict:
+#: Cross-platform tolerances of the golden-file test (see :func:`compare`, ``portable=True``).
+PORTABLE_TOL = {"ml_deg": 1e-3, "ml_skips_per_scenario": 1, "high_snr_spectrum_rel": 1e-8}
+ML_KEYS = ("dt_cml", "dt_aml", "dt_wsf")
+
+
+def compare(port: dict, ref: dict, portable: bool = False, singular: bool = False) -> dict:
     """``{key: (difference, tolerance, ok)}`` for every key both have; ``"rb_music_spec"`` (RadarBench's
-    own MUSIC) is compared with pyroomacoustics' MUSIC."""
+    own MUSIC) is compared with pyroomacoustics' MUSIC.
+
+    ``portable=False`` (default): the bar's tolerances, for a port and a library run on the same machine.
+    ``portable=True``: the golden-file test, whose reference was written on another machine. Last-digit
+    differences in BLAS and libm between platforms are amplified by optimisers and eigensolvers, so
+    there: CML/AML/WSF angles within 1e-3 deg, and a run that either side reports as an abnormal optimiser
+    termination (no answer) is skipped, at most once per scenario (key ``"ml_skipped"``); CRB errors are
+    measured against ``sqrt(C_ii C_jj)`` instead of ``|C_ij|`` (near-zero off-diagonal terms); MUSIC and
+    MVDR spectra within 1e-8 relative; with ``singular`` (fewer snapshots than elements, so the sample
+    covariance has exactly-zero eigenvalues that come out as rounding noise) the MDL/AIC source counts are
+    not compared. Everything else as in the bar.
+    """
     res = {}
+    skipped = []
     for key, rv in ref.items():
         pk = "rb_music_spec" if key == "pra_music_spec" else key
         if pk not in port:
@@ -287,26 +311,37 @@ def compare(port: dict, ref: dict) -> dict:
         if isinstance(rv, str) or isinstance(pv, str):
             res[key] = (0.0 if rv == pv else np.inf, 0.0, rv == pv)
             continue
+        if portable and key in ML_KEYS and (rv is None or pv is None):
+            skipped.append(key)
+            continue
         if rv is None or pv is None:
             res[key] = (0.0 if rv is None and pv is None else np.inf, 0.0, rv is None and pv is None)
             continue
         if key.endswith("_spec"):
             tol = TOL["spectrum_rel"]
+            if portable and key in ("dt_music_spec", "dt_mvdr_spec", "pra_music_spec"):
+                tol = PORTABLE_TOL["high_snr_spectrum_rel"]
             diff = _rel(pv, rv)
         elif key.startswith("crb"):
             tol = TOL["crb_rel"]
             a, b = np.asarray(pv, float), np.asarray(rv, float)
-            # element by element, relative; an element that is exactly 0 in the reference (an
-            # off-diagonal term of uncorrelated sources) is measured against the largest element
-            scale = np.where(b != 0, np.abs(b), np.max(np.abs(b)))
+            if portable:  # each element against sqrt(C_ii C_jj)
+                dg = np.sqrt(np.abs(np.diag(b)))
+                scale = np.outer(dg, dg)
+            else:
+                # element by element, relative; an element that is exactly 0 in the reference (an
+                # off-diagonal term of uncorrelated sources) is measured against the largest element
+                scale = np.where(b != 0, np.abs(b), np.max(np.abs(b)))
             diff = float(np.max(np.abs(a - b) / scale))
         elif key.startswith("dt_ss"):
             tol = TOL["cov_rel"]
             diff = _rel(np.asarray(pv[0]) + 1j * np.asarray(pv[1]), np.asarray(rv[0]) + 1j * np.asarray(rv[1]))
         elif key in ("dt_mdl", "dt_aic"):
+            if portable and singular:
+                continue  # fewer snapshots than elements: the smallest eigenvalues are rounding noise
             tol, diff = 0.0, float(abs(int(pv) - int(rv)))
         else:
-            tol = TOL["angle_deg"]
+            tol = PORTABLE_TOL["ml_deg"] if portable and key in ML_KEYS else TOL["angle_deg"]
             a, b = np.asarray(pv, float), np.asarray(rv, float)
             if a.shape != b.shape:
                 diff = np.inf
@@ -314,6 +349,10 @@ def compare(port: dict, ref: dict) -> dict:
                 both_nan = np.isnan(a) & np.isnan(b)
                 diff = float(np.max(np.where(both_nan, 0.0, np.abs(a - b)), initial=0.0))
         res[key] = (diff, tol, bool(diff <= tol))
+    if portable:
+        n = len(skipped)
+        res["ml_skipped"] = (float(n), float(PORTABLE_TOL["ml_skips_per_scenario"]),
+                             n <= PORTABLE_TOL["ml_skips_per_scenario"])
     return res
 
 
@@ -322,14 +361,31 @@ def scenario_from_tuple(t) -> dict:
     return make_scenario(seed, m, k, T, snr, coh)
 
 
+def scenario_to_json(sc: dict) -> dict:
+    """The inputs of a scenario, stored exactly (``repr`` floats round-trip), for the golden file."""
+    c = lambda z: [np.real(z).tolist(), np.imag(z).tolist()]  # noqa: E731
+    return {"m": sc["m"], "k": sc["k"], "T": sc["T"], "snr_db": sc["snr_db"], "coherent": sc["coherent"], "d": sc["d"],
+            "wavelength": sc["wavelength"], "angles_deg": np.asarray(sc["angles_deg"]).tolist(),
+            "x0_deg": np.asarray(sc["x0_deg"]).tolist(), "X": c(sc["X"]), "R": c(sc["R"]), "P_hat": c(sc["P_hat"])}
+
+
+def scenario_from_json(d: dict) -> dict:
+    """Inverse of :func:`scenario_to_json`: the stored inputs, used as they are (no random draw)."""
+    c = lambda v: np.asarray(v[0], dtype=float) + 1j * np.asarray(v[1], dtype=float)  # noqa: E731
+    sc = {k: d[k] for k in ("m", "k", "T", "snr_db", "coherent", "d", "wavelength")}
+    sc.update(seed=None, angles_deg=np.asarray(d["angles_deg"], float), x0_deg=np.asarray(d["x0_deg"], float),
+              X=c(d["X"]), R=c(d["R"]), P_hat=c(d["P_hat"]))
+    return sc
+
+
 def load_golden(path=GOLDEN_PATH) -> dict:
     return json.loads(Path(path).read_text())
 
 
-def lockstep(seed: int, n_elements: int = 8, n_sources: int = 2, n_snapshots: int = 27, snr_db: float = 10.0,
+def lockstep(seed: int, n_elements: int = 8, n_sources: int = 2, n_snapshots: int = 27, snr_db=10.0,
              coherent: bool = False, libraries=None) -> dict:
     """Port against library on one fresh scenario: ``{"mismatches": [...], "checked": n, "results": {...}}``.
-    ``libraries`` defaults to those importable."""
+    ``snr_db`` may be one value or one per source; ``libraries`` defaults to those importable."""
     sc = make_scenario(seed, n_elements, n_sources, n_snapshots, snr_db, coherent)
     avail = reference_available()
     libs = tuple(n for n, ok in avail.items() if ok) if libraries is None else tuple(libraries)

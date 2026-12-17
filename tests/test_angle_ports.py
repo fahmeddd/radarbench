@@ -10,7 +10,6 @@
 """
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -35,18 +34,49 @@ def test_tolerances_are_the_bar():
     assert "1e-6 relative" in tol["clean_sc_acoular"] and ap.TOL["cleansc_rel"] == 1e-6
 
 
+# Why this test is looser than the bar (tests/beamforming_bar.json). The golden reference was written on one
+# machine; this test runs everywhere (Windows, macOS, other BLAS builds). Last-digit differences in BLAS and
+# libm between platforms are amplified by optimisers and eigensolvers: the independent review (16 Dec 2026)
+# perturbed the inputs by one ulp and measured CML moving by 3.2e-6 deg (and its success flag flipping), WSF by
+# 1.5e-6 deg, and crb_stouc by 9.4e-9 per element relative to near-zero off-diagonal terms. So here
+# (angle_ports.compare(..., portable=True)): the scenario inputs are read from the file (no random draw);
+# CML/AML/WSF angles within 1e-3 deg, skipping at most one run per scenario that either side ended with an
+# abnormal optimiser termination; CRB errors against sqrt(C_ii C_jj); MUSIC/MVDR spectra within 1e-8; MDL/AIC
+# counts not compared when there are fewer snapshots than elements (their smallest eigenvalues are then
+# rounding noise: a one-ulp change of the inputs changed the MDL count by 9 in the seed-10 scenario). All
+# else as in the bar (spectra 1e-9, root-MUSIC/ESPRIT 1e-6 deg, smoothing 1e-12, CLEAN-SC 1e-6, exact
+# counts). The same-machine check against the live libraries (test_ports_match_libraries_live, and
+# angle_ports.lockstep) keeps the bar's tolerances; there the ports are bit-identical.
+def _golden_check(entry, sc):
+    with np.errstate(all="ignore"):
+        return ap.compare(ap.port_outputs(sc), entry["reference"], portable=True, singular=sc["T"] < sc["m"])
+
+
 @pytest.mark.parametrize("i", range(len(ap.GOLDEN_SCENARIOS)))
 def test_ports_match_golden(i):
     entry = GOLDEN["scenarios"][i]
     assert tuple(entry["scenario"]) == ap.GOLDEN_SCENARIOS[i]
-    sc = ap.scenario_from_tuple(ap.GOLDEN_SCENARIOS[i])
-    assert hashlib.sha256(np.ascontiguousarray(sc["X"]).tobytes()).hexdigest() == entry["fingerprint"], \
-        "the scenario's random draw changed (NumPy random stream?)"
-    with np.errstate(all="ignore"):
-        res = ap.compare(ap.port_outputs(sc), entry["reference"])
+    res = _golden_check(entry, ap.scenario_from_json(entry["inputs"]))
     bad = {k: v for k, v in res.items() if not v[2]}
     assert not bad, bad
     assert len(res) >= 30  # every family was compared
+
+
+def test_golden_passes_with_ulp_perturbed_inputs():
+    """The reviewer's robustness check: inputs perturbed by about one ulp (relative noise 2.2e-16, three
+    draws) must still pass, so a different platform's last digits cannot fail the test."""
+    rng = np.random.default_rng(0)
+    eps = np.finfo(float).eps
+    for _ in range(3):
+        for entry in GOLDEN["scenarios"]:
+            sc = ap.scenario_from_json(entry["inputs"])
+            for key in ("X", "R", "P_hat"):
+                z = sc[key]
+                sc[key] = z * (1 + eps * (rng.standard_normal(z.shape) + 1j * rng.standard_normal(z.shape)))
+            sc["R"] = 0.5 * (sc["R"] + sc["R"].conj().T)  # keep it Hermitian, as a real covariance is
+            res = _golden_check(entry, sc)
+            bad = {k: v for k, v in res.items() if not v[2]}
+            assert not bad, (entry["scenario"], bad)
 
 
 def test_golden_covers_every_ported_family():
@@ -79,8 +109,10 @@ def _two_source_cov(seed=0, m=8, th=(-3.0, 5.0), snr_db=23.0, T=200):
 
 
 def test_doatools_esprit_row_weight_fix():
-    """doatools weights two overlapping *views* of the signal subspace in place, so the shared rows are
-    weighted twice. The port weights copies: it must equal the textbook weighted ESPRIT and land on the
+    """doatools weights two in-place *views* of the signal subspace, so the second multiply re-weights
+    rows the first sub-array shows too: rows of Es end up weighted by [1, 1.41, 2.45, 3.46, 3.46, 2.45, 1.41, 1] (products of neighbouring
+    weights), the two sub-arrays carry different weights and shift invariance breaks. The port weights
+    copies: it must equal the textbook weighted ESPRIT and land on the
     truth, and (when doatools is importable) differ from doatools' default call only because of that."""
     R = _two_source_cov()
     ok, est = dt.esprit_1d(R, 2, 1.0, 0.5)  # row_weights="default", displacement=1

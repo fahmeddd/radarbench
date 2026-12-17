@@ -1,8 +1,9 @@
 """Write the golden reference for the ported angle methods: ``tests/angle_ports_golden.json``.
 
 Runs the reference libraries (doatools.py, Acoular, pyroomacoustics) on every scenario of
-``radarbench.validation.angle_ports.GOLDEN_SCENARIOS`` and stores their outputs, with a fingerprint
-of each scenario's inputs (the inputs are re-drawn from the seed by the test).
+``radarbench.validation.angle_ports.GOLDEN_SCENARIOS`` and stores their outputs, together with
+the scenario's inputs (snapshots, covariance, source covariance and starting angles, stored exactly), so
+the test feeds the ports the very same numbers on any platform.
 ``tests/test_angle_ports.py`` runs the ports on the same scenarios and checks them against this
 file, without the libraries.
 
@@ -13,18 +14,12 @@ Usage: ``python benchmarks/angle_ports_golden.py`` (about a minute).
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import warnings
 
 import numpy as np
 
 from radarbench.validation import angle_ports as ap
-
-
-def fingerprint(sc: dict) -> str:
-    """SHA-256 of the scenario's snapshots (so a change in the random stream is caught)."""
-    return hashlib.sha256(np.ascontiguousarray(sc["X"]).tobytes()).hexdigest()
 
 
 def main() -> None:
@@ -42,9 +37,9 @@ def main() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         for t in ap.GOLDEN_SCENARIOS:
-            sc = ap.scenario_from_tuple(t)
-            out["scenarios"].append({"scenario": list(t), "fingerprint": fingerprint(sc),
-                                     "reference": ap.reference_outputs(sc)})
+            stored = ap.scenario_to_json(ap.scenario_from_tuple(t))
+            sc = ap.scenario_from_json(stored)
+            out["scenarios"].append({"scenario": list(t), "inputs": stored, "reference": ap.reference_outputs(sc)})
     ap.GOLDEN_PATH.write_text(json.dumps(out, separators=(",", ":")) + "\n")
     print(f"wrote {ap.GOLDEN_PATH} ({ap.GOLDEN_PATH.stat().st_size // 1024} kB)")
 
