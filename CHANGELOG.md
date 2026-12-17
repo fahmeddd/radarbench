@@ -9,6 +9,10 @@ only fix bugs.
 ## [Unreleased]
 
 ### Fixed
+- Angle-port tests on macOS and Windows CI: the golden test now allows one skipped optimiser run per
+  ML method (CML, AML, WSF) per scenario, not one in total, and the `estimate_angles(method=...)` test accepts
+  an empty answer from these three when SciPy's L-BFGS-B reports an abnormal termination (as doatools does).
+  Any answer they do give must still be right; all other comparisons are unchanged.
 - The GNN port's golden-file test failed on other platforms by about 1e-6 (last-digit floating-point differences,
   amplified by the finite-difference Jacobian). It now uses its own cross-platform tolerance (1e-4), while track
   counts, ids, ages and assignments must still match exactly. The same-machine equivalence bar against live Stone
