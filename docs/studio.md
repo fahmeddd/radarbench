@@ -101,6 +101,13 @@ you install Studio like any other app. Nothing else on your computer changes.
     | Mac with an Intel processor ("Processor: ... Intel ...") | `RadarBenchStudio-<version>-macos-x64.dmg` |
     | Linux (64-bit PC) | `RadarBenchStudio-<version>-linux-x64.tar.gz` |
 
+    !!! warning "Intel Mac installer: not yet tested"
+        The Windows, Apple-silicon Mac and Linux installers were each built, installed and run on a test
+        scenario automatically before release. The **Intel Mac** (`macos-x64`) installer has not yet
+        passed that check (GitHub's Intel Mac build machines are scarce), so it may not open or run.
+        If it fails on your Intel Mac, install with `pip install "radarbench[studio]"` instead, and please
+        [open an issue](https://github.com/fahmeddd/radarbench/issues).
+
 2. Install it:
 
     - **Windows:** double-click the `setup.exe`. Windows may show a blue box, *"Windows

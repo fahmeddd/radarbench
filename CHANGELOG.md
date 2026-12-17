@@ -8,6 +8,10 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Known risk
+- The Intel Mac (`macos-x64`) Studio installer is built but has not yet passed its install-and-run smoke test
+  (Windows, Apple-silicon Mac and Linux have). It may not work; `pip install "radarbench[studio]"` is the fallback.
+
 ### Added (Studio: today's library options, and installers, 16 Dec 2026)
 - **Studio installers for people without Python**: a Windows setup `.exe` (Inno Setup: Start-menu entry,
   uninstaller, per-user, no administrator password), macOS `.dmg` files (Apple silicon arm64 and Intel x64;
