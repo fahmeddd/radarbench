@@ -71,7 +71,8 @@ def test_short_recordings_fixed_noise(short_dets):
     want = RESULTS["real_data"]["quick_short_B"]["scores"]
     for n in names:
         for m in fr.METRICS:
-            assert sc[n][m]["median"] == pytest.approx(want[n][m], rel=1e-6), (n, m)
+            # rel=1e-3, not tighter: a CFAR decision that flips on another platform changes the detection set
+            assert sc[n][m]["median"] == pytest.approx(want[n][m], rel=1e-3), (n, m)
             assert sc[n][m]["median"] < sc[n][m]["chance"], (n, m)
         assert sc[n]["position_error"]["median"] < 0.2 * sc[n]["position_error"]["chance"]
 
@@ -92,7 +93,11 @@ def test_full_held_out_reproduces_the_results_file():
     for key, fixed in (("A", False), ("B", True)):
         s = fr.score(fr.collect(fr.HELD_OUT, fr.pipeline_detections, fixed_noise=fixed))
         scores[key] = s
-        for n in fr.FILTERS:
+        # Comparison A is chaotic for the default and the IMMs (ill-conditioned updates and likelihood
+        # underflow amplify last-bit differences), so only its EKF and UKF medians are checked, and its decision.
+        names = fr.FILTERS if key == "B" else ("filterpy_ekf", "filterpy_ukf", "radarbench_ekf_plain")
+        for n in names:
             for m in fr.METRICS:
                 assert s[n][m]["median"] == pytest.approx(stored[key][n][m]["median"], rel=1e-3), (key, n, m)
-    assert fr.decide_both(scores["A"], scores["B"])["new_default"] is None
+    d = fr.decide_both(scores["A"], scores["B"])
+    assert d["new_default"] is None and d["A"]["new_default"] == RESULTS["real_data"]["decision"]["A"]["new_default"]

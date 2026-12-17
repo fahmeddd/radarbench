@@ -474,6 +474,22 @@ print(f.x.round(2))                             # [20.59  1.59]
 * There is no constant-acceleration model in the tracker; the port's `Q_*_white_noise(dim=3)` and
   `GHKFilter` provide one.
 
+**A warning from the real-data test: the per-detection noise is too optimistic.** The pipeline gives each
+detection its own `range_std` and `velocity_std`, and the tracker uses them as `R`. They describe how
+precisely *one peak* is located (median about 3 mm and 0.9 mm/s for the detections fed to the filters in
+[section 12 of the real-data page](validation.md); 13-18 mm and 4-5 mm/s over all detections). But a walking
+person is not one point: from frame to frame the strongest echo jumps between body parts, by tenths of a
+metre and tenths of a m/s. So the filter is told the measurement is up to a thousand times more precise
+than it really is. Think of the Kalman gain as a tug of war: the filter then lets the measurement win
+completely, and every jump between body parts yanks the estimate. In that test, where every detection
+was forced into the filter (no gate), the tracker's default iterated, second-order update was pulled
+kilometres off course, the plain EKF about a metre; with a realistic fixed noise (0.1 m, 1°, 0.1 m/s)
+every filter behaved and they all tied. Inside the tracker each detection must first pass the gate
+(section 4). **Whether that protects it is untested**: with an `S` this small the gate may instead reject
+most of a person's detections, so tracks would be dropped and restarted rather than run away. The
+tracker's behaviour is unchanged; if you track people, consider passing detections without their own
+`range_std`/`velocity_std` (the tracker then uses its own `range_std`, `velocity_std`).
+
 ## 11. Scoring a tracker against truth
 
 `TrackScorer` pairs tracks with true objects every frame (Hungarian algorithm,

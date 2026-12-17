@@ -2,11 +2,40 @@
   "what": "The bar for the single-target filters inside the beta entry 'Tracking (EKF, IMM, adaptive, alpha-beta)' (radarbench.tracking): port FilterPy's filters into RadarBench with credit, prove the port matches FilterPy, check the theory in simulation, compare on real data, and apply a default-switch rule. Written and committed before any port was compared with FilterPy, before any theory check was run and before any filter was run on the real data named here.",
   "set": "2026-12-16T19:15-06:00 (CST)",
   "sources": {
-    "filterpy": {"url": "https://github.com/rlabbe/filterpy", "version": "2.0.0 (PyPI filterpy 2.0.0; the ported functions differ from 1.4.5 only in comments, a float(...) -> .item() call and one stored inverse)", "licence": "MIT (Copyright (c) 2015 Roger R. Labbe Jr)", "use": "port",
-                 "methods": ["KalmanFilter.predict / update (Joseph form) / log_likelihood / likelihood / mahalanobis", "ExtendedKalmanFilter.predict / update (residual function)", "UnscentedKalmanFilter.predict / update with MerweScaledSigmaPoints and unscented_transform", "IMMEstimator (mixing, mode-matched filtering, mode probabilities, combination)", "GHFilter (alpha-beta) and GHKFilter (alpha-beta-gamma)", "Q_discrete_white_noise, Q_continuous_white_noise", "optimal_noise_smoothing, least_squares_parameters, critical_damping_parameters, benedict_bornder_constants", "stats.logpdf (the Gaussian log-likelihood; ported without SciPy)", "stats.NEES"],
-                 "compare_only": ["ExtendedKalmanFilter.predict_update (evaluates the Jacobian at the state before the prediction; not ported, noted)"]},
-    "bar_shalom": {"ref": "Bar-Shalom, Li and Kirubarajan, Estimation with Applications to Tracking and Navigation (Wiley, 2001)", "use": "compare-only (equations, no code)", "items": ["steady-state alpha-beta filter for the discretised white-noise-acceleration model and Kalata's tracking index (sec. 6.5)", "the IMM estimator equations (sec. 11.6.6)", "NEES and NIS consistency tests with Monte Carlo runs and chi-square bounds (sec. 5.4)", "the coordinated-turn model (sec. 11.7), which FilterPy does not have"]},
-    "kalata": {"ref": "Kalata, 'The tracking index: a generalized parameter for alpha-beta and alpha-beta-gamma target trackers', IEEE Trans. AES 20(2), 1984", "use": "compare-only (closed form, via Bar-Shalom)"},
+    "filterpy": {
+      "url": "https://github.com/rlabbe/filterpy",
+      "version": "2.0.0 (PyPI filterpy 2.0.0; the ported functions differ from 1.4.5 only in comments, a float(...) -> .item() call and one stored inverse)",
+      "licence": "MIT (Copyright (c) 2015 Roger R. Labbe Jr)",
+      "use": "port",
+      "methods": [
+        "KalmanFilter.predict / update (Joseph form) / log_likelihood / likelihood / mahalanobis",
+        "ExtendedKalmanFilter.predict / update (residual function)",
+        "UnscentedKalmanFilter.predict / update with MerweScaledSigmaPoints and unscented_transform",
+        "IMMEstimator (mixing, mode-matched filtering, mode probabilities, combination)",
+        "GHFilter (alpha-beta) and GHKFilter (alpha-beta-gamma)",
+        "Q_discrete_white_noise, Q_continuous_white_noise",
+        "optimal_noise_smoothing, least_squares_parameters, critical_damping_parameters, benedict_bornder_constants",
+        "stats.logpdf (the Gaussian log-likelihood; ported without SciPy)",
+        "stats.NEES"
+      ],
+      "compare_only": [
+        "ExtendedKalmanFilter.predict_update (evaluates the Jacobian at the state before the prediction; not ported, noted)"
+      ]
+    },
+    "bar_shalom": {
+      "ref": "Bar-Shalom, Li and Kirubarajan, Estimation with Applications to Tracking and Navigation (Wiley, 2001)",
+      "use": "compare-only (equations, no code)",
+      "items": [
+        "steady-state alpha-beta filter for the discretised white-noise-acceleration model and Kalata's tracking index (sec. 6.5)",
+        "the IMM estimator equations (sec. 11.6.6)",
+        "NEES and NIS consistency tests with Monte Carlo runs and chi-square bounds (sec. 5.4)",
+        "the coordinated-turn model (sec. 11.7), which FilterPy does not have"
+      ]
+    },
+    "kalata": {
+      "ref": "Kalata, 'The tracking index: a generalized parameter for alpha-beta and alpha-beta-gamma target trackers', IEEE Trans. AES 20(2), 1984",
+      "use": "compare-only (closed form, via Bar-Shalom)"
+    },
     "gpl_rule": "No GPL code is copied. FilterPy is MIT."
   },
   "radarbench_filters_in_scope": {
@@ -62,16 +91,49 @@
     "single_object_segments (labels only)": "Per recording, isolated_objects(labels, step=1) (moving > 0.3 m/s, no other labelled object within 1.5 m and 25 deg). A segment is a run of at least 30 consecutive label frames in which one object stays isolated and moving. Counted from labels before this bar: development 14 objects, held-out 29 objects, final exam 27 objects.",
     "measurements": "In each frame of a segment, the detection fed to every filter is the highest-SNR detection within range +-1.0 m and azimuth +-8 deg of the camera truth (the gate of raw_adc_awr1843.score); frames without one are predict-only. The same sequence goes to every filter; the truth is used for nothing else. This isolates the filter (estimation) from association, which is the multi-target tracker's job.",
     "split": {
-      "development (tracking already tuned here earlier; nothing tuned now)": ["2019_04_09_bms1000", "2019_04_09_pms1000", "2019_04_09_pms2000", "2019_05_09_mlms003", "2019_05_29_pbms007", "2019_04_09_cms1000 (no isolated segment)"],
-      "held_out (decision)": ["2019_05_09_bm1s007", "2019_04_30_mlms001", "2019_05_09_pbms004", "2019_04_30_mlms000", "2019_04_30_pcms001", "2019_05_29_cm1s014", "2019_04_30_cm1s000"],
-      "final_exam (scored once, after the decision, for the chosen default and the old default)": ["2019_04_09_pms3000", "2019_05_29_mlms006", "2019_05_09_pcms002", "2019_04_30_pbms002", "2019_05_29_bcms000", "2019_05_29_pcms005", "2019_05_09_cm1s003"],
+      "development (tracking already tuned here earlier; nothing tuned now)": [
+        "2019_04_09_bms1000",
+        "2019_04_09_pms1000",
+        "2019_04_09_pms2000",
+        "2019_05_09_mlms003",
+        "2019_05_29_pbms007",
+        "2019_04_09_cms1000 (no isolated segment)"
+      ],
+      "held_out (decision)": [
+        "2019_05_09_bm1s007",
+        "2019_04_30_mlms001",
+        "2019_05_09_pbms004",
+        "2019_04_30_mlms000",
+        "2019_04_30_pcms001",
+        "2019_05_29_cm1s014",
+        "2019_04_30_cm1s000"
+      ],
+      "final_exam (scored once, after the decision, for the chosen default and the old default)": [
+        "2019_04_09_pms3000",
+        "2019_05_29_mlms006",
+        "2019_05_09_pcms002",
+        "2019_04_30_pbms002",
+        "2019_05_29_bcms000",
+        "2019_05_29_pcms005",
+        "2019_05_09_cm1s003"
+      ],
       "why_this_split": "The same held-out / final-exam split as the angle ports (tests/beamforming_bar.json, chosen from labels only). No tracker or filter has been scored on any of these 14 recordings (they were CFAR noise exams and angle-only tests)."
     },
     "fixed_settings (never tuned on these data)": "sigma_a = 2.0 m/s^2, angle std 1.0 deg, fallback range std 0.1 m and velocity std 0.1 m/s with each detection's own range_std / velocity_std when it has one (exactly Tracker._r), cross-range velocity std 15 m/s at the start (Tracker default), turn-rate std 0.2 rad/s/sqrt(s), IMM p_stay 0.95; process noise tracking._cv_q for every filter (so only the algorithm differs); start from the first detection as Tracker._new_track does; UKF MerweScaledSigmaPoints(n, alpha=1.0, beta=2.0, kappa=0.0). These are the TI settings of run_chain and the Tracker defaults, chosen in earlier work on the development recordings.",
     "filters": {
       "default": "radarbench_ekf: the Tracker's filter as it runs today (motion='cv', second_order=True, iterations=10)",
-      "candidates (eligible to become the default)": ["filterpy_ekf (ported ExtendedKalmanFilter, first order, one update)", "filterpy_ukf (ported UnscentedKalmanFilter)", "filterpy_imm (ported IMMEstimator of a CV and a CT EKF)"],
-      "reported_only": ["radarbench_ekf_plain (second_order=False, iterations=1)", "radarbench_imm (motion='imm')", "radarbench_adaptive (motion='adaptive')", "raw detections (no filter)", "alpha-beta on range (AlphaBetaFilter and the ported GHFilter with Kalata gains for lambda = sigma_a T^2 / sigma_r): range rate against the labelled range rate"]
+      "candidates (eligible to become the default)": [
+        "filterpy_ekf (ported ExtendedKalmanFilter, first order, one update)",
+        "filterpy_ukf (ported UnscentedKalmanFilter)",
+        "filterpy_imm (ported IMMEstimator of a CV and a CT EKF)"
+      ],
+      "reported_only": [
+        "radarbench_ekf_plain (second_order=False, iterations=1)",
+        "radarbench_imm (motion='imm')",
+        "radarbench_adaptive (motion='adaptive')",
+        "raw detections (no filter)",
+        "alpha-beta on range (AlphaBetaFilter and the ported GHFilter with Kalata gains for lambda = sigma_a T^2 / sigma_r): range rate against the labelled range rate"
+      ]
     },
     "scoring": "Frames of a segment from its 10th frame on (0.33 s to settle). Clusters for intervals: objects (recording, label id); 95 % cluster-bootstrap intervals, 2000 resamples, seed 0.",
     "metrics": {
@@ -93,11 +155,16 @@
     "multi_target_tracker": "Unchanged: the optional low-false-track tracker stays beta under its Stone Soup parity bar."
   },
   "amendment_1": {
-    "set": "2026-12-16T19:30-06:00 (CST), after the development-set results of section 3 and before any held-out or final-exam scoring; committed separately",
+    "set": "2026-12-16T19:29:48-06:00 (CST), the commit time of 1a02d20 (the file first said 19:30), after the development-set results of section 3 and before any held-out or final-exam scoring; committed separately",
     "why": "On the development recordings (as registered: each detection's own range_std / velocity_std) every filter was fed a measurement noise far smaller than the real frame-to-frame scatter of a person's echoes: the pipeline's per-detection values are a few millimetres and a fraction of a mm/s (the spread of one peak), while the strongest echo of a walking person moves between body parts by tenths of a metre and tenths of a m/s. The innovation test showed it: median NIS about 600 where 3 is expected. Without the Tracker's gate (taken out on purpose here) every filter is forced to accept these 'too precise' measurements and is pulled off course: the default (iterated, second-order) filter diverged to kilometres, the others to about 1 m of position error, all worse than the raw detections (0.29 m). That measures a broken noise model, not the filters.",
     "change": "Comparison B is added: the same segments, measurements, filters, metrics and settings, except that each detection's own range_std and velocity_std are dropped, so every filter uses the fixed TI values the bar already names (0.1 m, 1 deg, 0.1 m/s). These values were not chosen by looking at the data (they are the run_chain TI settings and Tracker fallbacks). On development data B gives a median NIS of about 2.4 (3 expected).",
     "decision_rule_now": "Comparison A (as registered) is still run on the held-out objects and reported with the registered rule. A candidate replaces the default only if it qualifies under the registered rule in BOTH A and B. This can only make a switch harder, never easier, so it cannot be used to pick a winner after the fact. If A and B disagree, the default stays and the disagreement is reported for the owner.",
     "final_exam": "Unchanged: after the decision, the chosen default and the old default are scored once on the final exam, in both A and B.",
-    "not_changed": "Sections 1 and 2 (port equivalence and theory) are not affected."
+    "not_changed": "Sections 1 and 2 (port equivalence and theory) are not affected.",
+    "review_notes (added 16 Dec 2026 after the independent review)": {
+      "not_outcome_blind": "The development result of comparison B (dev_B.json, every filter tied) was already on disk at 19:29:30 when this amendment was committed at 19:29:48.",
+      "low_power": "Comparison B has little power to rank these filters: they are near-linear on these data and limited by the camera truth at about 0.38 m. 'Default unchanged' means no evidence for a switch, not that the default is verified best.",
+      "owner_confirmation": "Confirmed by the owner on 16 Dec 2026, after the independent review. The port-equivalence claim does not depend on it."
+    }
   }
 }

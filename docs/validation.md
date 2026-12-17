@@ -3005,7 +3005,7 @@ A few words first ([tracking guide, sections 6, 7, 10 and 10b](tracking.md) expl
   ignore good measurements); too small: underconfident (it will chase noise). Over many simulated runs
   the averages must stay inside chi-square bounds.
 
-### The bar (set 16 December 2026, committed 19:15:50 CST, before any comparison; amended 19:29:48 CST before any held-out scoring)
+### The bar (set 16 December 2026, committed 19:15:50 CST, before any comparison; amended 19:29:48 CST before any held-out scoring; amendment confirmed by the owner on 16 Dec 2026, after the independent review)
 
 Machine-readable copy: `tests/filters_filterpy_bar.json` (commit 9ac7c60, before any port was compared
 with FilterPy, before any theory check and before any filter ran on the real data named there), and its
@@ -3070,6 +3070,14 @@ written before any data were seen, not tuned). The registered **comparison A** i
 reported, and **a switch now needs the rule to pass in both A and B**, which can only make a switch
 harder, never easier.
 
+*Three things the independent review asked to be said plainly.* (1) **The amendment was not
+outcome-blind.** The development result of comparison B (`dev_B.json`: every filter tied) was already on
+disk at 19:29:30 when amendment 1 was committed at 19:29:48, so its author had seen that B would not
+favour any candidate on development data. (2) **B has little power to rank these filters.** On a walking
+person at 30 frames a second they all behave almost linearly, and the camera truth limits every position
+error at about 0.38 m, so a tie is the expected outcome; "default unchanged" below therefore means *no
+evidence for a switch*, not *the default is verified best*. (3) **Amendment 1 was confirmed by the owner on 16 Dec 2026, after the independent review.** The port claim does not depend on it (the reviewer agrees); only the default-filter decision does.
+
 **5. Scope (proposed).** "Stable as a verified port of FilterPy 2.0.0; consistent in simulation;
 RadarBench's own EKF, IMM, alpha-beta and process noise equal to FilterPy where they are the same maths;
 real-data accuracy on TI AWR1843 single objects reported, not claimed."
@@ -3092,8 +3100,9 @@ every output of every step.
 per-detection noise the innovations are tens of times their predicted spread and `S` has condition numbers
 up to 2 million, so last-bit differences grow. Yardstick: FilterPy against FilterPy, with every measured
 range and Doppler changed by one ulp (one part in 10^16), moves by EKF 1.2e-9, UKF 3.0e-7, and its IMM
-diverges just as far (both models' likelihoods fall below 10^-308 and are floored, so which one wins is
-decided by rounding). The port stays within FilterPy's own sensitivity, so these are explained, not
+diverges by the same order: port against FilterPy 27.1 (relative, in the state), FilterPy against itself
+14.8 (one draw of the one-ulp change). Both models' likelihoods fall below 10^-308 and are floored, so which
+one wins is decided by rounding. The port stays within FilterPy's own sensitivity, so these are explained, not
 fixed: no port can do better than the library agrees with itself.
 
 **RadarBench's own filters against FilterPy** (`filters_ports.ours_vs_filterpy`, 50 scenario sets, 750
@@ -3173,10 +3182,15 @@ IMMs 2.1 m; all far worse than the raw detections (0.41 m). Development data agr
   The FilterPy EKF *is* RadarBench's plain EKF (`second_order=False, iterations=1`) to the last digit.
 * Comparison B: no candidate is strictly better on anything (the intervals overlap almost completely).
 * **Decision under amendment 1: no switch. RadarBench's default filter stays**, and the ports stay opt-in.
-  A and B disagree, which goes to the owner: what A shows is that *without a gate and with a noise model
-  a thousand times too optimistic*, the iterated update runs away. Inside the Tracker every detection is
-  first gated (section 4 of the tracking guide), so this situation does not arise there in the same way;
-  but it says the per-detection noise the pipeline attaches is not the right noise for a person's echoes.
+  This means *no evidence for a switch* (B cannot rank these filters), not that the default is verified
+  best, and it rests on amendment 1, **confirmed by the owner on 16 Dec 2026, after the independent review**. A and B disagree: what A shows is that *without a gate and with a noise model far too optimistic*, the
+  iterated update runs away. Inside the Tracker every detection is first gated (section 4 of the tracking
+  guide). Whether that protects it is **untested**: with an innovation spread `S` this small the gate may
+  instead reject most of a person's detections, so the tracker would lose and restart tracks rather than
+  run away. Either way the per-detection noise the pipeline attaches is not the right noise for a person's
+  echoes (fed detections: median 3 mm in range and 0.9 mm/s in Doppler; over all detections 13 mm and
+  3.9 mm/s here, about 18 mm and 4.9 mm/s in the reviewer's count; real frame-to-frame scatter: tenths of a
+  metre and tenths of a m/s).
 
 ### Final exam (scored once, after the decision)
 
@@ -3200,10 +3214,12 @@ default runs away and the plain EKF degrades.
   by the port and by RadarBench alike: a property of the `"imm"` preset's models, explained above.
 - **The registered real-data set-up was wrong**, and the bar was amended after the development results.
   The amendment was written and committed before any held-out data were scored and can only make a switch
-  harder, but it is a change after seeing data, and the owner should confirm it.
-- **The pipeline's per-detection noise is far too optimistic for people** (NIS about 600). Inside the
-  tracker the gate hides most of this, but RadarBench's default filter runs away when it is fed such
-  detections without a gate, and the plain EKF does not. This is a finding about the tracker's default
+  harder, but it is a change after seeing data (including the development tie in B), and it was
+  **confirmed by the owner on 16 Dec 2026, after the independent review**.
+- **The pipeline's per-detection noise is far too optimistic for people** (NIS about 600). RadarBench's
+  default filter runs away when it is fed such detections without a gate, and the plain EKF does not. What
+  happens inside the tracker, with its gate, is untested (the gate may reject most of a person's
+  detections instead). This is a finding about the tracker's default
   filter that the tracker's own entry should carry.
 - **The camera limits every number** (single-camera depth: tenths of a metre), so 0.38 m position error
   is mostly the truth's error; the filters cannot be ranked below that.
@@ -3220,21 +3236,26 @@ reported):
 
 | box | status |
 |---|---|
-| 1. Bar before results | met for the port and theory claims (`tests/filters_filterpy_bar.json`, commit 9ac7c60, 19:15:50 CST, before any comparison); the real-data part was amended after the development results and before held-out scoring (commit 1a02d20), which the owner should confirm |
+| 1. Bar before results | met for the port and theory claims (`tests/filters_filterpy_bar.json`, commit 9ac7c60, 19:15:50 CST, before any comparison); the real-data part was amended after the development results (the B tie was on disk) and before held-out scoring (commit 1a02d20, 19:29:48 CST); amendment 1 confirmed by the owner on 16 Dec 2026, after the independent review |
 | 2. Real data, independent truth | met: FilterPy's own outputs (synthetic and 28,098 real steps); real accuracy against the camera |
 | 3. Chance levels | met: beside every real-data score |
 | 4. Held-out scoring | met: nothing tuned; decision on 7 held-out recordings (29 objects) |
-| 5. Untouched final exam, once | real data: met (7 recordings, scored once after the decision); port claim: **open**, needs the independent reviewer's fresh lockstep (`filters_ports.lockstep(seed)` with seeds of their own), as for the GNN and angle ports |
+| 5. Untouched final exam, once | met. Port claim: the independent reviewer's fresh `lockstep(918273)` and `lockstep(31337, 300)` (0 of 88 mismatches each), plus their own constant-acceleration (6-state) fading-memory Kalman filter with misses, an off-origin bearing/range UKF with angle wrapping and a 2-model manoeuvring IMM (39 quantities, 0 over tolerance), and a textbook IMM from Bar-Shalom 11.6.6 (1e-12). Real data: 7 recordings, scored once after the decision |
 | 6. Counts and 95 % intervals | met: counts above, cluster bootstrap over objects |
 | 7. Velocity against truth | met as reporting: radial velocity against the labelled range rate and 2-D velocity against the camera, every filter, held-out and exam |
 | 8. A test that re-runs the evidence | met: `tests/test_filters_filterpy.py` (golden file, no FilterPy needed; live when it is), `tests/test_validation_filters_real.py` (data; full re-run with `RADARBENCH_RUN_LONG=1`) |
-| 9. Independent review | **open** |
+| 9. Independent review | met: independent review 16 Dec 2026: port read line by line against FilterPy 2.0.0; fresh locksteps; licence and wheel checked; defaults bit-identical over 4,340 track outputs; real-data medians recomputed. Verdict: approve (with the fixes listed in the CHANGELOG) |
 | 10. Scope | met: the maturity entry |
 
-Theory: one bar item not met (IMM switching levels). Status: **beta**, for an independent reviewer to
-decide.
+Status: **stable** (promoted 16 December 2026 after the independent review) as a verified port, with a
+narrowed scope: the IMM mode-probability levels (one theory item, bar 0.7 not met) and any real-data
+ranking of filters are *not covered*; real-data accuracy is reported, not claimed; the default-filter
+decision rests on amendment 1 (confirmed by the owner on 16 Dec 2026, after the independent review) and means "no evidence for a switch". The
+log-likelihood port has a thin margin on near-singular covariances (the reviewer saw 7.1e-10 against the
+1e-9 bar).
 
-For the **multi-target tracker** (`radarbench.Tracker`): nothing changed; its boxes are as in section 10.
+For the **multi-target tracker** (`radarbench.Tracker`): it stays beta; its boxes are as in section 10, plus
+the untested runaway question above.
 
 Reproduce (data under `RADARBENCH_DATA_DIR`; FilterPy for the live checks):
 `radarbench.validation.filters_ports` (`lockstep(seed)`, `ours_vs_filterpy`),
@@ -3276,8 +3297,8 @@ Reproduce (data under `RADARBENCH_DATA_DIR`; FilterPy for the live checks):
 | two objects closer than a beamwidth, both within 3° (beta) | TI AWR1843 77 GHz | IAA + split-start ML 0.64 (0.58–0.70), ESPRIT 0.54, Bartlett 0.01; chance ≤ 0.07; 19 object pairs |
 | tracker with merging and blanking (beta) | CARRADA, TI AWR1843, RadarScenes | 1.00–1.17 tracks per object (buses 1.6–1.9); tracks on no labelled object 0.04–0.17 per frame on the held-out CARRADA sequences (was 0.21–0.61; the held-out car sequence 0.61 → 0.06) and 0.33–0.66 per scan on RadarScenes (was 1.8–2.3); coverage 30–99 % |
 | GNN tracker ported from Stone Soup (the default) vs Stone Soup 1.9.1, identical detections | CARRADA, TI AWR1843, RadarScenes | identical tracks, assignments, states and covariances on 55,692 frames (0 mismatches); held-out CARRADA pedestrians 0.89 covered, 0.28 false tracks per frame |
-| single-target filters ported from FilterPy vs FilterPy 2.0.0 (beta) | simulation, TI AWR1843 77 GHz | 0 mismatches in 4,400 outputs (60,000 steps) and 28,098 real steps (fixed noise), worst 2.6e-10; RadarBench's own EKF, IMM and alpha-beta equal to FilterPy where the maths is the same |
-| filter position / radial / 2-D velocity error vs camera, held-out single objects, fixed noise (beta) | TI AWR1843 77 GHz | 0.38 m / 0.27 m/s / 0.60 m/s for every filter (raw detections 0.41 m / 0.28 m/s; chance 8.2 m / 2.7 m/s / 3.1 m/s); default unchanged |
+| single-target filters ported from FilterPy vs FilterPy 2.0.0 (stable as a verified port) | simulation, TI AWR1843 77 GHz | 0 mismatches in 4,400 outputs (60,000 steps) and 28,098 real steps (fixed noise), worst 2.6e-10; RadarBench's own EKF, IMM and alpha-beta equal to FilterPy where the maths is the same |
+| filter position / radial / 2-D velocity error vs camera, held-out single objects, fixed noise (reported, not claimed) | TI AWR1843 77 GHz | 0.38 m / 0.27 m/s / 0.60 m/s for every filter (raw detections 0.41 m / 0.28 m/s; chance 8.2 m / 2.7 m/s / 3.1 m/s); default unchanged (no evidence for a switch) |
 
 Reproduce: every number on this page comes from `radarbench.validation`.
 `kth_saab.recording_table` + `cross_validate`;

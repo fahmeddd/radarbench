@@ -172,7 +172,7 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | *beta* |
 | `tracking_gnn` | **the default tracker**: global nearest neighbour tracker ported from the Stone Soup tracking framework (no extra package needed; same tracks as Stone Soup, checked frame by frame on real data) | **stable** (verified port) |
 | `tracking` | RadarBench's own EKF multi-target tracker (optional: fewer false tracks), alpha–beta filter; merging of one object's tracks, sidelobe blanking, IMM, JPDA | *beta* |
-| `filters_filterpy` | opt-in port of FilterPy (MIT): Kalman, extended and unscented Kalman, IMM, alpha-beta (g-h) and alpha-beta-gamma filters, process-noise helpers; checked against FilterPy, and RadarBench's own filters checked against it | *beta* (verified port, awaiting independent review) |
+| `filters_filterpy` | opt-in port of FilterPy (MIT): Kalman, extended and unscented Kalman, IMM, alpha-beta (g-h) and alpha-beta-gamma filters, process-noise helpers; checked against FilterPy, and RadarBench's own filters checked against it | **stable** (verified port; real-data ranking of filters and IMM probability levels not covered) |
 | `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | **stable** |
 | `sar` | synthetic-aperture imaging by backprojection | **stable** |
 | `ambiguity` | staggered-PRF unwrapping, ambiguity function | **stable** |
@@ -301,7 +301,8 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
   have been checked on real 77 GHz data (TI AWR1843 raw ADC with camera truth); the camera truth is
   coarse (tenths of a metre). Apart from the default GNN tracker (stable as a verified port of Stone
   Soup's GNN) and the angle ports (stable as verified ports of doatools.py, Acoular CLEAN-SC and
-  pyroomacoustics SRP-PHAT), both independently reviewed on 16 December 2026, none of the stable parts has yet had an
+  pyroomacoustics SRP-PHAT) and the single-target filters (stable as a verified port of FilterPy; opt-in),
+  all three independently reviewed on 16 December 2026, none of the stable parts has yet had an
   untouched final-exam dataset or an independent review that re-derived its numbers, so each is marked
   *re-audit pending*.
 - **CFAR is stable, re-audit pending, on one radar, with the bar set after the results** (the single reviewed exception, 16 Dec 2026). With `equalise=True`
