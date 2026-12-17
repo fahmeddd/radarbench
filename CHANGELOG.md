@@ -21,6 +21,16 @@ only fix bugs.
   tooltip says "within its stable claim" only when all hold, otherwise it lists what differs (e.g. "Pfa 1e-6:
   reported, not validated; looks=channels: outside the stable claim"). help.py no longer states the claim itself.
 - release.yml's release notes point to README "Install Studio" and mention macOS 15+ "Open Anyway".
+- **Studio opens without a console window.** The installers' app has two launchers sharing one folder:
+  `RadarBenchStudio` (windowed; Start menu, macOS .app, Linux menu entry) and `RadarBenchStudio-cli` (console;
+  `--batch`, the smoke tests). Every start writes `startup.log` in the user's log folder (`packaging/studio_entry.py`),
+  and a failed windowed start shows a message box naming it. The smoke test runs the cli launcher and checks the
+  windowed one exists, starts, and logs "exit code 0".
+- Installer workflow: the Windows uninstall check polls up to 60 s instead of sleeping 3 s; ISCC.exe is found under
+  "Inno Setup 7" or "6" or on PATH before falling back to Chocolatey; `workflow_dispatch` takes an optional `tag` to
+  attach to an existing release; the Linux job installs Qt's X11 helper libraries so they are bundled, and checks
+  they are; `install.sh` escapes paths for sed. Download sizes in the docs are now measured (run 49979499939):
+  Windows 69.8 MB, macOS arm64 about 78 MB, Linux 141.5 MB; Intel Mac not yet measured.
 
 ### Added (Studio: today's library options, and installers, 16 Dec 2026)
 - **Studio installers for people without Python**: a Windows setup `.exe` (Inno Setup: Start-menu entry,
@@ -31,7 +41,7 @@ only fix bugs.
   `.png`) and ships `LICENSE` and `THIRD_PARTY_LICENSES`. `.github/workflows/installers.yml` builds them by hand
   (workflow_dispatch) or for a published release (and is called by `release.yml`), installs or opens each one
   and runs `packaging/smoke_test.py` (offscreen launch, one built-in A/B scenario, licence files) before upload.
-  Linux, measured: 133 MB download, 342 MiB unpacked. The builds are unsigned: README and `docs/studio.md`
+  Linux, measured locally: 133 MB download, 357 MB unpacked. The builds are unsigned: README and `docs/studio.md`
   ("Install Studio") explain SmartScreen's "More info -> Run anyway" and macOS's "Open" / "Open Anyway".
 - **Studio chain options** (GUI, `--a` / `--b key=value`, batch, `ChainSpec`), each off by default:
   `angle_method` (`default`, or a ported method from `angle.PORTED_METHODS`, called through

@@ -125,8 +125,10 @@ you install Studio like any other app. Nothing else on your computer changes.
     - **Linux:** unpack it (`tar -xzf RadarBenchStudio-*-linux-x64.tar.gz`), then either run
       `./RadarBenchStudio/RadarBenchStudio` inside the folder, or run `./install.sh` once to add
       Studio (with Blip's icon) to your applications menu and a `radarbench-studio-app` command,
-      for your user only (`./install.sh --uninstall` removes it). If the window does not open,
-      install one Qt system library: `sudo apt install libxcb-cursor0`.
+      for your user only (`./install.sh --uninstall` removes it). Qt's X11 helper libraries
+      (`libxcb-cursor0` and others) are included in the download. If the window still does not
+      open, read the startup log (below); on Debian or Ubuntu,
+      `sudo apt install libxcb-cursor0 libxkbcommon-x11-0` usually fixes it.
 
 **Why the warnings?** Windows and macOS trust an app when its maker has bought a
 code-signing certificate and signed it. These builds are not signed (it costs money every
@@ -134,10 +136,32 @@ year), so the systems say they cannot tell who made it. The files are built from
 repository's source code by its public GitHub Actions workflow (`.github/workflows/installers.yml`),
 and each one is installed and test-run there before it is published.
 
-**Size.** The download is about 130-160 MB (measured on Linux: 133 MB for the `.tar.gz`), and
-the installed app about 340 MB (measured on Linux: 342 MiB), almost all of it the Qt window
-toolkit, Python, NumPy and SciPy. A console window opens next to Studio: it shows messages
-and, if Studio ever crashes, the reason.
+**Size** (measured on the installer workflow's run 49979499939; 1 MB = 1,000,000 bytes):
+
+| download | size |
+|---|---|
+| Windows `setup.exe` | 69.8 MB |
+| macOS Apple silicon `.dmg` | about 78 MB |
+| macOS Intel `.dmg` | not yet measured |
+| Linux `.tar.gz` | 141.5 MB (about 373 MB unpacked) |
+
+Almost all of it is the Qt window toolkit, Python, NumPy and SciPy.
+
+**If Studio does not start.** Studio opens as a normal window, with no console beside it. So
+that a problem before the window appears is still visible, every start writes a short log,
+`startup.log` (when and how Studio started, and the full error if it failed), and a failed
+start also shows a message box saying where the log is:
+
+| system | startup log |
+|---|---|
+| Windows | `%LOCALAPPDATA%\RadarBench Studio\logs\startup.log` |
+| macOS | `~/Library/Logs/RadarBench Studio/startup.log` |
+| Linux | `~/.local/state/radarbench-studio/startup.log` |
+
+For terminal use (`--batch`, `--list`, `--help`) the app also has a console launcher,
+`RadarBenchStudio-cli` (Windows: `RadarBenchStudio-cli.exe` in the install folder; macOS:
+`RadarBenchStudio.app/Contents/MacOS/RadarBenchStudio-cli`; Linux: next to `RadarBenchStudio`,
+or the `radarbench-studio-app` command after `./install.sh`).
 
 The installed app has every built-in feature. Optional extras that are not included
 (PyTorch for `radarbench.ml`, Numba speed-ups, the Stone Soup backend) need the Python way.

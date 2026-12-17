@@ -257,8 +257,8 @@ terminal), and Blip, the mascot, explains each result in plain words.
 
 **No Python needed:** go to the [Releases page](https://github.com/fahmeddd/radarbench/releases),
 download the file for your computer under **Assets**, and install it like any app. Each file
-holds its own copy of Python, NumPy, SciPy, Qt and RadarBench (download about 130-160 MB;
-about 340 MB installed, measured on Linux).
+holds its own copy of Python, NumPy, SciPy, Qt and RadarBench (downloads, measured: Windows
+69.8 MB, Apple-silicon Mac about 78 MB, Linux 141.5 MB; Intel Mac not yet measured).
 
 - **Windows:** `...-windows-x64-setup.exe`. If Windows says *"Windows protected your PC"*, click
   **More info**, then **Run anyway** (the app is not code-signed). It installs for you only, with a
