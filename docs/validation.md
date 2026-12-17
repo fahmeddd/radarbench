@@ -2609,7 +2609,7 @@ A few words first (each is explained further in [angle finding](angle_finding.md
   sub-arrays; the shift changes the two echoes' relative phase from sub-array to sub-array, which
   restores one eigenvalue per source, at the price of a shorter effective array.
 
-### The bar (set 16 December 2026, 17:35 CST, before any comparison)
+### The bar (set 16 December 2026, committed 17:32:56 CST, before any comparison)
 
 Machine-readable copy: `tests/beamforming_bar.json` (committed before any port was compared with its
 library and before any ported method ran on real data).
@@ -2664,9 +2664,13 @@ limit (the separation equal to the CRB spread of the separation) at 10 and 20 dB
   frames, scored on odd frames), library default settings for every ported method.
 * *Metrics:* median angle error with a 95 % cluster-bootstrap interval over objects (or object pairs),
   with chance; two-object separation rate (a29ca90 rule) with chance; false-peak rate (an answer more
-  than half a beamwidth, 7.15°, from both truths); velocity against the labelled range rate for the same
+  than half a beamwidth, 7.15°, from both truths; *note added after scoring: the code computes half the
+  14.32° beamwidth as 7.16°, and that is what was used. With 7.15° the default's false-peak rates would be
+  0.093 on the pairs (unchanged), 0.1295 on the held-out singles and 0.1385 on the exam (one frame more
+  each, instead of 0.1292 and 0.1382); the decision does not depend on it, since every candidate already
+  fails on error or separation*); velocity against the labelled range rate for the same
   objects (pairs: separate the two by least squares toward the estimated angles and take each one's
-  strongest speed cell; baseline: the mean speed).
+  strongest speed cell; baseline: the labelled mean speed of the pair).
 
 **4. Default-switch rule.** The current default is `estimate_angles(x, wf, K)` (root-MUSIC, no
 smoothing). A ported method becomes the default only if its median angle error is no worse, its
@@ -2700,8 +2704,11 @@ pyroomacoustics (a second, independent reference): 2e-12 relative, because pyroo
 with `I − E_s E_s^H` and RadarBench with `E_n E_n^H`. CLEAN-SC differs only in Acoular's 32-bit map.
 
 **One bug found in doatools, and fixed in the port.** doatools' default ESPRIT (row weights on)
-takes the two sub-arrays as *views* of the same matrix and multiplies them in place. The sub-arrays
-overlap, so the shared rows are weighted twice. On two sources at −3° and +5° (8 elements, 23 dB, 200
+takes the two sub-arrays `Es1` (all rows but the last) and `Es2` (all but the first) as *views* of the
+same matrix `Es` and multiplies each in place. So the second multiply also re-weights rows that `Es1`
+shows: every row of `Es` ends up weighted by the product of neighbouring row weights, for 8 elements
+[1, 1.41, 2.45, 3.46, 3.46, 2.45, 1.41, 1]. `Es1` and `Es2` then carry different weights row by row, and the shift invariance ESPRIT relies on
+(`Es2 = Es1 Φ`) is broken. On two sources at −3° and +5° (8 elements, 23 dB, 200
 snapshots) doatools returns −6.4° and +8.4°; without row weights −3.0° and +5.0°. The port weights
 copies (the textbook formula); it is checked bit for bit against doatools where the bug cannot act
 (no row weights, or sub-arrays that do not overlap), and against the textbook formula otherwise
@@ -2775,7 +2782,7 @@ reported 19). Intervals are 95 % cluster bootstraps over objects or object pairs
 | unitary ESPRIT with smoothing (a29ca90) | 1.41 | 0.124 | 0.60 [0.43, 0.72] (0.07) | 0.16 | 1.41 | +0.03, 0.24 |
 | IAA + ML refinement (a29ca90's best) | 1.42 | 0.130 | 0.64 [0.44, 0.78] (0.07) | 0.11 | 1.25 | +0.03, 0.23 |
 | root-MUSIC with smoothing (a29ca90) | 1.43 | 0.131 | 0.48 [0.33, 0.62] (0.06) | 0.31 | 1.80 | +0.03, 0.24 |
-| *chance* | *15.8* | | *≤ 0.10* | | | *mean speed of the pair: 0.03* |
+| *chance* | *15.8* | | *≤ 0.10* | | | *labelled mean speed of the pair (an oracle): 0.03* |
 
 Single-object speed (the strongest cell near the object, against the labelled range rate; the
 same for every angle method): median error **−0.00 m/s [−0.05, +0.03]**, median |error| 0.33 m/s,
@@ -2808,8 +2815,8 @@ What this shows, plainly:
   apparently already hold different enough mixes of the two people (a29ca90's explanation of why the
   pair covariance has rank two).
 * **Speed per object is not solved.** Splitting the pair's cells between the two estimated
-  directions and taking each object's strongest speed is 0.24 m/s off; just using the pair's mean
-  speed is 0.03 m/s off (the pair rule only admits speeds within 0.5 m/s of each other, and limbs
+  directions and taking each object's strongest speed is 0.24 m/s off; just using the pair's labelled
+  mean speed (an oracle: it comes from the truth) is 0.03 m/s off (the pair rule only admits speeds within 0.5 m/s of each other, and limbs
   spread each person over many Doppler cells). Reported as it is.
 
 ### Default-switch decision
@@ -2826,7 +2833,8 @@ The 7 final-exam recordings (2,584 odd label frames, **64 objects**), scored onc
 (the chosen and the old default are the same method): median |error| **1.41° [1.18, 1.69]**,
 76 % within 3° (chance 14 %, median chance error 17.8°), |error| > 7.16° in 13.8 %
 [7.9 %, 20.7 %]; speed error **+0.03 m/s [−0.01, +0.07]**, median |error| 0.37 m/s (chance
-1.6 m/s). In line with the held-out result.
+1.6 m/s). In line with the held-out result. (The false-peak rate and the chance hit rate are both
+357 of 2,584 frames: a coincidence, checked; only 19 frames are in both sets.)
 
 ### Channel calibration: before and after
 
@@ -2859,7 +2867,7 @@ pms1000 blind fit). The calibration used by default is unchanged.
 - **No untouched recording has close pairs.** Two-object separation is still scored only on the
   a29ca90 recordings, which RadarBench has looked at before, with 18 object pairs. Nothing was tuned
   on them in this round (library defaults, choices fixed in the bar), but they are not an exam.
-- **Per-object speed in a pair is worse than the pair's mean speed.**
+- **Per-object speed in a pair is worse than the pair's labelled mean speed** (an oracle baseline).
 - **The ML-type ports sometimes return nothing** (SciPy reports abnormal termination in 2-4 % of
   high-SNR simulated trials); faithful to doatools, not patched.
 - **CLEAN-SC as used here** returns the K strongest CLEAN components; a strong source can take both
@@ -2876,21 +2884,38 @@ answers; at the CRB in simulation; real data reported):
 
 | box | status |
 |---|---|
-| 1. Bar before results | met: `tests/beamforming_bar.json`, committed 16 Dec 2026 17:35 CST before any comparison |
+| 1. Bar before results | met: `tests/beamforming_bar.json`, committed 16 Dec 2026 17:32:56 CST (the bar file says 17:35, a slip; the commit time is the record) before any comparison |
 | 2. Real data, independent truth | met: the libraries' own outputs (on synthetic and on 246 real TI snapshots); real accuracy against the camera |
 | 3. Chance levels | met: beside every real-data score |
 | 4. Held-out scoring | met: nothing tuned; decision on 7 held-out recordings |
-| 5. Untouched final exam, once | met for the port claim *if* the reviewer runs a fresh simulated scenario (`angle_ports.lockstep`), as for the GNN port; single-object accuracy: 7-recording exam scored once |
+| 5. Untouched final exam, once | met: the untouched test for the port claim was the independent reviewer's fresh lockstep (3 new 6-element ULA scenarios: close pair, mixed SNR, coherent, T = 7; plus a non-uniform [0, 1, 4, 6, 9, 10] layout; 0 mismatches), as for the GNN port; single-object accuracy: 7-recording exam scored once |
 | 6. Counts and 95 % intervals | met: counts above, cluster bootstraps over objects and object pairs |
-| 7. Velocity against truth | met as reporting: single objects +0.00 m/s held-out, +0.03 m/s exam; pairs reported (worse than the mean speed) |
+| 7. Velocity against truth | met as reporting: single objects +0.00 m/s held-out, +0.03 m/s exam; pairs reported (worse than the labelled mean speed) |
 | 8. A test that re-runs the evidence | met: `tests/test_angle_ports.py` (golden file, no libraries needed; live when they are), `tests/test_validation_angle_ports.py` (data; the full re-run with `RADARBENCH_RUN_LONG=1`) |
-| 9. Independent review | **not done** |
+| 9. Independent review | met: independent review 16 Dec 2026: ports read line by line, fresh lockstep, ESPRIT bug reproduced, real-data numbers recomputed, CRB and resolution re-derived, wheel licence checked. Verdict: approve, after one fix (below) |
 | 10. Scope | met: the maturity entry |
+
+Status: **stable** (promoted 16 December 2026 after the independent review), as verified ports; real-data
+performance is reported, not claimed.
+
+**The review's one blocking point, fixed: the golden-file test across platforms.** The golden test
+(`tests/test_angle_ports.py::test_ports_match_golden`) compares the ports with library outputs written on
+another machine. It now reads the scenario inputs from the file (it no longer re-draws them and checks a
+bitwise fingerprint), and uses its own cross-platform tolerances, because last-digit BLAS/libm differences
+are amplified by optimisers and eigensolvers (the reviewer measured, after a one-ulp change of the inputs,
+CML moving 3.2e-6° with a flipped success flag, WSF 1.5e-6°, and 9.4e-9 relative on near-zero CRB
+off-diagonals): CML/AML/WSF within 1e-3° (at most one optimiser failure skipped per scenario), CRB errors
+against `sqrt(C_ii C_jj)`, MUSIC/MVDR spectra within 1e-8, MDL/AIC counts not compared when there are fewer
+snapshots than elements; everything else as in the bar. The bar itself and the same-machine checks against
+the live libraries are unchanged. With the stored inputs perturbed by one ulp (three draws), the test still
+passes with wide margins: ML angles move at most 1.7e-6° (tolerance 1e-3°), spectra 2.3e-11 (1e-9),
+root-MUSIC/ESPRIT 1e-10° (1e-6°), smoothing 6e-16 (1e-12), CRBs 2e-15 (1e-9), no optimiser failure
+(`test_golden_passes_with_ulp_perturbed_inputs`).
 
 For **"Angle: separating objects closer than a beamwidth (real-data performance)"**: boxes 1, 2,
 3, 6, 8 and 10 met; 4 met for this round (nothing tuned); **5 not met** (no untouched pair data);
-**7 not met** as a pass (per-object speed is reported and worse than the mean); **9 not done**. It
-stays beta.
+**7 not met** as a pass (per-object speed is reported and worse than the labelled mean speed); 9: the
+review re-derived these numbers, but box 5 and 7 keep it beta.
 
 **Beamforming (adaptive nulling)** stays beta: no reference implementation of adaptive nulling with
 real array data and a known interferer was found.

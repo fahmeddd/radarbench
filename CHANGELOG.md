@@ -8,6 +8,22 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Changed (angle ports promoted, 16 Dec 2026, after the independent review)
+- **"Angle: verified ports of published methods" (`angle_doatools`, `angle_cleansc`, `angle_srp`) is stable**,
+  as verified ports of doatools.py, Acoular CLEAN-SC and pyroomacoustics SRP-PHAT; real-data performance is
+  reported, not claimed. Two-object separation on real data and beamforming stay beta. No default changed.
+- `estimate_calibration_toeplitz` is labelled beta (reported; not part of the stable channel-calibration claim).
+
+### Fixed (angle ports golden test across platforms)
+- The angle ports' golden-file test re-drew its random inputs and checked a bitwise fingerprint, and used the
+  same-machine tolerances; last-digit BLAS/libm differences (amplified by optimisers and eigensolvers) could
+  fail it on another platform. The inputs are now stored in `tests/angle_ports_golden.json`, and the test
+  has its own cross-platform tolerances (CML/AML/WSF 1e-3 deg with at most one optimiser failure skipped
+  per scenario, CRBs against `sqrt(C_ii C_jj)`, MUSIC/MVDR spectra 1e-8, no MDL/AIC count with fewer
+  snapshots than elements). It passes with one-ulp-perturbed inputs. The bar and the same-machine checks
+  against the live libraries are unchanged. `angle_ports.lockstep` and `make_scenario` accept one SNR per
+  source.
+
 ### Added (verified ports of published angle methods, 16 Dec 2026)
 - **`radarbench.angle_doatools`**: a port of doatools.py (Mianzhi Wang, MIT): MUSIC, Min-Norm,
   root-MUSIC, ESPRIT (least squares and total least squares, row weights), MVDR, Bartlett, spatial
@@ -23,8 +39,10 @@ only fix bugs.
   (`tests/beamforming_bar.json`): 0 mismatches in 406 comparisons on seeded scenarios and 8,364 on the 246
   real TI AWR1843 pair snapshots (doatools bit-identical). `tests/angle_ports_golden.json`
   (`benchmarks/angle_ports_golden.py`) lets `tests/test_angle_ports.py` run without the libraries.
-- A bug in doatools' row-weighted ESPRIT (in-place weighting of overlapping views) is fixed in the port and
-  shown in a test.
+- A bug in doatools' row-weighted ESPRIT is fixed in the port and shown in a test: it weights two in-place
+  views of the signal subspace, so each row ends up weighted by a product of neighbouring weights
+  ([1, 1.41, 2.45, 3.46, 3.46, 2.45, 1.41, 1] for 8 elements), the two sub-arrays get different weights and
+  shift invariance breaks.
 - `radarbench.validation.angle_ports` (lockstep against the libraries), `angle_theory` (RMSE against the
   CRB, resolution against the beamscan and Smith limits), `angle_real` (single objects, pairs and per-object
   speed on the TI AWR1843 with camera truth; cluster-bootstrap intervals).
@@ -32,8 +50,8 @@ only fix bugs.
   (Paulraj & Kailath 1985); on the TI data it finds the same receiver phase pattern as the camera-based fit.
 - Results (docs/validation.md, section 11): every estimator within 1.38x the CRB; no port beats the
   default on real data, so **the default is unchanged** (root-MUSIC). New finding: root-MUSIC *without*
-  smoothing separates 76 % of the close real pairs (a29ca90's best was 64 %). Both angle entries stay beta
-  pending an independent review.
+  smoothing separates 76 % of the close real pairs (a29ca90's best was 64 %). (Promoted after the review: see
+  "Changed" above.)
 
 ### Changed (CFAR stable bar, 16 Dec 2026, owner decision)
 - **The CFAR stable bar is now 1e-3, 1e-4 and 1e-5** (measured false-alarm rate within 2x of design, upper 95 %

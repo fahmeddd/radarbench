@@ -377,9 +377,9 @@ min_norm         [-0.  22.2]
 doatools_esprit  [ 0.   22.06]
 ```
 
-**One fix to doatools.** doatools' default ESPRIT (row weights on) multiplies two overlapping
-views of the same array in place, so the shared rows are weighted twice and the angles come out
-wrong even at high SNR. The port weights copies; without row weights it matches doatools bit for
+**One fix to doatools.** doatools' default ESPRIT (row weights on) multiplies two in-place views
+of the same matrix, so each row ends up weighted by a product of neighbouring weights; the two
+sub-arrays no longer differ by a pure phase shift, and the angles come out wrong even at high SNR. The port weights copies; without row weights it matches doatools bit for
 bit. (`tests/test_angle_ports.py::test_doatools_esprit_row_weight_fix` shows both.)
 
 **On real data** (TI AWR1843, camera truth, section 11): none of the ports beat RadarBench's

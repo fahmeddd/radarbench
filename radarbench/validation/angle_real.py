@@ -233,7 +233,8 @@ def pair_velocities(x, cell_v, angles_deg) -> np.ndarray:
 
 def score_pairs(collected: list[dict], methods: dict, tol: float = 3.0, seed: int = 0) -> dict:
     """Per method: separation rate (a29ca90 rule) with Wilson and cluster intervals and chance, false-peak
-    rate, median |error| of frames with two answers, and per-object velocity error with its baseline."""
+    rate, median |error| of frames with two answers, and per-object velocity error beside the error of the
+    pair's labelled mean speed (an oracle baseline: it uses the truth)."""
     rng = np.random.default_rng(seed)
     truths, xs, cvs, keys, vtrue = [], [], [], [], []
     for c in collected:

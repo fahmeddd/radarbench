@@ -73,6 +73,9 @@ def estimate_calibration_toeplitz(cov: np.ndarray, amplitude: bool = True, n_ite
     """Blind gain and phase calibration of a uniform linear array from its covariance (no reference
     target, no known angle): the Toeplitz method of Paulraj & Kailath (ICASSP 1985).
 
+    **Beta** (reported, not part of the stable "Channel calibration" claim): checked in simulation and
+    compared with the camera-based fit on one TI AWR1843 recording (docs/validation.md, section 11).
+
     First principles. For a uniform linear array, sources that are uncorrelated with each other and
     white noise give a covariance whose value depends only on the *distance* between two elements:
     ``R[i, j] = r(j - i)``, the same along every diagonal (a Toeplitz matrix). Unknown channel errors

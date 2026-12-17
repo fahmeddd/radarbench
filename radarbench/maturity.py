@@ -354,26 +354,27 @@ _ENTRIES = [
         "set), median 5.5 deg apart (beam 14.3 deg). Both angles within 3 deg: the default (root-MUSIC, no "
         "smoothing) 0.76 (95 % CI over object pairs 0.49-0.91; chance 0.09), ESPRIT 0.79, IAA + ML 0.64, every "
         "ported method 0.01-0.76 (none better than the default). Per-object speed from the separated beams: "
-        "median |error| 0.24 m/s against the labelled range rate, worse than simply taking the pair's mean speed "
+        "median |error| 0.24 m/s against the labelled range rate, worse than the pair's labelled mean speed (an oracle) "
         "(0.03 m/s). Needs the channel phase calibration (uncalibrated: 0.52) and 27-cell snapshots.",
         to_prove="An untouched recording with close pairs (none of the 16 unused Gao recordings has any: checked "
                  "from labels before scoring), many more independent object pairs (18 now), a per-object speed "
-                 "estimate better than the pair's mean, and a truth better than the camera.",
+                 "estimate better than the pair's labelled mean speed, and a truth better than the camera.",
         scope="Two objects in one range-Doppler neighbourhood, 2-14 deg apart, 8-element array (TI AWR1843).",
         datasets=("TI AWR1843 raw ADC multi-object recordings, Gao et al. (camera truth)",),
         evidence_test="tests/test_validation_angle_ports.py",
         not_covered="Counting the objects (MDL over-counts people); three or more objects; other arrays; "
-                    "per-object velocity (reported: worse than the mean speed).",
+                    "per-object velocity (reported: worse than the labelled mean speed).",
         evidence_type=REAL_DATA),
     Maturity(
         "Angle: verified ports of published methods (doatools, Acoular, pyroomacoustics)",
-        "radarbench.angle_doatools / radarbench.angle_cleansc / radarbench.angle_srp", BETA,
-        "Bar set 16 Dec 2026 17:35 CST before any comparison (tests/beamforming_bar.json). Equivalence: 0 "
+        "radarbench.angle_doatools / radarbench.angle_cleansc / radarbench.angle_srp", STABLE,
+        "Bar committed 16 Dec 2026 17:32:56 CST before any comparison (tests/beamforming_bar.json). Equivalence: 0 "
         "mismatches in 406 comparisons on 12 seeded scenarios (4-10 elements, 1-3 sources, 1-100 snapshots, "
         "coherent and not) and 8,364 comparisons on all 246 real TI pair snapshots; doatools spectra, angles, "
         "smoothing, MDL/AIC, CML/AML/WSF and the three CRBs bit-identical, pyroomacoustics SRP-PHAT 2e-15 and MUSIC "
         "1e-12 relative, Acoular CLEAN-SC the same components within 1.4e-7 (Acoular's 32-bit map). One "
-        "deliberate fix: doatools' row-weighted ESPRIT double-weights overlapping rows (shown in a test). Theory "
+        "deliberate fix: doatools' row-weighted ESPRIT weights in-place views of one matrix, so the two "
+        "sub-arrays end up with different row weights and shift invariance breaks (shown in a test). Theory "
         "(simulation, 8 elements, 27 snapshots): every listed estimator within 1.38x the stochastic CRB wherever "
         "it resolves 95 % of trials; WSF and AML resolve two sources at 1.30-1.35x Smith's limit; beamscan within "
         "8 % of its asymptotic limit. RadarBench's own CRB equals doatools' to 1e-9. Real data (TI AWR1843, "
@@ -381,10 +382,7 @@ _ENTRIES = [
         "2.20], 72 objects, chance 15.8 deg) or on the pairs, so the default is unchanged (the pre-registered "
         "rule). Final exam (7 untouched recordings, scored once): default 1.41 deg [1.18, 1.69], 64 objects; "
         "speed against the labelled range rate +0.03 m/s [-0.01, 0.07].",
-        to_prove="The independent review (box 9): re-derive the equivalence on a fresh simulated scenario of the "
-                 "reviewer's own choosing (radarbench.validation.angle_ports.lockstep), the untouched test of "
-                 "the port claim, and check the licences.",
-        scope="Verified ports of doatools.py (commit 9469db2), Acoular 26.08 CLEAN-SC and pyroomacoustics 0.11.0 "
+        scope="Stable as verified ports of doatools.py (commit 9469db2), Acoular 26.08 CLEAN-SC and pyroomacoustics 0.11.0 "
               "SRP-PHAT, narrowband, uniform linear arrays; at the CRB in simulation; real-data accuracy on the "
               "TI AWR1843 reported, not claimed.",
         bar="Port correctness (spectra 1e-9 relative, angles 1e-6 deg, CRB 1e-9, Acoular CLEAN-SC 1e-6 for its "
@@ -393,12 +391,19 @@ _ENTRIES = [
         datasets=("doatools.py, Acoular, pyroomacoustics (reference output)",
                   "TI AWR1843 raw ADC, Gao et al. (camera truth)"),
         evidence_test="tests/test_angle_ports.py",
-        final_exam="The untouched test for the port claim is the reviewer's fresh simulated scenario (no untouched "
-                   "real pair data exists). Single-object accuracy: final exam of 7 untouched recordings, scored "
-                   "once after the decision.",
+        final_exam="Untouched test for the port claim = the independent reviewer's fresh lockstep (3 new "
+                   "6-element ULA scenarios: close pair, mixed SNR, coherent, T=7; plus a non-uniform "
+                   "[0,1,4,6,9,10] layout; 0 mismatches); no untouched real pair data exists. Single-object "
+                   "accuracy: final exam of 7 untouched recordings, scored once after the decision.",
+        reviewed="Independent review 16 Dec 2026: ports read line by line, fresh lockstep, ESPRIT bug "
+                 "reproduced, real-data numbers recomputed, CRB and resolution re-derived, wheel licence "
+                 "checked (verdict: approve, after the golden test was made cross-platform).",
         not_covered="doatools' 2-D, coarray, sparse and near-field estimators; Acoular's other beamformers and "
                     "its wideband use; pyroomacoustics' wideband methods (CSSM, WAVES, TOPS, FRIDA); non-uniform "
-                    "arrays; doatools' row-weighted ESPRIT as written (fixed here).",
+                    "arrays; doatools' row-weighted ESPRIT as written (fixed here); the glue in "
+                    "estimate_angles(method=...) (element ordering, grid, the root-MUSIC start of CML/AML/WSF, "
+                    "CLEAN-SC component picking, SRP-PHAT peak picking) is sanity-tested, not checked against the "
+                    "libraries; real-data performance (reported only; see the separation entry).",
         evidence_type=REAL_DATA),
     Maturity(
         "Beamforming (adaptive nulling, arrays, beam squint)", "radarbench.beamforming", BETA,
@@ -520,7 +525,9 @@ _ENTRIES = [
         scope="Receiver phase calibration of a TI AWR1843 board from a recording with camera angles.",
         datasets=("TI AWR1843 raw ADC, Gao et al. (camera truth)",),
         test="tests/test_validation_raw_adc.py::test_calibration_fitted_on_one_recording_fixes_esprit_on_another",
-        not_covered="Gain calibration on real data; other boards; drift over temperature or time."),
+        not_covered="Gain calibration on real data; other boards; drift over temperature or time. The blind "
+                    "Toeplitz method (estimate_calibration_toeplitz) is beta: reported, not covered by this "
+                    "claim."),
     Maturity(
         "Clutter models (ground, sea, rain)", "radarbench.clutter", BETA,
         "Strength and statistics match published models; realism against real clutter not checked.",

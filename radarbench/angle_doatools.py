@@ -272,8 +272,9 @@ def esprit_1d(R, k, wavelength, d0=None, displacement: int = 1, formulation: str
 
     ``formulation`` is ``"ls"`` (least squares, doatools' default) or ``"tls"`` (total least squares);
     ``row_weights`` ``"default"`` (:func:`esprit_default_row_weights`), ``"none"`` or a vector.
-    Returns ``(True, angles_rad)``. One deliberate fix: doatools weights overlapping views in place,
-    which double-weights the shared rows; the port weights copies (see the comment in the code).
+    Returns ``(True, angles_rad)``. One deliberate fix: doatools weights two in-place *views* of the
+    signal subspace, so its weighting corrupts both sub-arrays; the port weights copies (see the
+    comment in the code).
     """
     m = R.shape[0]
     if displacement < 1:
@@ -298,12 +299,15 @@ def esprit_1d(R, k, wavelength, d0=None, displacement: int = 1, formulation: str
     _, E = np.linalg.eigh(R)
     Es = E[:, -k:]
     # Fix (the one deliberate difference from doatools): doatools takes Es1 and Es2 as *views* of
-    # Es and weights them in place. The two sub-arrays overlap (rows displacement..m-displacement-1
-    # belong to both), so the overlapping rows of Es2 get weighted twice and the default ESPRIT
-    # (row_weights="default", displacement=1) returns wrong angles even at high SNR (8 elements,
-    # sources at -3 and +5 deg, 23 dB, 200 snapshots: -6.4 and +8.4 deg; without weights -3.0 and
-    # +5.0 deg). Copies are weighted here. Without row weights, or when the sub-arrays
-    # do not overlap (2 * displacement >= m), the port and doatools agree bit for bit.
+    # Es and weights each in place. Both multiplies therefore act on Es itself: the second one
+    # (Es2 *= w) also re-weights rows that Es1 shows. Each interior row of Es ends up weighted by the
+    # product of two neighbouring row weights; for 8 elements the factors on the rows of Es are
+    # [1, 1.41, 2.45, 3.46, 3.46, 2.45, 1.41, 1], so Es1 (rows 0-6) and Es2 (rows 1-7) carry different weights row by row and the shift
+    # invariance ESPRIT relies on (Es2 = Es1 Phi) is broken. The default ESPRIT (row_weights="default",
+    # displacement=1) then returns wrong angles even at high SNR (8 elements, sources at -3 and +5 deg,
+    # 23 dB, 200 snapshots: -6.4 and +8.4 deg; without weights -3.0 and +5.0 deg). Copies are weighted
+    # here. Without row weights, or when the sub-arrays do not overlap (2 * displacement >= m), the
+    # port and doatools agree bit for bit.
     Es1 = Es[:-displacement, :].copy()
     Es2 = Es[displacement:, :].copy()
     if row_weights is not None:
