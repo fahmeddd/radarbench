@@ -866,6 +866,26 @@ class ResponsiveGrid(QtWidgets.QWidget):
         super().resizeEvent(ev)
 
 
+def _pin_combo_widths(inner: QtWidgets.QWidget) -> None:
+    """Make each drop-down's minimum width explicit.
+
+    The settings form wraps a row (label above its box) only when the box's explicit minimum does not
+    fit beside the label; with just a size hint, Qt squeezed the boxes a few pixels below it instead.
+    Re-run after a theme change, because the font (and so the hint) changes."""
+    for cb in inner.findChildren(QtWidgets.QComboBox):
+        cb.setMinimumWidth(0)
+        cb.setMinimumWidth(cb.minimumSizeHint().width())
+
+
+def _sidebar_need(inner: QtWidgets.QWidget) -> int:
+    """Width the settings column needs: its contents' minimum plus the vertical scroll bar beside them.
+
+    The scroll bar's width depends on the style (wider on some Linux styles), so it is measured rather
+    than assumed; with a fixed allowance the drop-downs were squeezed a few pixels on Linux CI."""
+    bar = inner.style().pixelMetric(QtWidgets.QStyle.PM_ScrollBarExtent)
+    return inner.minimumSizeHint().width() + bar + 8
+
+
 def _scrolling(widget: QtWidgets.QWidget, name: str, sideways: bool = False) -> QtWidgets.QScrollArea:
     sa = QtWidgets.QScrollArea()
     sa.setObjectName(name)
@@ -1353,6 +1373,7 @@ class StudioWindow(QtWidgets.QMainWindow):
             # at 1280x800; longer entries elide in the closed box and show in full in the open list
             cb.setMinimumContentsLength(8)
             cb.view().setTextElideMode(QtCore.Qt.ElideNone)
+        _pin_combo_widths(left)
         scroll_area = _scrolling(left, "sidebarScroll", sideways=True)
         # Run / Stop / progress stay visible below the scrolling settings
         scroll = QtWidgets.QWidget()
@@ -1371,7 +1392,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         # Opens as wide as the settings need (up to 400 px), but may be dragged down to 300 px: anything
         # wider then scrolls sideways instead of being clipped or forcing the whole window wider.
         self._sidebar_min = 300
-        self._sidebar_pref = left.minimumSizeHint().width() + 16
+        self._sidebar_pref = _sidebar_need(left)
         scroll.setMinimumWidth(self._sidebar_min)
         scroll.setMaximumWidth(560)
         self.sidebar = scroll
@@ -1769,8 +1790,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         for w in [self.sidebar_inner, *self.sidebar_inner.findChildren(QtWidgets.QWidget)]:
             w.style().unpolish(w)
             w.style().polish(w)
+        _pin_combo_widths(self.sidebar_inner)
         self.sidebar_inner.updateGeometry()
-        need = min(400, self.sidebar_inner.minimumSizeHint().width() + 16)
+        need = min(400, _sidebar_need(self.sidebar_inner))
         self._sidebar_pref = need
         sizes = self.main_split.sizes()
         if sizes and sizes[0] < need and sum(sizes) - need >= 400:
@@ -1815,7 +1837,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         screens, leaving the plots most of the room on small laptops."""
         # as wide as the settings need (so nothing scrolls sideways), but never more than ~28 % of the window
         need = self._sidebar_pref
-        side = int(min(400, max(self._sidebar_min, min(need, width * 0.28), width * 0.2)))
+        side = int(min(400, max(self._sidebar_min, min(need, width * 0.3), width * 0.2)))
         blip = int(min(260, max(190, width * 0.13)))
         self.main_split.setSizes([side, max(400, width - side - blip)])
         self.resizeDocks([self.blip], [blip], QtCore.Qt.Horizontal)
