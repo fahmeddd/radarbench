@@ -8,10 +8,6 @@ only fix bugs.
 
 ## [Unreleased]
 
-### Known risk
-- The Intel Mac (`macos-x64`) Studio installer is built but has not yet passed its install-and-run smoke test
-  (Windows, Apple-silicon Mac and Linux have). It may not work; `pip install "radarbench[studio]"` is the fallback.
-
 ### Fixed (Studio review, 16 Dec 2026)
 - **Studio's CFAR maturity lines now follow the registry's whole CFAR scope.** They said "within CFAR's stable
   claim" for single options (e.g. looks=balanced) even at Studio's default Pfa 1e-6, which the claim does not
@@ -30,7 +26,8 @@ only fix bugs.
   "Inno Setup 7" or "6" or on PATH before falling back to Chocolatey; `workflow_dispatch` takes an optional `tag` to
   attach to an existing release; the Linux job installs Qt's X11 helper libraries so they are bundled, and checks
   they are; `install.sh` escapes paths for sed. Download sizes in the docs are now measured (run 49979499939):
-  Windows 69.8 MB, macOS arm64 about 78 MB, Linux 141.5 MB; Intel Mac not yet measured.
+  Windows about 81 MB, macOS arm64 about 87 MB, macOS Intel about 97 MB, Linux about 153 MB (run 49982612861,
+  where all four installers, Intel Mac included, passed their install-and-run smoke tests).
 
 ### Added (Studio: today's library options, and installers, 16 Dec 2026)
 - **Studio installers for people without Python**: a Windows setup `.exe` (Inno Setup: Start-menu entry,

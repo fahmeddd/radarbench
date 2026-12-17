@@ -101,12 +101,6 @@ you install Studio like any other app. Nothing else on your computer changes.
     | Mac with an Intel processor ("Processor: ... Intel ...") | `RadarBenchStudio-<version>-macos-x64.dmg` |
     | Linux (64-bit PC) | `RadarBenchStudio-<version>-linux-x64.tar.gz` |
 
-    !!! warning "Intel Mac installer: not yet tested"
-        The Windows, Apple-silicon Mac and Linux installers were each built, installed and run on a test
-        scenario automatically before release. The **Intel Mac** (`macos-x64`) installer has not yet
-        passed that check (GitHub's Intel Mac build machines are scarce), so it may not open or run.
-        If it fails on your Intel Mac, install with `pip install "radarbench[studio]"` instead, and please
-        [open an issue](https://github.com/fahmeddd/radarbench/issues).
 
 2. Install it:
 
@@ -140,10 +134,12 @@ and each one is installed and test-run there before it is published.
 
 | download | size |
 |---|---|
-| Windows `setup.exe` | 69.8 MB |
-| macOS Apple silicon `.dmg` | about 78 MB |
-| macOS Intel `.dmg` | not yet measured |
-| Linux `.tar.gz` | 141.5 MB (about 373 MB unpacked) |
+| Windows `setup.exe` | about 81 MB |
+| macOS Apple silicon `.dmg` | about 87 MB |
+| macOS Intel `.dmg` | about 97 MB |
+| Linux `.tar.gz` | about 153 MB (about 373 MB unpacked) |
+
+All four were built, installed and run on a test scenario automatically before release (run 49982612861).
 
 Almost all of it is the Qt window toolkit, Python, NumPy and SciPy.
 
