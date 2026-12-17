@@ -106,7 +106,9 @@ def blackmanharris_window(n: int) -> np.ndarray:
 
 
 def nuttall_window(n: int) -> np.ndarray:
-    """4-term Nuttall window (Nuttall 1981, continuous first derivative): sidelobes about -98 dB.
+    """4-term Nuttall window, minimum-sidelobe version (Nuttall 1981; SciPy's ``nuttall``): sidelobes about -98 dB.
+
+    Not the continuous-first-derivative variant (whose ends are exactly zero); these ends sit at about 3.6e-4.
 
     Coherent gain 0.364 and noise-equivalent bandwidth 1.98 bins.
     """

@@ -8,6 +8,10 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added
+- Blackman-Harris and Nuttall 4-term windows (`get_window("blackmanharris")`, `get_window("nuttall")`), in the
+  library and Studio's window menu: highest sidelobes about -92 dB and -98 dB. Contributed by @jay23606 (#32, fixes #29).
+
 ### Changed (CFAR promoted, 16 Dec 2026, owner decision)
 - **CFAR is now "Stable -- re-audit pending" (box 1 open)**, as the single reviewed exception to the frozen
   re-audit list (`PENDING_REAUDIT_ALLOWED`), after the independent review recommended it. Scope: false-alarm
