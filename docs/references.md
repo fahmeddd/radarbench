@@ -281,6 +281,42 @@ Used in: `tracking.Tracker` / `TrackScorer`, the [tracking guide](tracking.md).
   its licence notice is in `THIRD_PARTY_LICENSES`. The optional
   `tracking_stonesoup` backend runs Stone Soup itself.
 
+## Ported angle methods (doatools.py, Acoular, pyroomacoustics)
+
+Used in: `radarbench.angle_doatools`, `radarbench.angle_cleansc`, `radarbench.angle_srp`,
+`radarbench.calibration.estimate_calibration_toeplitz` and
+[section 11 of the real-data page](validation.md). Each port is checked against the library's own
+output; the licence notices are in `THIRD_PARTY_LICENSES`.
+
+- doatools.py, M. Wang, https://github.com/morriswmz/doatools.py (MIT licence), commit 9469db2:
+  MUSIC, Min-Norm, root-MUSIC, ESPRIT (LS, TLS, row weights), MVDR, Bartlett, spatial smoothing,
+  MDL/AIC, CML, AML and WSF estimators, and the deterministic, stochastic and
+  stochastic-uncorrelated Cramér–Rao bounds.
+- Acoular, the Acoular Development Team, https://github.com/acoular/acoular (BSD 3-Clause
+  licence), version 26.08: CLEAN-SC. P. Sijtsma, "CLEAN based on spatial source coherence",
+  *Int. J. Aeroacoustics* 6(4), 2007.
+- pyroomacoustics, R. Scheibler, E. Bezzam and I. Dokmanić, "Pyroomacoustics: a Python package
+  for audio room simulation and array processing algorithms", *ICASSP* 2018;
+  https://github.com/LCAV/pyroomacoustics (MIT licence), version 0.11.0: SRP-PHAT.
+- R. Schmidt, "Multiple emitter location and signal parameter estimation", *IEEE Trans.
+  Antennas Propag.* 34(3), 1986 (MUSIC). R. Kumaresan and D. W. Tufts, "Estimating the angles of
+  arrival of multiple plane waves", *IEEE Trans. AES* 19(1), 1983 (Min-Norm).
+- R. Roy and T. Kailath, "ESPRIT: estimation of signal parameters via rotational invariance
+  techniques", *IEEE Trans. ASSP* 37(7), 1989.
+- M. Viberg and B. Ottersten, "Sensor array processing based on subspace fitting", *IEEE Trans.
+  Signal Processing* 39(5), 1991 (WSF). P. Stoica and K. C. Sharman, "Maximum likelihood methods
+  for direction-of-arrival estimation", *IEEE Trans. ASSP* 38(7), 1990.
+- P. Stoica and A. Nehorai, "Performance study of conditional and unconditional
+  direction-of-arrival estimation", *IEEE Trans. ASSP* 38(10), 1990 (the CRBs).
+- S. T. Smith, "Statistical resolution limits and the complexified Cramér–Rao bound", *IEEE
+  Trans. Signal Processing* 53(5), 2005 (the resolution limit used in section 11).
+- A. Paulraj and T. Kailath, "Direction of arrival estimation by eigenstructure methods with
+  unknown sensor gain and phase", *ICASSP* 1985 (Toeplitz self-calibration). A. J. Weiss and B.
+  Friedlander, "Eigenstructure methods for direction finding with sensor gain and phase
+  uncertainties", *Circuits, Systems and Signal Processing* 9(3), 1990 (considered).
+- S. U. Pillai and B. H. Kwon, "Forward/backward spatial smoothing techniques for coherent signal
+  identification", *IEEE Trans. ASSP* 37(1), 1989.
+
 ## Performance / algorithms
 
 Used in: `radarbench.accel` and the [performance guide](performance.md). The

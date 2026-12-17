@@ -746,6 +746,13 @@ def estimate_angles(snapshots, wf, n_sources: int, method: str = "root_music", *
     discarded as possible sidelobes.
     Fewer peaks than ``n_sources`` may be returned when the spectrum has fewer
     (that is what "not resolved" looks like).
+
+    Ported methods (:data:`PORTED_METHODS`, uniform linear arrays; each verified against its library,
+    docs/validation.md section 11): ``"doatools_bartlett"``, ``"doatools_mvdr"``, ``"doatools_music"``,
+    ``"min_norm"`` (grid search with doatools' peak picking), ``"doatools_root_music"``,
+    ``"doatools_esprit"`` (least squares with row weights), ``"esprit_tls"`` (total least squares),
+    ``"cml"``, ``"aml"``, ``"wsf"`` (maximum-likelihood-type searches started from root-MUSIC) from
+    doatools.py; ``"clean_sc"`` from Acoular; ``"srp_phat"`` from pyroomacoustics.
     """
     x = np.atleast_2d(np.asarray(snapshots))
     cov = covariance(x)
@@ -765,6 +772,14 @@ def estimate_angles(snapshots, wf, n_sources: int, method: str = "root_music", *
         if ula is None:
             raise ValueError("forward-backward averaging needs a uniform linear array")
         cov = _forward_backward(cov)
+    if method in PORTED_METHODS:
+        if ula is None:
+            raise ValueError(f"{method} (a ported method) needs a uniform linear array")
+        if grid_deg is None:
+            lim = wf.unambiguous_angle_deg
+            grid_deg = np.arange(-lim, lim + 1e-9, 0.1)
+        est = _ported_angles(method, x, cov, n, d, lam, n_sources, np.asarray(grid_deg, dtype=float))
+        return _ml_refine_best(snapshots, wf, est) if refine and len(est) else est
     if method in GRIDLESS_METHODS:
         if ula is None:
             raise ValueError(f"{method} needs a uniform linear array; use 'music' or 'iaa' for this geometry")
@@ -792,7 +807,7 @@ def estimate_angles(snapshots, wf, n_sources: int, method: str = "root_music", *
         spec = iaa_spectrum(x, steer if ula is None else steering_vector(grid_deg, x.shape[1], d, lam), n_iter)
     else:
         raise ValueError("method must be one of 'beamscan', 'mvdr', 'music', 'iaa', 'root_music', "
-                         "'esprit', 'unitary_esprit'")
+                         f"'esprit', 'unitary_esprit', or a ported method {PORTED_METHODS}")
     peaks = find_peaks_1d(grid_deg, spec, n_sources)
     if method in ("beamscan", "bartlett") and len(peaks) > 1:
         # A uniform array's highest sidelobe is ~13 dB below its main lobe, so a beamscan
@@ -801,6 +816,69 @@ def estimate_angles(snapshots, wf, n_sources: int, method: str = "root_music", *
         level = np.interp(peaks, grid_deg, spec)
         peaks = peaks[level >= level.max() * 10 ** (-BEAMSCAN_SIDELOBE_DB / 10)]
     return _ml_refine_best(snapshots, wf, peaks) if refine and len(peaks) else peaks
+
+
+PORTED_METHODS = ("doatools_bartlett", "doatools_mvdr", "doatools_music", "min_norm", "doatools_root_music",
+                  "doatools_esprit", "esprit_tls", "cml", "aml", "wsf", "clean_sc", "srp_phat")
+"""Methods ported from published libraries, accepted by :func:`estimate_angles` (uniform linear arrays):
+doatools.py (MIT; :mod:`radarbench.angle_doatools`), Acoular (BSD-3; ``"clean_sc"``,
+:mod:`radarbench.angle_cleansc`) and pyroomacoustics (MIT; ``"srp_phat"``, :mod:`radarbench.angle_srp`).
+docs/validation.md (section 11) shows each gives its library's answers."""
+
+
+def _ported_angles(method, x, cov, n, d, lam, n_sources, grid_deg) -> np.ndarray:
+    """Angles (deg, sorted) by a ported method; ``cov`` (n x n, left-to-right order, smoothed if asked),
+    ``x`` the (reordered) snapshots, ``d`` the spacing, ``lam`` the wavelength."""
+    from . import angle_doatools as dt
+
+    loc = dt.ula_locations(n, d)
+    grid = np.radians(grid_deg)
+    k = int(n_sources)
+
+    def spec(f):
+        ok, est = dt.spectrum_estimate(f, loc, lam, k, grid=grid)
+        return np.degrees(est) if ok else np.array([])
+
+    if method == "doatools_bartlett":
+        return spec(lambda A: dt.f_bartlett(A, cov))
+    if method == "doatools_mvdr":
+        return spec(lambda A: dt.f_mvdr(A, cov))
+    if method == "doatools_music":
+        en = dt.get_noise_subspace(cov, k)
+        return spec(lambda A: dt.f_music(A, en))
+    if method == "min_norm":
+        return spec(lambda A: dt.min_norm_spectrum(A, cov, k))
+    if method in ("doatools_root_music", "doatools_esprit", "esprit_tls"):
+        if method == "doatools_root_music":
+            ok, est = dt.root_music_1d(cov, k, lam, d)
+        else:
+            ok, est = dt.esprit_1d(cov, k, lam, d, formulation="tls" if method == "esprit_tls" else "ls")
+        if not ok:
+            return np.array([])
+        est = np.degrees(np.asarray(est, dtype=float))
+        return np.sort(est[np.isfinite(est)])
+    if method in ("cml", "aml", "wsf"):
+        # Starting angles (doatools leaves the start to the user): root-MUSIC on the same covariance,
+        # or ESPRIT if root-MUSIC finds too few roots or roots off the unit circle's valid range.
+        ok, x0 = dt.root_music_1d(cov, k, lam, d)
+        if not ok or not np.all(np.isfinite(x0)):
+            x0 = dt.esprit_1d(cov, k, lam, d)[1]
+            x0 = np.where(np.isfinite(x0), x0, 0.0)
+        fn = {"cml": dt.cml_estimate, "aml": dt.aml_estimate, "wsf": dt.wsf_estimate}[method]
+        ok, est = fn(cov, x0, loc, lam)
+        return np.sort(np.degrees(est)) if ok else np.array([])
+    steer = steering_vector(grid_deg, n, d, lam)
+    if method == "clean_sc":
+        from .angle_cleansc import clean_sc_angles
+
+        return clean_sc_angles(cov, steer / n, grid_deg, k)
+    if method == "srp_phat":
+        from .angle_srp import srp_phat_spectrum
+
+        if x.shape[1] != n:
+            raise ValueError("srp_phat works on the snapshots: spatial smoothing does not apply")
+        return find_peaks_1d(grid_deg, srp_phat_spectrum(x, steer), k)
+    raise ValueError(f"unknown ported method {method!r}")
 
 
 def ml_residual(snapshots, wf, angles_deg) -> float:

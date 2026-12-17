@@ -144,7 +144,9 @@ Every part sits on one of three levels, each earned by checkable evidence:
   or pure maths checked against published results.
 
 The ladder is new (December 2026): every part marked **stable** below is still *re-audit pending*,
-meaning some of the ten boxes are not yet ticked; the maturity page lists which, part by part.
+meaning some of the ten boxes are not yet ticked, except the two verified ports (the GNN tracker and the
+angle ports `angle_doatools`, `angle_cleansc`, `angle_srp`), which tick all ten; the maturity page lists
+which, part by part.
 Details and what would move each part up: **[What's proven, and what's not yet](https://fahmeddd.github.io/radarbench/maturity/)**.
 
 | Module | What's in it | Status |
@@ -153,6 +155,9 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `processing` | windows (Hann … Taylor, Chebyshev, Kaiser), static-clutter notch, MTI cancellers, Doppler, range–Doppler | **stable** |
 | `cfar` | CA, OS, GO, SO and log detectors, 1-D and 2-D, thresholds from exact Pfa maths, noise averaging measured from a map (`estimate_n_integrated`), range-floor equalisation for uneven noise (`equalise=True`) | *beta* |
 | `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement (with split starts for close pairs), Cramér–Rao bound, MDL source counting, beam patterns | **stable** (separating close objects: *beta*) |
+| `angle_doatools` | ports of doatools.py (MIT): MUSIC, Min-Norm, root-MUSIC, ESPRIT (LS/TLS), MVDR, CML, AML, WSF, spatial smoothing, MDL/AIC, Cramér–Rao bounds; `estimate_angles(method=...)`; checked against doatools | **stable** (verified port; real-data performance reported, not claimed) |
+| `angle_cleansc` | CLEAN-SC ported from Acoular (BSD-3): a weak source next to a strong one | **stable** (verified port; real-data performance reported, not claimed) |
+| `angle_srp` | SRP-PHAT ported from pyroomacoustics (MIT) | **stable** (verified port; real-data performance reported, not claimed) |
 | `beamforming` | adaptive beamformers (MVDR, LCMV, sidelobe canceller), sparse arrays, beam squint vs true time delay | *beta* |
 | `clutter`, `multipath`, `interference` | ground, sea and rain clutter; two-ray multipath; other radars as interferers and ways to remove them | *beta* |
 | `platform`, `scanning` | a radar on a moving vehicle; a rotating or scanning antenna | *beta* |
@@ -170,7 +175,7 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | **stable** |
 | `sar` | synthetic-aperture imaging by backprojection | **stable** |
 | `ambiguity` | staggered-PRF unwrapping, ambiguity function | **stable** |
-| `calibration` | receive-channel calibration from a reference target (fixed or moving) | **stable** |
+| `calibration` | receive-channel calibration from a reference target (fixed or moving), or blind from many detections (Toeplitz, Paulraj & Kailath; *beta*) | **stable** |
 | `budget` | radar equation, noise, processing gain, Albersheim, detectability factor, max range per target type | **stable** |
 | `detection_theory` | exact Pd vs SNR for Swerling 0–4 (coherent/non-coherent), ROC, required SNR (exact + Shnidman), integration and fluctuation loss, M-of-N | **stable** |
 | `simulate` | raw data for every radar type (motion, folding, blind range, 3-D, MIMO) | **stable** |
@@ -294,7 +299,8 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
   checked on real recorded data. The main processing chain, the angle methods and channel calibration
   have been checked on real 77 GHz data (TI AWR1843 raw ADC with camera truth); the camera truth is
   coarse (tenths of a metre). Apart from the default GNN tracker (stable as a verified port of Stone
-  Soup's GNN, independently reviewed on 16 December 2026), none of the stable parts has yet had an
+  Soup's GNN) and the angle ports (stable as verified ports of doatools.py, Acoular CLEAN-SC and
+  pyroomacoustics SRP-PHAT), both independently reviewed on 16 December 2026, none of the stable parts has yet had an
   untouched final-exam dataset or an independent review that re-derived its numbers, so each is marked
   *re-audit pending*.
 - **CFAR is beta.** With `equalise=True` (`PipelineSettings(cfar_equalise=True)` in the pipeline) it
@@ -412,6 +418,15 @@ RadarBench builds on other people's work, credited in detail in
   MIT licence): `radarbench.tracking_gnn` is a port of its global nearest neighbour
   tracker (version 1.9.1), adapted with credit; its licence notice is in
   [THIRD_PARTY_LICENSES](https://github.com/fahmeddd/radarbench/blob/main/THIRD_PARTY_LICENSES).
+- **doatools.py** by Mianzhi Wang (https://github.com/morriswmz/doatools.py, MIT licence):
+  `radarbench.angle_doatools` ports its direction finding methods (MUSIC, root-MUSIC, ESPRIT,
+  Min-Norm, MVDR, CML, AML, WSF, spatial smoothing, MDL/AIC) and Cramér–Rao bounds.
+- **Acoular** by the Acoular Development Team (https://github.com/acoular/acoular, BSD 3-Clause
+  licence): `radarbench.angle_cleansc` ports its CLEAN-SC deconvolution.
+- **pyroomacoustics** by EPFL-LCAV, Robin Scheibler and contributors
+  (https://github.com/LCAV/pyroomacoustics, MIT licence): `radarbench.angle_srp` ports its SRP-PHAT.
+  These three ports are checked against the libraries' own outputs (docs/validation.md, section 11);
+  their licence notices are in THIRD_PARTY_LICENSES.
 - **Published measurements** used by the simulators (Barbosa et al.,
   Semkin et al., Ritchie et al. / UCL NetRAD, Pennycuick, MITRE gait studies)
   and the **textbooks** behind the standard methods (Richards, Skolnik,
