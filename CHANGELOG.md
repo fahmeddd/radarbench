@@ -9,6 +9,12 @@ only fix bugs.
 ## [Unreleased]
 
 ### Changed (CFAR stable bar, 16 Dec 2026, owner decision)
+- **Scope change (16 Dec 2026, owner decision): the second-radar requirement is dropped.** All CFAR false-alarm
+  evidence comes from one radar, the TI AWR1843 (77 GHz, Gao et al. recordings); other radars are not validated
+  (their noise and spurs may differ). Scope: stable-bar evidence for false-alarm control at 1e-3 to 1e-5 on the
+  TI AWR1843; 1e-6 reported, not validated. The ten stable boxes are gone through in docs/validation.md
+  (section 8); CFAR stays beta until an independent review. `test_second_exam_reproduces` now also checks 1e-3
+  and 1e-5 and the labels-only result.
 - **The CFAR stable bar is now 1e-3, 1e-4 and 1e-5** (measured false-alarm rate within 2x of design, upper 95 %
   limit included); 1e-6 is reported, not required. Why: RadarBench is mostly used on short-range radars with a
   tracker after CFAR, which typically run at 1e-4 to 1e-5 (on a 32,640-cell map, 1e-5 is about one false alarm

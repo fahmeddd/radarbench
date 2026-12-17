@@ -264,8 +264,9 @@ _ENTRIES = [
         unmet=(1, 5, 6, 9)),
     Maturity(
         "CFAR detectors", "radarbench.cfar", BETA,
-        "Bar changed 16 Dec 2026 (owner decision, after the exams): within 2x at 1e-3, 1e-4 and 1e-5, upper 95 % "
-        "limit included; 1e-6 reported, not required. Under it the TI AWR1843 second exam (scored once, 32.3 "
+        "Bar changed twice on 16 Dec 2026 (owner decisions, after the exams): within 2x at 1e-3, 1e-4 and 1e-5, "
+        "upper 95 % limit included; 1e-6 reported, not required; and the second-radar requirement dropped, so all "
+        "of this evidence comes from one radar, the TI AWR1843 (77 GHz, Gao et al. recordings). Under it the TI AWR1843 second exam (scored once, 32.3 "
         "million cells) passes: CA / OS / log 1.05-1.07x at 1e-3, 1.18-1.19x at 1e-4 and 1.23 / 1.28 / 1.24x at "
         "1e-5 (upper limits at most 1.41x), but only with the radar's own mover checks: from the labels alone it "
         "reads 3.43x at 1e-5. The third exam agrees at 1e-3 and 1e-4 and is undecided at 1e-5 (1.56x, 0.72-2.97x). "
@@ -297,26 +298,30 @@ _ENTRIES = [
         "cells; of a dozen more checked in round 3, RT-Pose measures too slow a speed range to leave noise-only "
         "cells and RaDelft, K-Radar and HuPR need an access request. On CARRADA maps CA, OS and log land at 0.82-1.06x at 1e-2 and find 99-100 % of labelled objects "
         "(chance 44-54 %).",
-        to_prove="A second, different radar: multi-channel raw data from a still platform, without persistent "
-                 "spurs, with 10-30 million noise-only cells, within 2x at 1e-3, 1e-4 and 1e-5 (upper limit "
-                 "included) on an untouched exam scored once; then an independent review. No reachable public "
-                 "dataset qualifies; the options need an access request by the owner: RaDelft (4TU request "
-                 "form), K-Radar (on request) and HuPR (gated, institutional request; same chip family as the "
-                 "AWR1843, so a weak second radar).",
-        scope="CA, OS and log-CFAR with equalise=True (measured looks, balanced channels and their neighbours) on raw TI AWR1843 77 GHz "
-              "noise; plain Doppler-only CFAR on KTH/SAAB 77 GHz noise; plain CFAR on CARRADA's archived maps.",
+        to_prove="An independent review of the 16 Dec 2026 bar changes and the ten-box table (docs/validation.md, "
+                 "section 8). Beyond stable: another radar's raw noise (multi-channel, still platform, no "
+                 "persistent spurs, 10-30 million noise-only cells) would extend the scope; RaDelft, K-Radar and "
+                 "HuPR need an access request.",
+        scope="False-alarm control at 1e-3 to 1e-5 on the TI AWR1843 (77 GHz, Gao et al. recordings) with "
+              "equalise=True and balanced channels (CA, OS and log-CFAR); other radars not validated; 1e-6 "
+              "reported, not validated. Also seen: plain Doppler-only CFAR on KTH/SAAB 77 GHz noise (too few "
+              "cells for strict rates) and plain CFAR on CARRADA's archived maps.",
         datasets=("TI AWR1843 raw ADC (Gao et al.)", "KTH/SAAB 77 GHz", "CARRADA 77 GHz maps",
                   "Glasgow 5.8 GHz and Rad-R 77 GHz (tried, unusable for this test)"),
         bar="Measured false-alarm rate within 2x of the design rate at 1e-3, 1e-4 and 1e-5, upper 95 % limit (the "
-            "larger of exact and block-bootstrap) included, on raw noise from two radars, method fixed on tuning "
-            "recordings and scored once on an untouched final exam; 1e-6 reported, not required. (Changed on "
-            "16 Dec 2026 by the owner, after the exams; the bar first written was 1e-4 and 1e-6.)",
+            "larger of exact and block-bootstrap) included, on raw receiver noise, method fixed on tuning "
+            "recordings and scored once on an untouched final exam; 1e-6 reported, not required. (Changed twice "
+            "on 16 Dec 2026 by the owner, after the exams: the bar first written was 1e-4 and 1e-6 on two "
+            "different radars; the second-radar requirement was then dropped.)",
         evidence_test="tests/test_validation_cfar_noise.py",
         final_exam="TI AWR1843: first exam (5 recordings, round 1, failed, now tuning data); second exam "
-                   "GAO_EXAM2_SEQUENCES (12 recordings, scored once in round 2: passes at 1e-4, fails at 1e-6); "
-                   "third exam GAO_EXAM3_SEQUENCES (2 recordings, scored once in round 3: passes at 1e-4, too "
-                   "small to test 1e-6)",
-        not_covered="1e-6 within 2x on any radar (reported only); 1e-5 without the radar's own mover checks "
+                   "GAO_EXAM2_SEQUENCES (12 recordings, scored once in round 2: passes at 1e-3, 1e-4 and 1e-5, fails "
+                   "at 1e-6); "
+                   "third exam GAO_EXAM3_SEQUENCES (2 recordings, scored once in round 3: passes at 1e-3 and 1e-4, "
+                   "undecided at 1e-5, too small to test 1e-6)",
+        not_covered="Other radars not validated (all evidence is from the TI AWR1843; another receiver's noise "
+                    "and spurs may differ: measure the rate on its noise-only cells first); "
+                    "1e-6 within 2x on any radar (reported only); 1e-5 without the radar's own mover checks "
                     "(labels alone: 3.43x); the persistent fixed-cell signals that remain (a noise-only "
                     "rule question); anything but the TI AWR1843 for equalise, measured looks and "
                     "balancing; detection probability with balancing on real targets; movers that are never "
