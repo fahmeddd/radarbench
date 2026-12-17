@@ -6,8 +6,8 @@ authors:
   - family-names: Ahmed
     given-names: Fahim
     alias: fahmeddd
-version: 0.3.0
-date-released: 2026-12-13
+version: 0.4.0
+date-released: 2026-12-17
 license: MIT
 repository-code: "https://github.com/fahmeddd/radarbench"
 url: "https://fahmeddd.github.io/radarbench/"

@@ -77,7 +77,7 @@ from .tracking_gnn import GNNTracker, make_tracker
 from .waveforms import (FMCW, PMCW, TDMMIMO, C, CWDoppler, LFMPulse, MismatchedFilter, NLFMPulse, PhaseCodedPulse,
                         Pulsed, RectPulse, SteppedFrequency, Waveform, barker, codes, frank, p4, ula, ura)
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 
 def range_fft(raw, waveform, window="default", n_fft=None):

@@ -8,6 +8,12 @@ only fix bugs.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
+First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and
+Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install from source with
+`pip install "git+https://github.com/fahmeddd/radarbench@v0.4.0"`.
+
 ### Fixed (Studio review, 16 Dec 2026)
 - **Studio's CFAR maturity lines now follow the registry's whole CFAR scope.** They said "within CFAR's stable
   claim" for single options (e.g. looks=balanced) even at Studio's default Pfa 1e-6, which the claim does not

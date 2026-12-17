@@ -92,7 +92,10 @@ jobs:
   pypi:
     name: Publish to PyPI
     needs: [dist, test-dist, studio]
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Runs only once PyPI trusted publishing is set up (see the top of this file) and the repository
+    # variable PUBLISH_TO_PYPI is "true" (Settings > Secrets and variables > Actions > Variables).
+    # Until then, tag releases still create the GitHub release and attach the Studio installers.
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_TO_PYPI == 'true'
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -164,7 +167,7 @@ jobs:
 
   github-release:
     name: GitHub Release with assets
-    needs: [dist, studio, pypi]
+    needs: [dist, test-dist, studio]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

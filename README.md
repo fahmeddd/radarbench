@@ -28,7 +28,7 @@ reviewed its development. Developed with AI-assisted coding.
   stable parts are being re-audited against a stricter ten-box bar: see [What's proven, and what's not yet](https://fahmeddd.github.io/radarbench/maturity/)
   and [RadarBench on real data](https://fahmeddd.github.io/radarbench/validation/)
 - **Dependency:** NumPy only (matplotlib for plots, PySide6 + pyqtgraph for Studio)
-- **License:** MIT · **Python:** 3.10+ · **Version:** 0.3.0
+- **License:** MIT · **Python:** 3.10+ · **Version:** 0.4.0
 - **Documentation site:** <https://fahmeddd.github.io/radarbench/>
 - **Docs in the repository:** [tutorials](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md), [theory](https://github.com/fahmeddd/radarbench/blob/main/docs/theory.md),
   [supported radars](https://github.com/fahmeddd/radarbench/blob/main/docs/devices.md), [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/studio.md),
@@ -485,7 +485,7 @@ If RadarBench helps your work, please cite it:
   author  = {Ahmed, Fahim},
   title   = {{RadarBench}: an open-source radar signal-processing toolkit in Python},
   year    = {2026},
-  version = {0.3.0},
+  version = {0.4.0},
   url     = {https://github.com/fahmeddd/radarbench},
   license = {MIT},
   note    = {AI-assisted development}
