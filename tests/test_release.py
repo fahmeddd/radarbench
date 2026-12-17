@@ -98,3 +98,32 @@ def test_workflows_are_valid_yaml_and_use_no_cache_provider():
     assert "pytest -q -p no:cacheprovider tests" in ci
     for v in ("3.10", "3.11", "3.12", "3.13"):
         assert f'"{v}"' in ci
+
+
+def test_installer_workflow_smoke_tests_every_installer_before_upload():
+    """installers.yml: manual + release triggers, called by release.yml, and in every build job the
+    wrapped installer is smoke-tested (packaging/smoke_test.py) before the upload step."""
+    yaml = pytest.importorskip("yaml")
+    wf = ROOT / ".github" / "workflows"
+    d = yaml.safe_load((wf / "installers.yml").read_text(encoding="utf-8"))
+    on = d.get("on", d.get(True))
+    assert "workflow_dispatch" in on and on["release"]["types"] == ["published"] and "workflow_call" in on
+    for job in ("windows", "macos", "linux"):
+        steps = d["jobs"][job]["steps"]
+        runs = [s.get("run", "") for s in steps]
+        smoke = next(i for i, r in enumerate(runs) if "packaging/smoke_test.py" in r)
+        upload = next(i for i, s in enumerate(steps) if s.get("uses", "").startswith("actions/upload-artifact@"))
+        assert smoke < upload, job
+        for s in steps:
+            if "uses" in s:
+                assert re.search(r"@v\d+$", s["uses"]), s["uses"]
+    assert d["jobs"]["attach"]["permissions"] == {"contents": "write"}
+    rel = yaml.safe_load((wf / "release.yml").read_text(encoding="utf-8"))
+    assert rel["jobs"]["installers"]["uses"] == "./.github/workflows/installers.yml"
+    # the files the jobs use exist
+    for f in ("packaging/studio.spec", "packaging/smoke_test.py", "packaging/windows/radarbench_studio.iss",
+              "packaging/linux/make_tarball.sh", "packaging/linux/install.sh", "packaging/icons/radarbench_studio.ico",
+              "packaging/icons/radarbench_studio.icns", "packaging/icons/radarbench_studio.png"):
+        assert (ROOT / f).is_file(), f
+    iss = (ROOT / "packaging/windows/radarbench_studio.iss").read_text(encoding="utf-8")
+    assert "{group}" in iss and "{uninstallexe}" in iss and "LicenseFile=LICENSE" in iss

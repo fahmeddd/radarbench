@@ -10,6 +10,13 @@ __pycache__/
 build/
 dist/
 *.whl
+# Studio installers (packaging/, .github/workflows/installers.yml): never commit the built apps
+/release/
+/dmg/
+.venv-build/
+*.dmg
+*-setup.exe
+RadarBenchStudio-*.tar.gz
 
 # Virtual environments
 .venv/
@@ -29,6 +36,7 @@ Thumbs.db
 *.png
 !docs/img/**/*.png
 !radarbench/studio/assets/*.png
+!packaging/icons/*.png
 
 # Internal team coordination notes: never published
 .team/

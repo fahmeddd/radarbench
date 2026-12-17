@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=RadarBench Studio
+GenericName=Radar processing A/B workbench
+Comment=Compare two radar processing chains on the same data
+Exec="@EXEC@"
+Icon=@ICON@
+Terminal=false
+Categories=Science;Education;Development;
