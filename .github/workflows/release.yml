@@ -183,6 +183,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -l assets
+          # A release made by hand on GitHub (Releases > Draft a new release) already exists when this
+          # runs: then just add the files to it.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" assets/* --clobber
+            exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" assets/* \
             --title "RadarBench $GITHUB_REF_NAME" \
             --notes "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md). Studio apps are unsigned: see [Install Studio](https://github.com/${GITHUB_REPOSITORY}#install-studio) in the README for how to open them: Windows (More info -> Run anyway), macOS (right-click -> Open; macOS 15+: System Settings > Privacy & Security > Open Anyway)." \
