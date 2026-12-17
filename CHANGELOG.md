@@ -8,6 +8,33 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (verified ports of published angle methods, 16 Dec 2026)
+- **`radarbench.angle_doatools`**: a port of doatools.py (Mianzhi Wang, MIT): MUSIC, Min-Norm,
+  root-MUSIC, ESPRIT (least squares and total least squares, row weights), MVDR, Bartlett, spatial
+  smoothing, MDL/AIC, CML, AML and WSF, and the deterministic, stochastic and stochastic-uncorrelated
+  Cramér–Rao bounds. **`radarbench.angle_cleansc`**: CLEAN-SC from Acoular (BSD-3).
+  **`radarbench.angle_srp`**: SRP-PHAT from pyroomacoustics (MIT). Licence notices in
+  `THIRD_PARTY_LICENSES`; credit in the README and docs.
+- `angle.estimate_angles(..., method=...)` accepts the ported methods (`angle.PORTED_METHODS`; opt-in,
+  uniform linear arrays): `"doatools_bartlett"`, `"doatools_mvdr"`, `"doatools_music"`, `"min_norm"`,
+  `"doatools_root_music"`, `"doatools_esprit"`, `"esprit_tls"`, `"cml"`, `"aml"`, `"wsf"`, `"clean_sc"`,
+  `"srp_phat"`.
+- Equivalence with the libraries, under a bar committed before any comparison
+  (`tests/beamforming_bar.json`): 0 mismatches in 406 comparisons on seeded scenarios and 8,364 on the 246
+  real TI AWR1843 pair snapshots (doatools bit-identical). `tests/angle_ports_golden.json`
+  (`benchmarks/angle_ports_golden.py`) lets `tests/test_angle_ports.py` run without the libraries.
+- A bug in doatools' row-weighted ESPRIT (in-place weighting of overlapping views) is fixed in the port and
+  shown in a test.
+- `radarbench.validation.angle_ports` (lockstep against the libraries), `angle_theory` (RMSE against the
+  CRB, resolution against the beamscan and Smith limits), `angle_real` (single objects, pairs and per-object
+  speed on the TI AWR1843 with camera truth; cluster-bootstrap intervals).
+- `calibration.estimate_calibration_toeplitz`: blind gain and phase calibration of a uniform linear array
+  (Paulraj & Kailath 1985); on the TI data it finds the same receiver phase pattern as the camera-based fit.
+- Results (docs/validation.md, section 11): every estimator within 1.38x the CRB; no port beats the
+  default on real data, so **the default is unchanged** (root-MUSIC). New finding: root-MUSIC *without*
+  smoothing separates 76 % of the close real pairs (a29ca90's best was 64 %). Both angle entries stay beta
+  pending an independent review.
+
 ### Changed (CFAR stable bar, 16 Dec 2026, owner decision)
 - **The CFAR stable bar is now 1e-3, 1e-4 and 1e-5** (measured false-alarm rate within 2x of design, upper 95 %
   limit included); 1e-6 is reported, not required. Why: RadarBench is mostly used on short-range radars with a

@@ -332,6 +332,60 @@ mvdr(auto) range err -0.004 m, velocity err -0.007 m/s, angle err +0.02 deg
 mvdr(auto) range err +0.002 m, velocity err +0.006 m/s, angle err +0.08 deg
 ```
 
+## 8. Methods ported from other libraries
+
+RadarBench also carries faithful ports of published open-source direction-finding code, each
+checked against its library's own output (to 1e-9 on spectra and 1e-6° on angles; see
+[section 11 of the real-data page](validation.md)). They are opt-in through
+`estimate_angles(..., method=...)` and work on uniform linear arrays:
+
+| `method=` | from | what it does |
+|---|---|---|
+| `"doatools_bartlett"`, `"doatools_mvdr"`, `"doatools_music"` | doatools.py (MIT) | the same spectra as above, with doatools' peak picking |
+| `"min_norm"` | doatools.py | MUSIC using one special noise vector (first element 1, smallest length): fewer false peaks |
+| `"doatools_root_music"` | doatools.py | root-MUSIC (agrees with RadarBench's `"root_music"` to the last bit on the TI data) |
+| `"doatools_esprit"`, `"esprit_tls"` | doatools.py | ESPRIT with row weights, least squares or total least squares |
+| `"cml"`, `"aml"`, `"wsf"` | doatools.py | maximum likelihood (deterministic, stochastic) and weighted subspace fitting: search the angles directly, started from root-MUSIC |
+| `"clean_sc"` | Acoular (BSD-3) | CLEAN-SC: peel off the strongest source and everything coherent with it, repeat |
+| `"srp_phat"` | pyroomacoustics (MIT) | beamscan after keeping only each antenna's phase |
+
+`radarbench.angle_doatools` also holds doatools' Cramér–Rao bounds; RadarBench's own
+`crb_angle_deg` (an independent derivation) agrees with them to 1e-9.
+
+**A weak object next to a strong one.** A uniform array's first sidelobe is 13 dB below its main
+beam, so an object 18 dB weaker, 22° away, sits among the strong one's sidelobes. Beamscan still
+finds two peaks, but the weak one is pulled about a degree off; the subspace and
+maximum-likelihood methods place it correctly.
+
+```python
+rng = np.random.default_rng(4)
+a = angle.cfg_steering(wf, [0.0, 22.0])
+s = (rng.standard_normal((64, 2)) + 1j * rng.standard_normal((64, 2))) / np.sqrt(2)
+s *= np.sqrt(10 ** (np.array([30.0, 12.0]) / 10))            # 30 dB and 12 dB per antenna
+x = s @ a + (rng.standard_normal((64, 8)) + 1j * rng.standard_normal((64, 8))) / np.sqrt(2)
+for m in ("beamscan", "wsf", "min_norm", "doatools_esprit"):
+    est = angle.estimate_angles(x, wf, 2, m)
+    print(f"{m:16s} {np.round(est, 2)}")
+assert abs(angle.estimate_angles(x, wf, 2, "wsf")[1] - 22.0) < 0.3
+assert abs(angle.estimate_angles(x, wf, 2, "beamscan")[1] - 22.0) > 0.5
+```
+
+```text
+beamscan         [-0.   21.13]
+wsf              [ 0.   22.07]
+min_norm         [-0.  22.2]
+doatools_esprit  [ 0.   22.06]
+```
+
+**One fix to doatools.** doatools' default ESPRIT (row weights on) multiplies two overlapping
+views of the same array in place, so the shared rows are weighted twice and the angles come out
+wrong even at high SNR. The port weights copies; without row weights it matches doatools bit for
+bit. (`tests/test_angle_ports.py::test_doatools_esprit_row_weight_fix` shows both.)
+
+**On real data** (TI AWR1843, camera truth, section 11): none of the ports beat RadarBench's
+default, root-MUSIC, on single objects or on two people closer than a beamwidth, so the default
+did not change.
+
 ## Which method when?
 
 | situation | method |
@@ -342,6 +396,7 @@ mvdr(auto) range err +0.002 m, velocity err +0.006 m/s, angle err +0.08 deg
 | coherent sources (multipath) | any subspace method with `smoothing=True`; `unitary_esprit` handles a pair as-is |
 | one snapshot, close sources, any geometry | `iaa` (with `refine=True` for accuracy and to split a merged pair) |
 | 2-D rectangular array | `unitary_esprit` (paired az/el), `iaa`, `music` |
+| a weak object near a strong one, many snapshots | `wsf`, `aml`, `cml` (ported from doatools), `root_music` |
 
 References: H. L. Van Trees, *Optimum Array Processing*, Wiley 2002;
 A. J. Barabell 1983; M. Haardt & J. A. Nossek 1995; M. D. Zoltowski, M. Haardt

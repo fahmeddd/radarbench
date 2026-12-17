@@ -117,6 +117,10 @@ SLOW = (
     "test_validation_tracking_stonesoup.py::test_carrada_people_radarbench_vs_stonesoup_same_detections",
     "test_validation_tracking_stonesoup.py::test_gao_cyclist_radarbench_vs_stonesoup_same_detections",
     "test_validation_two_target_angle.py::test_real_two_people_closer_than_a_beamwidth",
+    "test_validation_angle_ports.py::test_short_held_out_recordings_singles",
+    "test_validation_angle_ports.py::test_small_pair_recordings",
+    "test_validation_angle_ports.py::test_ports_match_libraries_on_real_pair_snapshots",
+    "test_validation_angle_ports.py::test_full_held_out_and_pairs_reproduce_the_headline_numbers",
     "test_vitals.py::test_real_all_recordings_pooled",
 )
 

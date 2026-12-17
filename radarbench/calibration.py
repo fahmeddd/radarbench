@@ -68,6 +68,59 @@ def estimate_calibration(snapshot: np.ndarray, wf, az_deg: float = 0.0, el_deg: 
     return c
 
 
+def estimate_calibration_toeplitz(cov: np.ndarray, amplitude: bool = True, n_iter: int = 50,
+                                  remove_ramp: bool = True) -> np.ndarray:
+    """Blind gain and phase calibration of a uniform linear array from its covariance (no reference
+    target, no known angle): the Toeplitz method of Paulraj & Kailath (ICASSP 1985).
+
+    First principles. For a uniform linear array, sources that are uncorrelated with each other and
+    white noise give a covariance whose value depends only on the *distance* between two elements:
+    ``R[i, j] = r(j - i)``, the same along every diagonal (a Toeplitz matrix). Unknown channel errors
+    ``g_i exp(j phi_i)`` turn it into ``R~[i, j] = g_i g_j exp(j (phi_i - phi_j)) r(j - i)``, which breaks
+    that pattern. So: the gains come from the diagonal (``R~[i, i] = g_i^2 r(0)``), and the phases from
+    making every diagonal constant again: alternately estimate each diagonal's common phase and solve
+    the per-channel phases by least squares, weighting each entry by its size.
+
+    Pass the covariance of many snapshots from many directions (for example, summed over many
+    detections), in left-to-right element order. A phase that grows in a straight line across the
+    array cannot be seen this way (it only shifts every source's angle, and the result is still
+    Toeplitz); with ``remove_ramp`` the answer has none, so pointing is left untouched.
+    Returns the per-channel correction (multiply the data by it), channel 0 = 1.
+    """
+    r = np.asarray(cov, dtype=complex)
+    n = r.shape[0]
+    g = np.sqrt(np.maximum(np.real(np.diag(r)), 1e-300))
+    g = g / g[0]
+    phi = np.zeros(n)
+    ii, jj = np.triu_indices(n, 1)
+    lag = jj - ii
+    w = np.abs(r[ii, jj])
+    # least squares for phi from (phi_i - phi_j) = residual phase, with phi_0 = 0
+    design = np.zeros((len(ii), n))
+    design[np.arange(len(ii)), ii] = 1.0
+    design[np.arange(len(ii)), jj] = -1.0
+    design = design[:, 1:]
+    sw = np.sqrt(w)
+    for _ in range(int(n_iter)):
+        rot = r[ii, jj] * np.exp(-1j * (phi[ii] - phi[jj]))
+        psi = np.zeros(n)
+        for k in range(1, n):
+            psi[k] = np.angle(np.sum(rot[lag == k]))
+        res = np.angle(r[ii, jj] * np.exp(-1j * psi[lag]))
+        sol = np.linalg.lstsq(design * sw[:, None], res * sw, rcond=None)[0]
+        new = np.r_[0.0, sol]
+        if np.max(np.abs(new - phi)) < 1e-12:
+            phi = new
+            break
+        phi = new
+    if remove_ramp:
+        idx = np.arange(n)
+        phi = phi - np.polyval(np.polyfit(idx, phi, 1), idx)
+        phi = phi - phi[0]
+    c = np.exp(-1j * phi) / (g if amplitude else 1.0)
+    return c / c[0]
+
+
 def apply_calibration(data: np.ndarray, cal: np.ndarray, channel_axis: int = 0) -> np.ndarray:
     """Multiply each channel of range-compressed / range-Doppler ``data`` by its correction."""
     shape = [1] * data.ndim

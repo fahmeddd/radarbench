@@ -153,6 +153,9 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `processing` | windows (Hann … Taylor, Chebyshev, Kaiser), static-clutter notch, MTI cancellers, Doppler, range–Doppler | **stable** |
 | `cfar` | CA, OS, GO, SO and log detectors, 1-D and 2-D, thresholds from exact Pfa maths, noise averaging measured from a map (`estimate_n_integrated`), range-floor equalisation for uneven noise (`equalise=True`) | *beta* |
 | `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement (with split starts for close pairs), Cramér–Rao bound, MDL source counting, beam patterns | **stable** (separating close objects: *beta*) |
+| `angle_doatools` | ports of doatools.py (MIT): MUSIC, Min-Norm, root-MUSIC, ESPRIT (LS/TLS), MVDR, CML, AML, WSF, spatial smoothing, MDL/AIC, Cramér–Rao bounds; `estimate_angles(method=...)`; checked against doatools | *beta* (verified port, review pending) |
+| `angle_cleansc` | CLEAN-SC ported from Acoular (BSD-3): a weak source next to a strong one | *beta* (verified port, review pending) |
+| `angle_srp` | SRP-PHAT ported from pyroomacoustics (MIT) | *beta* (verified port, review pending) |
 | `beamforming` | adaptive beamformers (MVDR, LCMV, sidelobe canceller), sparse arrays, beam squint vs true time delay | *beta* |
 | `clutter`, `multipath`, `interference` | ground, sea and rain clutter; two-ray multipath; other radars as interferers and ways to remove them | *beta* |
 | `platform`, `scanning` | a radar on a moving vehicle; a rotating or scanning antenna | *beta* |
@@ -170,7 +173,7 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | **stable** |
 | `sar` | synthetic-aperture imaging by backprojection | **stable** |
 | `ambiguity` | staggered-PRF unwrapping, ambiguity function | **stable** |
-| `calibration` | receive-channel calibration from a reference target (fixed or moving) | **stable** |
+| `calibration` | receive-channel calibration from a reference target (fixed or moving), or blind from many detections (Toeplitz, Paulraj & Kailath) | **stable** |
 | `budget` | radar equation, noise, processing gain, Albersheim, detectability factor, max range per target type | **stable** |
 | `detection_theory` | exact Pd vs SNR for Swerling 0–4 (coherent/non-coherent), ROC, required SNR (exact + Shnidman), integration and fluctuation loss, M-of-N | **stable** |
 | `simulate` | raw data for every radar type (motion, folding, blind range, 3-D, MIMO) | **stable** |
@@ -412,6 +415,15 @@ RadarBench builds on other people's work, credited in detail in
   MIT licence): `radarbench.tracking_gnn` is a port of its global nearest neighbour
   tracker (version 1.9.1), adapted with credit; its licence notice is in
   [THIRD_PARTY_LICENSES](https://github.com/fahmeddd/radarbench/blob/main/THIRD_PARTY_LICENSES).
+- **doatools.py** by Mianzhi Wang (https://github.com/morriswmz/doatools.py, MIT licence):
+  `radarbench.angle_doatools` ports its direction finding methods (MUSIC, root-MUSIC, ESPRIT,
+  Min-Norm, MVDR, CML, AML, WSF, spatial smoothing, MDL/AIC) and Cramér–Rao bounds.
+- **Acoular** by the Acoular Development Team (https://github.com/acoular/acoular, BSD 3-Clause
+  licence): `radarbench.angle_cleansc` ports its CLEAN-SC deconvolution.
+- **pyroomacoustics** by EPFL-LCAV, Robin Scheibler and contributors
+  (https://github.com/LCAV/pyroomacoustics, MIT licence): `radarbench.angle_srp` ports its SRP-PHAT.
+  These three ports are checked against the libraries' own outputs (docs/validation.md, section 11);
+  their licence notices are in THIRD_PARTY_LICENSES.
 - **Published measurements** used by the simulators (Barbosa et al.,
   Semkin et al., Ritchie et al. / UCL NetRAD, Pennycuick, MITRE gait studies)
   and the **textbooks** behind the standard methods (Richards, Skolnik,

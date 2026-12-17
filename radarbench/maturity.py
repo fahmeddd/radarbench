@@ -345,28 +345,69 @@ _ENTRIES = [
         test="tests/test_validation_raw_adc.py::test_every_angle_method_matches_the_camera",
         not_covered="Two or more objects in one cell (beta entry below); elevation; other arrays."),
     Maturity(
-        "Angle: separating objects closer than a beamwidth", "radarbench.angle.estimate_angles", BETA,
-        "MUSIC, root-MUSIC, ESPRIT, IAA and maximum-likelihood refinement resolve close sources and approach the "
-        "Cramer-Rao bound in simulation. On real raw TI AWR1843 recordings with several people and cyclists "
-        "(camera truth): 246 pairs in 234 frames from 19 distinct object pairs, median 5.5 deg apart (the beam is "
-        "14.3 deg wide). Both angles within 3 deg: Bartlett 0.01, MVDR 0.10, MUSIC 0.23, root-MUSIC 0.48, ESPRIT "
-        "0.54, unitary ESPRIT 0.60, IAA 0.11, IAA + split-start ML refinement (refine=True) 0.64 (95 % CI "
-        "0.58-0.70; 0.43-0.78 counting object pairs as the independent unit); chance 0.07 or less. Needs a "
-        "channel phase calibration (fitted on a different recording) and 27-cell snapshots; with the default "
-        "3x3 cells IAA + ML reaches 0.35. One recording (pbms007) only about 0.2.",
-        to_prove="An untouched final-exam recording, many more independent object pairs (19 now), the default "
-                 "snapshot size, and a truth better than the camera (only 64 % of single objects are within "
-                 "3 deg of it).",
+        "Angle: separating objects closer than a beamwidth (real-data performance)", "radarbench.angle.estimate_angles",
+        BETA,
+        "Simulation: root-MUSIC, ESPRIT, WSF, AML, CML and IAA + ML resolve two equal sources at 1.2-1.3 deg "
+        "(50 % point, 20 dB, 27 snapshots), 1.2-1.4x Smith's statistical resolution limit; beamscan only from 12.9 deg "
+        "(theory 12.0); RMSE within 1.38x the Cramer-Rao bound wherever resolved. Real raw TI AWR1843 recordings "
+        "with several people and cyclists (camera truth): 246 pairs in 234 frames from 18 object pairs (a29ca90 "
+        "set), median 5.5 deg apart (beam 14.3 deg). Both angles within 3 deg: the default (root-MUSIC, no "
+        "smoothing) 0.76 (95 % CI over object pairs 0.49-0.91; chance 0.09), ESPRIT 0.79, IAA + ML 0.64, every "
+        "ported method 0.01-0.76 (none better than the default). Per-object speed from the separated beams: "
+        "median |error| 0.24 m/s against the labelled range rate, worse than simply taking the pair's mean speed "
+        "(0.03 m/s). Needs the channel phase calibration (uncalibrated: 0.52) and 27-cell snapshots.",
+        to_prove="An untouched recording with close pairs (none of the 16 unused Gao recordings has any: checked "
+                 "from labels before scoring), many more independent object pairs (18 now), a per-object speed "
+                 "estimate better than the pair's mean, and a truth better than the camera.",
         scope="Two objects in one range-Doppler neighbourhood, 2-14 deg apart, 8-element array (TI AWR1843).",
         datasets=("TI AWR1843 raw ADC multi-object recordings, Gao et al. (camera truth)",),
-        evidence_test="tests/test_validation_two_target_angle.py",
+        evidence_test="tests/test_validation_angle_ports.py",
         not_covered="Counting the objects (MDL over-counts people); three or more objects; other arrays; "
-                    "velocity (no per-object velocity is scored, only angles).",
+                    "per-object velocity (reported: worse than the mean speed).",
+        evidence_type=REAL_DATA),
+    Maturity(
+        "Angle: verified ports of published methods (doatools, Acoular, pyroomacoustics)",
+        "radarbench.angle_doatools / radarbench.angle_cleansc / radarbench.angle_srp", BETA,
+        "Bar set 16 Dec 2026 17:35 CST before any comparison (tests/beamforming_bar.json). Equivalence: 0 "
+        "mismatches in 406 comparisons on 12 seeded scenarios (4-10 elements, 1-3 sources, 1-100 snapshots, "
+        "coherent and not) and 8,364 comparisons on all 246 real TI pair snapshots; doatools spectra, angles, "
+        "smoothing, MDL/AIC, CML/AML/WSF and the three CRBs bit-identical, pyroomacoustics SRP-PHAT 2e-15 and MUSIC "
+        "1e-12 relative, Acoular CLEAN-SC the same components within 1.4e-7 (Acoular's 32-bit map). One "
+        "deliberate fix: doatools' row-weighted ESPRIT double-weights overlapping rows (shown in a test). Theory "
+        "(simulation, 8 elements, 27 snapshots): every listed estimator within 1.38x the stochastic CRB wherever "
+        "it resolves 95 % of trials; WSF and AML resolve two sources at 1.30-1.35x Smith's limit; beamscan within "
+        "8 % of its asymptotic limit. RadarBench's own CRB equals doatools' to 1e-9. Real data (TI AWR1843, "
+        "camera): no port beats the default on held-out single objects (default 1.42 deg median error [1.15, "
+        "2.20], 72 objects, chance 15.8 deg) or on the pairs, so the default is unchanged (the pre-registered "
+        "rule). Final exam (7 untouched recordings, scored once): default 1.41 deg [1.18, 1.69], 64 objects; "
+        "speed against the labelled range rate +0.03 m/s [-0.01, 0.07].",
+        to_prove="The independent review (box 9): re-derive the equivalence on a fresh simulated scenario of the "
+                 "reviewer's own choosing (radarbench.validation.angle_ports.lockstep), the untouched test of "
+                 "the port claim, and check the licences.",
+        scope="Verified ports of doatools.py (commit 9469db2), Acoular 26.08 CLEAN-SC and pyroomacoustics 0.11.0 "
+              "SRP-PHAT, narrowband, uniform linear arrays; at the CRB in simulation; real-data accuracy on the "
+              "TI AWR1843 reported, not claimed.",
+        bar="Port correctness (spectra 1e-9 relative, angles 1e-6 deg, CRB 1e-9, Acoular CLEAN-SC 1e-6 for its "
+            "32-bit map); RMSE at most 1.5x the stochastic CRB above threshold; beamscan resolution within 15 % "
+            "of theory, WSF/AML within 0.5-2x Smith's limit; real data reported with the default-switch rule.",
+        datasets=("doatools.py, Acoular, pyroomacoustics (reference output)",
+                  "TI AWR1843 raw ADC, Gao et al. (camera truth)"),
+        evidence_test="tests/test_angle_ports.py",
+        final_exam="The untouched test for the port claim is the reviewer's fresh simulated scenario (no untouched "
+                   "real pair data exists). Single-object accuracy: final exam of 7 untouched recordings, scored "
+                   "once after the decision.",
+        not_covered="doatools' 2-D, coarray, sparse and near-field estimators; Acoular's other beamformers and "
+                    "its wideband use; pyroomacoustics' wideband methods (CSSM, WAVES, TOPS, FRIDA); non-uniform "
+                    "arrays; doatools' row-weighted ESPRIT as written (fixed here).",
         evidence_type=REAL_DATA),
     Maturity(
         "Beamforming (adaptive nulling, arrays, beam squint)", "radarbench.beamforming", BETA,
-        "Nulls, gains and the Reed-Mallett-Brennan rule match theory in simulation.",
-        to_prove="A real array recording with a known interferer or target directions.",
+        "Nulls, gains and the Reed-Mallett-Brennan rule match theory in simulation. December 2026 search for a "
+        "reference: doatools.py, Acoular and pyroomacoustics have no adaptive nulling to compare with on radar "
+        "data (CLEAN-SC, now ported, is source mapping, not nulling), and no public array recording with a known "
+        "interferer was found.",
+        to_prove="A real array recording with a known interferer or target directions, or a published reference "
+                 "implementation of the adaptive beamformers to compare against.",
         evidence_test="tests/test_beamforming.py", evidence_type=SIMULATION),
     Maturity(
         "Point clouds from raw data", "radarbench.pointcloud", BETA,
@@ -473,7 +514,9 @@ _ENTRIES = [
         "Recovers known gain and phase errors in simulation. On real raw TI AWR1843 data a phase calibration "
         "fitted on one recording (a walking person, camera angle as reference) and applied unchanged to another "
         "(a cyclist) brings ESPRIT into line with the other eight angle methods (median gap to Bartlett 0.73 deg "
-        "to 0.10 deg).",
+        "to 0.10 deg). Blind calibration (estimate_calibration_toeplitz, Paulraj & Kailath 1985; no camera, no "
+        "known angle) fitted on the same recording finds the same receiver zigzag (every channel within 5.2 deg of the camera fit) "
+        "and gives the same two-object separation (0.79 vs 0.76, intervals overlapping).",
         scope="Receiver phase calibration of a TI AWR1843 board from a recording with camera angles.",
         datasets=("TI AWR1843 raw ADC, Gao et al. (camera truth)",),
         test="tests/test_validation_raw_adc.py::test_calibration_fitted_on_one_recording_fixes_esprit_on_another",

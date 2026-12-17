@@ -2678,6 +2678,230 @@ pyroomacoustics methods on uniform linear arrays; at the CRB in simulation; real
 separation on TI AWR1843 reported, not claimed". Beamforming (adaptive nulling): expected to stay beta,
 since no reference implementation with real array data and a known interferer was found.
 
+### Results: port correctness (16 December 2026)
+
+*Credit: `radarbench.angle_doatools` is adapted from doatools.py (Mianzhi Wang, MIT),
+`radarbench.angle_cleansc` from Acoular (Acoular Development Team, BSD-3-Clause) and
+`radarbench.angle_srp` from pyroomacoustics (EPFL-LCAV, Robin Scheibler and contributors, MIT);
+the notices are in `THIRD_PARTY_LICENSES`.*
+
+`radarbench.validation.angle_ports` feeds identical inputs to each port and to the real library
+and compares every output.
+
+| inputs | comparisons | mismatches | largest difference |
+|---|---|---|---|
+| 12 seeded scenarios (4-10 elements, 1-3 sources, 1-100 snapshots, −5 to 30 dB, 3 coherent) | 406 | **0** | doatools: 0 (bit-identical) except one ESPRIT angle at 7e-15°; pyroomacoustics SRP-PHAT 2e-15, MUSIC 2e-12 relative; Acoular CLEAN-SC 1.1e-7 relative, same components |
+| all 246 real TI AWR1843 pair snapshots (a29ca90 set) | 8,364 | **0** | doatools: 0 everywhere; SRP-PHAT 1.8e-15, MUSIC 1.3e-13; CLEAN-SC 1.4e-7, same components |
+
+Every doatools output (spectra, picked peaks with and without grid refinement, root-MUSIC,
+ESPRIT LS and TLS, spatial smoothing, MDL/AIC, CML, AML, WSF, and the three Cramér–Rao bounds) was
+bit-identical. The pyroomacoustics MUSIC comparison is RadarBench's *own* `music_spectrum` against
+pyroomacoustics (a second, independent reference): 2e-12 relative, because pyroomacoustics projects
+with `I − E_s E_s^H` and RadarBench with `E_n E_n^H`. CLEAN-SC differs only in Acoular's 32-bit map.
+
+**One bug found in doatools, and fixed in the port.** doatools' default ESPRIT (row weights on)
+takes the two sub-arrays as *views* of the same matrix and multiplies them in place. The sub-arrays
+overlap, so the shared rows are weighted twice. On two sources at −3° and +5° (8 elements, 23 dB, 200
+snapshots) doatools returns −6.4° and +8.4°; without row weights −3.0° and +5.0°. The port weights
+copies (the textbook formula); it is checked bit for bit against doatools where the bug cannot act
+(no row weights, or sub-arrays that do not overlap), and against the textbook formula otherwise
+(`tests/test_angle_ports.py::test_doatools_esprit_row_weight_fix`).
+
+RadarBench's own CRB (`angle.crb_angle_deg`, an independent derivation) equals doatools' to 1e-9 on
+20 random scenarios, deterministic and stochastic.
+
+### Results: theory (simulation, 8 elements, 27 snapshots)
+
+**RMSE ÷ stochastic CRB** (larger of the two sources; in brackets the fraction of 400 trials
+resolved). Bar: at most 1.5 wherever at least 95 % are resolved.
+
+| estimator | A, 0 dB | A, 10 dB | A, 20 dB | B, 10 dB | B, 20 dB | B, 30 dB |
+|---|---|---|---|---|---|---|
+| root-MUSIC (RadarBench and doatools, identical) | 0.94 (1.00) | 1.06 (1.00) | 0.99 (1.00) | 1.09 (1.00) | 1.03 (1.00) | 1.08 (1.00) |
+| ESPRIT (RadarBench, least squares, no weights) | 1.35 (1.00) | 1.38 (1.00) | 1.32 (1.00) | 1.31 (1.00) | 1.25 (1.00) | 1.28 (1.00) |
+| ESPRIT (doatools, row weights, fixed) | 1.21 (1.00) | 1.25 (1.00) | 1.15 (1.00) | 1.20 (1.00) | 1.09 (1.00) | 1.15 (1.00) |
+| ESPRIT-TLS (doatools) | 1.21 (1.00) | 1.25 (1.00) | 1.15 (1.00) | 1.16 (1.00) | 1.09 (1.00) | 1.15 (1.00) |
+| WSF | 0.94 (1.00) | 1.07 (0.99) | 0.98 (0.98) | 1.08 (1.00) | 1.03 (0.96) | 1.06 (0.96) |
+| AML | 0.94 (1.00) | 1.06 (0.99) | 0.99 (1.00) | 1.08 (0.99) | 1.03 (0.98) | 1.08 (0.97) |
+| CML | 0.94 (1.00) | 1.06 (1.00) | 0.99 (1.00) | 1.08 (0.99) | 1.03 (0.98) | 1.07 (0.96) |
+| MUSIC with doatools' grid refinement | 0.94 (1.00) | 1.06 (1.00) | 0.99 (1.00) | 1.17 (1.00) | 1.05 (1.00) | 1.09 (1.00) |
+
+A: one source at 20°. B: two equal uncorrelated sources at −3° and +5°. **Bar met**: the largest
+ratio anywhere is 1.38 (ESPRIT). A ratio slightly below 1 is sampling noise in 400 trials. The row
+weights are why doatools' ESPRIT beats RadarBench's plain ESPRIT. WSF, AML and CML miss a few
+percent of trials at high SNR because SciPy's optimiser reports "abnormal termination" (doatools
+then returns nothing, and so does the port); their answers when they finish are at the bound.
+
+**Resolution of two equal sources** (separation at which 50 % of 200 trials are resolved). Theory:
+beamscan cannot split them below **12.0°** however much data it has (the exact asymptotic spectrum
+loses its dip); Smith's statistical limit is **1.77°** at 10 dB and **1.00°** at 20 dB.
+
+| method | 10 dB | 20 dB | 20 dB ÷ Smith |
+|---|---|---|---|
+| root-MUSIC (both) | 2.35° | 1.19° | 1.19 |
+| ESPRIT / doatools ESPRIT / ESPRIT-TLS | 2.36° / 2.46° / 2.48° | 1.27° / 1.20° / 1.21° | 1.20-1.27 |
+| WSF / AML / CML | 2.39° / 2.39° / 2.40° | 1.30° / 1.30° / 1.30° | 1.30 |
+| IAA + ML refinement | 2.39° | 1.30° | 1.30 |
+| Min-Norm | 3.33° | 1.88° | 1.88 |
+| MUSIC (grid; doatools refined) | 4.45° (4.64°) | 2.52° (2.71°) | 2.5-2.7 |
+| IAA | 7.56° | 5.33° | 5.3 |
+| CLEAN-SC | 10.6° | 10.4° | 10.4 |
+| beamscan / SRP-PHAT | 13.0° / 13.2° | 12.9° / 13.0° | 12.9-13.0 |
+
+**Bar met**: beamscan's 12.9° is 8 % above its 12.0° limit (bar ±15 %); WSF and AML at 1.30-1.35x
+Smith's limit (bar 0.5-2x). CLEAN-SC and SRP-PHAT do not beat the beamwidth, as expected: both start
+from the beamscan picture.
+
+### Results: real data (TI AWR1843, camera truth)
+
+Single objects: 3,275 odd label frames of **72 objects** in the 7 held-out recordings. Pairs: the
+a29ca90 set, 246 frames from **18 object pairs** (counted per recording and pair of labels; a29ca90
+reported 19). Intervals are 95 % cluster bootstraps over objects or object pairs.
+
+| method | single: median \|error\| (°) | single: \|error\| > 7.16° | pairs: both within 3° (chance) | pairs: false peak | pairs: median \|error\| (°) | pairs: speed error, median and median \|·\| (m/s) |
+|---|---|---|---|---|---|---|
+| **root-MUSIC (default)** | **1.42 [1.15, 2.20]** | 0.129 | **0.76 [0.49, 0.91] (0.09)** | 0.09 [0.02, 0.24] | 1.25 | +0.03, 0.24 [0.21, 0.30] |
+| doatools root-MUSIC | 1.42 (equal to 2e-14) | 0.129 | 0.76 (identical) | 0.09 | 1.25 | +0.03, 0.24 |
+| doatools ESPRIT | 1.49 [1.20, 2.25] | 0.132 | 0.73 [0.50, 0.85] (0.09) | 0.07 [0.01, 0.17] | 1.24 | +0.03, 0.25 |
+| ESPRIT-TLS | 1.49 [1.20, 2.25] | 0.132 | 0.66 [0.47, 0.77] (0.07) | 0.07 [0.01, 0.17] | 1.13 | +0.03, 0.24 |
+| CML | 1.53 [1.20, 2.34] | 0.169 | 0.65 [0.45, 0.81] (0.07) | 0.09 [0.02, 0.23] | 1.25 | +0.03, 0.24 |
+| AML | 1.45 [1.16, 2.22] | 0.141 | 0.65 [0.45, 0.81] (0.08) | 0.09 [0.02, 0.23] | 1.30 | +0.03, 0.24 |
+| WSF | 1.58 [1.24, 2.50] | 0.183 | 0.65 [0.45, 0.81] (0.07) | 0.09 [0.02, 0.23] | 1.26 | +0.03, 0.24 |
+| Min-Norm | 1.49 [1.19, 2.30] | 0.134 | 0.13 [0.05, 0.30] (0.02) | 0.77 [0.50, 0.92] | 4.06 | +0.03, 0.25 |
+| doatools MUSIC / MVDR / Bartlett | 1.43 / 1.87 / 1.43 | 0.128-0.149 | 0.19 / 0.11 / 0.01 | 0.76-0.91 | 4.5-6.4 | +0.02-0.03, 0.24-0.25 |
+| CLEAN-SC | 1.43 [1.15, 2.17] | 0.129 | 0.10 [0.05, 0.13] (0.04) | **0.03** [0.01, 0.09] | 2.84 | −0.00, 0.23 |
+| SRP-PHAT | 1.46 [1.16, 2.17] | 0.132 | 0.01 [0.00, 0.04] (0.00) | 0.90 [0.69, 1.00] | 6.22 | +0.01, 0.24 |
+| *RadarBench's others:* ESPRIT | 1.48 | 0.129 | 0.79 [0.58, 0.90] (0.10) | 0.05 | 1.24 | +0.02, 0.24 |
+| unitary ESPRIT with smoothing (a29ca90) | 1.41 | 0.124 | 0.60 [0.43, 0.72] (0.07) | 0.16 | 1.41 | +0.03, 0.24 |
+| IAA + ML refinement (a29ca90's best) | 1.42 | 0.130 | 0.64 [0.44, 0.78] (0.07) | 0.11 | 1.25 | +0.03, 0.23 |
+| root-MUSIC with smoothing (a29ca90) | 1.43 | 0.131 | 0.48 [0.33, 0.62] (0.06) | 0.31 | 1.80 | +0.03, 0.24 |
+| *chance* | *15.8* | | *≤ 0.10* | | | *mean speed of the pair: 0.03* |
+
+Single-object speed (the strongest cell near the object, against the labelled range rate; the
+same for every angle method): median error **−0.00 m/s [−0.05, +0.03]**, median |error| 0.33 m/s,
+chance 2.1 m/s.
+
+Per held-out recording (default method; objects, median |angle error|, median speed error, median
+|speed error|):
+
+| recording | objects | angle (°) | speed bias (m/s) | speed \|error\| (m/s) |
+|---|---|---|---|---|
+| bm1s007 | 22 | 3.30 | +0.04 | 0.38 |
+| mlms001 | 18 | 1.21 | +0.03 | 0.31 |
+| pbms004 | 11 | 1.42 | −0.06 | 0.42 |
+| mlms000 | 9 | 1.22 | +0.01 | 0.29 |
+| pcms001 | 9 | 1.53 | −0.02 | 0.33 |
+| cm1s014 (cars) | 2 | 3.30 | −0.75 | 1.07 |
+| cm1s000 (car) | 1 | 8.46 | −0.69 | 1.06 |
+
+Cars are large, and the camera marks one point on them: angle errors of several degrees and a speed
+0.7 m/s slower than the label (the strongest cell is not the labelled point). Reported as failures.
+
+What this shows, plainly:
+
+* **On single objects every method is equally good** (1.41-1.58° median error, all intervals
+  overlapping, against 15.8° by chance). The error is the camera's, not the radar's: a29ca90
+  measured that the camera itself is only within 3° of the radar 64 % of the time.
+* **The default, root-MUSIC without smoothing, separates 76 % of the close pairs.** That is new:
+  a29ca90 scored root-MUSIC only *with* smoothing (48 %) and found IAA + ML best (64 %). Smoothing
+  shortens the array from 8 to 6 elements, which here costs more than it gains; the 27 cells
+  apparently already hold different enough mixes of the two people (a29ca90's explanation of why the
+  pair covariance has rank two).
+* **Speed per object is not solved.** Splitting the pair's cells between the two estimated
+  directions and taking each object's strongest speed is 0.24 m/s off; just using the pair's mean
+  speed is 0.03 m/s off (the pair rule only admits speeds within 0.5 m/s of each other, and limbs
+  spread each person over many Doppler cells). Reported as it is.
+
+### Default-switch decision
+
+Applied exactly as written (`tests/angle_ports_results.json`, "decision"): **no ported method
+qualifies, and the default stays root-MUSIC.** Every candidate is worse than the default on the
+single-object error or on the separation rate (or both), except doatools' root-MUSIC, which is the
+same method and ties to 2e-14 (so it is not strictly better). CLEAN-SC has the fewest false peaks
+(0.03 vs 0.09, intervals overlapping) but separates only 10 % of the pairs. No behaviour changed.
+
+### Final exam (scored once, after the decision)
+
+The 7 final-exam recordings (2,584 odd label frames, **64 objects**), scored once with the default
+(the chosen and the old default are the same method): median |error| **1.41° [1.18, 1.69]**,
+76 % within 3° (chance 14 %, median chance error 17.8°), |error| > 7.16° in 13.8 %
+[7.9 %, 20.7 %]; speed error **+0.03 m/s [−0.01, +0.07]**, median |error| 0.37 m/s (chance
+1.6 m/s). In line with the held-out result.
+
+### Channel calibration: before and after
+
+The a29ca90 phase calibration needs the camera. Paulraj & Kailath's Toeplitz method needs nothing:
+on a uniform array, uncorrelated sources give a covariance that is constant along each diagonal, and
+the receivers' own gain and phase errors are what break that pattern
+(`calibration.estimate_calibration_toeplitz`). Fitted blind on pms1000 (all single-object snapshots,
+each detection counted once), it finds the same receiver zigzag as the camera fit:
+
+| channel | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| camera fit (a29ca90), phase (°) | 0 | 19.8 | 2.3 | 22.7 | −6.3 | 13.7 | −3.7 | 16.1 |
+| Toeplitz, blind, phase (°) | 0 | 18.5 | 0.0 | 17.5 | −10.7 | 11.0 | −5.5 | 16.5 |
+| Toeplitz, blind, gain | 1.00 | 1.23 | 1.09 | 1.68 | 0.96 | 1.18 | 1.04 | 1.61 |
+
+| calibration | default: pairs within 3° | default: single median \|error\| | ESPRIT: pairs | IAA + ML: pairs |
+|---|---|---|---|---|
+| none | 0.52 [0.40, 0.67] | 1.42 | 0.30 | 0.30 |
+| camera phase fit on pms1000 (a29ca90, used above) | 0.76 [0.49, 0.91] | 1.42 | 0.79 | 0.64 |
+| Toeplitz blind fit on pms1000 | 0.79 [0.53, 0.93] | 1.42 | 0.58 | 0.35 |
+| Toeplitz blind fit on each recording itself | 0.72 [0.47, 0.85] | 1.42 | 0.76 | 0.69 |
+
+Calibration matters for pairs (0.52 to 0.76) and not for single objects (the camera map absorbs a
+pointing offset). The blind fit reaches the same result for the default without any camera, but it
+also corrects gains, which helps some methods and hurts others (ESPRIT and IAA + ML drop with the
+pms1000 blind fit). The calibration used by default is unchanged.
+
+### Failures, honestly
+
+- **No untouched recording has close pairs.** Two-object separation is still scored only on the
+  a29ca90 recordings, which RadarBench has looked at before, with 18 object pairs. Nothing was tuned
+  on them in this round (library defaults, choices fixed in the bar), but they are not an exam.
+- **Per-object speed in a pair is worse than the pair's mean speed.**
+- **The ML-type ports sometimes return nothing** (SciPy reports abnormal termination in 2-4 % of
+  high-SNR simulated trials); faithful to doatools, not patched.
+- **CLEAN-SC as used here** returns the K strongest CLEAN components; a strong source can take both
+  (they land a grid step apart). RadarBench's selection, not Acoular's; it is opt-in and not the
+  default.
+- **The camera limits every single-object number** (about 1.4° median error for every method).
+- **Cars are worse:** 3.3-8.5° median angle error and −0.7 m/s speed bias on the two car recordings
+  (3 objects), against 1.2-1.5° and ±0.06 m/s for people.
+
+### The ten boxes
+
+For **"Angle: verified ports of published methods"** (claim: the ports give the libraries'
+answers; at the CRB in simulation; real data reported):
+
+| box | status |
+|---|---|
+| 1. Bar before results | met: `tests/beamforming_bar.json`, committed 16 Dec 2026 17:35 CST before any comparison |
+| 2. Real data, independent truth | met: the libraries' own outputs (on synthetic and on 246 real TI snapshots); real accuracy against the camera |
+| 3. Chance levels | met: beside every real-data score |
+| 4. Held-out scoring | met: nothing tuned; decision on 7 held-out recordings |
+| 5. Untouched final exam, once | met for the port claim *if* the reviewer runs a fresh simulated scenario (`angle_ports.lockstep`), as for the GNN port; single-object accuracy: 7-recording exam scored once |
+| 6. Counts and 95 % intervals | met: counts above, cluster bootstraps over objects and object pairs |
+| 7. Velocity against truth | met as reporting: single objects +0.00 m/s held-out, +0.03 m/s exam; pairs reported (worse than the mean speed) |
+| 8. A test that re-runs the evidence | met: `tests/test_angle_ports.py` (golden file, no libraries needed; live when they are), `tests/test_validation_angle_ports.py` (data; the full re-run with `RADARBENCH_RUN_LONG=1`) |
+| 9. Independent review | **not done** |
+| 10. Scope | met: the maturity entry |
+
+For **"Angle: separating objects closer than a beamwidth (real-data performance)"**: boxes 1, 2,
+3, 6, 8 and 10 met; 4 met for this round (nothing tuned); **5 not met** (no untouched pair data);
+**7 not met** as a pass (per-object speed is reported and worse than the mean); **9 not done**. It
+stays beta.
+
+**Beamforming (adaptive nulling)** stays beta: no reference implementation of adaptive nulling with
+real array data and a known interferer was found.
+
+Reproduce (data under `RADARBENCH_DATA_DIR`; for the live library checks doatools.py's source folder,
+Acoular and pyroomacoustics importable): `radarbench.validation.angle_ports` (equivalence,
+`lockstep(seed, ...)` for a fresh scenario), `radarbench.validation.angle_theory` and
+`benchmarks/angle_theory_study.py` (CRB and resolution), `radarbench.validation.angle_real`
+(`collect_singles`, `collect_pairs`, `score_singles`, `score_pairs`, `toeplitz_calibration`);
+`benchmarks/angle_ports_golden.py` writes the golden file.
+
 ---
 
 ## Summary
