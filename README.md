@@ -172,6 +172,7 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | *beta* |
 | `tracking_gnn` | **the default tracker**: global nearest neighbour tracker ported from the Stone Soup tracking framework (no extra package needed; same tracks as Stone Soup, checked frame by frame on real data) | **stable** (verified port) |
 | `tracking` | RadarBench's own EKF multi-target tracker (optional: fewer false tracks), alpha–beta filter; merging of one object's tracks, sidelobe blanking, IMM, JPDA | *beta* |
+| `filters_filterpy` | opt-in port of FilterPy (MIT): Kalman, extended and unscented Kalman, IMM, alpha-beta (g-h) and alpha-beta-gamma filters, process-noise helpers; checked against FilterPy, and RadarBench's own filters checked against it | *beta* (verified port, awaiting independent review) |
 | `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | **stable** |
 | `sar` | synthetic-aperture imaging by backprojection | **stable** |
 | `ambiguity` | staggered-PRF unwrapping, ambiguity function | **stable** |
@@ -427,6 +428,11 @@ RadarBench builds on other people's work, credited in detail in
   (https://github.com/LCAV/pyroomacoustics, MIT licence): `radarbench.angle_srp` ports its SRP-PHAT.
   These three ports are checked against the libraries' own outputs (docs/validation.md, section 11);
   their licence notices are in THIRD_PARTY_LICENSES.
+- **FilterPy** by Roger R. Labbe Jr (https://github.com/rlabbe/filterpy, MIT licence):
+  `radarbench.filters_filterpy` ports its Kalman, extended and unscented Kalman, IMM and g-h
+  (alpha-beta) filters and its process-noise helpers (version 2.0.0), checked against FilterPy itself
+  (docs/validation.md, section 12); its licence notice is in THIRD_PARTY_LICENSES. Roger Labbe's book
+  *Kalman and Bayesian Filters in Python* is the best free introduction to these filters.
 - **Published measurements** used by the simulators (Barbosa et al.,
   Semkin et al., Ritchie et al. / UCL NetRAD, Pennycuick, MITRE gait studies)
   and the **textbooks** behind the standard methods (Richards, Skolnik,

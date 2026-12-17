@@ -8,6 +8,24 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (single-target filters ported from FilterPy, 16 Dec 2026)
+- **`radarbench.filters_filterpy`**: an opt-in NumPy port of FilterPy 2.0.0 (Roger R. Labbe Jr, MIT):
+  `KalmanFilter`, `ExtendedKalmanFilter`, `UnscentedKalmanFilter` with `MerweScaledSigmaPoints` and
+  `unscented_transform`, `IMMEstimator`, `GHFilter`, `GHKFilter`, `Q_discrete_white_noise`,
+  `Q_continuous_white_noise` and the g-h gain helpers, plus Kalata's steady-state alpha-beta gains
+  (`kalata_gains`, `tracking_index`) and `NIS`. Checked against FilterPy (0 mismatches; bar in
+  `tests/filters_filterpy_bar.json`); licence notice in `THIRD_PARTY_LICENSES`; credit in the README and docs.
+  Beta, awaiting independent review.
+- `radarbench.validation.filters_ports`, `filters_theory`, `filters_real`; `benchmarks/filters_filterpy_golden.py`;
+  `docs/validation.md` section 12; tracking guide section 10b.
+- RadarBench's own filters (the Tracker's plain EKF and IMM steps, `AlphaBetaFilter`, `_cv_q`, `nees`) are shown
+  equal to FilterPy where the maths is the same; the intentional differences are listed. No behaviour changed.
+
+### Changed (maturity)
+- The beta entry "Tracking (EKF, IMM, adaptive, alpha-beta)" is split: "Multi-target tracker (RadarBench's own)"
+  (unchanged evidence) and "Single-target filters: verified port of FilterPy" (new). No default changed: on
+  held-out TI AWR1843 single objects every filter ties, so the Tracker keeps its filter.
+
 ### Fixed
 - The GNN port's golden-file test failed on other platforms by about 1e-6 (last-digit floating-point differences,
   amplified by the finite-difference Jacobian). It now uses its own cross-platform tolerance (1e-4), while track

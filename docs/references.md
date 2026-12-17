@@ -281,6 +281,24 @@ Used in: `tracking.Tracker` / `TrackScorer`, the [tracking guide](tracking.md).
   its licence notice is in `THIRD_PARTY_LICENSES`. The optional
   `tracking_stonesoup` backend runs Stone Soup itself.
 
+## Ported single-target filters (FilterPy)
+
+Used in: `radarbench.filters_filterpy` and [section 12 of the real-data page](validation.md). The
+port is checked against FilterPy's own output; the licence notice is in `THIRD_PARTY_LICENSES`.
+
+- FilterPy, R. R. Labbe Jr, https://github.com/rlabbe/filterpy (MIT licence), version 2.0.0:
+  KalmanFilter, ExtendedKalmanFilter, UnscentedKalmanFilter (MerweScaledSigmaPoints,
+  unscented_transform), IMMEstimator, GHFilter, GHKFilter, Q_discrete_white_noise,
+  Q_continuous_white_noise and the g-h gain helpers. R. R. Labbe Jr, *Kalman and Bayesian Filters
+  in Python*, https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python.
+- P. R. Kalata, "The tracking index: a generalized parameter for alpha-beta and alpha-beta-gamma
+  target trackers", *IEEE Trans. AES* 20(2), 1984 (steady-state alpha-beta gains).
+- R. van der Merwe, *Sigma-point Kalman filters for probabilistic inference in dynamic state-space
+  models*, PhD thesis, OGI, 2004 (scaled sigma points).
+- Y. Bar-Shalom, X. R. Li and T. Kirubarajan, *Estimation with Applications to Tracking and
+  Navigation*, Wiley, 2001: NEES/NIS consistency (sec. 5.4), steady-state alpha-beta filters
+  (sec. 6.5), the IMM estimator (sec. 11.6) and the coordinated-turn model (sec. 11.7).
+
 ## Ported angle methods (doatools.py, Acoular, pyroomacoustics)
 
 Used in: `radarbench.angle_doatools`, `radarbench.angle_cleansc`, `radarbench.angle_srp`,
