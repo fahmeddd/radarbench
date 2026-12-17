@@ -8,6 +8,33 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (Studio: today's library options, and installers, 16 Dec 2026)
+- **Studio installers for people without Python**: a Windows setup `.exe` (Inno Setup: Start-menu entry,
+  uninstaller, per-user, no administrator password), macOS `.dmg` files (Apple silicon arm64 and Intel x64;
+  not universal2, as NumPy and SciPy ship no universal2 wheels) and a Linux `.tar.gz` (app folder plus an
+  `install.sh` that adds a menu entry). Each bundles Python, NumPy, SciPy, Qt and RadarBench (PyInstaller,
+  `packaging/studio.spec`), carries Blip as its icon (`packaging/make_icons.py` makes the `.ico` / `.icns` /
+  `.png`) and ships `LICENSE` and `THIRD_PARTY_LICENSES`. `.github/workflows/installers.yml` builds them by hand
+  (workflow_dispatch) or for a published release (and is called by `release.yml`), installs or opens each one
+  and runs `packaging/smoke_test.py` (offscreen launch, one built-in A/B scenario, licence files) before upload.
+  Linux, measured: 133 MB download, 342 MiB unpacked. The builds are unsigned: README and `docs/studio.md`
+  ("Install Studio") explain SmartScreen's "More info -> Run anyway" and macOS's "Open" / "Open Anyway".
+- **Studio chain options** (GUI, `--a` / `--b key=value`, batch, `ChainSpec`), each off by default:
+  `angle_method` (`default`, or a ported method from `angle.PORTED_METHODS`, called through
+  `estimate_angles(method=...)` on the cell and its 3x3 neighbours), and the CFAR options `equalise`,
+  `looks` (`channels` / `measured` / `balanced`), `neighbours` and `signal_gate`. Every tooltip and drop-down
+  entry ends with one line of maturity from `radarbench.maturity` (e.g. neighbours=2: "opt-in, outside CFAR's
+  stable claim"). The tracker's motion help names the verified FilterPy filters (not wired into the trackers).
+  The Blackman-Harris and Nuttall windows (#32) are in both window lists. `--size WxH` for `--screenshot`.
+- `PipelineSettings.cfar_looks` (`"channels"` default, `"measured"`, `"balanced"`), `cfar_balance_neighbours`
+  (0) and `cfar_signal_gate` (None), and `StageContext.looks`: opt-in, so the pipeline can run the measured-looks
+  and balanced-channels CFAR scored in docs/validation.md section 8 (the built-in CA / OS / log CFARs take
+  `looks=`). The defaults leave every output bit-identical (tests; the default Studio A/B summaries and
+  per-frame power, thresholds and detections match 386f8ed on three scenarios).
+
+### Changed
+- README: Studio is labelled alpha, as in `radarbench.maturity` (it said beta). Studio stays alpha.
+
 ### Added
 - Blackman-Harris and Nuttall 4-term windows (`get_window("blackmanharris")`, `get_window("nuttall")`), in the
   library and Studio's window menu: highest sidelobes about -92 dB and -98 dB. Contributed by @jay23606 (#32, fixes #29).
