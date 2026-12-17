@@ -249,9 +249,28 @@ radarbench-studio --scenario crowded_street_77ghz --plugin examples/plugins/trim
 radarbench-studio --batch ...        # same comparison without a window (CI)
 ```
 
-Studio is **beta**. It fits screens from a 1024-pixel laptop (including a Dell XPS at Windows'
+Studio is **alpha**. It fits screens from a 1024-pixel laptop (including a Dell XPS at Windows'
 150 % scaling) to 4K, has two looks (**View > Theme**: Modern, or a green-phosphor Apple II
 terminal), and Blip, the mascot, explains each result in plain words.
+
+### Install Studio
+
+**No Python needed:** go to the [Releases page](https://github.com/fahmeddd/radarbench/releases),
+download the file for your computer under **Assets**, and install it like any app. Each file
+holds its own copy of Python, NumPy, SciPy, Qt and RadarBench (download about 130-160 MB;
+about 340 MB installed, measured on Linux).
+
+- **Windows:** `...-windows-x64-setup.exe`. If Windows says *"Windows protected your PC"*, click
+  **More info**, then **Run anyway** (the app is not code-signed). It installs for you only, with a
+  Start-menu entry and an uninstaller.
+- **macOS:** `...-macos-arm64.dmg` (Apple silicon) or `...-macos-x64.dmg` (Intel). Drag the app to
+  Applications. The first time, **right-click it > Open**, or (macOS 15 and later) try once and
+  then click **System Settings > Privacy & Security > Open Anyway**.
+- **Linux:** `...-linux-x64.tar.gz`. Unpack, run `./RadarBenchStudio/RadarBenchStudio`, or
+  `./install.sh` for a menu entry.
+
+**Programmers:** `pip install "radarbench[studio]"` as above. Step by step, with every warning
+explained: [Studio guide, section 2](https://github.com/fahmeddd/radarbench/blob/main/docs/studio.md#2-install-and-launch).
 
 Write your own stage as a small Python file: [Tutorial 8](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/08_studio_plugin.md)
 and the [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/studio.md).

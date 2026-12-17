@@ -82,8 +82,64 @@ car, a lamp post: grey crosses) count neither as hits nor as false alarms.
 
 ## 2. Install and launch
 
+There are two ways to get Studio. If you have never used Python, take the first.
+
+### Install Studio (no Python needed)
+
+A program written in Python normally needs Python itself, plus every library it
+uses, installed first. The **installer** packs all of that (a private copy of
+Python, NumPy, SciPy, the Qt window toolkit and RadarBench) into one download, so
+you install Studio like any other app. Nothing else on your computer changes.
+
+1. Open the project's [Releases page](https://github.com/fahmeddd/radarbench/releases)
+   and, under **Assets** of the newest release, download the file for your computer:
+
+    | your computer | file to download |
+    |---|---|
+    | Windows 10 or 11 | `RadarBenchStudio-<version>-windows-x64-setup.exe` |
+    | Mac with Apple silicon (M1, M2, M3, M4 ...; Apple menu > About This Mac says "Chip: Apple ...") | `RadarBenchStudio-<version>-macos-arm64.dmg` |
+    | Mac with an Intel processor ("Processor: ... Intel ...") | `RadarBenchStudio-<version>-macos-x64.dmg` |
+    | Linux (64-bit PC) | `RadarBenchStudio-<version>-linux-x64.tar.gz` |
+
+2. Install it:
+
+    - **Windows:** double-click the `setup.exe`. Windows may show a blue box, *"Windows
+      protected your PC"* (SmartScreen). Click **More info**, then **Run anyway**. Then
+      Next, Next, Install. Studio appears in the Start menu; it is installed for you only, so
+      no administrator password is needed. To remove it: Settings > Apps > RadarBench Studio >
+      Uninstall.
+    - **macOS:** double-click the `.dmg`, then drag **RadarBenchStudio** onto the
+      **Applications** folder in the same window. The first time, macOS refuses to open it
+      ("cannot be opened because Apple cannot check it for malicious software"). Either
+      **right-click** (or Control-click) the app in Applications and choose **Open**, then
+      **Open** again; or, on macOS 15 Sequoia and later, where that no longer works, try to
+      open it once, then go to **System Settings > Privacy & Security**, scroll down and click
+      **Open Anyway**. After that it opens normally.
+    - **Linux:** unpack it (`tar -xzf RadarBenchStudio-*-linux-x64.tar.gz`), then either run
+      `./RadarBenchStudio/RadarBenchStudio` inside the folder, or run `./install.sh` once to add
+      Studio (with Blip's icon) to your applications menu and a `radarbench-studio-app` command,
+      for your user only (`./install.sh --uninstall` removes it). If the window does not open,
+      install one Qt system library: `sudo apt install libxcb-cursor0`.
+
+**Why the warnings?** Windows and macOS trust an app when its maker has bought a
+code-signing certificate and signed it. These builds are not signed (it costs money every
+year), so the systems say they cannot tell who made it. The files are built from this
+repository's source code by its public GitHub Actions workflow (`.github/workflows/installers.yml`),
+and each one is installed and test-run there before it is published.
+
+**Size.** The download is about 130-160 MB (measured on Linux: 133 MB for the `.tar.gz`), and
+the installed app about 340 MB (measured on Linux: 342 MiB), almost all of it the Qt window
+toolkit, Python, NumPy and SciPy. A console window opens next to Studio: it shows messages
+and, if Studio ever crashes, the reason.
+
+The installed app has every built-in feature. Optional extras that are not included
+(PyTorch for `radarbench.ml`, Numba speed-ups, the Stone Soup backend) need the Python way.
+
+### Install with pip (for programmers)
+
 Studio needs two extra packages: PySide6 (the Qt window toolkit) and pyqtgraph
-(fast plots). The processing itself stays pure NumPy.
+(fast plots). The processing itself stays pure NumPy (SciPy is used when present, e.g. by
+the default tracker and the ported angle methods).
 
 **Windows** (Command Prompt or PowerShell, in the folder where you unpacked radarbench):
 
@@ -206,6 +262,63 @@ Scope's trace wiggles, and Blip hops when a new tip appears.
 
 ---
 
+## 3b. More chain options, and how far to trust each
+
+Below the stock settings each chain has a few more. Every one is **off by default**, and with
+the defaults a chain gives exactly the numbers it gave before these options existed (a test
+checks this).
+
+**How far to trust a choice.** Hover over any setting: the last line of the tooltip says how
+well the current choice is proven, taken from RadarBench's
+[maturity registry](maturity.md): *stable* (proven on real radar data within a stated scope),
+*stable, re-audit pending* (stable, with some evidence boxes still open), *beta* (matches
+theory and simulations with known truth), *alpha* (runs; do not trust its numbers yet), or
+*opt-in, outside ...'s stable claim* (the part is stable, but this setting was not part of
+what was proven). Studio itself is alpha.
+
+**Angle method (ported).** Each detection's direction comes from the phase step between
+antennas (section 1). *default* keeps the Angle estimator above. The other names are methods
+ported from published libraries and checked to give those libraries' answers: from doatools.py
+(`doatools_bartlett`, `doatools_mvdr`, `doatools_music`, `min_norm`, `doatools_root_music`,
+`doatools_esprit`, `esprit_tls`, `cml`, `aml`, `wsf`), Acoular's `clean_sc` and
+pyroomacoustics' `srp_phat`. They need antennas evenly spaced on one horizontal line and use
+the detected cell and its 3 x 3 neighbours as snapshots (several looks at the same echo).
+Maturity: stable as verified ports; how accurate they are on real data is reported, not claimed.
+
+**CFAR equalise.** On a real radar the noise is not equally strong at every range; the CFAR's
+training cells then mix quiet and loud ranges and the false-alarm rate rises. `equalise=on`
+divides each range column by its own noise level first.
+
+**CFAR looks.** The power map adds K channels' powers. If all K carry equal, independent noise,
+the sum follows a known curve (Gamma(K)) and the CFAR threshold is set from it. Where one
+channel carries extra noise (a spur on one receiver), the sum behaves like *fewer* looks, its
+tail is heavier, and false alarms pile up in that range column.
+
+- `channels` (default): assume K looks everywhere.
+- `measured`: measure each range column's looks from the channels and raise the threshold where
+  they are fewer. Opt-in, outside CFAR's stable claim (alone it under-corrects).
+- `balanced`: first give every channel the same noise level in those columns, then measure again.
+  With `equalise=on` and `neighbours=0` this is the configuration CFAR's stable claim covers
+  (false-alarm control at 1e-3 to 1e-5 on the TI AWR1843).
+- `neighbours=2` (with `balanced`) also balances two columns on each side, because the range
+  window spreads a column's extra noise into its neighbours. `signal_gate=0.5` keeps K in a
+  column where no channel dominates, as for a real echo spread in Doppler (a wheel, a fan),
+  so the threshold is not raised right where a target is. Both are opt-in, outside CFAR's stable
+  claim. Recordings that hold ready-made maps (no channels) cannot use `looks`.
+
+**Windows.** The range and Doppler window lists include *blackmanharris* and *nuttall*
+(4-term, highest sidelobes about -92 dB and -98 dB), for a weak target next to a very strong one.
+
+**Tracker.** *gnn* (default, a port of Stone Soup's GNN; stable) or *radarbench*
+(RadarBench's own; beta), whose *association* (gnn / jpda / nn) and *motion* (cv / ct / imm /
+adaptive) settings are selectable. RadarBench's EKF and IMM steps are shown equal to the
+verified FilterPy port (`radarbench.filters_filterpy`) where the maths is the same; that port is
+a separate module for your own scripts, and the trackers do not use it.
+
+![Chain B's new settings at 1280 x 800](img/studio/03_new_options.png)
+
+---
+
 ## 4. Writing your own stage (a plugin)
 
 A plugin is an ordinary Python file. Put it in your **plugins folder** —
@@ -310,9 +423,16 @@ prints the comparison table (including per-target Pd), a verdict and a
 | `pfa` | `pfa=1e-5` | false-alarm probability |
 | `guard`, `train` | `guard=2x2`, `train=4x8` | CFAR cells (velocity x range) each side |
 | `os_k_frac` | `os_k_frac=0.8` | OS-CFAR rank |
-| `range_window`, `doppler_window` | `doppler_window=blackman` | tapers before the FFTs |
+| `range_window`, `doppler_window` | `doppler_window=blackmanharris` | tapers before the FFTs (also `nuttall`, `hann`, ...) |
+| `angle_method` | `angle_method=doatools_root_music` | a ported angle method instead of the angle stage (section 3b) |
+| `equalise` | `equalise=on` | CFAR: flatten the noise floor across range first |
+| `looks` | `looks=balanced` | CFAR: `channels` (default), `measured` or `balanced` (section 3b) |
+| `neighbours` | `neighbours=2` | with `looks=balanced`: also balance this many range columns each side |
+| `signal_gate` | `signal_gate=0.5` | with `looks=measured` or `balanced`: keep the looks for a real, spread echo |
+| `tracker`, `association`, `motion` | `motion=imm` | tracker (`gnn` default, or `radarbench`) and the RadarBench tracker's settings |
 
-Other options: `--frames N`, `--plugin-dir DIR`, `--list`.
+Other options: `--frames N`, `--plugin-dir DIR`, `--list`, and for `--screenshot` the window size
+`--size 1280x800`.
 
 Recordings work in batch mode too, through the device adapters (see section 6):
 

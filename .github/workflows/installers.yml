@@ -1,0 +1,195 @@
+# Studio installers: one download per operating system, for people who do not use Python.
+#
+#   Windows  RadarBenchStudio-<version>-windows-x64-setup.exe   (Inno Setup: Start menu, uninstaller)
+#   macOS    RadarBenchStudio-<version>-macos-arm64.dmg         (Apple silicon, M1 and later)
+#            RadarBenchStudio-<version>-macos-x64.dmg           (Intel Macs)
+#   Linux    RadarBenchStudio-<version>-linux-x64.tar.gz        (app folder + install.sh)
+#
+# Each job freezes Studio with PyInstaller (packaging/studio.spec: Python, NumPy, SciPy, Qt and
+# RadarBench in one folder), wraps it, then INSTALLS OR OPENS THE WRAPPED FILE and runs
+# packaging/smoke_test.py on it (offscreen launch + one built-in A/B scenario + licence files)
+# before anything is uploaded.
+#
+# When it runs:
+#   * by hand: Actions -> "Studio installers" -> Run workflow (files appear under the run's Artifacts);
+#   * when a GitHub release is published (files are also attached to that release);
+#   * from release.yml after it creates a release (workflow_call with the tag): a release created by
+#     a workflow's own token does not fire the "release: published" event, so release.yml calls this.
+#
+# The builds are not code-signed (no signing certificates exist): Windows SmartScreen and macOS
+# Gatekeeper warn the first time; README "Install Studio" says how to open them.
+name: Studio installers
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: "release tag to attach the installers to"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  windows:
+    name: Windows installer (x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install Studio + SciPy + PyInstaller (clean runner, so nothing extra is bundled)
+        run: python -m pip install ".[studio,hdf5]" scipy "pyinstaller>=6.0"
+      - name: Version
+        id: ver
+        shell: bash
+        run: echo "version=$(python -c 'import radarbench; print(radarbench.__version__)')" >> "$GITHUB_OUTPUT"
+      - name: Freeze the app (one-folder)
+        run: pyinstaller packaging/studio.spec --noconfirm --clean
+      - name: Inno Setup (preinstalled on most images; installed with Chocolatey otherwise)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" packaging\windows\radarbench_studio.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem release
+      - name: Smoke-test the installer (silent install, run, uninstall)
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem release\*-setup.exe | Select-Object -First 1
+          $dir = Join-Path $env:RUNNER_TEMP "RadarBench Studio"
+          $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=`"$dir`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          python packaging/smoke_test.py "$dir\RadarBenchStudio.exe" --licences "$dir"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $p = Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstaller exit code $($p.ExitCode)" }
+          Start-Sleep -Seconds 3
+          if (Test-Path "$dir\RadarBenchStudio.exe") { throw "the uninstaller left the app behind" }
+          Get-ChildItem release | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-installer-windows-x64
+          path: release/*-setup.exe
+          if-no-files-found: error
+
+  macos:
+    name: macOS disk image (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest     # Apple silicon runner: an arm64 app (M1 and later)
+            arch: arm64
+          - os: macos-15-intel   # Intel runner: an x86-64 app. Not universal2: NumPy/SciPy ship no universal2 wheels
+            arch: x64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install Studio + SciPy + PyInstaller
+        run: python -m pip install ".[studio,hdf5]" scipy "pyinstaller>=6.0"
+      - name: Freeze the app (.app bundle, ad-hoc signed by PyInstaller so Apple silicon will run it)
+        run: pyinstaller packaging/studio.spec --noconfirm --clean
+      - name: Build the .dmg (the app plus a shortcut to Applications, to drag it onto)
+        run: |
+          VERSION=$(python -c 'import radarbench; print(radarbench.__version__)')
+          mkdir -p dmg release
+          cp -R dist/RadarBenchStudio.app dmg/
+          cp LICENSE THIRD_PARTY_LICENSES dmg/
+          ln -s /Applications dmg/Applications
+          # hdiutil sometimes fails with "Resource busy" on hosted runners: try a few times
+          for i in 1 2 3 4 5; do
+            if hdiutil create -volname "RadarBench Studio" -srcfolder dmg -ov -format UDZO \
+                "release/RadarBenchStudio-${VERSION}-macos-${{ matrix.arch }}.dmg"; then break; fi
+            if [ "$i" = 5 ]; then exit 1; fi
+            sleep 10
+          done
+          ls -lh release
+      - name: Smoke-test the app inside the .dmg
+        run: |
+          set -- release/*.dmg
+          DMG=$1
+          MNT=$(mktemp -d)
+          hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$MNT"
+          python packaging/smoke_test.py "$MNT/RadarBenchStudio.app/Contents/MacOS/RadarBenchStudio" --licences "$MNT"
+          hdiutil detach "$MNT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-installer-macos-${{ matrix.arch }}
+          path: release/*.dmg
+          if-no-files-found: error
+
+  linux:
+    name: Linux archive (x64)
+    runs-on: ubuntu-22.04    # older glibc => the build runs on more distributions
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Qt runtime libraries (libxcb-cursor0 is then bundled into the app)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 \
+            libdbus-1-3 libxcb-cursor0
+      - name: Install Studio + SciPy + PyInstaller
+        run: python -m pip install ".[studio,hdf5]" scipy "pyinstaller>=6.0"
+      - name: Freeze the app (one-folder)
+        run: pyinstaller packaging/studio.spec --noconfirm --clean
+      - name: Build the .tar.gz
+        run: sh packaging/linux/make_tarball.sh dist "$(python -c 'import radarbench; print(radarbench.__version__)')" release
+      - name: Smoke-test the unpacked archive and its install.sh
+        run: |
+          T=$(mktemp -d)
+          set -- release/*.tar.gz
+          tar -C "$T" -xzf "$1"
+          set -- "$T"/RadarBenchStudio-*
+          D=$1
+          python packaging/smoke_test.py "$D/RadarBenchStudio/RadarBenchStudio" --licences "$D"
+          HOME="$T/home" sh "$D/install.sh"
+          test -x "$T/home/.local/bin/radarbench-studio-app"
+          test -f "$T/home/.local/share/applications/radarbench-studio.desktop"
+          HOME="$T/home" sh "$D/install.sh" --uninstall
+          test ! -e "$T/home/.local/share/radarbench-studio"
+          du -sh "$D/RadarBenchStudio" release/*.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-installer-linux-x64
+          path: release/*.tar.gz
+          if-no-files-found: error
+
+  attach:
+    name: Attach to the GitHub release
+    needs: [windows, macos, linux]
+    if: github.event_name == 'release' || inputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write    # upload files to the release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: studio-installer-*
+          path: installers/
+          merge-multiple: true
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          ls -l installers
+          gh release upload "$TAG" installers/* --clobber --repo "$GITHUB_REPOSITORY"

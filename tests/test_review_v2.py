@@ -278,6 +278,10 @@ def test_ci_workflows_parse_and_every_job_has_a_runner_and_pinned_actions():
         assert d.get("jobs"), wf.name
         assert True in d or "on" in d, f"{wf.name}: no trigger"   # YAML 1.1 reads `on:` as True
         for name, job in d["jobs"].items():
+            if "uses" in job:   # a call to a reusable workflow in this repository (it has its own runners)
+                assert job["uses"].startswith("./.github/workflows/"), f"{wf.name}:{name}: {job['uses']}"
+                assert (ROOT / job["uses"]).is_file(), f"{wf.name}:{name}: {job['uses']} does not exist"
+                continue
             assert "runs-on" in job, f"{wf.name}:{name}"
             needs = job.get("needs", [])
             for n in [needs] if isinstance(needs, str) else needs:

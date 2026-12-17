@@ -11,6 +11,10 @@
 detections (or filter), pfa, guard (e.g. 2x2), train (e.g. 4x8), os_k_frac,
 range_window, doppler_window, and for tracking tracker (gnn, the default: the Stone Soup GNN port;
 or radarbench), association and motion (RadarBench's tracker only; setting either selects it).
+Opt-in options (defaults reproduce the stock chain exactly): angle_method (default, or a ported
+method from radarbench.angle.PORTED_METHODS, e.g. doatools_root_music, clean_sc, srp_phat),
+equalise (on/off), looks (channels / measured / balanced), neighbours (with looks=balanced) and
+signal_gate (off or a fraction, with measured or balanced looks).
 Unset keys keep the stock defaults.
 
 Batch exit codes (for CI): 0 = ran and B did not regress beyond the allowed margin
@@ -65,6 +69,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--frames", type=int, default=None, help="number of frames (default: scenario's own)")
     ap.add_argument("--screenshot", metavar="PATH", help="render the window offscreen after a run, save PNG, exit")
     ap.add_argument("--frame", type=int, default=None, help="frame to show in the screenshot (default: middle)")
+    ap.add_argument("--size", default="1680x1050", metavar="WxH",
+                    help="window size for --screenshot, e.g. 1280x800 (default 1680x1050)")
     ap.add_argument("--list", action="store_true", help="list scenarios and registered stages, then exit")
     ap.add_argument("--theme", choices=("modern", "apple2"), default=None,
                     help="window look: modern (default) or apple2, a green-phosphor Apple II terminal")
@@ -230,7 +236,14 @@ def main(argv=None) -> int:
             os.environ["QT_QPA_PLATFORM"] = "offscreen"
         # Exit straight after saving only when run as a real command (argv from the shell),
         # never when main() is called from Python (tests, scripts), so the caller survives.
-        return app.screenshot(args.screenshot, frame=args.frame, hard_exit=argv is None, **kw)
+        try:
+            size = tuple(int(v) for v in args.size.lower().split("x"))
+            if len(size) != 2 or min(size) < 200:
+                raise ValueError
+        except ValueError:
+            print("error: --size takes WIDTHxHEIGHT in pixels, e.g. 1280x800", file=sys.stderr)
+            return 2
+        return app.screenshot(args.screenshot, frame=args.frame, hard_exit=argv is None, size=size, **kw)
     return app.run_gui(**kw)
 
 
