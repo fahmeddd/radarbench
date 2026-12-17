@@ -28,7 +28,7 @@ import pyqtgraph as pg
 
 from . import blip as blipmod
 from . import core
-from .help import ABOUT_HTML, SAR_HELP_UI, STAGE_HELP, VIEW_HELP
+from .help import ABOUT_HTML, MATURITY_HELP, SAR_HELP_UI, STAGE_HELP, TRACKER_FILTER_NOTE, VIEW_HELP, WINDOW_HELP
 
 from radarbench.studio import theme  # noqa: E402
 
@@ -205,14 +205,19 @@ class ChainPanel(QtWidgets.QGroupBox):
         form.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)
         form.setRowWrapPolicy(QtWidgets.QFormLayout.WrapLongRows)  # label above its box when narrow
         self.combos: dict[str, QtWidgets.QComboBox] = {}
+        self._help: dict = {}    # widget -> its help text (the tooltip adds a maturity line for the choice)
+        self._labels: dict = {}  # widget -> its row label
         for kind, label in (("clutter", "Clutter removal"), ("cfar", "CFAR detector"),
                             ("angle", "Angle estimator"), ("detections", "Detection filter")):
             cb = QtWidgets.QComboBox()
             cb.setToolTip(STAGE_HELP[kind])
+            self._help[cb] = STAGE_HELP[kind]
             cb.currentIndexChanged.connect(self.changed)
+            cb.currentIndexChanged.connect(self._refresh_badges)
             self.combos[kind] = cb
             lab = QtWidgets.QLabel(label)
             lab.setToolTip(STAGE_HELP[kind])
+            self._labels[cb] = lab
             form.addRow(lab, cb)
 
         self.pfa = QtWidgets.QLineEdit("1e-6")
@@ -248,21 +253,63 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.dwin.setCurrentText("hann")
         self._row(form, "Range window", self.rwin, "range_window")
         self._row(form, "Doppler window", self.dwin, "doppler_window")
+        for cb, key in ((self.rwin, "range_window"), (self.dwin, "doppler_window")):
+            self._item_tips(cb, key, {n: WINDOW_HELP.get(n, n) for n in core.WINDOWS})
+        # ---- CFAR options (16 Dec 2026): defaults reproduce the stock chain exactly ----
+        self.equalise = QtWidgets.QCheckBox("flatten noise across range")
+        self.equalise.toggled.connect(self.changed)
+        self._row(form, "CFAR equalise", self.equalise, "equalise")
+        self.looks = QtWidgets.QComboBox()
+        self.looks.addItems(["channels", "measured", "balanced"])
+        self._item_tips(self.looks, "looks", {"channels": "channels: K = number of channels (as always)",
+                                              "measured": "measured: measure each range column's looks",
+                                              "balanced": "balanced: balance the channels, then measure"})
+        self.looks.currentIndexChanged.connect(self._looks_changed)
+        self._row(form, "CFAR looks", self.looks, "looks")
+        self.neighbours = QtWidgets.QSpinBox()
+        self.neighbours.setRange(0, 4)
+        self.neighbours.setSuffix(" each side")
+        self.neighbours.valueChanged.connect(self._refresh_badges)
+        self._row(form, "Balance neighbours", self.neighbours, "neighbours")
+        self.signal_gate = QtWidgets.QDoubleSpinBox()
+        self.signal_gate.setRange(0.0, 1.0)
+        self.signal_gate.setSingleStep(0.05)
+        self.signal_gate.setDecimals(2)
+        self.signal_gate.setSpecialValueText("off")  # 0 = no gate
+        self.signal_gate.valueChanged.connect(self._refresh_badges)
+        self._row(form, "Signal gate", self.signal_gate, "signal_gate")
+        # ---- angle: methods ported from published libraries (angle.PORTED_METHODS) ----
+        self.angle_method = QtWidgets.QComboBox()
+        for name in ("default",) + core.ported_methods():
+            self.angle_method.addItem(name, name)
+        self._item_tips(self.angle_method, "angle_method", core.ANGLE_METHOD_HELP)
+        self.angle_method.currentIndexChanged.connect(self._refresh_badges)
+        self._row(form, "Angle method (ported)", self.angle_method, "angle_method")
         self.tracker_kind = QtWidgets.QComboBox()
         self.tracker_kind.addItems(["gnn", "radarbench"])
         self.assoc, self.motion = QtWidgets.QComboBox(), QtWidgets.QComboBox()
         self.assoc.addItems(["gnn", "jpda", "nn"])
         self.motion.addItems(["cv", "ct", "imm", "adaptive"])
+        self._labels: dict = getattr(self, "_labels", {})
         for label, wdg, key in (("Tracker", self.tracker_kind, "tracker"),
                                 ("Tracker association", self.assoc, "association"),
                                 ("Tracker motion", self.motion, "motion")):
-            wdg.setToolTip(core.TRACKER_HELP[key])
+            tip = core.TRACKER_HELP[key] + (TRACKER_FILTER_NOTE if key == "motion" else "")
+            self._help[wdg] = tip
+            wdg.setToolTip(tip)
             lab = QtWidgets.QLabel(label)
-            lab.setToolTip(core.TRACKER_HELP[key])
+            lab.setToolTip(tip)
+            self._labels[wdg] = lab
             form.addRow(lab, wdg)
+        self._item_tips(self.tracker_kind, "tracker", {"gnn": "gnn: Stone Soup GNN port (default)",
+                                                       "radarbench": "radarbench: RadarBench's own tracker"})
+        self._item_tips(self.motion, "motion", {})
+        self._item_tips(self.assoc, "association", {})
+        self.tracker_kind.currentIndexChanged.connect(self._refresh_badges)
         self._form = form
         self._radar_widgets = [*self.combos.values(), self.pfa, w, self.os_k, self.rwin, self.dwin,
-                               self.guard_d.parentWidget(), self.tracker_kind, self.assoc, self.motion]
+                               self.guard_d.parentWidget(), self.equalise, self.looks, self.neighbours,
+                               self.signal_gate, self.angle_method, self.tracker_kind, self.assoc, self.motion]
         # ---- SAR imaging controls (shown only in SAR mode) ----
         self.sar_method = QtWidgets.QComboBox()
         self.sar_method.setToolTip(SAR_HELP_UI["method"])
@@ -288,8 +335,53 @@ class ChainPanel(QtWidgets.QGroupBox):
             lab.setToolTip(wdg.toolTip())
             form.addRow(lab, wdg)
             self._sar_widgets.append(wdg)
+        for wdg in (self.rwin, self.dwin, self.assoc, self.motion):
+            wdg.currentIndexChanged.connect(self._refresh_badges)
         self.refresh_stages()
         self.set_sar_mode(False)
+        self._looks_changed()
+
+    # maturity (radarbench.maturity) of the current choice, appended to each control's tooltip
+    _BADGE_KEYS = {"range_window": "rwin", "doppler_window": "dwin", "equalise": "equalise", "looks": "looks",
+                   "neighbours": "neighbours", "signal_gate": "signal_gate", "angle_method": "angle_method",
+                   "tracker": "tracker_kind", "association": "assoc", "motion": "motion"}
+
+    def _value(self, key: str):
+        if key in self.combos:
+            return self.combos[key].currentData()
+        w = getattr(self, self._BADGE_KEYS[key])
+        if isinstance(w, QtWidgets.QComboBox):
+            return w.currentData() if w.currentData() is not None else w.currentText()
+        if isinstance(w, QtWidgets.QCheckBox):
+            return w.isChecked()
+        if w is self.signal_gate:
+            return None if w.value() <= 0 else float(w.value())
+        return w.value()
+
+    def _refresh_badges(self, *_):
+        """Re-write every tooltip as help text + one line of maturity for the current choice."""
+        for key in (*self.combos, *self._BADGE_KEYS):
+            w = self.combos[key] if key in self.combos else getattr(self, self._BADGE_KEYS[key], None)
+            if w is None or w not in self._help:
+                continue
+            tip = self._help[w] + "\n\n" + core.maturity_note(key, self._value(key))
+            w.setToolTip(tip)
+            if w in self._labels:
+                self._labels[w].setToolTip(tip)
+
+    def _item_tips(self, cb: QtWidgets.QComboBox, key: str, texts: dict):
+        """Per-entry tooltips in an open drop-down: what the choice is + its maturity line."""
+        for i in range(cb.count()):
+            name = cb.itemData(i) if cb.itemData(i) is not None else cb.itemText(i)
+            cb.setItemData(i, f"{texts.get(name, name)}\n{core.maturity_note(key, name)}", QtCore.Qt.ToolTipRole)
+
+    def _looks_changed(self, *_):
+        """Neighbours act only with looks=balanced, the signal gate only with measured looks: grey them out."""
+        looks = self.looks.currentText()
+        self.neighbours.setEnabled(looks == "balanced")
+        self.signal_gate.setEnabled(looks != "channels")
+        self.changed.emit()
+        self._refresh_badges()
 
     def set_sar_mode(self, on: bool):
         """Show the SAR image-formation controls instead of the detection-chain controls."""
@@ -317,6 +409,9 @@ class ChainPanel(QtWidgets.QGroupBox):
         widget.setToolTip(STAGE_HELP[key])
         lab = QtWidgets.QLabel(label)
         lab.setToolTip(STAGE_HELP[key])
+        if hasattr(self, "_help"):
+            self._help[widget] = STAGE_HELP[key]
+            self._labels[widget] = lab
         form.addRow(lab, widget)
 
     def refresh_stages(self):
@@ -328,10 +423,13 @@ class ChainPanel(QtWidgets.QGroupBox):
             cb.clear()
             for name, desc in core.available(kind):
                 cb.addItem(name, name)
-                cb.setItemData(cb.count() - 1, desc or name, QtCore.Qt.ToolTipRole)
+                cb.setItemData(cb.count() - 1, f"{desc or name}\n{core.maturity_note(kind, name)}",
+                               QtCore.Qt.ToolTipRole)
             i = cb.findData(cur)
             cb.setCurrentIndex(i if i >= 0 else 0)
             cb.blockSignals(False)
+        if hasattr(self, "angle_method"):
+            self._refresh_badges()
         if hasattr(self, "sar_method"):
             cur = self.sar_method.currentData() or "backprojection"
             self.sar_method.clear()
@@ -357,7 +455,11 @@ class ChainPanel(QtWidgets.QGroupBox):
             train=(self.train_d.value(), self.train_r.value()), os_k_frac=self.os_k.value(),
             range_window=self.rwin.currentText(), doppler_window=self.dwin.currentText(),
             association=self.assoc.currentText(), motion=self.motion.currentText(),
-            tracker=self.tracker_kind.currentText())
+            tracker=self.tracker_kind.currentText(),
+            angle_method=self.angle_method.currentData() or "default", equalise=self.equalise.isChecked(),
+            looks=self.looks.currentText(),
+            neighbours=self.neighbours.value() if self.looks.currentText() == "balanced" else 0,
+            signal_gate=self._value("signal_gate") if self.looks.currentText() != "channels" else None)
 
     def set_spec(self, spec: core.ChainSpec):
         for kind, cb in self.combos.items():
@@ -373,6 +475,13 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.tracker_kind.setCurrentText(spec.tracker)
         self.assoc.setCurrentText(spec.association)
         self.motion.setCurrentText(spec.motion)
+        i = self.angle_method.findData(spec.angle_method)
+        self.angle_method.setCurrentIndex(max(i, 0))
+        self.equalise.setChecked(bool(spec.equalise))
+        self.looks.setCurrentText(spec.looks)
+        self.neighbours.setValue(int(spec.neighbours))
+        self.signal_gate.setValue(0.0 if spec.signal_gate is None else float(spec.signal_gate))
+        self._looks_changed()
 
 
 # --------------------------------------------------------------------------
@@ -1155,9 +1264,11 @@ class StudioWindow(QtWidgets.QMainWindow):
 
         self.chain_a = ChainPanel("Chain A - baseline", COLOR_A)
         self.chain_b = ChainPanel("Chain B - candidate", COLOR_B)
-        self.chain_a.setToolTip("Chain A is the reference: usually the stock settings. Same data as B.")
+        self.chain_a.setToolTip("Chain A is the reference: usually the stock settings. Same data as B.\n\n"
+                                + MATURITY_HELP)
         self.chain_b.setToolTip("Chain B is the candidate: change one thing here (e.g. pick your plugin as the "
-                                "CFAR detector) so any difference in the results comes from that change alone.")
+                                "CFAR detector) so any difference in the results comes from that change alone.\n\n"
+                                + MATURITY_HELP)
 
         plg = QtWidgets.QGroupBox("Plugins (your own stages)")
         pv = QtWidgets.QVBoxLayout(plg)
@@ -2525,8 +2636,9 @@ def build_window(scenario=None, plugins=(), spec_a=None, spec_b=None, n_frames=N
     return win
 
 
-def screenshot(path, frame=None, timeout_s: float = 600.0, hard_exit: bool = False, **kw) -> int:
-    """Run A vs B offscreen, show a frame, save the window as PNG. Returns an exit code."""
+def screenshot(path, frame=None, timeout_s: float = 600.0, hard_exit: bool = False, size=(1680, 1050),
+               **kw) -> int:
+    """Run A vs B offscreen, show a frame, save the window (``size`` = width, height) as PNG. Returns an exit code."""
     app = _qapp()
     apply_dark_palette(app)
     try:
@@ -2534,8 +2646,9 @@ def screenshot(path, frame=None, timeout_s: float = 600.0, hard_exit: bool = Fal
     except Exception as exc:
         print(f"error: could not open the recording or scene: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
-    win.resize(1680, 1050)
+    win.resize(*size)
     win.show()
+    win.set_proportions(int(size[0]))
     app.processEvents()
     win.run()
     loop = QtCore.QEventLoop()
@@ -2565,6 +2678,9 @@ def screenshot(path, frame=None, timeout_s: float = 600.0, hard_exit: bool = Fal
 def run_gui(**kw) -> int:
     app = _qapp()
     app.setApplicationName("RadarBench Studio")
+    icon = blipmod.pixmap("blip_head.png")
+    if not icon.isNull():  # Blip's head in the title bar and task bar (the installers use it too)
+        app.setWindowIcon(QtGui.QIcon(icon))
     apply_dark_palette(app)
     try:
         win = build_window(**kw)

@@ -27,7 +27,8 @@ STAGE_HELP = {
         "target can hide a weak one).\n"
         "- os: ordered-statistic - noise = a sorted percentile of training cells (robust to nearby "
         "targets, slightly less sensitive).\n"
-        "Plugins (e.g. trimmed_mean) appear here after Reload."
+        "- log: cell-averaging on log power (a geometric mean; resists strong interferers).\n"
+        "Plugins (e.g. trimmed_mean) appear here after Reload. Equalise and looks (below) tune the built-in three."
     ),
     "angle": (
         "Angle estimator - finds the direction of each detection.\n\n"
@@ -74,12 +75,76 @@ STAGE_HELP = {
         "Same trade-off as the range window, but along velocity: lower sidelobes (a fast car does not "
         "smear over a slow pedestrian) versus slightly coarser velocity resolution."
     ),
+    "angle_method": (
+        "Angle method (ported) - swap the angle estimator for one ported from a published library.\n\n"
+        "Each of these was checked to give its library's own answers (doatools.py, Acoular's CLEAN-SC, "
+        "pyroomacoustics' SRP-PHAT). They need antennas evenly spaced on one horizontal line, and use the "
+        "detected cell plus its 3x3 neighbours as snapshots (several looks at the same echo).\n"
+        "- default: keep the Angle estimator above (nothing changes).\n"
+        "- any other name: that method, through radarbench.angle.estimate_angles(method=...). If it finds no "
+        "angle for one detection (an optimiser that did not converge), that detection uses the Angle "
+        "estimator above instead.\n"
+        "Maturity: stable as a verified port; how accurate each is on real data is reported, not claimed "
+        "(on the TI AWR1843 recordings none beat estimate_angles' default, root-MUSIC)."
+    ),
+    "equalise": (
+        "CFAR equalise - flatten the noise floor across range before CFAR.\n\n"
+        "On a real radar the noise is not equally strong at every range (filters roll off, strong "
+        "reflectors leak, phase noise draws stripes). CFAR's training ring then mixes quiet and loud "
+        "columns and runs hot. Equalise divides each range column by its own noise level first (and "
+        "raises the factor alpha a little for the error of that estimate). Simulated noise is already flat, "
+        "so here it mostly costs a little sensitivity.\n"
+        "Maturity: on = within CFAR's stable claim (with looks=balanced, neighbours 0); off is the default."
+    ),
+    "looks": (
+        "CFAR looks - how many independent 'looks' the noise in each range column really has.\n\n"
+        "The power map adds K channels' powers. If the K channels carry equal, independent noise, the sum "
+        "follows a known curve (Gamma(K)) and CFAR sets its threshold from it. Where one channel carries extra "
+        "noise, the sum behaves like fewer looks, its tail is heavier, and CFAR raises false alarms there.\n"
+        "- channels (default): assume K = the number of channels everywhere, as always.\n"
+        "- measured: measure each column's looks from the channels (Satterthwaite: tr(R)^2 / tr(R^2)) and raise "
+        "the threshold where they are fewer. Opt-in, outside CFAR's stable claim: used alone it under-corrects.\n"
+        "- balanced: first give every channel the same noise level in the flagged columns, then measure again. "
+        "Within CFAR's stable claim (with equalise on and neighbours 0).\n"
+        "Only the built-in CFARs (ca, os, log) use it; recordings with ready-made maps have no channels to measure."
+    ),
+    "neighbours": (
+        "Balance neighbours - with looks=balanced, also balance this many range columns on each side.\n\n"
+        "The range window spreads anything in one range bin over its main lobe (Hann: the bin and two on each "
+        "side), so one channel's extra noise leaks next door, too weakly to be flagged. 2 matches a Hann window. "
+        "0 = only the flagged columns (default).\n"
+        "Maturity: 0 is within CFAR's stable claim; 1 or more is opt-in, outside CFAR's stable claim."
+    ),
+    "signal_gate": (
+        "Signal gate - with looks=measured or balanced, do not lower the looks for a real echo.\n\n"
+        "A real echo spread along a column (a wheel's micro-Doppler, a fan) is seen by every channel alike, "
+        "which also looks like 'fewer looks' and would raise the threshold right where a target is. The gate "
+        "keeps K in a flagged column when no channel holds more than this fraction of its strongest noise "
+        "direction (a coherent echo is spread over all channels; extra receiver noise sits on one). "
+        "off = no gate (default); 0.5 is a typical value.\n"
+        "Maturity: off is within CFAR's stable claim; on is opt-in, outside CFAR's stable claim."
+    ),
     "os_k": (
         "OS-CFAR rank (fraction).\n\n"
         "Only used by the 'os' CFAR: the training cells are sorted and the one at this fraction is used "
         "as the noise estimate (0.75 = 75th percentile). Higher = more robust to nearby targets."
     ),
 }
+
+MATURITY_HELP = (
+    "Maturity - how far you can trust an option's numbers (from radarbench.maturity, docs/maturity.md).\n"
+    "- stable: proven on real radar data within a stated scope (or, for maths, against published results).\n"
+    "- stable, re-audit pending: stable, but some evidence boxes are still open.\n"
+    "- beta: matches theory and simulations with known truth; not yet proven on real data.\n"
+    "- alpha: runs and is tested for basic cases; do not trust its numbers yet.\n"
+    "Studio itself is alpha: check important results with the library directly."
+)
+
+TRACKER_FILTER_NOTE = (
+    "\n\nFilters: the RadarBench tracker's own EKF and IMM steps are shown equal to the verified FilterPy port "
+    "(radarbench.filters_filterpy: Kalman, EKF, UKF, IMM, alpha-beta; stable as a verified port) where the maths "
+    "is the same. That port is a separate module for your own scripts; the trackers here do not use it."
+)
 
 SAR_HELP_UI = {
     "method": ("Image former - how the echoes from all rail positions are combined into one picture.\n\n"
@@ -218,6 +283,18 @@ do not move).</li>
 <li><b>Angle</b> - compare the phase across antennas to find direction.</li>
 <li><b>Detection filter</b> - optional clean-up of the detection list.</li>
 </ol>
+
+<h3>How far to trust each option (maturity)</h3>
+<p>Hover over any setting: the last line of its tooltip says how well that choice is proven, from
+<code>radarbench.maturity</code> (the page <code>docs/maturity.md</code>):</p>
+<ul>
+<li><b>stable</b> - proven on real radar data within a stated scope (or, for maths, against published results).</li>
+<li><b>stable, re-audit pending</b> - stable, but some evidence boxes are still open.</li>
+<li><b>beta</b> - matches theory and simulations with known truth; not yet proven on real data.</li>
+<li><b>alpha</b> - runs and is tested for basic cases; do not trust its numbers yet.</li>
+<li><b>opt-in, outside ... stable claim</b> - the part is stable, but this setting was not part of what was proven.</li>
+</ul>
+<p>Studio itself is <b>alpha</b>: for an important result, re-run it with the library directly.</p>
 
 <h3>Writing your own stage</h3>
 <p>Write a Python file with a function decorated by

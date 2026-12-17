@@ -630,7 +630,7 @@ def test_gui_smoke_run_plugin_playback_and_tooltips(qapp, tmp_path):
     # every stage control explains itself
     for panel in (win.chain_a, win.chain_b):
         for kind, cb in panel.combos.items():
-            assert cb.toolTip() == STAGE_HELP[kind]
+            assert cb.toolTip().startswith(STAGE_HELP[kind]) and "\n\nMaturity: " in cb.toolTip()
         for w in (panel.pfa, panel.guard_d, panel.train_r, panel.os_k, panel.rwin, panel.dwin):
             assert len(w.toolTip()) > 40
     win.run()
@@ -1122,4 +1122,270 @@ def test_gui_topdown_zooms_to_the_scene(qapp, tmp_path):
     assert x1 - x0 < 60 and y1 - y0 < 60  # fitted to the targets (+ margin), not a fixed +-80 m
     _, _, tx, ty = core.truth_points(win.truth[0])
     assert x0 < tx.min() and tx.max() < x1
+    win.close()
+
+
+# --------------------------------------------------------------------------
+# options added 16 Dec 2026: ported angle methods, CFAR equalise / looks / neighbours / signal gate,
+# maturity lines. Each default must reproduce the stock chain exactly.
+# --------------------------------------------------------------------------
+
+NEW_OPTIONS = [("angle_method", "doatools_root_music", "angle_method=doatools_root_music"),
+               ("angle_method", "srp_phat", "angle_method=srp_phat"),
+               ("equalise", True, "equalise=on"),
+               ("looks", "measured", "looks=measured"),
+               ("looks", "balanced", "looks=balanced"),
+               ("neighbours", 2, "looks=balanced,neighbours=2"),
+               ("signal_gate", 0.5, "looks=measured,signal_gate=0.5")]
+
+
+def _spur_frame(seed=1, coherent=False):
+    """One street_77ghz frame plus a Doppler-spread tone in range bins 60-61.
+
+    coherent=False: on channel 0 only (one receiver's extra noise, e.g. a spur): too few looks there.
+    coherent=True: the same on every channel with one array phase (a real, spread echo such as micro-Doppler).
+    """
+    sc = core.get_scenario("street_77ghz")
+    _, raw, _ = next(iter(sc.frames()))
+    raw = np.array(raw, copy=True)
+    rng = np.random.default_rng(seed)
+    n_rx, n_p, n_f = raw.shape
+    k = np.arange(n_f)
+    lvl = np.std(raw[1])
+    for b in (60, 61):
+        tone = 3 * lvl * np.exp(1j * (2 * np.pi * b * k / n_f)[None, :]
+                                + 1j * rng.uniform(0, 2 * np.pi, n_p)[:, None]) * rng.rayleigh(1, n_p)[:, None]
+        if coherent:
+            raw += tone[None] * np.exp(1j * 0.7 * np.arange(n_rx))[:, None, None]
+        else:
+            raw[0] += tone
+    return sc.waveform, raw
+
+
+def test_new_options_round_trip_chainspec_cli_and_settings():
+    for field_name, value, text in NEW_OPTIONS:
+        spec = core.parse_chain_arg(text)
+        assert getattr(spec, field_name) == value, text
+        assert core.parse_chain_arg(text.replace("=on", "=true")) == spec
+        # the label shows it, and parsing the label's key=value pairs gives the same spec back
+        label = spec.label()
+        assert f"{field_name}=" in label
+        back = core.parse_chain_arg(",".join(p for p in label.split(", ")))
+        assert back == spec, (label, back)
+        s = spec.to_settings()
+        if field_name == "angle_method":
+            assert callable(s.angle_method) and s.angle_method.method == value
+        else:
+            assert (s.cfar_equalise, s.cfar_looks, s.cfar_balance_neighbours, s.cfar_signal_gate) == \
+                (spec.equalise, spec.looks, spec.neighbours, spec.signal_gate)
+    # defaults: same PipelineSettings as the library's stock chain, same label as before
+    d = core.ChainSpec()
+    assert d.to_settings() == orad.PipelineSettings()
+    assert d.label() == "clutter=notch, cfar=ca, angle=bartlett, detections=none"
+    assert core.parse_chain_arg("angle_method=default,equalise=off,looks=channels,neighbours=0,signal_gate=off") == d
+
+
+def test_new_options_reject_bad_values_and_options_that_would_do_nothing():
+    for bad, msg in (("angle_method=nope", "angle_method must be"), ("looks=many", "looks must be"),
+                     ("equalise=maybe", "equalise must be"), ("neighbours=-1", "whole number"),
+                     ("signal_gate=2", "signal_gate must be"),
+                     ("neighbours=2", "only acts with looks=balanced"),
+                     ("looks=measured,neighbours=2", "only acts with looks=balanced"),
+                     ("signal_gate=0.5", "only acts with looks=measured")):
+        with pytest.raises(ValueError, match=msg):
+            core.parse_chain_arg(bad)
+    with pytest.raises(ValueError, match="cfar_looks"):
+        orad.RadarPipeline(core.get_scenario("street_77ghz").waveform, orad.PipelineSettings(cfar_looks="x"))
+
+
+def test_new_options_reach_the_cli_batch(capsys):
+    assert main(["--batch", "--scenario", "street_77ghz", "--frames", "2", "--max-regression", "off",
+                 "--b", "angle_method=doatools_root_music,equalise=on,looks=balanced,neighbours=2,signal_gate=0.5"]) == 0
+    out = capsys.readouterr().out
+    assert "B (candidate): clutter=notch, cfar=ca, angle=bartlett, detections=none, angle_method=doatools_root_music, " \
+           "equalise=on, looks=balanced, neighbours=2, signal_gate=0.5" in out
+    assert main(["--batch", "--scenario", "street_77ghz", "--b", "looks=lots"]) == 2
+
+
+def test_angle_method_reaches_estimate_angles(monkeypatch):
+    """The chosen ported method is what angle.estimate_angles is called with, once per detection."""
+    from radarbench import angle as angle_mod
+    calls = []
+    real = angle_mod.estimate_angles
+
+    def spy(snaps, wf, n, method="root_music", **kw):
+        calls.append((method, np.shape(snaps)))
+        return real(snaps, wf, n, method=method, **kw)
+
+    monkeypatch.setattr(angle_mod, "estimate_angles", spy)
+    sc = core.get_scenario("street_77ghz")
+    _, raw, truth = next(iter(sc.frames()))
+    base = orad.RadarPipeline(sc.waveform, core.ChainSpec().to_settings()).process(raw)
+    assert not calls  # the default chain never calls it
+    for method in ("doatools_root_music", "clean_sc", "srp_phat"):
+        calls.clear()
+        fr = orad.RadarPipeline(sc.waveform, core.ChainSpec(angle_method=method).to_settings()).process(raw)
+        assert calls and {c[0] for c in calls} == {method}
+        assert len(calls) == len(fr.detections) == len(base.detections)
+        assert all(c[1] == (9, sc.waveform.n_rx) for c in calls)  # cell + 3x3 neighbours as snapshots
+        # same cells and ranges, angles from the other method (still close to bartlett's on clean echoes)
+        assert [d.range for d in fr.detections] == [d.range for d in base.detections]
+        assert [d.angle_deg for d in fr.detections] != [d.angle_deg for d in base.detections]
+        assert max(abs(a.angle_deg - b.angle_deg) for a, b in zip(fr.detections, base.detections)) < 3.0
+
+
+def test_angle_method_explains_a_non_uniform_array():
+    sc = core.get_scenario("street_77ghz")
+    _, raw, _ = next(iter(sc.frames()))
+    wf = sc.waveform
+    pos = np.array(wf.positions, dtype=float)
+    pos[-1, 0] += 0.37 * (pos[1, 0] - pos[0, 0])  # one antenna out of line: no longer uniform
+    stage = core.ported_angle_stage("doatools_music")
+    ctx = registry.StageContext(type("W", (), {"positions": pos, "n_rx": wf.n_rx})(), core.ChainSpec().to_settings(),
+                                np.zeros(1), np.zeros(1), wf.n_rx)
+    with pytest.raises(ValueError, match="uniform linear array"):
+        stage(np.ones(wf.n_rx, complex), ctx)
+    with pytest.raises(ValueError, match="angle_method must be"):
+        core.ported_angle_stage("bartlett")
+
+
+def test_cfar_looks_options_change_processing_only_where_expected():
+    """Opt-in CFAR options: off = bit-identical; on = they act where one channel carries extra noise."""
+    wf, raw = _spur_frame()
+
+    def run(**kw):
+        return orad.RadarPipeline(wf, core.ChainSpec(**kw).to_settings()).process(raw.copy())
+
+    stock = run()
+    # explicit defaults are bit-identical to the stock chain
+    same = orad.RadarPipeline(wf, orad.PipelineSettings(cfar_looks="channels", cfar_balance_neighbours=0,
+                                                        cfar_signal_gate=None)).process(raw.copy())
+    assert np.array_equal(same.threshold, stock.threshold) and np.array_equal(same.power, stock.power)
+    assert [repr(d) for d in same.detections] == [repr(d) for d in stock.detections]
+    measured, balanced, wide = run(looks="measured"), run(looks="balanced"), run(looks="balanced", neighbours=2)
+    eq = run(equalise=True)
+    spur_cols = slice(55, 67)
+    # measured looks: same map, threshold raised in the spur's columns only -> fewer spur alarms
+    assert np.array_equal(measured.power, stock.power)
+    ratio = measured.threshold / stock.threshold
+    assert np.nanmax(ratio[:, spur_cols]) > 1.05
+    others = np.ones(ratio.shape[1], bool)
+    others[spur_cols] = False
+    assert np.allclose(ratio[:, others], 1.0, equal_nan=True)
+    assert measured.mask[:, spur_cols].sum() < stock.mask[:, spur_cols].sum()
+    # balanced: the channels are evened out in the flagged columns, so the map itself changes there
+    assert not np.array_equal(balanced.power, stock.power)
+    assert np.array_equal(balanced.power[:, others], stock.power[:, others])
+    # neighbours=2 balances two more columns on each side of each flagged one
+    assert not np.array_equal(wide.power, balanced.power)
+    # equalise: a different threshold everywhere
+    assert not np.array_equal(eq.threshold, stock.threshold)
+
+
+def test_signal_gate_keeps_the_looks_for_a_coherent_echo():
+    wf, raw = _spur_frame(coherent=True)
+
+    def thr(**kw):
+        return orad.RadarPipeline(wf, core.ChainSpec(**kw).to_settings()).process(raw.copy()).threshold
+
+    stock, measured, gated = thr(), thr(looks="measured"), thr(looks="measured", signal_gate=0.5)
+    assert not np.array_equal(measured, stock)       # a spread echo lowers the measured looks ...
+    assert np.array_equal(gated, stock)              # ... the gate sees no channel dominates: K kept
+
+
+def test_default_ab_summary_is_unchanged():
+    """An A/B run with default specs gives the numbers main 386f8ed gave (street_77ghz, 12 frames)."""
+    res = core.run_batch("street_77ghz", core.ChainSpec(), core.ChainSpec(), out=lambda *a: None)
+    for side in ("a", "b"):
+        s = res[side]
+        assert s["n_frames"] == 12 and s["pd"] == 1.0 and s["false_per_frame"] == 0
+        assert s["detections_per_frame"] == 3
+        assert s["range_rmse"] == pytest.approx(0.00256, abs=5e-6)
+        assert s["velocity_rmse"] == pytest.approx(0.00401, abs=5e-6)
+        assert s["angle_rmse"] == pytest.approx(0.1, abs=5e-3)
+
+
+def test_maturity_notes_come_from_the_registry():
+    from radarbench import maturity
+    lv = {e.name.split(" (")[0].split(":")[0]: e for e in maturity.all_entries()}
+    assert core.maturity_note("neighbours", 2) == "Maturity: opt-in, outside CFAR's stable claim."
+    assert core.maturity_note("signal_gate", 0.5) == "Maturity: opt-in, outside CFAR's stable claim."
+    assert "within CFAR's stable claim" in core.maturity_note("looks", "balanced")
+    assert "outside CFAR's stable claim" in core.maturity_note("looks", "measured")
+    assert core.maturity_note("cfar", "ca").startswith(
+        "Maturity: stable, re-audit pending" if lv["CFAR detectors"].pending_reaudit else "Maturity: stable")
+    assert core.maturity_note("angle_method", "clean_sc").startswith("Maturity: stable (verified port")
+    assert core.maturity_note("tracker", "gnn") == "Maturity: stable."
+    assert core.maturity_note("tracker", "radarbench") == "Maturity: beta."
+    assert core.maturity_note("motion", "imm").startswith("Maturity: beta")
+    assert "plugin" in core.maturity_note("cfar", "trimmed_mean")
+    for w in ("blackmanharris", "nuttall"):
+        assert w in core.WINDOWS and "stable" in core.maturity_note("range_window", w)
+    assert maturity.status("radarbench.studio") == "alpha"  # Studio itself stays alpha
+
+
+def test_radarbench_tracker_filters_are_selectable_and_run(capsys):
+    for motion in ("cv", "ct", "imm", "adaptive"):
+        spec = core.parse_chain_arg(f"motion={motion}")
+        assert spec.tracker == "radarbench" and spec.motion == motion
+        ct = core.ChainTracker(spec.association, spec.motion, tracker=spec.tracker)
+        assert ct.kind == "radarbench"
+    assert main(["--batch", "--scenario", "street_77ghz", "--frames", "4", "--max-regression", "off",
+                 "--b", "tracker=radarbench,association=jpda,motion=imm"]) == 0
+    out = capsys.readouterr().out
+    assert "tracker=radarbench, association=jpda, motion=imm" in out and "ospa" in out
+
+
+def test_gui_new_controls_round_trip_and_show_maturity(qapp, tmp_path):
+    from PySide6 import QtCore
+    from radarbench.studio import app as studio_app
+    win = studio_app.build_window(plugin_dir=tmp_path)
+    p = win.chain_b
+    assert p.spec() == core.ChainSpec()  # untouched controls = stock chain
+    for w in ("blackmanharris", "nuttall"):
+        assert p.rwin.findText(w) >= 0 and p.dwin.findText(w) >= 0
+    assert [p.angle_method.itemData(i) for i in range(p.angle_method.count())] == ["default", *core.ported_methods()]
+    for _f, _v, text in NEW_OPTIONS:
+        spec = core.parse_chain_arg(text)
+        p.set_spec(spec)
+        assert p.spec() == spec, text
+    p.set_spec(core.parse_chain_arg("looks=balanced,neighbours=2"))
+    assert p.neighbours.isEnabled() and p.signal_gate.isEnabled()
+    assert p.neighbours.toolTip().endswith("Maturity: opt-in, outside CFAR's stable claim.")
+    p.set_spec(core.ChainSpec())
+    assert not p.neighbours.isEnabled() and not p.signal_gate.isEnabled()
+    assert "within CFAR's stable claim" in p.neighbours.toolTip()
+    # every entry of every drop-down carries a maturity line
+    for cb in (*p.combos.values(), p.angle_method, p.looks, p.rwin, p.dwin, p.tracker_kind, p.motion, p.assoc):
+        for i in range(cb.count()):
+            assert "Maturity: " in (cb.itemData(i, QtCore.Qt.ToolTipRole) or ""), (cb, cb.itemText(i))
+    assert "filters_filterpy" in p.motion.toolTip()
+    win.close()
+
+
+@pytest.mark.parametrize("size", [(1280, 800), (1920, 1080)])
+def test_gui_settings_fit_without_overlap(qapp, tmp_path, size):
+    """At common laptop and desktop sizes no settings row overlaps another or is squeezed below its minimum."""
+    from PySide6 import QtWidgets
+    from radarbench.studio import app as studio_app
+    win = studio_app.build_window(plugin_dir=tmp_path)
+    win.resize(*size)
+    win.show()
+    win.set_proportions(size[0])
+    qapp.processEvents()
+    for panel in (win.chain_a, win.chain_b):
+        form = panel._form
+        rects = []
+        for r in range(form.rowCount()):
+            for role in (QtWidgets.QFormLayout.LabelRole, QtWidgets.QFormLayout.FieldRole):
+                it = form.itemAt(r, role)
+                if it is None or it.widget() is None or not it.widget().isVisible():
+                    continue
+                w = it.widget()
+                rects.append((w, w.geometry()))
+                assert w.width() >= min(w.minimumSizeHint().width(), w.sizeHint().width()) - 1, \
+                    (type(w).__name__, w.width(), w.minimumSizeHint().width())
+        for i, (wa, ra) in enumerate(rects):
+            for wb, rb in rects[i + 1:]:
+                assert not ra.intersects(rb), (type(wa).__name__, ra, type(wb).__name__, rb)
     win.close()

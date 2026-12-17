@@ -52,6 +52,10 @@ from .processing import _doppler_bins, doppler_process, noncoherent_power
 StageSpec = Union[str, Callable]
 
 
+CFAR_LOOKS = ("channels", "measured", "balanced")
+"""Values of :attr:`PipelineSettings.cfar_looks`."""
+
+
 @dataclass
 class PipelineSettings:
     """Knobs for :class:`RadarPipeline`. Defaults are a sensible starting point.
@@ -83,6 +87,14 @@ class PipelineSettings:
     clutter: StageSpec = "notch"  # 'notch', 'none', 'mti1', 'mti2', or f(cube, ctx)
     detection_filter: StageSpec | None = None  # None = keep all detections, or f(dets, ctx)
     beamform: StageSpec | None = None  # None = off; 'none', 'whiten', 'project', or f(rd_cube, ctx)
+    # How many independent "looks" the built-in CFARs assume the summed noise has (opt-in, default unchanged):
+    # "channels" = one per channel, as always; "measured" = measure each range column's looks from the
+    # channels (cfar.effective_looks) and pass them as looks=; "balanced" = first give every channel the
+    # same noise level in the columns with too few looks (cfar.balance_channels), then measure again. The
+    # stable CFAR scope (docs/maturity.md) is "balanced" with cfar_equalise=True and neighbours 0.
+    cfar_looks: str = "channels"
+    cfar_balance_neighbours: int = 0  # "balanced" only: also balance this many columns each side (2 = Hann)
+    cfar_signal_gate: float | None = None  # "measured"/"balanced": keep K where no channel dominates (e.g. 0.5)
 
     @property
     def clutter_stage(self) -> StageSpec:
@@ -335,7 +347,14 @@ class RadarPipeline:
         # cells nor places a detection may come from.
         self._invalid = self._invalid_bins(waveform, s, len(self.velocity_axis))
         self._eff_cache: dict = {}
+        self._rho_d = None
         self.frame_index = 0
+        if s.cfar_looks not in CFAR_LOOKS:
+            raise ValueError(f"cfar_looks must be one of {CFAR_LOOKS}, not {s.cfar_looks!r}")
+        if int(s.cfar_balance_neighbours) < 0:
+            raise ValueError("cfar_balance_neighbours must be 0 or more")
+        if s.cfar_signal_gate is not None and not 0 < float(s.cfar_signal_gate) <= 1:
+            raise ValueError("cfar_signal_gate must be None or in (0, 1]")
 
     @staticmethod
     def _invalid_bins(wf, s, n_doppler):
@@ -405,6 +424,8 @@ class RadarPipeline:
             ctx.beamform = out
             ctx.n_integrated = rd_det.shape[0]
         power = noncoherent_power(rd_det)
+        if s.cfar_looks != "channels" and rd_det.shape[0] >= 2 and power.shape[1] > 1:
+            power, ctx.looks = self._measured_looks(rd_det, power, ctx)
 
         # ---- CFAR stage ----
         if power.shape[1] == 1:  # no range axis (CW): CFAR runs along Doppler only
@@ -456,6 +477,29 @@ class RadarPipeline:
                                                 "invalid_bins": self._invalid,
                                                 "notch_refined": refined,
                                                 "beamform": ctx.beamform})
+
+    def _measured_looks(self, cube, power, ctx):
+        """``(power, looks)`` for ``cfar_looks="measured"`` / ``"balanced"`` (see :class:`PipelineSettings`).
+
+        Why: the CFAR threshold assumes the summed noise of K channels is Gamma(K). Where one channel
+        carries extra noise the sum behaves like fewer looks and a CFAR set for K runs hot there.
+        ``cfar.effective_looks`` measures the looks per range column; ``balance_channels`` first evens
+        out the channels' noise in the flagged columns (the configuration scored in docs/validation.md,
+        section 8). The angle stage still sees the un-balanced channels.
+        """
+        from .cfar import balance_channels, effective_looks
+
+        s, k = self.settings, int(ctx.n_integrated)
+        if self._rho_d is None:  # Doppler bins' power correlation (one window, so measured once)
+            self._rho_d = noise_correlation(self.wf, s, self.range_window, 8, self._invalid)[0]
+        rho = self._rho_d
+        gate = None if s.cfar_signal_gate is None else float(s.cfar_signal_gate)
+        looks = effective_looks(cube, ctx.exclude, k, rho_doppler=rho, signal_gate=gate)
+        if s.cfar_looks == "balanced" and np.any(looks < k):
+            cube = balance_channels(cube, looks[0] < k, ctx.exclude, neighbours=int(s.cfar_balance_neighbours))
+            power = noncoherent_power(cube)
+            looks = effective_looks(cube, ctx.exclude, k, rho_doppler=rho, signal_gate=gate)
+        return power, looks
 
     def _train_efficiency(self, guard, train) -> float:
         """N_eff / N of this ring for this radar's bin-to-bin noise correlation (cached).

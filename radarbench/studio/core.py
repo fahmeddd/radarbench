@@ -252,14 +252,31 @@ class ChainSpec:
     association: str = "gnn"  # RadarBench tracker: how detections are assigned to tracks (gnn / jpda / nn)
     motion: str = "cv"  # RadarBench tracker: motion model (cv / ct / imm / adaptive)
     tracker: str = "gnn"  # "gnn" (Stone Soup GNN port, the default) or "radarbench" (beta, fewer false tracks)
+    # ---- options added 16 Dec 2026 (each default reproduces the chain exactly as before) ----
+    angle_method: str = "default"  # "default" = the angle stage above; else one of angle.PORTED_METHODS
+    equalise: bool = False  # CFAR: flatten the noise floor across range first (PipelineSettings.cfar_equalise)
+    looks: str = "channels"  # CFAR: "channels", "measured" or "balanced" (PipelineSettings.cfar_looks)
+    neighbours: int = 0  # looks="balanced" only: also balance this many range columns each side
+    signal_gate: float | None = None  # looks="measured"/"balanced": keep K where no channel dominates
 
     def to_settings(self) -> PipelineSettings:
         """Translate to :class:`PipelineSettings` (registry names are passed through)."""
+        angle = self.angle if self.angle_method in ("default", "", None) \
+            else ported_angle_stage(self.angle_method, self.angle)
         kw = dict(range_window=self.range_window, doppler_window=self.doppler_window,
                   cfar_method=self.cfar, cfar_guard=tuple(int(v) for v in self.guard),
                   cfar_train=tuple(int(v) for v in self.train), pfa=float(self.pfa),
-                  os_k_frac=float(self.os_k_frac), angle_method=self.angle)
+                  os_k_frac=float(self.os_k_frac), angle_method=angle)
         names = {f.name for f in fields(PipelineSettings)}
+        # the CFAR options are passed only when set, so the stock chain is built exactly as before
+        if self.equalise:
+            kw["cfar_equalise"] = True
+        if self.looks != "channels" and "cfar_looks" in names:
+            kw["cfar_looks"] = self.looks
+        if int(self.neighbours) and "cfar_balance_neighbours" in names:
+            kw["cfar_balance_neighbours"] = int(self.neighbours)
+        if self.signal_gate is not None and "cfar_signal_gate" in names:
+            kw["cfar_signal_gate"] = float(self.signal_gate)
         if "clutter" in names:
             kw["clutter"] = self.clutter
         else:  # older pipeline: only the on/off switch exists
@@ -274,9 +291,175 @@ class ChainSpec:
 
     def label(self) -> str:
         out = f"clutter={self.clutter}, cfar={self.cfar}, angle={self.angle}, detections={self.detections}"
+        extra = [f"{k}={v}" for k, v in self.options_changed().items()]
+        if extra:
+            out += ", " + ", ".join(extra)
         if self.tracker != "gnn":
             out += f", tracker={self.tracker}, association={self.association}, motion={self.motion}"
         return out
+
+    def options_changed(self) -> dict:
+        """The options added on 16 Dec 2026 that differ from their defaults (for labels and logs)."""
+        d = ChainSpec()
+        out = {}
+        for k in ("angle_method", "equalise", "looks", "neighbours", "signal_gate"):
+            v = getattr(self, k)
+            if v != getattr(d, k):
+                out[k] = ("on" if v else "off") if isinstance(v, bool) else v
+        return out
+
+
+# --------------------------------------------------------------------------
+# angle: the ported methods (angle.PORTED_METHODS) as a pipeline angle stage
+# --------------------------------------------------------------------------
+
+
+def ported_methods() -> tuple:
+    """``angle.PORTED_METHODS`` (doatools, CLEAN-SC and SRP-PHAT ports), or () if unavailable."""
+    try:
+        from ..angle import PORTED_METHODS
+        return tuple(PORTED_METHODS)
+    except Exception:
+        return ()
+
+
+ANGLE_METHOD_HELP = {
+    "default": "default: use the Angle estimator chosen above (nothing changes).",
+    "doatools_bartlett": "doatools_bartlett: delay-and-sum beam scan, as doatools.py computes it.",
+    "doatools_mvdr": "doatools_mvdr: Capon / MVDR beam scan, as doatools.py computes it.",
+    "doatools_music": "doatools_music: MUSIC pseudo-spectrum scan, as doatools.py computes it.",
+    "min_norm": "min_norm: Min-Norm subspace scan (doatools.py): like MUSIC with one weighted noise vector.",
+    "doatools_root_music": "doatools_root_music: root-MUSIC as polynomial roots, no grid (doatools.py).",
+    "doatools_esprit": "doatools_esprit: least-squares ESPRIT with row weights (doatools.py; its weighting bug fixed).",
+    "esprit_tls": "esprit_tls: total-least-squares ESPRIT (doatools.py).",
+    "cml": "cml: conditional maximum likelihood search started from root-MUSIC (doatools.py).",
+    "aml": "aml: approximate maximum likelihood search started from root-MUSIC (doatools.py).",
+    "wsf": "wsf: weighted subspace fitting search started from root-MUSIC (doatools.py).",
+    "clean_sc": "clean_sc: CLEAN-SC deconvolution of the beam map (Acoular).",
+    "srp_phat": "srp_phat: steered response power with phase transform (pyroomacoustics).",
+}
+
+
+def ported_angle_stage(method: str, fallback: str = "bartlett"):
+    """An angle stage that calls ``angle.estimate_angles(snapshots, wf, 1, method=method)``.
+
+    First principles: every ported method needs several *snapshots* (looks at the same echo) to
+    build a covariance, and a uniform linear array. The snapshots are the detected cell and its 3x3
+    range-Doppler neighbours (they hold the same object), as for the built-in covariance methods.
+    A radar with a single antenna (or no horizontal spread) has no angle: the ``fallback`` stage
+    answers (0 degrees). A 2-D or non-uniform array is an error, explained in plain words. If a
+    method returns no angle for one detection (an optimiser that did not converge, as CML / AML /
+    WSF sometimes do), that detection's angle comes from ``fallback``; ``stage.fallbacks`` counts them.
+    """
+    ported = ported_methods()
+    if method not in ported:
+        raise ValueError(f"angle_method must be 'default' or one of {ported}, not {method!r}")
+    from .. import registry
+
+    fb = registry.resolve("angle", fallback)
+
+    def stage(x, ctx):
+        from .. import angle as _angle
+
+        wf = ctx.wf
+        if wf.n_rx < 2 or np.ptp(wf.positions[:, 0]) == 0:
+            return fb(x, ctx)
+        if _angle._ula_order(wf.positions) is None:
+            raise ValueError(f"angle method {method!r} (a ported method) needs a uniform linear array (antennas "
+                             "evenly spaced on one horizontal line); this radar's antennas are not. Set the angle "
+                             "method back to 'default'.")
+        snaps = registry._snapshots(ctx)
+        est = _angle.estimate_angles(np.asarray(x)[None, :] if snaps is None else snaps, wf, 1, method=method)
+        if len(est):
+            return float(est[0]), 0.0
+        stage.fallbacks += 1
+        return fb(x, ctx)
+
+    stage.fallbacks = 0
+    stage.method = method
+    stage.__name__ = f"angle_{method}"
+    stage.__doc__ = f"Ported angle method {method!r} via angle.estimate_angles (Studio)."
+    return stage
+
+
+# --------------------------------------------------------------------------
+# maturity of each selectable option (one line for tooltips and help)
+# --------------------------------------------------------------------------
+
+_MATURITY_ENTRY = {  # option group -> start of the radarbench.maturity entry name
+    "clutter": "Signal processing (windows",
+    "window": "Signal processing (windows",
+    "cfar": "CFAR detectors",
+    "angle": "Angle finding",
+    "angle_method": "Angle: verified ports",
+    "detections": "Processing chain",
+    "gnn": "GNN tracker",
+    "radarbench": "Multi-target tracker",
+}
+_CFAR_SCOPE = "within CFAR's stable claim"
+_CFAR_OUT = "opt-in, outside CFAR's stable claim"
+
+
+def _entry_level(prefix: str) -> str:
+    """"stable", "stable, re-audit pending", "beta" or "alpha" for the maturity entry named ``prefix...``."""
+    try:
+        from .. import maturity
+        for e in maturity.all_entries():
+            if e.name.startswith(prefix):
+                if e.status == maturity.STABLE and getattr(e, "pending_reaudit", False):
+                    return "stable, re-audit pending"
+                return e.status
+    except Exception:
+        pass
+    return "unrated"
+
+
+def maturity_note(option: str, value=None) -> str:
+    """One line saying how far an option's numbers can be trusted, from :mod:`radarbench.maturity`.
+
+    ``option`` is a ChainSpec field (``"cfar"``, ``"angle_method"``, ``"looks"``, ``"range_window"`` ...)
+    and ``value`` the choice. Levels: stable (proven on real data within a stated scope), stable,
+    re-audit pending (some evidence boxes still open), beta (matches theory), alpha (runs).
+    """
+    builtin = lambda kind: value in {n for n, e in _builtin_names(kind)}  # noqa: E731
+    if option in ("clutter", "cfar", "angle", "detections") and not builtin(option):
+        return "Maturity: your plugin - not rated (Studio cannot know how well it works)."
+    if option == "angle_method" and value in ("default", None, ""):
+        return "Maturity: as the Angle estimator above."
+    if option == "angle_method":
+        return f"Maturity: {_entry_level(_MATURITY_ENTRY['angle_method'])} (verified port; real-data accuracy " \
+               "reported, not claimed)."
+    if option in ("range_window", "doppler_window"):
+        return f"Maturity: {_entry_level(_MATURITY_ENTRY['window'])} (signal processing)."
+    if option in ("clutter", "angle", "detections"):
+        return f"Maturity: {_entry_level(_MATURITY_ENTRY[option])}."
+    if option == "cfar":
+        return f"Maturity: {_entry_level(_MATURITY_ENTRY['cfar'])} (stable scope: equalise on, looks balanced, " \
+               "neighbours 0, on the TI AWR1843)."
+    if option == "equalise":
+        return f"Maturity: {_CFAR_SCOPE}." if value else \
+            "Maturity: default (off); CFAR's stable real-data claim is with equalise on."
+    if option == "looks":
+        return {"channels": "Maturity: default; CFAR's stable real-data claim uses looks=balanced.",
+                "measured": f"Maturity: {_CFAR_OUT} (measured looks alone under-correct unequal channels).",
+                "balanced": f"Maturity: {_CFAR_SCOPE} (with equalise on and neighbours 0)."}.get(value, "")
+    if option == "neighbours":
+        return f"Maturity: {_CFAR_SCOPE}." if not value else f"Maturity: {_CFAR_OUT}."
+    if option == "signal_gate":
+        return f"Maturity: {_CFAR_SCOPE} (off)." if value is None else f"Maturity: {_CFAR_OUT}."
+    if option == "tracker":
+        return f"Maturity: {_entry_level(_MATURITY_ENTRY.get(value, 'GNN tracker'))}."
+    if option in ("association", "motion"):
+        return f"Maturity: {_entry_level(_MATURITY_ENTRY['radarbench'])} (RadarBench's own tracker)."
+    return ""
+
+
+def _builtin_names(kind: str):
+    try:
+        from .. import registry
+        return [(n, e) for n, e in registry._BUILTINS.get(kind, {}).items()]
+    except Exception:
+        return [(n, None) for n in _BUILTIN.get(kind, [])]
 
 
 def parse_params(text: str | None) -> dict:
@@ -327,7 +510,29 @@ def parse_chain_arg(text: str | None, base: ChainSpec | None = None) -> ChainSpe
             raise ValueError("association must be gnn, jpda or nn")
         if key == "motion" and val not in ("cv", "ct", "imm", "adaptive"):
             raise ValueError("motion must be cv, ct, imm or adaptive")
-        if key in ("pfa", "os_k_frac"):
+        if key == "angle_method" and val not in ("default",) + ported_methods():
+            raise ValueError(f"angle_method must be default or one of: {', '.join(ported_methods())}")
+        if key == "looks" and val not in ("channels", "measured", "balanced"):
+            raise ValueError("looks must be channels, measured or balanced")
+        if key == "equalise":
+            b = {"on": True, "true": True, "1": True, "yes": True,
+                 "off": False, "false": False, "0": False, "no": False}.get(val.lower())
+            if b is None:
+                raise ValueError("equalise must be on or off")
+            spec.equalise = b
+        elif key == "neighbours":
+            if not val.isdigit():
+                raise ValueError("neighbours must be a whole number, 0 or more (2 matches a Hann range window)")
+            spec.neighbours = int(val)
+        elif key == "signal_gate":
+            if val.lower() in ("off", "none", ""):
+                spec.signal_gate = None
+            else:
+                g = float(val)
+                if not 0 < g <= 1:
+                    raise ValueError("signal_gate must be off or a fraction in (0, 1], e.g. 0.5")
+                spec.signal_gate = g
+        elif key in ("pfa", "os_k_frac"):
             setattr(spec, key, float(val))
         elif key in ("guard", "train"):
             a, b = val.lower().replace(":", "x").split("x")
@@ -336,7 +541,16 @@ def parse_chain_arg(text: str | None, base: ChainSpec | None = None) -> ChainSpe
             setattr(spec, key, val)
     if keys & {"association", "motion"} and "tracker" not in keys:
         spec.tracker = "radarbench"   # association and motion are RadarBench-tracker settings
+    check_cfar_options(spec)
     return spec
+
+
+def check_cfar_options(spec: ChainSpec) -> None:
+    """Refuse CFAR options that would silently do nothing (they only act together with ``looks``)."""
+    if spec.neighbours and spec.looks != "balanced":
+        raise ValueError("neighbours only acts with looks=balanced (it widens the channel balancing)")
+    if spec.signal_gate is not None and spec.looks == "channels":
+        raise ValueError("signal_gate only acts with looks=measured or looks=balanced")
 
 
 # --------------------------------------------------------------------------

@@ -123,6 +123,10 @@ class StageContext:
         What the ``beamform`` stage returned for this frame (a
         :class:`~radarbench.beamforming.BeamformResult` for the built-ins: its
         ``covariance`` lets the ``adaptive`` angle stage null the same interference).
+    looks : ndarray (1, n_range) or None
+        Set only with ``PipelineSettings(cfar_looks="measured")`` or ``"balanced"``: how many
+        independent looks the summed noise of each range column really has (``cfar.effective_looks``).
+        The built-in CFARs pass it as ``looks=``; None = K = ``n_integrated`` everywhere.
     train_efficiency : float
         N_eff / N (<= 1): how many *independent* noise samples the CFAR's
         training cells are worth, per cell, given that windowed FFT bins share
@@ -146,6 +150,7 @@ class StageContext:
     invalid_bins: np.ndarray | None = None  # keep these last: Studio builds StageContext positionally
     train_efficiency: float = 1.0
     beamform: Any = None  # what the beamform stage returned (e.g. a BeamformResult with .covariance)
+    looks: np.ndarray | None = None  # measured looks per range column (PipelineSettings.cfar_looks), or None
 
 
 # --------------------------------------------------------------------------
@@ -461,7 +466,7 @@ def cfar_ca(power, ctx):
     return _with_fallback(lambda ex: ca_cfar_2d(power, ctx.guard, ctx.train, ctx.settings.pfa,
                                                 n_integrated=ctx.n_integrated, exclude=ex,
                                                 cell_efficiency=ctx.train_efficiency,
-                                                equalise=_equalise(power, ctx)), power, ctx)
+                                                equalise=_equalise(power, ctx), looks=ctx.looks), power, ctx)
 
 
 @_builtin("cfar", "os", "Ordered-statistic CFAR: noise = k-th smallest training cell (robust to nearby targets)")
@@ -475,7 +480,7 @@ def cfar_os(power, ctx):
                                     ctx.settings.os_k_frac, ctx.n_integrated, ex, ctx.train_efficiency)
         return os_cfar_2d(power, ctx.guard, ctx.train, ctx.settings.pfa, ctx.settings.os_k_frac,
                           n_integrated=ctx.n_integrated, exclude=ex, cell_efficiency=ctx.train_efficiency,
-                          equalise=_equalise(power, ctx))
+                          equalise=_equalise(power, ctx), looks=ctx.looks)
 
     return _with_fallback(run, power, ctx)
 
@@ -518,7 +523,7 @@ def cfar_log(power, ctx):
     return _with_fallback(lambda ex: log_cfar_2d(power, ctx.guard, ctx.train, ctx.settings.pfa,
                                                  n_integrated=ctx.n_integrated, exclude=ex,
                                                  cell_efficiency=ctx.train_efficiency,
-                                                 equalise=_equalise(power, ctx)), power, ctx)
+                                                 equalise=_equalise(power, ctx), looks=ctx.looks), power, ctx)
 
 
 # ---- angle ---------------------------------------------------------------------
