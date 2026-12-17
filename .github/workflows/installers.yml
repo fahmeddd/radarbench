@@ -181,7 +181,7 @@ jobs:
     permissions:
       contents: write    # upload files to the release
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: studio-installer-*
           path: installers/
