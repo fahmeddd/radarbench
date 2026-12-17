@@ -258,16 +258,15 @@ _ENTRIES = [
         not_covered="Other radars' raw data; cars (only 55 moving frames); crowded scenes; the false-alarm "
                     "rate of its default (plain) CFAR on real noise, which runs 7-34x hot on raw TI AWR1843 "
                     "noise at 1e-4 to 1e-6 (PipelineSettings(cfar_equalise=True) fixes most of it; CFAR is "
-                    "beta, recommended for stable only with equalise=True on the TI AWR1843 at 1e-3 to 1e-5).",
+                    "stable (re-audit pending) only with equalise=True on the TI AWR1843 at 1e-3 to 1e-5).",
         # checked (docs/validation.md section 5): chance levels beside every score (3), conventions fitted on
         # the pedestrian and the cyclist held out (4), Doppler against the camera's range rate (7)
         unmet=(1, 5, 6, 9)),
     Maturity(
-        "CFAR detectors", "radarbench.cfar", BETA,
-        "Recommended for stable (re-audit pending, box 1 open) by the independent review of 16 Dec 2026; not "
-        "promoted yet, because the registry lets only parts that were stable before the ten-box ladder show as "
-        "'re-audit pending', and an exception needs the owner's approval. On one radar, with a bar set after the "
-        "results: on 16 Dec 2026, after the exams, the owner moved "
+        "CFAR detectors", "radarbench.cfar", STABLE,
+        "Stable, re-audit pending (box 1 open): promoted on 16 Dec 2026 by the owner as the single reviewed "
+        "exception to the frozen re-audit list, after the independent review recommended it. On one radar, with "
+        "a bar set after the results: on 16 Dec 2026, after the exams, the owner moved "
         "the bar to 1e-3, 1e-4 and 1e-5 (1e-6 reported only) and dropped the second radar (box 1 open until a new "
         "untouched exam is scored against this bar). All of this evidence comes from one radar, the TI AWR1843 "
         "(77 GHz, Gao et al. recordings). Under it the TI AWR1843 second exam (scored once, 32.3 "
@@ -321,6 +320,11 @@ _ENTRIES = [
             "on 16 Dec 2026 by the owner, after the exams: the bar first written was 1e-4 and 1e-6 on two "
             "different radars; the second-radar requirement was then dropped.)",
         evidence_test="tests/test_validation_cfar_noise.py",
+        reviewed="Independent reviews of 16 Dec 2026: round 3 approved (defaults bit-identical, no exam leakage, "
+                 "arithmetic recomputed); the 1e-3 to 1e-5 bar change reviewed and merged; the one-radar scope "
+                 "reviewed (every exam-2 upper limit recomputed, at most 1.41x) and recommended for stable, "
+                 "re-audit pending.",
+        pending_reaudit=True, unmet=(1,),  # box 1: the bar was set after the results (owner, 16 Dec 2026)
         final_exam="TI AWR1843: first exam (5 recordings, round 1, failed, now tuning data); second exam "
                    "GAO_EXAM2_SEQUENCES (12 recordings, scored once in round 2: passes at 1e-3, 1e-4 and 1e-5, fails "
                    "at 1e-6); "
@@ -618,6 +622,8 @@ ENTRIES: tuple[Maturity, ...] = tuple(_ENTRIES)
 
 #: The only parts allowed to be "stable, re-audit pending": those already called stable when the ladder
 #: was introduced (December 2026). Frozen: a new part reaches stable only with every box ticked.
+#: One reviewed exception: "CFAR detectors" (16 Dec 2026, owner's decision after the independent review
+#: recommended it), whose box 1 is open because the bar was changed after the exams. Do not add others.
 PENDING_REAUDIT_ALLOWED = frozenset({
     "FMCW waveform model", "CW Doppler waveform model", "Signal processing (windows, FFTs, static-clutter removal)",
     "Micro-Doppler spectrograms, features and classifiers", "Machine-learning datasets and classifiers",
@@ -630,11 +636,12 @@ PENDING_REAUDIT_ALLOWED = frozenset({
     "Processing chain (raw frame to detections)", "Peak grouping and sub-bin interpolation",
     "Angle finding (beamscan, MVDR, MUSIC, ESPRIT, ...)", "Channel calibration", "TDM-MIMO FMCW waveform model",
     "Device reader: coffeecan-ranging", "Device reader: coffeecan-doppler",
+    "CFAR detectors",  # the single reviewed post-ladder exception (see the comment above)
 })
 
 #: Docs pages whose main subject is a beta part: each carries a "Beta" banner (checked by the tests).
 BETA_PAGES = {
-    "beamforming.md": "radarbench.beamforming", "tutorials/02_range_doppler_cfar.md": "radarbench.cfar",
+    "beamforming.md": "radarbench.beamforming",
     "clutter.md": "radarbench.clutter", "multipath.md": "radarbench.multipath",
     "interference.md": "radarbench.interference", "platform.md": "radarbench.platform",
     "scanning.md": "radarbench.scanning", "injection.md": "radarbench.inject",

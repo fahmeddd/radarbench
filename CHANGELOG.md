@@ -8,6 +8,13 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Changed (CFAR promoted, 16 Dec 2026, owner decision)
+- **CFAR is now "Stable -- re-audit pending" (box 1 open)**, as the single reviewed exception to the frozen
+  re-audit list (`PENDING_REAUDIT_ALLOWED`), after the independent review recommended it. Scope: false-alarm
+  control at 1e-3 to 1e-5 on the TI AWR1843 with `equalise=True`, measured looks and balanced channels
+  (neighbours=0), noise-only cells from the camera labels plus the radar's own mover checks. Box 1 stays open
+  because the bar was set after the results; a new untouched exam scored once against it would close it.
+
 ### Fixed
 - Angle-port tests on macOS and Windows CI: the golden test now allows one skipped optimiser run per
   ML method (CML, AML, WSF) per scenario, not one in total, and the `estimate_angles(method=...)` test accepts

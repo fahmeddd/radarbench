@@ -87,7 +87,9 @@ def test_the_re_audit_allow_list_only_shrinks():
     """Every allow-listed name is a current stable entry (remove names once re-audited or moved down)."""
     names = {e.name for e in mat.all_entries() if e.status == mat.STABLE}
     assert mat.PENDING_REAUDIT_ALLOWED <= names, mat.PENDING_REAUDIT_ALLOWED - names
-    assert len(mat.PENDING_REAUDIT_ALLOWED) <= 26
+    # 26 parts were stable before the ladder; "CFAR detectors" is the single reviewed exception the owner
+    # approved on 16 Dec 2026. No other name may be added.
+    assert len(mat.PENDING_REAUDIT_ALLOWED - {"CFAR detectors"}) <= 26
 
 
 def test_re_audit_pending_is_visible_on_the_docs_page():
@@ -132,7 +134,7 @@ def test_device_status_follows_hardware_verified():
 
 
 @pytest.mark.parametrize("name,expected", [
-    ("tracking", "beta"), ("radarbench.cfar", "beta"), ("pipeline", "stable"), ("detection", "stable"),
+    ("tracking", "beta"), ("radarbench.cfar", "stable"), ("pipeline", "stable"), ("detection", "stable"),
     ("live", "alpha"), ("radarsimpy", "alpha"), ("_cupy", "alpha"), ("aeris10", "alpha"),
     ("studio", "alpha"),
     ("TDMMIMO", "stable"), ("angle", "stable"), ("calibration", "stable"),

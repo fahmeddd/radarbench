@@ -1715,8 +1715,9 @@ promotion waits for the owner to approve that exception):
 - **CARRADA's archived maps can't pin strict rates:** with K = 28 measured on other sequences
   (held out), the equalised CFAR is conservative there, but unlabelled echoes still set a floor.
 
-So CFAR is **beta, recommended for stable (re-audit pending, box 1 open)** by the independent review
-of 16 Dec 2026, pending the owner's approval of an exception to the re-audit rule: false-alarm
+So CFAR is **stable, re-audit pending (box 1 open)**: recommended by the independent review of
+16 Dec 2026 and promoted the same day by the owner as the single reviewed exception to the frozen
+re-audit list: false-alarm
 control at 1e-3 to 1e-5 on the TI AWR1843 with `equalise=True`, measured looks and balanced channels
 (neighbours=0), leaning on the radar's own mover checks. Box 1 stays open because the bar was set after
 the results; a new untouched exam scored once against it would close it. Other radars stay
