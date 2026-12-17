@@ -390,6 +390,106 @@ target that truly follows the filter's motion model. Known result: for the first
 ~10 frames after a track starts, NEES runs about 25 % high while the
 cross-range velocity is still being learnt.
 
+## 10b. The textbook filters, ported from FilterPy
+
+*Credit: `radarbench.filters_filterpy` is adapted from FilterPy by Roger R. Labbe Jr
+(https://github.com/rlabbe/filterpy, version 2.0.0, MIT licence). Its copyright notice is at the top of
+the file and in `THIRD_PARTY_LICENSES`. His free book* Kalman and Bayesian Filters in Python *is the
+gentlest introduction to everything in this section.*
+
+The filters inside the tracker above are written for radar tracks. FilterPy is the most widely used
+Python library of the *textbook* single-target filters, so RadarBench carries a port of it (NumPy only,
+opt-in, nothing uses it by default) and checks two things against FilterPy itself: that the port gives
+FilterPy's numbers, and that RadarBench's own filters give them too wherever they are meant to be the
+same maths ([real-data page, section 12](validation.md)).
+
+**A Kalman filter in one paragraph.** The filter keeps a best guess `x` (say position and velocity)
+and a covariance `P` that says how unsure it is. Every step it does two things. *Predict:* move the
+guess forward with the motion model (`x ← F x`: position += velocity × dt) and make it less certain
+(`P ← F P Fᵀ + Q`), because the object may have accelerated in a way nobody saw. *Correct:* compare the
+measurement `z` with what the guess predicts (`y = z − H x`), and move the guess part of the way
+toward it, by the Kalman gain `K = P Hᵀ S⁻¹` with `S = H P Hᵀ + R`. The gain is a tug of war between
+two uncertainties: a precise measurement (small `R`) pulls hard, a confident prediction (small `P`)
+pulls little. Then `P` shrinks, because something was learnt.
+
+| class (FilterPy name) | what it is |
+|---|---|
+| `KalmanFilter` | the linear filter above (Joseph-form update, so `P` stays symmetric and positive) |
+| `ExtendedKalmanFilter` | for curved measurements (range, angle, Doppler): uses the straight-line approximation (Jacobian) at the current guess |
+| `UnscentedKalmanFilter`, `MerweScaledSigmaPoints` | for curved measurements without a Jacobian: pushes 2n+1 chosen points through the curve and measures where they land |
+| `IMMEstimator` | several filters (straight, turning, ...) side by side, mixed by how likely each motion is |
+| `GHFilter`, `GHKFilter` | alpha-beta and alpha-beta-gamma filters: a Kalman filter with frozen gains |
+| `Q_discrete_white_noise`, `Q_continuous_white_noise` | process noise `Q` for constant velocity (dim 2), acceleration (3) or jerk (4) |
+| `kalata_gains`, `tracking_index` | the best frozen alpha-beta gains (Kalata 1984; not in FilterPy) |
+
+**Alpha-beta in one paragraph.** If the target moves at nearly constant speed and the noise is steady,
+a Kalman filter's gain settles to two fixed numbers after a while: `alpha` for position and `beta` for
+velocity. An alpha-beta filter just uses those numbers from the start: `x += alpha × miss`,
+`v += beta × miss / dt`. Which numbers? Kalata showed they depend on one ratio, the *tracking index*
+`λ = σ_a dt² / σ_w` (how far the target can wander by random acceleration in one step, in units of the
+measurement noise): `kalata_gains(λ)`. A twitchy target or a precise sensor (large `λ`) gives large
+gains; a smooth target or a noisy sensor gives small ones.
+
+**IMM in one paragraph.** A person walks straight, then turns. One model cannot describe both well, so
+the IMM runs one filter per model and keeps a probability for each. Each step it lets the filters
+borrow from each other in proportion to the chance that the target switched model, predicts and
+updates each, and then raises the probability of whichever filter predicted the measurement best.
+
+```python
+import numpy as np
+from radarbench.filters_filterpy import KalmanFilter, Q_discrete_white_noise
+
+f = KalmanFilter(dim_x=2, dim_z=1)              # state [range, range rate], measure range
+f.F = np.array([[1.0, 0.1], [0.0, 1.0]])        # dt = 0.1 s
+f.H = np.array([[1.0, 0.0]])
+f.R = np.array([[0.1**2]])                       # 10 cm range noise
+f.Q = Q_discrete_white_noise(2, dt=0.1, var=2.0**2)
+f.x, f.P = np.array([20.0, 0.0]), np.diag([1.0, 25.0])
+for z in (20.1, 20.3, 20.4, 20.6):
+    f.predict()
+    f.update(np.array([z]))
+print(f.x.round(2))                             # [20.59  1.59]
+```
+
+**How RadarBench's own filters relate to FilterPy** (each shown in `tests/test_filters_filterpy.py`):
+
+* `Tracker(second_order=False, iterations=1)` with `motion="cv"` *is* FilterPy's EKF with the same
+  `F`, `Q`, `R` and an angle-wrapping residual (equal to ~1e-13). The tracker's **default** adds the
+  second-order terms and iterates the update (sections 3 and 6): deliberately not FilterPy's maths.
+* The tracker's IMM equals `IMMEstimator` step by step (per-model states, probabilities, combined
+  estimate after an update). Three deliberate differences: after a *prediction* RadarBench combines the
+  models with the predicted probabilities (FilterPy keeps the previous ones); on a frame **without** a
+  detection RadarBench keeps the predicted probabilities (FilterPy has no missed-frame step); and when a
+  model's likelihood underflows below 1e-308 FilterPy floors it at that number while RadarBench lets it
+  be 0 (both mean "this model is impossible").
+* `motion="adaptive"` is an IMM of three models (a quiet and an agile straight model and a turning one);
+  there is no separate adaptive-noise estimator to compare.
+* `tracking._cv_q(dt, sigma_a)` is `Q_continuous_white_noise(2, dt, sigma_a² dt)`: the *continuous*
+  white-noise model, scaled so that `sigma_a` is the velocity spread per step divided by `dt`. FilterPy's
+  `Q_discrete_white_noise` is the other textbook model (acceleration constant within a step); section 2
+  explains why the tracker uses the continuous one.
+* `AlphaBetaFilter(alpha, beta)` is `GHFilter` (for a fixed step; it also accepts uneven steps). Its
+  `gamma` blends in a measured Doppler; FilterPy's g-h-k `k` is an acceleration gain, a different thing.
+  Its default `beta` is Kalata's relation `2 (2 − alpha) − 4 √(1 − alpha)`.
+* There is no constant-acceleration model in the tracker; the port's `Q_*_white_noise(dim=3)` and
+  `GHKFilter` provide one.
+
+**A warning from the real-data test: the per-detection noise is too optimistic.** The pipeline gives each
+detection its own `range_std` and `velocity_std`, and the tracker uses them as `R`. They describe how
+precisely *one peak* is located (median about 3 mm and 0.9 mm/s for the detections fed to the filters in
+[section 12 of the real-data page](validation.md); 13-18 mm and 4-5 mm/s over all detections). But a walking
+person is not one point: from frame to frame the strongest echo jumps between body parts, by tenths of a
+metre and tenths of a m/s. So the filter is told the measurement is up to a thousand times more precise
+than it really is. Think of the Kalman gain as a tug of war: the filter then lets the measurement win
+completely, and every jump between body parts yanks the estimate. In that test, where every detection
+was forced into the filter (no gate), the tracker's default iterated, second-order update was pulled
+kilometres off course, the plain EKF about a metre; with a realistic fixed noise (0.1 m, 1°, 0.1 m/s)
+every filter behaved and they all tied. Inside the tracker each detection must first pass the gate
+(section 4). **Whether that protects it is untested**: with an `S` this small the gate may instead reject
+most of a person's detections, so tracks would be dropped and restarted rather than run away. The
+tracker's behaviour is unchanged; if you track people, consider passing detections without their own
+`range_std`/`velocity_std` (the tracker then uses its own `range_std`, `velocity_std`).
+
 ## 11. Scoring a tracker against truth
 
 `TrackScorer` pairs tracks with true objects every frame (Hungarian algorithm,

@@ -777,10 +777,15 @@ class Tracker:
         """Measurement-noise covariance of one detection.
 
         Range and velocity: the detection's own ``range_std`` / ``velocity_std``
-        when it has them (the pipeline sets them from the SNR, and they match the
-        real scatter: ``tests/test_core_v2.py``), else the tracker's
-        ``range_std`` / ``velocity_std``. A fixed, pessimistic value (1 m when the
-        radar measured 3 mm) makes the filter distrust good measurements and lag.
+        when it has them (the pipeline sets them from the SNR; they match the
+        scatter of a point target's peak in simulation, ``tests/test_core_v2.py``),
+        else the tracker's ``range_std`` / ``velocity_std``. A fixed, pessimistic
+        value (1 m when the radar measured 3 mm) makes the filter distrust good
+        measurements and lag. Caution: on real people they are far too optimistic
+        (medians of a few mm and mm/s, against frame-to-frame scatter of tenths of a
+        metre and m/s as the echo moves between body parts; docs/validation.md
+        section 12). Fed ungated, the default iterated update then runs away; what
+        the gate does with them inside the tracker is untested.
         Angle: always the tracker's ``angle_std_deg``. The pipeline's
         per-detection angle std is the estimator noise alone (~0.03 deg on a
         strong target) and leaves out what else turns a bearing (array

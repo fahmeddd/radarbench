@@ -12,6 +12,42 @@ only fix bugs.
 - Blackman-Harris and Nuttall 4-term windows (`get_window("blackmanharris")`, `get_window("nuttall")`), in the
   library and Studio's window menu: highest sidelobes about -92 dB and -98 dB. Contributed by @jay23606 (#32, fixes #29).
 
+### Changed (FilterPy port promoted, 16 Dec 2026, after the independent review)
+- **"Single-target filters: verified port of FilterPy" (`radarbench.filters_filterpy`) is stable**, as a verified
+  port of FilterPy 2.0.0 (Kalman, EKF, UKF, IMM, g-h, Q and gain helpers, logpdf, NEES). Not covered: the IMM
+  mode-probability levels (bar 0.7 not met) and any real-data ranking of filters; real-data accuracy is
+  reported, not claimed. The multi-target Tracker stays beta. No default changed.
+- Bar amendment 1 (fixed-noise comparison B) was confirmed by the owner on 16 Dec 2026, after the independent
+  review. The docs now say that the development tie under B was known when it was written, and that
+  "default unchanged" means no evidence for a switch (B has little power to rank these filters).
+
+### Fixed (FilterPy port review)
+- `Tracker._r` docstring no longer claims the per-detection range/velocity stds match real scatter: on real
+  people they are far too optimistic (docs only; behaviour unchanged). Tracking guide section 10b explains the
+  ungated runaway seen in the real-data test and that the gated case is untested.
+- Validation section 12: the IMM divergence under comparison A is "the same order" as FilterPy's own (27.1
+  vs 14.8), not "just as far"; the amendment's time is the commit time (19:29:48).
+- `test_full_held_out_reproduces_the_results_file` no longer checks the chaotic comparison-A medians of the
+  default and IMM rows (only EKF/UKF and the A decision); `test_short_recordings_fixed_noise` uses rel=1e-3
+  (a CFAR flip on another platform can change the detection set).
+
+### Added (single-target filters ported from FilterPy, 16 Dec 2026)
+- **`radarbench.filters_filterpy`**: an opt-in NumPy port of FilterPy 2.0.0 (Roger R. Labbe Jr, MIT):
+  `KalmanFilter`, `ExtendedKalmanFilter`, `UnscentedKalmanFilter` with `MerweScaledSigmaPoints` and
+  `unscented_transform`, `IMMEstimator`, `GHFilter`, `GHKFilter`, `Q_discrete_white_noise`,
+  `Q_continuous_white_noise` and the g-h gain helpers, plus Kalata's steady-state alpha-beta gains
+  (`kalata_gains`, `tracking_index`) and `NIS`. Checked against FilterPy (0 mismatches; bar in
+  `tests/filters_filterpy_bar.json`); licence notice in `THIRD_PARTY_LICENSES`; credit in the README and docs.
+- `radarbench.validation.filters_ports`, `filters_theory`, `filters_real`; `benchmarks/filters_filterpy_golden.py`;
+  `docs/validation.md` section 12; tracking guide section 10b.
+- RadarBench's own filters (the Tracker's plain EKF and IMM steps, `AlphaBetaFilter`, `_cv_q`, `nees`) are shown
+  equal to FilterPy where the maths is the same; the intentional differences are listed. No behaviour changed.
+
+### Changed (maturity)
+- The beta entry "Tracking (EKF, IMM, adaptive, alpha-beta)" is split: "Multi-target tracker (RadarBench's own)"
+  (unchanged evidence) and "Single-target filters: verified port of FilterPy" (new). No default changed: on
+  held-out TI AWR1843 single objects every filter ties, so the Tracker keeps its filter.
+
 ### Changed (CFAR promoted, 16 Dec 2026, owner decision)
 - **CFAR is now "Stable -- re-audit pending" (box 1 open)**, as the single reviewed exception to the frozen
   re-audit list (`PENDING_REAUDIT_ALLOWED`), after the independent review recommended it. Scope: false-alarm

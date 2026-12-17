@@ -1,0 +1,170 @@
+{
+  "what": "The bar for the single-target filters inside the beta entry 'Tracking (EKF, IMM, adaptive, alpha-beta)' (radarbench.tracking): port FilterPy's filters into RadarBench with credit, prove the port matches FilterPy, check the theory in simulation, compare on real data, and apply a default-switch rule. Written and committed before any port was compared with FilterPy, before any theory check was run and before any filter was run on the real data named here.",
+  "set": "2026-12-16T19:15-06:00 (CST)",
+  "sources": {
+    "filterpy": {
+      "url": "https://github.com/rlabbe/filterpy",
+      "version": "2.0.0 (PyPI filterpy 2.0.0; the ported functions differ from 1.4.5 only in comments, a float(...) -> .item() call and one stored inverse)",
+      "licence": "MIT (Copyright (c) 2015 Roger R. Labbe Jr)",
+      "use": "port",
+      "methods": [
+        "KalmanFilter.predict / update (Joseph form) / log_likelihood / likelihood / mahalanobis",
+        "ExtendedKalmanFilter.predict / update (residual function)",
+        "UnscentedKalmanFilter.predict / update with MerweScaledSigmaPoints and unscented_transform",
+        "IMMEstimator (mixing, mode-matched filtering, mode probabilities, combination)",
+        "GHFilter (alpha-beta) and GHKFilter (alpha-beta-gamma)",
+        "Q_discrete_white_noise, Q_continuous_white_noise",
+        "optimal_noise_smoothing, least_squares_parameters, critical_damping_parameters, benedict_bornder_constants",
+        "stats.logpdf (the Gaussian log-likelihood; ported without SciPy)",
+        "stats.NEES"
+      ],
+      "compare_only": [
+        "ExtendedKalmanFilter.predict_update (evaluates the Jacobian at the state before the prediction; not ported, noted)"
+      ]
+    },
+    "bar_shalom": {
+      "ref": "Bar-Shalom, Li and Kirubarajan, Estimation with Applications to Tracking and Navigation (Wiley, 2001)",
+      "use": "compare-only (equations, no code)",
+      "items": [
+        "steady-state alpha-beta filter for the discretised white-noise-acceleration model and Kalata's tracking index (sec. 6.5)",
+        "the IMM estimator equations (sec. 11.6.6)",
+        "NEES and NIS consistency tests with Monte Carlo runs and chi-square bounds (sec. 5.4)",
+        "the coordinated-turn model (sec. 11.7), which FilterPy does not have"
+      ]
+    },
+    "kalata": {
+      "ref": "Kalata, 'The tracking index: a generalized parameter for alpha-beta and alpha-beta-gamma target trackers', IEEE Trans. AES 20(2), 1984",
+      "use": "compare-only (closed form, via Bar-Shalom)"
+    },
+    "gpl_rule": "No GPL code is copied. FilterPy is MIT."
+  },
+  "radarbench_filters_in_scope": {
+    "Tracker filter steps (radarbench.tracking.Tracker)": "EKF predict and Joseph-form update, the second-order (curvature) terms and the iterated update, IMM mixing / mode probabilities / combination, the 'cv', 'ct', 'imm' and 'adaptive' motion presets ('adaptive' is an IMM of three models; there is no separate adaptive-noise estimator)",
+    "motion models": "ConstantVelocity (process noise _cv_q), ConstantTurn (coordinated turn, Bar-Shalom only: FilterPy has none). There is no constant-acceleration model in radarbench.tracking; the port supplies one opt-in (Q_discrete_white_noise / Q_continuous_white_noise with dim=3).",
+    "AlphaBetaFilter": "fixed-gain alpha-beta filter with Kalata's beta(alpha) default; its 'gamma' is a Doppler blend weight, not FilterPy's g-h-k acceleration gain",
+    "helpers": "nees(), chi2_interval()",
+    "not_in_scope": "the multi-target Tracker's association and track management, the GNN port (tracking_gnn, a verified Stone Soup port) and the Stone Soup backend"
+  },
+  "1_port_equivalence": {
+    "rule": "Each ported class or function, fed the same inputs as live FilterPy 2.0.0 on the same machine, gives FilterPy's outputs. Every step of every run is compared, not only the end.",
+    "inputs": "Seeded random runs of 200 steps: a 1-D and a 2-D linear constant-velocity Kalman filter (position measurements, DWNA and continuous process noise, missed measurements); an EKF and a UKF on [range, azimuth, radial velocity] measurements with angle-wrapping residuals; an IMM of a CV and a CT filter (two and three models, including a three-model 'adaptive'-like set); GHFilter and GHKFilter on noisy ramps and parabolas; Q matrices for dim 2, 3, 4, block sizes 1-3, both orderings; every gain helper on a grid of inputs. Plus (data-gated) the real TI AWR1843 detection sequences of section 3 fed to the port and to FilterPy.",
+    "tolerances": {
+      "states": "max |x_port - x_filterpy| <= 1e-9 * max(1, max |x_filterpy|) at every step",
+      "covariances": "max |P_port - P_filterpy| <= 1e-9 * max |P_filterpy| at every step (also S and K)",
+      "log_likelihood": "|ll_port - ll_filterpy| <= 1e-9 * max(1, |ll_filterpy|)",
+      "imm_mode_probabilities": "max |mu_port - mu_filterpy| <= 1e-9",
+      "gh_filters_and_helpers": "relative difference <= 1e-12 (scalar arithmetic in the same order; exact equality expected)",
+      "Q_matrices": "relative difference <= 1e-15 (exact equality expected)",
+      "why": "Same machine, same NumPy. The port avoids SciPy (FilterPy uses scipy.linalg.inv in the EKF, scipy.linalg.cholesky for sigma points and scipy.stats.multivariate_normal for the log-likelihood); NumPy's equivalents round differently in the last bit (about 1e-16 relative per operation). Kalman recursions multiply such differences by the condition number of P over hundreds of steps, which can reach 1e-11 relative. 1e-9 leaves a margin of 100x over that, and is still a million times smaller than any difference that matters for a radar track (1 mm on 1 km)."
+    },
+    "radarbench_own_filters_equivalence": {
+      "rule": "Where RadarBench's own filters are meant to be the same maths as FilterPy, show it at the same tolerances: Tracker with second_order=False and iterations=1 (one 'cv' model) against FilterPy's ExtendedKalmanFilter with the same F, Q, R, H and an angle-wrapping residual; Tracker IMM mixing / mode probabilities / combined posterior against IMMEstimator with the same model filters; AlphaBetaFilter (gamma=0, constant dt) against GHFilter started from the same state; tracking._cv_q against Q_continuous_white_noise(2, dt, spectral_density = sigma_a^2 dt); tracking.nees against stats.NEES.",
+      "intentional_differences_to_document": "Any difference that is a design choice (for example the second-order terms and the iterated update, the IMM's reported prediction, symmetrising P, the process-noise parameterisation) is shown and explained, not hidden."
+    },
+    "golden_test": "The inputs and FilterPy's outputs are stored in a golden JSON file (inputs, not fingerprints) so the test runs without FilterPy; it uses looser portable tolerances (1e-6 relative) than this same-machine bar, and a test perturbs the stored inputs by about one ulp and must still pass.",
+    "mismatch_rule": "Every mismatch is investigated until it is fixed or explained."
+  },
+  "2_theory": {
+    "alpha_beta_steady_state": {
+      "rule": "The ported KalmanFilter with F = [[1, T], [0, 1]], H = [1, 0], R = sigma_w^2 and Q = Q_discrete_white_noise(2, T, sigma_v^2) (the discretised white-noise-acceleration model of Bar-Shalom sec. 6.5), run to steady state, has gains K = [alpha, beta / T] equal to Kalata's closed form with tracking index lambda = sigma_v T^2 / sigma_w: alpha = -(lambda^2 + 8 lambda - (lambda + 4) sqrt(lambda^2 + 8 lambda)) / 8, beta = (lambda^2 + 4 lambda - lambda sqrt(lambda^2 + 8 lambda)) / 4.",
+      "grid": "lambda = 0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30, 100 (T = 0.1 s and 1 s)",
+      "pass": "alpha and beta within 1e-9 relative of the closed form; Kalata's relation beta = 2 (2 - alpha) - 4 sqrt(1 - alpha) (the default beta of radarbench.tracking.AlphaBetaFilter) holds within 1e-9; the ported GHFilter with those gains and the steady-state KalmanFilter give the same estimates (1e-9 relative) on a 500-step noisy run.",
+      "reported_only": "alpha-beta-gamma (GHKFilter) steady-state gains from the 3-state model, and the Benedict-Bordner, critical-damping and least-squares gain families (FilterPy helpers), against their published formulas."
+    },
+    "kf_consistency": {
+      "model": "2-D constant velocity, state [x, vx, y, vy], T = 0.1 s, truth simulated with the same discretised white-noise acceleration, sigma_a = 2 m/s^2 per axis (Q = Q_discrete_white_noise(2, 0.1, 4, block_size=2)), position measurements with sigma = 0.5 m, 100 steps, initial state drawn from the filter's initial Gaussian.",
+      "runs": "N = 100 Monte Carlo runs, seed 0",
+      "statistics": "ANEES_k = mean over runs of e_k^T P_k^-1 e_k (dof 4); ANIS_k = mean over runs of y_k^T S_k^-1 y_k (dof 2) (Bar-Shalom sec. 5.4.2)",
+      "bounds": "two-sided 95 % region of chi-square(N * dof) / N (radarbench.tracking.chi2_interval(dof, N))",
+      "pass": "For the ported KalmanFilter: ANEES_k inside its bounds for at least 90 % of the 100 steps, and ANIS_k inside its bounds for at least 90 % (95 % expected; 90 % is 2.3 binomial standard deviations below). Power check: the same filter with Q divided by 100 (overconfident) must fail (fewer than 50 % of steps inside the NEES bounds).",
+      "reported_only": "The same statistics for the ported EKF and UKF and for RadarBench's Tracker filter (cv, second-order, iterated) on a crossing target measured in [range, azimuth, radial velocity] (sigma 0.1 m, 1 deg, 0.1 m/s; 100 runs, 100 steps, T = 0.1 s). Non-linear filters are only approximately consistent; no bar."
+    },
+    "imm_switching": {
+      "scenario": "Target at 40 m, 5 m/s, straight for 10 s, coordinated turn at 0.3 rad/s for 6 s, straight for 10 s; T = 0.1 s; radar measurements [range, azimuth, radial velocity] with sigma 0.1 m, 1 deg, 0.1 m/s; 50 Monte Carlo runs.",
+      "filters": "The ported IMMEstimator of a CV EKF and a CT EKF, and RadarBench's Tracker motion='imm' (ConstantVelocity(2) + ConstantTurn(2, 0.2), p_stay 0.95) driven by the same measurements. Both: transition matrix with 0.95 on the diagonal, initial probabilities 0.5 / 0.5.",
+      "pass": "Averaged over runs: P(CT) rises above 0.5 within 2.0 s of the turn starting; mean P(CT) over the turn excluding its first 2 s is at least 0.7; mean P(CV) over each straight leg excluding its first 2 s is at least 0.7.",
+      "imm_equations": "An independent implementation of Bar-Shalom's IMM equations (sec. 11.6.6, written from the book in the test, linear CV/CA models) equals the ported IMMEstimator within 1e-12 relative on a scripted 50-step run."
+    }
+  },
+  "3_real_data": {
+    "radar": "TI AWR1843 raw ADC, Gao et al. (IEEE DataPort doi:10.21227/xm40-jx59), camera truth; detections from the standard pipeline (radarbench.validation.raw_adc_awr1843.run_chain's pipeline, default settings); conventions CONVENTIONS (labels 2 frames behind, x positive to the left, no Doppler flip).",
+    "single_object_segments (labels only)": "Per recording, isolated_objects(labels, step=1) (moving > 0.3 m/s, no other labelled object within 1.5 m and 25 deg). A segment is a run of at least 30 consecutive label frames in which one object stays isolated and moving. Counted from labels before this bar: development 14 objects, held-out 29 objects, final exam 27 objects.",
+    "measurements": "In each frame of a segment, the detection fed to every filter is the highest-SNR detection within range +-1.0 m and azimuth +-8 deg of the camera truth (the gate of raw_adc_awr1843.score); frames without one are predict-only. The same sequence goes to every filter; the truth is used for nothing else. This isolates the filter (estimation) from association, which is the multi-target tracker's job.",
+    "split": {
+      "development (tracking already tuned here earlier; nothing tuned now)": [
+        "2019_04_09_bms1000",
+        "2019_04_09_pms1000",
+        "2019_04_09_pms2000",
+        "2019_05_09_mlms003",
+        "2019_05_29_pbms007",
+        "2019_04_09_cms1000 (no isolated segment)"
+      ],
+      "held_out (decision)": [
+        "2019_05_09_bm1s007",
+        "2019_04_30_mlms001",
+        "2019_05_09_pbms004",
+        "2019_04_30_mlms000",
+        "2019_04_30_pcms001",
+        "2019_05_29_cm1s014",
+        "2019_04_30_cm1s000"
+      ],
+      "final_exam (scored once, after the decision, for the chosen default and the old default)": [
+        "2019_04_09_pms3000",
+        "2019_05_29_mlms006",
+        "2019_05_09_pcms002",
+        "2019_04_30_pbms002",
+        "2019_05_29_bcms000",
+        "2019_05_29_pcms005",
+        "2019_05_09_cm1s003"
+      ],
+      "why_this_split": "The same held-out / final-exam split as the angle ports (tests/beamforming_bar.json, chosen from labels only). No tracker or filter has been scored on any of these 14 recordings (they were CFAR noise exams and angle-only tests)."
+    },
+    "fixed_settings (never tuned on these data)": "sigma_a = 2.0 m/s^2, angle std 1.0 deg, fallback range std 0.1 m and velocity std 0.1 m/s with each detection's own range_std / velocity_std when it has one (exactly Tracker._r), cross-range velocity std 15 m/s at the start (Tracker default), turn-rate std 0.2 rad/s/sqrt(s), IMM p_stay 0.95; process noise tracking._cv_q for every filter (so only the algorithm differs); start from the first detection as Tracker._new_track does; UKF MerweScaledSigmaPoints(n, alpha=1.0, beta=2.0, kappa=0.0). These are the TI settings of run_chain and the Tracker defaults, chosen in earlier work on the development recordings.",
+    "filters": {
+      "default": "radarbench_ekf: the Tracker's filter as it runs today (motion='cv', second_order=True, iterations=10)",
+      "candidates (eligible to become the default)": [
+        "filterpy_ekf (ported ExtendedKalmanFilter, first order, one update)",
+        "filterpy_ukf (ported UnscentedKalmanFilter)",
+        "filterpy_imm (ported IMMEstimator of a CV and a CT EKF)"
+      ],
+      "reported_only": [
+        "radarbench_ekf_plain (second_order=False, iterations=1)",
+        "radarbench_imm (motion='imm')",
+        "radarbench_adaptive (motion='adaptive')",
+        "raw detections (no filter)",
+        "alpha-beta on range (AlphaBetaFilter and the ported GHFilter with Kalata gains for lambda = sigma_a T^2 / sigma_r): range rate against the labelled range rate"
+      ]
+    },
+    "scoring": "Frames of a segment from its 10th frame on (0.33 s to settle). Clusters for intervals: objects (recording, label id); 95 % cluster-bootstrap intervals, 2000 resamples, seed 0.",
+    "metrics": {
+      "position_error": "median |(x, y)_filter - (x, y)_camera| (m)",
+      "radial_velocity_error": "median |radial velocity_filter - labelled range rate| (m/s) on frames where the labelled range rate is above 0.5 m/s and below 0.95 x the unambiguous speed (the owner's standing rule: velocity against truth)",
+      "velocity_2d_error": "median |(vx, vy)_filter - (vx, vy)_camera| (m/s); camera velocity = least-squares slope of the labelled positions over +-7 frames (as the labelled range rate)",
+      "chance": "each metric with every scored sample paired with the truth of the sample half a recording away (index i + n/2 modulo n over that recording's scored samples): what an estimate unrelated to the object would score",
+      "reported": "signed radial-velocity bias (median), real-data NIS, the raw detections' errors"
+    }
+  },
+  "4_default_switch_rule": {
+    "current_default": "radarbench_ekf (Tracker motion='cv', second_order=True, iterations=10).",
+    "rule": "A candidate replaces the default only if, on the held-out objects, it is no worse on every metric (point value of position error, radial velocity error and 2-D velocity error each <= the default's) AND strictly better on at least one with non-overlapping 95 % cluster intervals. If several qualify, the one with the lowest radial velocity error wins. Otherwise the default stays.",
+    "if_switched": "The Tracker's filter changes (a behaviour change of the optional low-false-track tracker, reported as such); the current filter stays selectable and beta; CHANGELOG 'Changed (behaviour change)' says how to switch back. The GNN default tracker is not affected (it is a verified Stone Soup port with its own filter).",
+    "final_exam_after_decision": "The chosen default and the old default are scored once on the final-exam objects."
+  },
+  "5_scope_wording (proposed, to be confirmed by the results)": {
+    "filters": "Stable as a verified port of FilterPy 2.0.0 (KalmanFilter, ExtendedKalmanFilter, UnscentedKalmanFilter with Merwe sigma points, IMMEstimator, GHFilter, GHKFilter, the Q helpers and gain helpers); consistent (NEES/NIS) in simulation; RadarBench's own EKF, IMM, alpha-beta and process noise shown equal to FilterPy where they are the same maths, with the intentional differences listed; real-data accuracy on TI AWR1843 single objects reported, not claimed.",
+    "multi_target_tracker": "Unchanged: the optional low-false-track tracker stays beta under its Stone Soup parity bar."
+  },
+  "amendment_1": {
+    "set": "2026-12-16T19:29:48-06:00 (CST), the commit time of 1a02d20 (the file first said 19:30), after the development-set results of section 3 and before any held-out or final-exam scoring; committed separately",
+    "why": "On the development recordings (as registered: each detection's own range_std / velocity_std) every filter was fed a measurement noise far smaller than the real frame-to-frame scatter of a person's echoes: the pipeline's per-detection values are a few millimetres and a fraction of a mm/s (the spread of one peak), while the strongest echo of a walking person moves between body parts by tenths of a metre and tenths of a m/s. The innovation test showed it: median NIS about 600 where 3 is expected. Without the Tracker's gate (taken out on purpose here) every filter is forced to accept these 'too precise' measurements and is pulled off course: the default (iterated, second-order) filter diverged to kilometres, the others to about 1 m of position error, all worse than the raw detections (0.29 m). That measures a broken noise model, not the filters.",
+    "change": "Comparison B is added: the same segments, measurements, filters, metrics and settings, except that each detection's own range_std and velocity_std are dropped, so every filter uses the fixed TI values the bar already names (0.1 m, 1 deg, 0.1 m/s). These values were not chosen by looking at the data (they are the run_chain TI settings and Tracker fallbacks). On development data B gives a median NIS of about 2.4 (3 expected).",
+    "decision_rule_now": "Comparison A (as registered) is still run on the held-out objects and reported with the registered rule. A candidate replaces the default only if it qualifies under the registered rule in BOTH A and B. This can only make a switch harder, never easier, so it cannot be used to pick a winner after the fact. If A and B disagree, the default stays and the disagreement is reported for the owner.",
+    "final_exam": "Unchanged: after the decision, the chosen default and the old default are scored once on the final exam, in both A and B.",
+    "not_changed": "Sections 1 and 2 (port equivalence and theory) are not affected.",
+    "review_notes (added 16 Dec 2026 after the independent review)": {
+      "not_outcome_blind": "The development result of comparison B (dev_B.json, every filter tied) was already on disk at 19:29:30 when this amendment was committed at 19:29:48.",
+      "low_power": "Comparison B has little power to rank these filters: they are near-linear on these data and limited by the camera truth at about 0.38 m. 'Default unchanged' means no evidence for a switch, not that the default is verified best.",
+      "owner_confirmation": "Confirmed by the owner on 16 Dec 2026, after the independent review. The port-equivalence claim does not depend on it."
+    }
+  }
+}

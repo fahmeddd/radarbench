@@ -438,7 +438,7 @@ _ENTRIES = [
         to_prove="Point clouds from a real raw recording compared with measured target positions.",
         evidence_test="tests/test_radars.py", evidence_type=SIMULATION),
     Maturity(
-        "Tracking (EKF, IMM, adaptive, alpha-beta)", "radarbench.tracking", BETA,
+        "Multi-target tracker (RadarBench's own: EKF, IMM, adaptive, JPDA)", "radarbench.tracking", BETA,
         "Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical "
         "detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA "
         "(pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six "
@@ -476,7 +476,65 @@ _ENTRIES = [
             "at least 0.90 where the detector saw the object, at most 0.1 false tracks per frame) stay "
             "reported and are not met; a stable status would say so in its scope.",
         evidence_test="tests/test_validation_tracking_parity.py",
-        not_covered="Crossing objects hidden by the static-scene notch; large vehicles; crowded scenes.",
+        not_covered="Crossing objects hidden by the static-scene notch; large vehicles; crowded scenes. Its "
+                    "single-target filter steps are the next entry; there (docs/validation.md section 12) its "
+                    "default iterated, second-order update ran away when fed ungated single-object detections "
+                    "with the pipeline's own per-detection noise (far too optimistic for people), where the plain "
+                    "EKF did not; with fixed noise all filters tie.",
+        evidence_type=REAL_DATA),
+    Maturity(
+        "Single-target filters: verified port of FilterPy (Kalman, EKF, UKF, IMM, alpha-beta)",
+        "radarbench.filters_filterpy", STABLE,
+        "Bar committed 16 Dec 2026 19:15:50 CST before any comparison (tests/filters_filterpy_bar.json); real-data "
+        "part amended 19:29:48 CST after the development results, before any held-out scoring (a fixed-noise "
+        "comparison B added; a switch needs A and B; the development tie under B was on disk when it was written; confirmed by the owner on 16 Dec 2026, after the independent review). Equivalence with live FilterPy 2.0.0: 0 mismatches in 4,400 "
+        "outputs (60,000 filter steps: Kalman, EKF, UKF, 2- and 3-model IMM, g-h, g-h-k, Q and gain helpers, "
+        "log-likelihood, NEES); the linear Kalman and g-h filters bit-identical, the rest within 2e-11; on the real TI "
+        "measurement sequences (28,098 steps) within 2.6e-10 with fixed noise, and within FilterPy's own one-ulp "
+        "sensitivity with the per-detection noise. RadarBench's own filters equal FilterPy where the maths is the "
+        "same (Tracker plain EKF 7e-15, IMM 3.6e-10, AlphaBetaFilter, _cv_q = Q_continuous_white_noise with "
+        "spectral density sigma_a^2 dt, nees), with the intentional differences listed (second-order and iterated "
+        "update, IMM prior weighting, missed frames, likelihood underflow). Theory: Kalata's alpha-beta gains "
+        "within 4e-14; Kalman filter consistent (NEES 94 %, NIS 98 % of steps inside the 95 % bounds, 100 runs) "
+        "and an overconfident one caught; a textbook IMM equals the port to 1e-12; IMM switching time met "
+        "(1.1-1.2 s), switching levels not met (0.59 in the turn, 0.65-0.66 straight; bar 0.7; the same for the "
+        "port and RadarBench). Real data (TI AWR1843, camera, 29 held-out objects, fixed noise): every filter "
+        "0.38 m position, 0.27 m/s radial and 0.60 m/s 2-D velocity error (chance 8.2 m, 2.7 m/s, 3.1 m/s; raw "
+        "detections 0.41 m, 0.28 m/s), intervals overlapping; default unchanged, meaning no evidence for a switch (B has little power to rank near-linear filters limited by a 0.38 m camera truth). Final exam (27 objects, once): "
+        "0.45 m, 0.33 m/s, 0.69 m/s, bias +0.09 m/s.",
+        scope="Stable as a verified port of FilterPy 2.0.0 (KalmanFilter, ExtendedKalmanFilter, "
+              "UnscentedKalmanFilter with Merwe sigma points, IMMEstimator, GHFilter, GHKFilter, the Q and gain "
+              "helpers, logpdf, NEES): it gives FilterPy's numbers on simulated and fixed-noise real sequences "
+              "(<=1e-9 same machine). Under ill-conditioned noise (per-detection pipeline stds) it agrees with "
+              "FilterPy only to within FilterPy's own one-ulp sensitivity. Kalata gains and Kalman NEES/NIS "
+              "consistency verified in simulation. RadarBench's own plain EKF, IMM, alpha-beta, _cv_q and nees "
+              "equal FilterPy where the maths is the same, with the intentional differences listed. Not covered: "
+              "IMM mode-probability levels (the 'imm' preset's models cannot be told apart at sigma_a=2; bar 0.7 "
+              "not met); real-data ranking of filters. On TI AWR1843 single objects, accuracy is reported, not "
+              "claimed. The default-filter decision rests on bar amendment 1 (fixed-noise comparison B added "
+              "after development results, before held-out scoring; confirmed by the owner on 16 Dec 2026, after the independent review) and means 'no "
+              "evidence for a switch'.",
+        bar="Port equivalence with live FilterPy 2.0.0 (states, covariances, log-likelihoods, IMM probabilities "
+            "1e-9; g-h 1e-12; Q 1e-15; every step); theory: Kalata's gains 1e-9, Kalman NEES/NIS inside 95 % "
+            "bounds for at least 90 % of steps, IMM switching (above 0.5 within 2 s, at least 0.7 in the turn "
+            "and on the straight legs); real data reported with the default-switch rule (both comparisons).",
+        datasets=("FilterPy 2.0.0 (reference output)", "TI AWR1843 raw ADC, Gao et al. (camera truth)"),
+        evidence_test="tests/test_filters_filterpy.py",
+        final_exam="Untouched test for the port claim = the independent reviewer's fresh lockstep(918273) and "
+                   "lockstep(31337, 300) (0/88 mismatches each) plus their own CA6 fading-memory KF with misses, "
+                   "off-origin bearing/range UKF with wrapping, and a 2-model manoeuvring IMM (39 quantities, 0 "
+                   "over tolerance), and a textbook IMM from Bar-Shalom 11.6.6 (1e-12). Real data: 7 untouched TI "
+                   "recordings (27 objects), scored once after the decision.",
+        reviewed="Independent review 16 Dec 2026: port read line by line against FilterPy 2.0.0; fresh "
+                 "locksteps; licence and wheel checked; defaults bit-identical over 4,340 track outputs; "
+                 "real-data medians recomputed (verdict: approve).",
+        not_covered="FilterPy's other filters (information, square-root, ensemble, cubature, fading-memory "
+                    "options beyond alpha, smoothers, H-infinity); EKF.predict_update; FilterPy versions other "
+                    "than 2.0.0; real-data accuracy (reported, not claimed); association (the trackers' job); "
+                    "alpha-beta-gamma, constant-turn and constant-acceleration models on real data; IMM mode-probability levels "
+                    "(bar 0.7 not met: 0.59 in a turn, 0.65-0.66 straight); real-data ranking of filters; logpdf "
+                    "on near-singular covariances has a thin margin (the reviewer saw 7.1e-10 against the 1e-9 "
+                    "bar).",
         evidence_type=REAL_DATA),
     Maturity(
         "Stone Soup tracking backend (optional cross-check)", "radarbench.tracking_stonesoup", BETA,
