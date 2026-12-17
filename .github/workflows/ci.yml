@@ -113,8 +113,14 @@ jobs:
         run: radarbench-studio --list
       - name: Batch A/B comparison (no window)
         run: radarbench-studio --batch --scenario traffic_cw_24ghz --frames 2 --b cfar=os
-      - name: Render the window offscreen and save a screenshot
-        run: radarbench-studio --screenshot studio-${{ runner.os }}.png --scenario traffic_cw_24ghz --frames 2
+      - name: Render the window and save screenshots
+        # Qt's offscreen mode on Windows has no system fonts (every letter draws as a box), so Windows
+        # renders with its own display plugin; Linux and macOS stay offscreen.
+        env:
+          QT_QPA_PLATFORM: ${{ runner.os == 'Windows' && 'windows' || 'offscreen' }}
+        run: |
+          radarbench-studio --screenshot studio-${{ runner.os }}.png --scenario traffic_cw_24ghz --frames 2
+          radarbench-studio --screenshot studio-${{ runner.os }}-1280x800.png --size 1280x800 --scenario street_77ghz --frames 3
       - name: Check the screenshot exists and is not empty
         shell: python
         run: |
@@ -126,7 +132,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: studio-screenshot-${{ runner.os }}
-          path: studio-${{ runner.os }}.png
+          path: studio-${{ runner.os }}*.png
 
   notebooks:
     name: Colab notebooks (build check + execute)
