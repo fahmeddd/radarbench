@@ -319,6 +319,7 @@ def test_second_exam_reproduces():
     lo = [_ratio(r["labels_only"], "ca", p) for p in (1e-4, 1e-5, 1e-6)]
     assert lo[0]["cells"] == 40_786_144 and tuple(x["false_alarms"] for x in lo) == (5782, 1398, 900)
     assert lo[1]["ratio"] > 3.0   # labels alone fail at 1e-5: the pass leans on the radar's own mover checks
+    assert tuple(_ratio(r["labels_only"], m, 1e-5)["false_alarms"] for m in ("os", "log")) == (2042, 1984)
 
 
 # ----------------------------------------------------------------------------- round 3 (December 2026)

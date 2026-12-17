@@ -1470,6 +1470,7 @@ Clopper-Pearson and block-bootstrap 95 % intervals):
 
 | design rate | CA before | CA after | OS before | OS after | log before | log after |
 |---|---|---|---|---|---|---|
+| 1e-3 | 34,817: 1.00x | 34,859: 1.01x | 35,134: 1.01x | 35,174: 1.01x | 34,739: 1.00x | 34,860: 1.01x |
 | 1e-4 | 3,626: 1.05x (1.01-1.08; 1.01-1.09) | 3,631: 1.05x (1.01-1.08; 1.01-1.09) | 3,715: 1.07x | 3,743: 1.08x (1.05-1.12; 1.04-1.12) | 3,635: 1.05x | 3,639: 1.05x (1.02-1.08; 1.01-1.09) |
 | 1e-5 | 411: 1.19x | 408: 1.18x | 418: 1.21x | 418: 1.21x | 405: 1.17x | 402: 1.16x |
 | 1e-6 | 54: 1.56x (1.17-2.03; 1.15-2.00) | 49: **1.41x** (1.05-1.87; 1.02-1.83) | 53: 1.53x (1.15-2.00; 1.11-1.95) | 46: **1.33x** (0.97-1.77; 0.97-1.70) | 54: 1.56x (1.17-2.03; 1.14-1.98) | 46: **1.33x** (0.97-1.77; 0.95-1.74) |
@@ -1647,24 +1648,28 @@ shape, phase noise, interference and spurs. Round 3 showed how much a single fix
 strict rates, and the two other radars tried (Glasgow 5.8 GHz, Rad-R 77 GHz) carried persistent
 lines a CFAR rightly flags. So **other radars are not validated**: on your radar, measure the rate on
 noise-only cells before you rely on it. The scope reads: *stable for false-alarm control at 1e-3 to
-1e-5 on the TI AWR1843 (Gao et al. recordings); other radars not validated; 1e-6 reported, not
-validated.*
+1e-5 on the TI AWR1843 (Gao et al. recordings) with neighbours=0 and noise-only cells from the camera
+labels plus the radar's own mover checks; other radars not validated; 1e-6 reported, not validated.*
+`balance_channels(neighbours=2)` is opt-in and outside the stable claim (tested only on the small third
+exam, undecided at 1e-5).
 
-**The ten stable boxes for CFAR under this bar** (status 16 Dec 2026; the level stays **beta** until an
-independent reviewer decides):
+**The ten stable boxes for CFAR under this bar** (status 16 Dec 2026, after the independent review; the
+level is still **beta**: the review recommends *stable, re-audit pending* with box 1 open, but the
+registry allows "re-audit pending" only for parts that were stable before the ten-box ladder, so the
+promotion waits for the owner to approve that exception):
 
 | box | status for CFAR |
 |---|---|
-| 1. Bar written before the results | **Met for the bar as first written; the current bar is not.** The first bar (1e-4 and 1e-6, two radars) was written before any rate was seen. Both scope changes (1e-3 to 1e-5; one radar) came after the exams and are dated and explained here. |
+| 1. Bar written before the results | **Not met for the current bar; open until a new untouched exam (this radar or another) is scored once against it.** The first bar (1e-4 and 1e-6, two radars) was written before any rate was seen. Both scope changes (1e-3 to 1e-5; one radar) came after the exams and are dated and explained here. |
 | 2. Real data, independent truth | **Met, with a caveat.** Real raw receiver noise. Which cells hold only noise is decided by camera labels (independent of the radar) plus the radar's own mover checks (not independent; see box 5). |
 | 3. Chance level | **Does not apply** to a false-alarm rate (nothing to find, only noise to count; the reference is the design rate itself). Where CFAR finds objects, chance levels are printed (CARRADA: 99-100 % found, chance 44-54 %; section 7). |
 | 4. Held-out scoring | **Met.** Every method choice was made on tuning recordings (3, then 8) and scored on others. |
-| 5. Untouched exam, used once | **Met by the second exam, with caveats.** Exam 2 (12 recordings, scored once, round-2 method, 32,309,460 cells): CA / OS / log 1.05-1.07x at 1e-3, 1.18-1.19x at 1e-4, 1.23 / 1.28 / 1.24x at 1e-5, upper limits at most 1.41x. Round 3's neighbour balancing is opt-in and changes the tuning counts at these rates by under 1 %; it was examined only on exam 3, which passes 1e-3 and 1e-4 and is undecided at 1e-5 (1.56x, 0.72-2.97x). **The pass depends on the radar's own mover checks:** from the labels alone exam 2 reads 3.43x at 1e-5 (a fail). Exam 1 failed (old noise-only rule). |
+| 5. Untouched exam, used once | **Met by the second exam, with caveats.** Exam 2 (12 recordings, scored once, round-2 method, 32,309,460 cells): CA / OS / log 1.05-1.07x at 1e-3, 1.18-1.19x at 1e-4, 1.23 / 1.28 / 1.24x at 1e-5, upper limits at most 1.41x. Round 3's neighbour balancing is opt-in and changes the tuning counts at these rates by under 1 %; it was examined only on exam 3, which passes 1e-3 and 1e-4 and is undecided at 1e-5 (1.56x, 0.72-2.97x). **The pass depends on the radar's own mover checks:** from the labels alone exam 2 reads 3.43 / 5.01 / 4.86x at 1e-5 for CA / OS / log (a fail). Exam 1 failed (old noise-only rule). |
 | 6. Counts and 95 % intervals over independent samples | **Met.** Every rate gives its alarm and cell counts, the Clopper-Pearson interval, and a block bootstrap over 1-second blocks (360 on exam 2); the bar uses the larger upper limit. |
-| 7. Velocity against the truth | **Applies only indirectly.** CFAR decides *whether* a cell holds something; it does not measure speed. The speed of what it detects is checked one stage on: in section 5 the detections of the default chain match the camera-derived range rate within a few cm/s (pedestrian -0.03 m/s, cyclist +0.04 m/s median; right sign in 94-97 % of moving frames). That chain used the pipeline's default CFAR, not the equalised, balanced one; for the balanced CFAR only *whether* labelled objects are found was compared (identical counts with and without balancing), not their Doppler. |
+| 7. Velocity against the truth | **Applies only indirectly.** CFAR decides *whether* a cell holds something; it does not measure speed. The speed of what it detects is checked one stage on: in section 5 the detections of the default chain match the camera-derived range rate within a few cm/s (pedestrian -0.03 m/s, cyclist +0.04 m/s median; right sign in 94-97 % of moving frames). That chain used the pipeline's default CFAR, not the equalised, balanced one; for the balanced CFAR only *whether* labelled objects are found was compared (identical counts with and without balancing), not their Doppler. That cannot change a detection's Doppler either: `balance_channels` multiplies each channel by one real gain per range column, after the Doppler FFT, so it never moves energy between Doppler bins. |
 | 8. A test that re-runs the evidence | **Met.** `tests/test_validation_cfar_noise.py`: `test_second_exam_reproduces` (with `RADARBENCH_SLOW=1`) re-counts exam 2 at 1e-3 to 1e-6 and checks the bar and the labels-only result; the tuning rounds and exam 3 have their own tests; each skips without its data. |
-| 9. Independent review | **Left for the independent reviewer.** (Round 3 was reviewed and approved; this bar change has not been.) |
-| 10. Stated scope and what is not covered | **Met.** Scope: the line above. Not covered: other radars; 1e-6 (reported only, exam 2: 2.10x); 1e-5 without the radar's own mover checks; plain CFAR without equalisation (7-34x hot on this receiver); GO/SO-CFAR on real data. |
+| 9. Independent review | **Met by the independent review of 16 Dec 2026** (the 1e-3 to 1e-5 change was reviewed and merged earlier the same day). |
+| 10. Stated scope and what is not covered | **Met.** Scope: the line above. Not covered: other radars; 1e-6 (reported only, exam 2: 2.10x); 1e-5 without the radar's own mover checks; `balance_channels(neighbours=2)`; KTH/SAAB (seen, not validated); plain CFAR without equalisation (7-34x hot on this receiver); GO/SO-CFAR on real data. |
 
 ### Failures, honestly
 
@@ -1710,11 +1715,13 @@ independent reviewer decides):
 - **CARRADA's archived maps can't pin strict rates:** with K = 28 measured on other sequences
   (held out), the equalised CFAR is conservative there, but unlabelled echoes still set a floor.
 
-So CFAR **stays beta** for now. Under the bar as changed on 16 Dec 2026 (1e-3, 1e-4 and 1e-5 within
-2x, upper limit included; 1e-6 reported only; one radar), the TI AWR1843's second exam passes, leaning
-on the radar's own mover checks. What is left is the independent review of these changes. Other
-radars stay unvalidated; a multi-channel raw-data recording from a still radar, with no persistent
-spurs and ~10-30 million noise-only cells, would be the way to test one.
+So CFAR is **beta, recommended for stable (re-audit pending, box 1 open)** by the independent review
+of 16 Dec 2026, pending the owner's approval of an exception to the re-audit rule: false-alarm
+control at 1e-3 to 1e-5 on the TI AWR1843 with `equalise=True`, measured looks and balanced channels
+(neighbours=0), leaning on the radar's own mover checks. Box 1 stays open because the bar was set after
+the results; a new untouched exam scored once against it would close it. Other radars stay
+unvalidated; a multi-channel raw-data recording from a still radar, with no persistent spurs and ~10-30
+million noise-only cells, would be the way to test one.
 
 Reproduce: `radarbench.validation.cfar_noise`. Round 1: `gao_false_alarms` (tuning:
 `gao_sequences()`; first exam: `gao_exam_sequences()`, `looks="measured"`), `column_share`,
