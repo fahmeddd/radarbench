@@ -134,7 +134,10 @@ def _track_errors(target, seeds=(1, 2, 3), n_frames=40, period=0.1, warm=5, gate
     errs = {k: [] for k in ("raw_r", "raw_v", "trk_r", "trk_v", "coast_v")}
     lost = 0
     for seed in seeds:
-        pipe, trk = rb.RadarPipeline(RADAR), rb.Tracker(**tracker_kw)
+        # simulated point targets: their per-peak (Cramer-Rao) error bars are the honest ones, so this test
+        # pins uncertainty_model="crb"; the default floors are for real, extended objects (validation.md sec. 13)
+        pipe = rb.RadarPipeline(RADAR, rb.PipelineSettings(uncertainty_model="crb"))
+        trk = rb.Tracker(**tracker_kw)
         rng = np.random.default_rng(seed)
         for k in range(n_frames):
             t0 = k * period

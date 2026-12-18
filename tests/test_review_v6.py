@@ -161,7 +161,8 @@ def test_world_frame_tracking_range_radial_and_ground_velocity_vs_truth(mode):
     W += [pf.WorldTarget((x, y, 0.5), snr_db=-8, label=f"pole{i}") for i, (x, y) in
           enumerate([(-8, 25), (-9, 35), (-10, 50), (8, 40), (9, 55), (-15, 60), (14, 62), (3, 70), (-4, 80), (12, 30)])]
     trk = rb.Tracker(frame="world", platform=P if mode == "platform" else None)
-    pipe = rb.RadarPipeline(wf, rb.PipelineSettings(clutter="none"))
+    # simulated point targets: per-peak ("crb") error bars are the honest ones here (validation.md sec. 13)
+    pipe = rb.RadarPipeline(wf, rb.PipelineSettings(clutter="none", uncertainty_model="crb"))
     rng = np.random.default_rng(4)
     err = {lab: {"r": [], "vr": [], "vg": []} for lab in ("parked", "car")}
     with warnings.catch_warnings():

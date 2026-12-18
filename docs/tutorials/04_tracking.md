@@ -193,8 +193,8 @@ rms  = root-mean-square error (typical error size, including scatter)
 
 Confirmed tracks vs truth
 target            Pd  range bias (m)  range rms (m)  vel bias (m/s)  vel rms (m/s)  ang rms (deg)
-car             1.00           -0.00           0.00           -0.00           0.00           0.06
-pedestrian      1.00           -0.00           0.00            0.00           0.00           0.03
+car             1.00           -0.00           0.00           -0.00           0.01           0.07
+pedestrian      1.00            0.00           0.00            0.00           0.00           0.03
 Pd   = detection rate (fraction of frames in which the target was found)
 bias = mean error (measured minus truth: systematic offset)
 rms  = root-mean-square error (typical error size, including scatter)
@@ -234,7 +234,7 @@ for tr in tracker.tracks:
 
 ```text
 track 1 (pedestrian): velocity (-0.47,  1.19) m/s, truth (-0.50,  1.20)
-track 2 (car       ): velocity ( 8.02, -2.03) m/s, truth ( 8.00, -2.00)
+track 2 (car       ): velocity ( 8.03, -2.02) m/s, truth ( 8.00, -2.00)
 ```
 
 No single frame could have told us the car moves at 8 m/s *sideways*: Doppler
