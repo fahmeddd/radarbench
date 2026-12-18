@@ -39,7 +39,12 @@ positive azimuth.
 RadarBench's own point clouds (``PointCloud.to_csv``, columns ``range``,
 ``velocity``, ``azimuth_deg``, ``time``, ...) are recognised and read directly.
 Optional ``range_std`` / ``velocity_std`` columns (1-sigma, in the file's units)
-are passed on to the tracker so it can weight each detection.
+are passed on to the tracker so it can weight each detection. Files written from
+RadarBench's own pipeline (:func:`write_detections_csv`) carry its error bars,
+which by default (since 17 Dec 2026) include a floor for the wander of a real
+object's echo (0.35 m, 0.8 m/s; ``PipelineSettings.uncertainty_model="extended"``,
+docs/validation.md section 13); detections made with ``uncertainty_model="crb"``
+carry the old per-peak values (millimetres and mm/s on a strong echo).
 """
 
 from __future__ import annotations
@@ -370,6 +375,12 @@ def write_detections_csv(
     frame_period: float | None = None,
 ) -> Path:
     """Write radar detections to a CSV readable by the ``csv-detections`` adapter.
+
+    The ``range_std`` / ``velocity_std`` columns (written when any detection has
+    them) are the detections' own error bars. From :class:`~radarbench.RadarPipeline`
+    with default settings they include the floors for a real object's wander
+    (0.35 m, 0.8 m/s, added in quadrature; docs/validation.md section 13); with
+    ``PipelineSettings(uncertainty_model="crb")`` they are the old per-peak values.
 
     Parameters
     ----------

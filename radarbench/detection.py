@@ -43,7 +43,9 @@ class Detection:
     (None when the detection did not come from the radarbench pipeline).
     ``velocity_std``, ``range_std`` and ``angle_std_deg`` are 1-sigma uncertainties
     of this detection's estimates, set by the pipeline from its SNR and the
-    processing (see :func:`interpolation_std` and :func:`angle_std_deg`), so a
+    processing (see :func:`interpolation_std` and :func:`angle_std_deg`) plus, by
+    default, a floor for the frame-to-frame wander of a real object's echo
+    (``PipelineSettings.uncertainty_model``; docs/validation.md section 13), so a
     tracker can weight each measurement by how good it really is. Slow targets
     re-fitted next to the clutter notch carry their own (larger) velocity_std
     (``RadarPipeline._refine_near_notch``). None = not estimated.

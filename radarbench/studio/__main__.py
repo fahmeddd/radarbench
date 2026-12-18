@@ -14,7 +14,8 @@ or radarbench), association and motion (RadarBench's tracker only; setting eithe
 Opt-in options (defaults reproduce the stock chain exactly): angle_method (default, or a ported
 method from radarbench.angle.PORTED_METHODS, e.g. doatools_root_music, clean_sc, srp_phat),
 equalise (on/off), looks (channels / measured / balanced), neighbours (with looks=balanced) and
-signal_gate (off or a fraction, with measured or balanced looks).
+signal_gate (off or a fraction, with measured or balanced looks). uncertainty (extended, the
+default since 17 Dec 2026, or crb: the detections' old per-peak error bars, for point targets).
 Unset keys keep the stock defaults.
 
 Batch exit codes (for CI): 0 = ran and B did not regress beyond the allowed margin

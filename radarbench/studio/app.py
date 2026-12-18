@@ -280,6 +280,11 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.signal_gate.setSpecialValueText("off")  # 0 = no gate
         self.signal_gate.valueChanged.connect(self._refresh_badges)
         self._row(form, "Signal gate", self.signal_gate, "signal_gate")
+        # ---- detection error bars (PipelineSettings.uncertainty_model, 17 Dec 2026) ----
+        self.uncertainty = QtWidgets.QComboBox()
+        self.uncertainty.addItems(["extended", "crb"])
+        self.uncertainty.currentIndexChanged.connect(self.changed)
+        self._row(form, "Uncertainty", self.uncertainty, "uncertainty")
         # ---- angle: methods ported from published libraries (angle.PORTED_METHODS) ----
         self.angle_method = QtWidgets.QComboBox()
         for name in ("default",) + core.ported_methods():
@@ -311,7 +316,8 @@ class ChainPanel(QtWidgets.QGroupBox):
         self._form = form
         self._radar_widgets = [*self.combos.values(), self.pfa, w, self.os_k, self.rwin, self.dwin,
                                self.guard_d.parentWidget(), self.equalise, self.looks, self.neighbours,
-                               self.signal_gate, self.angle_method, self.tracker_kind, self.assoc, self.motion]
+                               self.signal_gate, self.uncertainty, self.angle_method, self.tracker_kind, self.assoc,
+                               self.motion]
         # ---- SAR imaging controls (shown only in SAR mode) ----
         self.sar_method = QtWidgets.QComboBox()
         self.sar_method.setToolTip(SAR_HELP_UI["method"])
@@ -476,7 +482,8 @@ class ChainPanel(QtWidgets.QGroupBox):
             angle_method=self.angle_method.currentData() or "default", equalise=self.equalise.isChecked(),
             looks=self.looks.currentText(),
             neighbours=self.neighbours.value() if self.looks.currentText() == "balanced" else 0,
-            signal_gate=self._value("signal_gate") if self.looks.currentText() != "channels" else None)
+            signal_gate=self._value("signal_gate") if self.looks.currentText() != "channels" else None,
+            uncertainty=self.uncertainty.currentText())
 
     def set_spec(self, spec: core.ChainSpec):
         for kind, cb in self.combos.items():
@@ -498,6 +505,7 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.looks.setCurrentText(spec.looks)
         self.neighbours.setValue(int(spec.neighbours))
         self.signal_gate.setValue(0.0 if spec.signal_gate is None else float(spec.signal_gate))
+        self.uncertainty.setCurrentText(spec.uncertainty)
         self._looks_changed()
 
 

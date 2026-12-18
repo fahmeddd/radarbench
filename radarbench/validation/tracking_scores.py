@@ -170,7 +170,7 @@ def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=No
 # --------------------------------------------------------------------------------- TI AWR1843
 
 def ti_scores(seq_dir, tracker=None, *, cluster: dict | None = None, block_s: float = 1.0,
-              gospa_cutoff: float = 2.0, n_boot: int = N_BOOT, seed: int = 0) -> dict:
+              gospa_cutoff: float = 2.0, n_boot: int = N_BOOT, seed: int = 0, settings=None) -> dict:
     """One TI AWR1843 recording (camera truth): coverage with a time-block interval, its chance level,
     tracks per object, GOSPA and velocity against the camera (``velocity_error_ci``: the median error
     with a time-block interval, over ``velocity_frames`` frames where the object moves radially).
@@ -178,14 +178,26 @@ def ti_scores(seq_dir, tracker=None, *, cluster: dict | None = None, block_s: fl
     ``tracker``: Tracker keyword arguments (default :data:`raw_adc_awr1843.ROBUST_TRACKER`), a ready
     tracker object, or ``"gnn"`` / ``"stonesoup"`` for a fresh one with the comparison settings
     (:func:`tracker_factory`). ``cluster`` defaults to ``{"uncertainty": "spread"}``.
+
+    ``settings``: the ``PipelineSettings`` of the detection chain. Default: the chain of the December 2026
+    tracking records (docs/validation.md section 10) with its per-peak error bars,
+    ``PipelineSettings(uncertainty_model="crb")``, so that those numbers reproduce exactly. Pass
+    ``PipelineSettings()`` for today's default chain, whose realistic error bars (section 13) change what
+    every tracker does with the detections. RadarBench's Tracker is built with :data:`RECORD_TRACKER` under
+    the given settings (no iteration guard, as in the records); add ``"iteration_guard": True`` for today's.
     """
+    import radarbench as rb
+
     from . import raw_adc_awr1843 as G
+    settings = rb.PipelineSettings(uncertainty_model="crb") if settings is None else settings
     tracker = G.ROBUST_TRACKER if tracker is None else tracker
     if isinstance(tracker, str):
         make = tracker_factory("ti", tracker)
         tracker = G.ROBUST_TRACKER if make is None else make()
+    if isinstance(tracker, dict):
+        tracker = {**RECORD_TRACKER, **tracker}
     cluster = {"uncertainty": "spread"} if cluster is None else cluster
-    res = G.run_chain(seq_dir, cluster=cluster, tracker=tracker)
+    res = G.run_chain(seq_dir, cluster=cluster, tracker=tracker, settings=settings)
     lab = G.read_labels(seq_dir)
     tw = G.tracked_where_detected(res.detections, res.tracks, lab, details=True)
     bsize = max(1, int(round(block_s * G.FPS)))
@@ -206,6 +218,12 @@ def ti_scores(seq_dir, tracker=None, *, cluster: dict | None = None, block_s: fl
 #: RadarScenes label id -> class used in the tracking scores.
 RS_CLASSES = {0: "car", 1: "large_vehicle", 2: "large_vehicle", 3: "large_vehicle", 4: "large_vehicle",
               5: "two_wheeler", 6: "two_wheeler", 7: "pedestrian", 8: "pedestrian_group", 10: "other"}
+#: The tracking records of docs/validation.md sections 10 and 11 were made before the Tracker's iteration guard
+#: existed (17 Dec 2026, section 13). The scoring functions below build RadarBench's Tracker with these settings
+#: underneath the caller's, so the records reproduce exactly; pass ``iteration_guard=True`` in the tracker
+#: settings for today's default.
+RECORD_TRACKER = {"iteration_guard": False}
+
 #: Tracker base settings for RadarScenes (before ``tracking["tracker"]``).
 RS_TRACKER_BASE = {"sigma_a": 2.0, "range_std": 0.15, "angle_std_deg": 1.5, "velocity_std": 0.1}
 
@@ -311,7 +329,8 @@ def _radarscenes_one(seq_dir, tracking, tracker_factory, max_scenes, moving_mps,
             dets = rb.cluster_detections(dets, **tracking["cluster"])
         if scn["sid"] not in trackers:
             trackers[scn["sid"]] = (tracker_factory() if tracker_factory is not None
-                                    else rb.Tracker(**{**RS_TRACKER_BASE, **tracking.get("tracker", {})}))
+                                    else rb.Tracker(**{**RS_TRACKER_BASE, **RECORD_TRACKER,
+                                                       **tracking.get("tracker", {})}))
         tr = trackers[scn["sid"]].update(dets, scn["t"])
         tracks.append(np.array([(t.state[0], t.state[1], t.radial_velocity) for t in tr], float).reshape(-1, 3))
 

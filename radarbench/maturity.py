@@ -258,7 +258,11 @@ _ENTRIES = [
         not_covered="Other radars' raw data; cars (only 55 moving frames); crowded scenes; the false-alarm "
                     "rate of its default (plain) CFAR on real noise, which runs 7-34x hot on raw TI AWR1843 "
                     "noise at 1e-4 to 1e-6 (PipelineSettings(cfar_equalise=True) fixes most of it; CFAR is "
-                    "stable (re-audit pending) only with equalise=True on the TI AWR1843 at 1e-3 to 1e-5).",
+                    "stable (re-audit pending) only with equalise=True on the TI AWR1843 at 1e-3 to 1e-5); "
+                    "the per-detection error bars (range_std, velocity_std, angle_std_deg): since 17 Dec 2026 "
+                    "the per-peak value plus a floor fitted on TI camera truth, calibrated on held-out recordings "
+                    "(docs/validation.md section 13) but not part of this claim; the detections themselves are "
+                    "unchanged.",
         # checked (docs/validation.md section 5): chance levels beside every score (3), conventions fitted on
         # the pedestrian and the cyclist held out (4), Doppler against the camera's range rate (7)
         unmet=(1, 5, 6, 9)),
@@ -347,7 +351,12 @@ _ENTRIES = [
         scope="As the processing chain: TI AWR1843, people and cyclists.",
         datasets=("TI AWR1843 raw ADC, Gao et al. (camera truth)",),
         test="tests/test_validation_raw_adc.py::test_pedestrian_conventions_and_accuracy",
-        not_covered="Whether the reported per-detection uncertainty matches real scatter (simulation only); "
+        not_covered="The per-detection error bars on real data: the per-peak value matches a point target's "
+                    "scatter in simulation only; on real objects it was tens to thousands of times too small, and "
+                    "since 17 Dec 2026 a floor is added (0.35 m, 0.8 m/s, 2.2 deg; PipelineSettings."
+                    "uncertainty_model), calibrated against TI camera truth on held-out recordings (RMS of "
+                    "error / error bar 1.00 range, 1.32 Doppler; docs/validation.md section 13), reported and not "
+                    "part of this claim (one floor for every object: people over-covered, cars under-covered); "
                     "extended objects, where one object gives several peaks."),
     _stable_pending(
         "Angle finding (beamscan, MVDR, MUSIC, ESPRIT, ...)", "radarbench.angle",
@@ -436,6 +445,8 @@ _ENTRIES = [
         "Positions and velocities match the truth in simulation (classifying real point clouds is stable, "
         "see the ML entry).",
         to_prove="Point clouds from a real raw recording compared with measured target positions.",
+        not_covered="Per-point error bars: a point cloud's points are the chain's detections and carry their "
+                    "error bars, calibrated only for the single-object TI samples of docs/validation.md section 13.",
         evidence_test="tests/test_radars.py", evidence_type=SIMULATION),
     Maturity(
         "Multi-target tracker (RadarBench's own: EKF, IMM, adaptive, JPDA)", "radarbench.tracking", BETA,
@@ -455,11 +466,23 @@ _ENTRIES = [
         "a candidate confirming at 4 hits at any time (carrada.ANYWINDOW_TRACKING) raised people coverage on an "
         "untouched CARRADA exam set (pedestrians 0.73 to 0.81, cyclists 0.87 to 0.89 = Stone Soup) but still "
         "fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes "
-        "final exam has not run (download blocked).",
+        "final exam has not run (download blocked). Divergence guard (17 Dec 2026, docs/validation.md section 13): "
+        "fed ungated single-object detections with the old per-peak error bars, the default filter's held-out "
+        "median position error fell from 15.3 m to 1.19 m (FilterPy EKF 1.91 m; exam 35.9 m to 1.80 m, EKF 3.79 m); "
+        "with the new error bars it ties the plain EKF (0.385 m, raw detections 0.414 m); fixed noise and "
+        "simulation unchanged. Inside the tracker (gate on, TI held-out, 7 recordings), the old error bars did make "
+        "the gate drop people's detections: with the new ones coverage rises or stays (e.g. cm1s000 0.56 to 0.65, "
+        "pbms004 0.94 to 0.96), but confirmed tracks more than 2 m from every labelled object about double "
+        "(1.3-3.2 to 2.8-6.6 per frame). The TI comparisons with Stone Soup above used the old error bars, which "
+        "choked Stone Soup's gate: with the new ones it covers the TI cyclist 0.98 (was 0.34), RadarBench 0.91.",
         to_prove="Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) "
                  "without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians "
                  "near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the "
-                 "untouched final-exam recordings (blocked download); an independent review.",
+                 "untouched final-exam recordings (blocked download); an independent review. Open item (ROADMAP): "
+                 "re-tune the confirmation rule under the realistic error bars of 17 Dec 2026, against its own bar; "
+                 "targets to beat on TI: tracks more than 2 m from every labelled object, RadarBench 2.8-6.6 and GNN "
+                 "9.8-15.4 per frame (60-70 % of them static, plausibly unlabelled scenery; many short-lived "
+                 "within 5 m; duplicates on cars up from 1.8 to 2.7).",
         scope="The optional low-false-track tracker (make_tracker('radarbench') or radarbench.Tracker; the default "
               "is the GNN port, radarbench.tracking_gnn): range-Doppler(-angle) tracking of people, cyclists and "
               "cars from a fixed or car-mounted 77 GHz radar.",
@@ -479,8 +502,12 @@ _ENTRIES = [
         not_covered="Crossing objects hidden by the static-scene notch; large vehicles; crowded scenes. Its "
                     "single-target filter steps are the next entry; there (docs/validation.md section 12) its "
                     "default iterated, second-order update ran away when fed ungated single-object detections "
-                    "with the pipeline's own per-detection noise (far too optimistic for people), where the plain "
-                    "EKF did not; with fixed noise all filters tie.",
+                    "with the pipeline's old per-detection noise (far too optimistic for people); the guard of "
+                    "17 Dec 2026 stops that (section 13), but its false tracks under the new, realistic error bars "
+                    "(about twice as many off-object tracks on TI) have not been re-tuned. The tracking records "
+                    "above (sections 10-11) use the old error bars and no guard (tracking_scores pins "
+                    "uncertainty_model='crb' and RECORD_TRACKER) so that they reproduce; the guard alone moves them "
+                    "by at most 0.02 in coverage (section 13).",
         evidence_type=REAL_DATA),
     Maturity(
         "Single-target filters: verified port of FilterPy (Kalman, EKF, UKF, IMM, alpha-beta)",
@@ -587,7 +614,12 @@ _ENTRIES = [
                     "JPDA, the unscented filter and other Stone Soup components; Stone Soup versions other than "
                     "1.9.1; exact ties in the assignment (Stone Soup breaks them by the memory order of a "
                     "Python set; none occurred in the data). Merging and sidelobe blanking are RadarBench "
-                    "tracker features, not part of this tracker.",
+                    "tracker features, not part of this tracker. Its TI AWR1843 numbers above were measured with "
+                    "the chain's per-peak error bars of December 2026 (tracking_scores.ti_scores pins "
+                    "uncertainty_model='crb' to reproduce them); with today's default chain the GNN's TI picture "
+                    "is different (docs/validation.md section 13: held-out coverage 0.07-0.82 to 0.80-1.00, "
+                    "tracks more than 2 m from every labelled object 3.6-6.9 to 9.8-15.4 per frame), reported "
+                    "and not reviewed.",
         evidence_type=REAL_DATA),
     _stable_pending(
         "Channel calibration", "radarbench.calibration",

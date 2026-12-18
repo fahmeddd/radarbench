@@ -56,6 +56,23 @@ CFAR_LOOKS = ("channels", "measured", "balanced")
 """Values of :attr:`PipelineSettings.cfar_looks`."""
 
 
+#: Error-bar floors of ``uncertainty_model="extended"`` (docs/validation.md section 13): the frame-to-frame
+#: wander of a real object's detection that the per-peak (Cramer-Rao-type) value leaves out. Fitted on the
+#: tuning recordings of the TI AWR1843 camera-truth data only (the value that makes the RMS of
+#: error / error bar equal 1 there), rounded up to two significant figures.
+RANGE_STD_FLOOR = 0.35
+VELOCITY_STD_FLOOR = 0.8
+ANGLE_STD_FLOOR_DEG = 2.2
+UNCERTAINTY_MODELS = ("extended", "crb")
+
+
+def with_floor(std: float | None, floor: float) -> float | None:
+    """``sqrt(std^2 + floor^2)``: an error bar widened by an independent error source (None stays None)."""
+    if std is None:
+        return None
+    return float(math.sqrt(std * std + floor * floor))
+
+
 @dataclass
 class PipelineSettings:
     """Knobs for :class:`RadarPipeline`. Defaults are a sensible starting point.
@@ -95,6 +112,16 @@ class PipelineSettings:
     cfar_looks: str = "channels"
     cfar_balance_neighbours: int = 0  # "balanced" only: also balance this many columns each side (2 = Hann)
     cfar_signal_gate: float | None = None  # "measured"/"balanced": keep K where no channel dominates (e.g. 0.5)
+    # Per-detection error bars (range_std, velocity_std, angle_std_deg); docs/validation.md section 13.
+    # "extended" (default since 17 Dec 2026): the per-peak value plus, in quadrature, a floor for the wander
+    # of a real object's echo (several scatterers, body parts, centroid jumps). "crb": the per-peak value
+    # alone (the old default: right for a single point reflector, tens to hundreds of times too small on people).
+    # An error bar the chain cannot estimate stays None under either model (no floor): the tracker then uses its
+    # own range_std / velocity_std (docs/validation.md section 13, "Failures, honestly").
+    uncertainty_model: str = "extended"
+    range_std_floor: float = RANGE_STD_FLOOR  # m, used by "extended"
+    velocity_std_floor: float = VELOCITY_STD_FLOOR  # m/s, used by "extended"
+    angle_std_floor_deg: float = ANGLE_STD_FLOOR_DEG  # degrees, used by "extended"
 
     @property
     def clutter_stage(self) -> StageSpec:
@@ -332,6 +359,8 @@ class RadarPipeline:
         self.wf = waveform
         self.settings = settings or PipelineSettings()
         s = self.settings
+        if s.uncertainty_model not in UNCERTAINTY_MODELS:
+            raise ValueError(f"uncertainty_model must be one of {UNCERTAINTY_MODELS}, got {s.uncertainty_model!r}")
         self.range_window = waveform.default_range_window if s.range_window == "default" else s.range_window
         self.range_axis = waveform.range_axis(s.range_fft_size)
         self.velocity_axis = waveform.velocity_axis(s.doppler_fft_size)
@@ -651,6 +680,8 @@ class RadarPipeline:
             quad = sigma2 / cell_gain * float(np.sum(np.abs(np.conj(h_notch[:, bins]) @ pdg) ** 2))  # (Pg')^H C (Pg')
             den = 2 * float(np.sum(amp2)) * pdg2 ** 2
             std = float(np.sqrt(quad / den)) if den > 0 and quad > 0 else float("inf")
+            if self.settings.uncertainty_model == "extended":
+                std = with_floor(std, self.settings.velocity_std_floor)
             out[i] = dataclasses.replace(d, velocity=float(v_hat), velocity_std=std)
             refined.append(i)
         # mirror lobes now sit on the same velocity as their main peak: keep the strongest
@@ -675,6 +706,13 @@ class RadarPipeline:
         rather than a windowed FFT, the range main lobe is modelled as an unwindowed
         (rect) one of the waveform's resolution. Azimuth: the array's Cramer-Rao bound
         (:func:`radarbench.detection.angle_std_deg`).
+
+        These per-peak values say how precisely *one point-like peak* is located. With
+        ``uncertainty_model="extended"`` (the default) each is widened by a floor,
+        ``sqrt(std^2 + floor^2)``, for what they leave out on a real object: its echo is the
+        sum of several scatterers (a torso, arms and legs; a car's front, wheels and rear), the
+        strongest of which changes from frame to frame, so the detection wanders by tenths of a
+        metre and of a m/s whatever the SNR (docs/validation.md section 13).
         """
         wf, s = self.wf, self.settings
         snr = 10 ** (snr_db / 10)
@@ -695,6 +733,10 @@ class RadarPipeline:
                 sb = interpolation_std("rect", 64, q * 64, r_off, k * snr)
             r_std = float(sb * abs(dr)) if np.isfinite(sb) else None
         a_std = angle_std_deg(wf, snr, az) if wf.n_rx > 1 else None
+        if s.uncertainty_model == "extended":
+            v_std = with_floor(v_std, s.velocity_std_floor)
+            r_std = with_floor(r_std, s.range_std_floor)
+            a_std = with_floor(a_std, s.angle_std_floor_deg)
         return v_std, r_std, a_std
 
     def _run_cfar(self, power, ctx) -> CFARResult:

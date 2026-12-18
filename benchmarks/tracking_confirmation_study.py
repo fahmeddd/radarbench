@@ -145,7 +145,8 @@ def study(quick: bool = False, root=None, only=None):
         ca = TS.carrada_scores(seqs, BASE, tracker_factory=lambda m=make: m(
             {"sigma_a": 2.0, "range_std": 0.1, "velocity_std": 0.2, "use_angle": False}))
         rs = TS.radarscenes_track_scores(TS.radarscenes_dir("sequence_1", root), BASE,
-                                         tracker_factory=lambda m=make: m(dict(TS.RS_TRACKER_BASE)))
+                                         # RECORD_TRACKER: the study predates the iteration guard (17 Dec 2026)
+                                         tracker_factory=lambda m=make: m({**TS.RS_TRACKER_BASE, **TS.RECORD_TRACKER}))
         out.append((label, ca, rs))
     return out
 
