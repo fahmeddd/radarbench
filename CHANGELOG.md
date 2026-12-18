@@ -9,6 +9,8 @@ only fix bugs.
 ## [Unreleased]
 
 ### Fixed (per-detection uncertainty, 17 Dec 2026; docs/validation.md section 13)
+- Owner decision (18 Dec 2026, after the independent review): the realistic error bars are the default;
+  re-tuning the trackers' confirmation rule for them is an open item in ROADMAP.
 - **Per-detection error bars are now realistic for real objects.** `RadarPipeline` gave each detection a
   `range_std`, `velocity_std` and `angle_std_deg` describing only how precisely one spectral peak is located
   (a Cramér–Rao-type value, about resolution / √(2·SNR)): medians of 3 mm, 0.9 mm/s and 0.06° on the TI AWR1843
