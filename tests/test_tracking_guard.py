@@ -61,23 +61,72 @@ def test_guard_changes_nothing_with_honest_error_bars(seed):
     assert np.array_equal(a.filter_state, b.filter_state) and np.array_equal(a.filter_cov, b.filter_cov)
 
 
-def test_guarded_update_never_ends_with_a_higher_cost_than_the_plain_ekf():
-    """The sanity cap, checked step by step: the guarded iterated state's cost is at most the plain
-    EKF state's cost for the same prediction and detection."""
-    rng = np.random.default_rng(7)
-    trk = rb.Tracker(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1, confirm_hits=1)
-    det0 = Detection(10.0, -0.5, 5.0, 20.0, 1.0, 0, 0, range_std=0.003, velocity_std=0.001)
-    tr = trk._new_track(det0, 0.0)
-    trk._predict(tr, 1 / 30)
+def test_guarded_update_never_ends_with_a_higher_cost_than_either_old_answer():
+    """The sanity cap, checked update by update on the runaway walk (overconfident error bars): the
+    guarded result's cost is at most that of the plain EKF and of the unguarded passes, including the
+    updates where damped passes stall or the line search gives up after 8 halvings (before 18 Dec 2026 the
+    guard could then end worse than the unguarded passes)."""
+    acted = 0
+    for seed in range(4):
+        rng = np.random.default_rng(seed)
+        trk = rb.Tracker(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1, confirm_hits=1)
+        old = rb.Tracker(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1, confirm_hits=1,
+                         iteration_guard=False)
+        tr = None
+        for k in range(60):
+            t = k / 30
+            px, py, vx, vy = t, 10.0 - t, 1.0, -1.0
+            r_ = math.hypot(px, py)
+            d = Detection(r_ + 0.3 * rng.standard_normal(), (px * vx + py * vy) / r_ + 0.3 * rng.standard_normal(),
+                          math.degrees(math.atan2(px, py)) + rng.standard_normal(), 20.0, 1.0, 0, 0,
+                          range_std=0.003, velocity_std=0.001)
+            if tr is None:
+                tr = trk._new_track(d, t)
+                continue
+            trk._predict(tr, 1 / 30)
+            x, p = tr._xs[0], tr._ps[0]
+            z, r = trk._z(d, COMPS), trk._r(d, COMPS)
+            cost = trk._update_cost(x, p, z, r, COMPS, 1)
+            xi = trk._iterated_update(x, p, d, COMPS)[0]
+            acted += trk._gauss_newton(x, p, z, r, COMPS, 1, cost)[3]
+            x_unguarded = old._iterated_update(x, p, d, COMPS)[0]
+            _, h = trk._h("xy", x, COMPS)
+            y = z - trk._h("xy", x, COMPS)[0]
+            y[1] = (y[1] + math.pi) % (2 * math.pi) - math.pi
+            x_plain = x + p @ h.T @ np.linalg.solve(h @ p @ h.T + r, y)
+            assert cost(xi) <= min(cost(x_plain), cost(x_unguarded)) * (1 + 1e-12)
+            trk._update_track(tr, [(1.0, d, COMPS)])
+    assert acted > 0  # the case that needed the fix does occur here
+
+
+def test_when_the_plain_ekf_wins_its_gain_and_covariance_come_with_it(monkeypatch):
+    """Sanity cap: if the plain-EKF state is chosen, the gain, Jacobian and noise used for the covariance
+    are that pass's (linearised at the prediction), so state and covariance are the plain EKF's: exactly
+    Tracker(iterations=1) without second-order terms, and with them H taken at the prediction."""
+    det0 = Detection(10.0, -0.5, 5.0, 20.0, 1.0, 0, 0, range_std=0.05, velocity_std=0.05)
+    det1 = Detection(10.1, -0.7, 6.0, 20.0, 1.0, 0, 0, range_std=0.05, velocity_std=0.05)
+    kw = dict(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1, confirm_hits=1, second_order=False)
+
+    def bad_passes(self, x, p, z, r, comps, ia, cost):  # force a guarded answer far worse than the plain EKF
+        xb = x + 50.0
+        h = self._h("xy", xb, comps)[1]
+        return xb, p @ h.T @ np.linalg.inv(h @ p @ h.T + r), h, False
+    guarded, plain = rb.Tracker(**kw), rb.Tracker(**kw, iterations=1)
+    tg, tp = guarded._new_track(det0, 0.0), plain._new_track(det0, 0.0)
+    for trk, tr in ((guarded, tg), (plain, tp)):
+        trk._predict(tr, 0.1)
+    monkeypatch.setattr(rb.Tracker, "_gauss_newton", bad_passes)
+    guarded._update_track(tg, [(1.0, det1, COMPS)])
+    plain._update_track(tp, [(1.0, det1, COMPS)])
+    assert guarded.last_update_choice == "plain"
+    assert np.allclose(tg._xs[0], tp._xs[0], rtol=0, atol=1e-12)
+    assert np.allclose(tg._ps[0], tp._ps[0], rtol=1e-10, atol=1e-14)
+    # with second-order terms: the returned Jacobian is the one at the prediction, not at the new state
+    so = rb.Tracker(**{**kw, "second_order": True})
+    tr = so._new_track(det0, 0.0)
+    so._predict(tr, 0.1)
     x, p = tr._xs[0], tr._ps[0]
-    for _ in range(50):
-        d = Detection(10.0 + 0.3 * rng.standard_normal(), -0.5 + 0.5 * rng.standard_normal(),
-                      5.0 + 2 * rng.standard_normal(), 20.0, 1.0, 0, 0, range_std=0.003, velocity_std=0.001)
-        z, r = trk._z(d, COMPS), trk._r(d, COMPS)
-        cost = trk._update_cost(x, p, z, r, COMPS, 1)
-        xi = trk._iterated_update(x, p, d, COMPS)[0]
-        _, h = trk._h("xy", x, COMPS)
-        y = z - trk._h("xy", x, COMPS)[0]
-        y[1] = (y[1] + math.pi) % (2 * math.pi) - math.pi
-        x_plain = x + p @ h.T @ np.linalg.solve(h @ p @ h.T + r, y)
-        assert cost(xi) <= cost(x_plain) * (1 + 1e-12)
+    xi, k, h, r = so._iterated_update(x, p, det1, COMPS)
+    assert so.last_update_choice == "plain"
+    assert np.array_equal(h, so._h("xy", x, COMPS)[1]) and not np.allclose(xi, x)
+    assert np.allclose(k, p @ h.T @ np.linalg.inv(h @ p @ h.T + r))

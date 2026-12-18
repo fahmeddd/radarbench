@@ -24,7 +24,7 @@ only fix bugs.
   real scatter, without a gate, the default iterated second-order update was dragged 15 m (held-out) and 36 m
   (exam) off course. Each Gauss–Newton pass is now kept only if it lowers the update's cost (backtracking line
   search, up to 8 halvings), and the plain EKF answer is used whenever its cost is lower. With the old error
-  bars the held-out median position error falls from 15.3 m to 1.21 m (FilterPy's plain EKF: 1.91 m); with the
+  bars the held-out median position error falls from 15.3 m to 1.19 m (FilterPy's plain EKF: 1.91 m); with the
   new ones the default ties the plain EKF (0.385 m) and beats the raw detections (0.414 m); with fixed noise and
   in simulation nothing changes.
 
@@ -51,7 +51,14 @@ only fix bugs.
   the same old configuration. With today's error bars Stone Soup GNN covers the TI cyclist 0.98 (record: 0.34)
   and RadarBench's tracker 0.91 (record 0.96): the old TI comparison favoured RadarBench's tracker mostly
   because the GNN's gate choked on the over-precise error bars.
-- Studio: chain key `uncertainty` (`extended`, default; `crb`), e.g. `--b uncertainty=crb`. New: `radarbench.validation.detection_uncertainty`, `tests/detection_uncertainty_bar.json`,
+- Studio: chain key `uncertainty` (`extended`, default; `crb`), e.g. `--b uncertainty=crb`, and an "Uncertainty"
+  drop-down in each chain panel.
+- Guard, after the review (18 Dec 2026): it acts on about 20 % of gated updates (mostly young tracks); where its
+  damped passes stalled or the line search gave up, it could end with a higher cost than the unguarded passes
+  (1.9 % of updates on TI pbms004). Now the lowest-cost answer of the guarded passes, the unguarded passes
+  and the plain EKF is kept, and when the plain EKF wins its own gain and linearisation point set the covariance.
+  Ungated held-out with the old error bars: 1.19 m (was 1.21 m); exam 1.80 m (was 1.60 m).
+- Detections whose error bar is `None` get no floor; the tracker uses its own `range_std` / `velocity_std`. New: `radarbench.validation.detection_uncertainty`, `tests/detection_uncertainty_bar.json`,
   `tests/detection_uncertainty_results.json`.
 
 ## [0.4.0] - 2026-12-17

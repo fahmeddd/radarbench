@@ -969,31 +969,31 @@
     },
     "radarbench_ekf_guarded": {
      "position_error": {
-      "median": 1.2051,
+      "median": 1.186,
       "ci": [
-       0.9163,
-       1.8921
+       0.9701,
+       1.8929
       ],
-      "chance": 8.391
+      "chance": 8.596
      },
      "radial_velocity_error": {
-      "median": 0.2865,
+      "median": 0.2863,
       "ci": [
-       0.2334,
-       0.3728
+       0.2333,
+       0.3727
       ],
-      "chance": 2.665
+      "chance": 2.667
      },
      "velocity_2d_error": {
-      "median": 3.0248,
+      "median": 3.3601,
       "ci": [
-       2.4062,
-       4.9317
+       2.5899,
+       5.6054
       ],
-      "chance": 5.306
+      "chance": 5.436
      },
-     "nis_median": 424.3199,
-     "radial_velocity_bias": 0.0016
+     "nis_median": 449.3266,
+     "radial_velocity_bias": 0.0004
     },
     "radarbench_ekf_plain": {
      "position_error": {
@@ -1502,31 +1502,31 @@
     },
     "radarbench_ekf_guarded": {
      "position_error": {
-      "median": 1.5972,
+      "median": 1.7959,
       "ci": [
-       1.1579,
-       2.193
+       1.1132,
+       2.4702
       ],
-      "chance": 7.627
+      "chance": 7.51
      },
      "radial_velocity_error": {
-      "median": 0.3643,
+      "median": 0.3638,
       "ci": [
-       0.3029,
-       0.4425
+       0.3026,
+       0.4421
       ],
-      "chance": 1.546
+      "chance": 1.54
      },
      "velocity_2d_error": {
-      "median": 4.8787,
+      "median": 4.998,
       "ci": [
-       3.5076,
-       6.0462
+       3.5856,
+       6.3571
       ],
-      "chance": 5.228
+      "chance": 5.514
      },
-     "nis_median": 1196.9494,
-     "radial_velocity_bias": 0.0957
+     "nis_median": 1284.8435,
+     "radial_velocity_bias": 0.0944
     },
     "radarbench_ekf_plain": {
      "position_error": {
@@ -2014,13 +2014,13 @@
    "2019_05_09_pbms004": {
     "rb_new": {
      "coverage": [
-      0.964,
-      0.912,
+      0.963,
+      0.91,
       0.994
      ],
-     "chance": 0.262,
-     "tracks_per_object": 1.039,
-     "gospa": 4.622,
+     "chance": 0.267,
+     "tracks_per_object": 1.044,
+     "gospa": 4.6,
      "velocity_error_ci": [
       -0.114,
       -0.217,
@@ -2028,9 +2028,9 @@
      ],
      "velocity_frames": 429,
      "off_object_per_frame": [
-      3.656,
-      3.229,
-      4.098
+      3.63,
+      3.203,
+      4.08
      ]
     },
     "rb_old": {
@@ -2442,5 +2442,6 @@
     }
    }
   }
- }
+ },
+ "guard_note": "Re-run 18 Dec 2026 after the guard's candidate fix (lowest cost of guarded, plain-EKF and, when the guard acted, unguarded passes): ungated rows and the RadarBench-tracker row of pbms004."
 }

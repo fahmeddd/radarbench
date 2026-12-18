@@ -58,3 +58,25 @@ def test_uncertainty_option_reaches_the_pipeline():
     assert spec.to_settings().uncertainty_model == "crb" and spec.options_changed() == {"uncertainty": "crb"}
     with pytest.raises(ValueError, match="uncertainty must be"):
         core.parse_chain_arg("uncertainty=cramer")
+
+
+def test_uncertainty_drop_down_round_trips_in_the_gui(tmp_path):
+    """The chain panel's "Uncertainty" drop-down (extended / crb) reaches spec() and back via set_spec()."""
+    import os
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    QtWidgets = pytest.importorskip("PySide6.QtWidgets")
+    pytest.importorskip("pyqtgraph")
+    QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    from radarbench.studio import app as studio_app
+    win = studio_app.build_window(plugin_dir=tmp_path)
+    p = win.chain_b
+    assert [p.uncertainty.itemText(i) for i in range(p.uncertainty.count())] == ["extended", "crb"]
+    assert p.spec().uncertainty == "extended" and p.spec() == core.ChainSpec()
+    spec = core.parse_chain_arg("uncertainty=crb,cfar=os")
+    p.set_spec(spec)
+    assert p.spec() == spec and p.uncertainty.currentText() == "crb"
+    assert p.spec().to_settings().uncertainty_model == "crb"
+    p.uncertainty.setCurrentText("extended")
+    assert p.spec().uncertainty == "extended"
+    assert "crb" in p.uncertainty.toolTip()
+    win.close()

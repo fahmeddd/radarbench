@@ -3381,20 +3381,20 @@ spread, which helps exactly for big objects.
 | error bars | filter | position error, m | radial velocity error, m/s | 2-D velocity error, m/s | median NIS (3 = honest) |
 |---|---|---|---|---|---|
 | old | default before the fix (unguarded) | 15.3 [3.6, 704] | 3.32 [0.49, 3,461] | 51.8 | 75,049 |
-| old | **default now (guarded)** | **1.21 [0.92, 1.89]** | **0.286 [0.233, 0.373]** | 3.03 | 424 |
+| old | **default now (guarded)** | **1.19 [0.97, 1.89]** | **0.286 [0.233, 0.373]** | 3.36 | 449 |
 | old | FilterPy EKF | 1.91 [1.30, 3.71] | 0.297 [0.243, 0.405] | 3.12 | 572 |
 | new | **default now (guarded)** | **0.385 [0.287, 0.639]** | **0.261 [0.214, 0.353]** | 0.578 | 0.38 |
 | new | FilterPy EKF | 0.385 [0.287, 0.634] | 0.262 [0.215, 0.355] | 0.581 | 0.39 |
 | | raw detections | 0.414 [0.314, 0.659] | 0.283 [0.232, 0.369] | | |
 
-Bar (at most 2× the FilterPy EKF): **met** with the old error bars (0.63× in position) and the new ones
+Bar (at most 2× the FilterPy EKF): **met** with the old error bars (0.62× in position) and the new ones
 (1.00×). With the new error bars every filter beats the raw detections and they tie, as section 12's
 fixed-noise comparison B found. The NIS of 0.4 says the new error bars are pessimistic for these
 mostly-people samples (the per-class table above). With fixed noise (comparison B) the guarded default gives
 0.382 m, 0.270 m/s and 0.591 m/s, inside section 12's intervals; in simulation (100 runs) its NEES and NIS stay
 inside the 95 % bounds in 96 % and 93 % of steps, as before. **Exam** (7 recordings, 26 objects, scored once):
 calibration range RMS 1.07 [0.94, 1.21], 92.1 % within ±2; velocity 0.92 [0.74, 1.16], 95.4 % (passed);
-ungated, old error bars: unguarded 35.9 m, guarded 1.60 m, FilterPy EKF 3.79 m; new error bars: guarded
+ungated, old error bars: unguarded 35.9 m, guarded 1.80 m [1.11, 2.47], FilterPy EKF 3.79 m; new error bars: guarded
 0.431 m, FilterPy EKF 0.430 m, raw detections 0.488 m.
 
 **Gated** (the full RadarBench Tracker: `raw_adc_awr1843.ROBUST_TRACKER`, default grouping, the seven
@@ -3407,7 +3407,7 @@ things that are not labelled count here too). Velocity: median tracked radial ve
 |---|---|---|---|---|
 | bm1s007 (cyclist) | 0.17 [0.02, 0.34] → 0.21 [0.03, 0.41] | 1.39 → 2.79 | −0.22 [−0.50, −0.13] | 0.01 |
 | mlms001 | 0.996 → 0.992 [0.98, 1.00] | 2.73 → 5.67 | +0.02 [−0.02, 0.07] | 0.28 |
-| pbms004 | 0.94 → 0.96 | 1.33 → 3.66 | −0.11 [−0.22, −0.02] | 0.26 |
+| pbms004 | 0.94 → 0.96 | 1.33 → 3.63 | −0.11 [−0.22, −0.02] | 0.26 |
 | mlms000 | 0.99 → 1.00 | 3.16 → 6.08 | −0.03 [−0.07, 0.02] | 0.12 |
 | pcms001 | 0.998 → 0.999 | 3.07 → 6.63 | +0.01 [−0.04, 0.08] | 0.32 |
 | cm1s014 (car) | 0.94 → 0.96 | 3.16 → 5.90 | −0.48 [−1.05, −0.02] | 0.04 |
@@ -3468,7 +3468,27 @@ Soup GNN 0.98 instead of 0.34: Stone Soup's poor TI record was mostly its gate c
   detection's own angle error bar and uses its `angle_std_deg`; the GNN uses it.
 - **After the held-out scoring**, the guard's line search was given a rounding slack (a pass may leave the cost
   unchanged to 1e-10 relative) so that well-behaved updates are bit-identical to the unguarded ones; the
-  held-out ungated comparison was re-run with it (old error bars: 1.206 → 1.205 m; others unchanged).
+  held-out ungated comparison was re-run with it (old error bars: 1.206 → 1.205 m, and its interval and chance
+  level shifted slightly too: lower end 0.921 → 0.916, chance 8.41 → 8.39 m).
+- **How often the guard acts, and a fix after the review (18 Dec 2026).** In normal gated use (RadarBench's
+  tracker, today's defaults, pbms004: 6,022 iterated updates) the guard damps or refuses a step in 19.9 % of
+  updates, mostly on young tracks: 29 % of updates in a track's first 5 hits, 11 % after 10 hits (72 % of its
+  actions fall in the first 10 hits). In those cases the damped passes could stall, or the line search give up
+  after 8 halvings, above where the full passes would have gone: in 1.9 % of all updates the guarded state
+  ended with a higher cost than the unguarded one (0.28 % by more than 1e-9 relative). Fixed: whenever the
+  guard acts, the unguarded passes are computed too, and the lowest-cost answer of the guarded passes, the
+  unguarded passes and the plain EKF is kept (now 0 % worse; the unguarded answer wins in 1.9 % of updates).
+  When the plain EKF wins, its own gain and linearisation point are used for the covariance. Re-run with the
+  fix: ungated held-out, old error bars 1.205 → **1.186 m** [0.970, 1.893] (chance 8.60 m; 2-D velocity 3.03 →
+  3.36 m/s), exam 1.60 → **1.80 m** [1.11, 2.47]; new error bars and comparison B unchanged; gated pbms004
+  coverage 0.964 → 0.963 [0.910, 0.994], off-object tracks 3.66 → 3.63 per frame, GOSPA 4.62 → 4.60; cm1s000
+  unchanged. The tables above show the re-run values.
+- **Detections without an error bar** (`None`: a quantity the radar did not measure, such as range on a CW
+  radar or angle with one channel, or a peak that could not be interpolated) get no floor: the pipeline has
+  nothing to widen, and the tracker then uses its own `range_std` / `velocity_std`, which the user sets for
+  their radar. The floor is not added inside the trackers because detections from other sources (CARRADA's
+  maps, RadarScenes, CSV files) also arrive without error bars or with their own, and their records would
+  change. On the TI samples above every detection had all three.
 - **CARRADA cannot calibrate this** (its annotations come from the radar itself).
 
 ---

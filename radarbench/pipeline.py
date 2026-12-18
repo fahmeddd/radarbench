@@ -116,6 +116,8 @@ class PipelineSettings:
     # "extended" (default since 17 Dec 2026): the per-peak value plus, in quadrature, a floor for the wander
     # of a real object's echo (several scatterers, body parts, centroid jumps). "crb": the per-peak value
     # alone (the old default: right for a single point reflector, tens to hundreds of times too small on people).
+    # An error bar the chain cannot estimate stays None under either model (no floor): the tracker then uses its
+    # own range_std / velocity_std (docs/validation.md section 13, "Failures, honestly").
     uncertainty_model: str = "extended"
     range_std_floor: float = RANGE_STD_FLOOR  # m, used by "extended"
     velocity_std_floor: float = VELOCITY_STD_FLOOR  # m/s, used by "extended"

@@ -468,7 +468,7 @@ _ENTRIES = [
         "fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes "
         "final exam has not run (download blocked). Divergence guard (17 Dec 2026, docs/validation.md section 13): "
         "fed ungated single-object detections with the old per-peak error bars, the default filter's held-out "
-        "median position error fell from 15.3 m to 1.21 m (FilterPy EKF 1.91 m; exam 35.9 m to 1.60 m, EKF 3.79 m); "
+        "median position error fell from 15.3 m to 1.19 m (FilterPy EKF 1.91 m; exam 35.9 m to 1.80 m, EKF 3.79 m); "
         "with the new error bars it ties the plain EKF (0.385 m, raw detections 0.414 m); fixed noise and "
         "simulation unchanged. Inside the tracker (gate on, TI held-out, 7 recordings), the old error bars did make "
         "the gate drop people's detections: with the new ones coverage rises or stays (e.g. cm1s000 0.56 to 0.65, "
@@ -478,7 +478,11 @@ _ENTRIES = [
         to_prove="Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) "
                  "without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians "
                  "near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the "
-                 "untouched final-exam recordings (blocked download); an independent review.",
+                 "untouched final-exam recordings (blocked download); an independent review. Open item (ROADMAP): "
+                 "re-tune the confirmation rule under the realistic error bars of 17 Dec 2026, against its own bar; "
+                 "targets to beat on TI: tracks more than 2 m from every labelled object, RadarBench 2.8-6.6 and GNN "
+                 "9.8-15.4 per frame (60-70 % of them static, plausibly unlabelled scenery; many short-lived "
+                 "within 5 m; duplicates on cars up from 1.8 to 2.7).",
         scope="The optional low-false-track tracker (make_tracker('radarbench') or radarbench.Tracker; the default "
               "is the GNN port, radarbench.tracking_gnn): range-Doppler(-angle) tracking of people, cyclists and "
               "cars from a fixed or car-mounted 77 GHz radar.",

@@ -739,6 +739,7 @@ class Tracker:
         self.deleted_tracks: deque = deque(maxlen=keep_deleted)
         self.last_assignment: dict[int, int] = {}  # track id -> detection index (GNN / NN)
         self.last_beta: dict[int, dict[int, float]] = {}  # track id -> {det index (-1 = none): probability}
+        self.last_update_choice: str | None = None  # guarded iterated update: which answer won (diagnostics)
         self._next_id = 1
         self._t: float | None = None
 
@@ -966,45 +967,80 @@ class Tracker:
         and Wright ch. 3): each pass is kept only if it lowers the cost the update minimises,
         ``(x - x_pred)^T P^-1 (x - x_pred) + (z - h(x))^T R^-1 (z - h(x))``; otherwise the step is
         halved up to 8 times, and if none of these lowers the cost the iteration stops where it is.
-        Finally the plain EKF answer (the first full pass) is used instead whenever its cost is lower
-        (a sanity cap). When the passes behave (the normal case) every full step lowers the cost and
-        the result is exactly the unguarded one (a pass may leave the cost unchanged to within 1e-10
-        relative, the rounding of a converged step).
+        Finally the answer with the lowest cost wins among the guarded passes, the plain EKF (the
+        first full pass) and, whenever the guard damped or refused a step, the unguarded passes (a sanity cap: the
+        guard never ends worse, in cost, than either old answer). The gain, Jacobian and covariance
+        returned are those of the winning answer, so the covariance matches the state. When the passes
+        behave (the normal case) every full step lowers the cost and the result is exactly the
+        unguarded one (a pass may leave the cost unchanged to within 1e-10 relative, the rounding of a
+        converged step).
         """
         z, r = self._z(det, comps), self._r(det, comps)
         ia = comps.index("a") if "a" in comps else None
-        xi = x
-        guard = self.iteration_guard
-        if guard:
-            cost = self._update_cost(x, p, z, r, comps, ia)
-            j_cur, x_plain = cost(x), None
-        for it in range(self.iterations):
-            zp, h = self._h("xy", xi, comps)
-            y = z - zp - h @ (x - xi)
+        if not self.iteration_guard:
+            xi, k, h, _ = self._gauss_newton(x, p, z, r, comps, ia, None)
+            return self._finish_update(xi, x, p, r, k, h, comps, plain=False)
+        cost = self._update_cost(x, p, z, r, comps, ia)
+        xg, kg, hg, acted = self._gauss_newton(x, p, z, r, comps, ia, cost)
+        # Candidates, in order of preference on a tie: the guarded passes, the plain EKF (the first full
+        # pass from the prediction) and, whenever the guard damped or refused a step, the unguarded passes
+        # too (damped passes can stall above where the full passes would have gone, and a line search that
+        # gives up after 8 halvings stops early). The one with the lowest cost wins, so the guard never
+        # ends worse, in cost, than either of the old answers.
+        zp, h0 = self._h("xy", x, comps)
+        y0 = z - zp
+        if ia is not None:
+            y0[ia] = _wrap(y0[ia])
+        k0 = p @ h0.T @ np.linalg.inv(h0 @ p @ h0.T + r)
+        x0 = x + k0 @ y0
+        cands = [(cost(xg), 0, xg, kg, hg, False), (cost(x0), 1, x0, k0, h0, True)]
+        if acted:
+            xu, ku, hu, _ = self._gauss_newton(x, p, z, r, comps, ia, None)
+            cands.append((cost(xu), 2, xu, ku, hu, False))
+        _, which, xi, k, h, plain = min(cands, key=lambda c: (c[0], c[1]))
+        self.last_update_choice = ("guarded", "plain", "unguarded")[which]  # diagnostics
+        return self._finish_update(xi, x, p, r, k, h, comps, plain=plain)
+
+    def _gauss_newton(self, x, p, z, r, comps, ia, cost):
+        """The iterated-update passes from the prediction ``x``. ``cost`` None: the plain (unguarded)
+        passes; else each pass goes through :meth:`_line_search`. Returns ``(x, K, H, acted)`` of the
+        last accepted pass (``acted``: the line search damped a step or found none that lowers the cost)."""
+        xi, k, h, acted = x, None, None, False
+        j_cur = cost(x) if cost is not None else None
+        for _ in range(self.iterations):
+            zp, hh = self._h("xy", xi, comps)
+            y = z - zp - hh @ (x - xi)
             if ia is not None:
                 y[ia] = _wrap(y[ia])
-            k = p @ h.T @ np.linalg.inv(h @ p @ h.T + r)
-            xn = x + k @ y
-            step = float(np.abs(xn - xi).max())
-            converged = step < 1e-9 * (1.0 + float(np.abs(xn).max()))
-            if guard and not converged:
-                if it == 0:
-                    x_plain = xn  # the plain EKF answer, kept for the sanity cap below
-                xn, j_new = self._line_search(cost, xi, xn, j_cur)
-                if xn is None:  # no step along this direction lowers the cost: stop here
+            kk = p @ hh.T @ np.linalg.inv(hh @ p @ hh.T + r)
+            xn = x + kk @ y
+            converged = float(np.abs(xn - xi).max()) < 1e-9 * (1.0 + float(np.abs(xn).max()))
+            if cost is not None and not converged:
+                xs, j_new = self._line_search(cost, xi, xn, j_cur)
+                if xs is None:  # no step along this direction lowers the cost: stop here
+                    acted = True
                     break
-                j_cur = j_new
-                step = float(np.abs(xn - xi).max())
-            xi = xn
+                if xs is not xn:  # a damped step: the gain of this pass does not describe it
+                    acted = True
+                    hh = self._h("xy", xs, comps)[1]
+                    kk = p @ hh.T @ np.linalg.inv(hh @ p @ hh.T + r)
+                xn, j_cur = xs, j_new
+            xi, k, h = xn, kk, hh
             if converged:
                 break
-        if guard and x_plain is not None and cost(x_plain) < j_cur:
-            xi = x_plain  # sanity cap: never end worse (in cost) than the plain EKF
+        if k is None:  # not one pass accepted: the state stays at the prediction
+            h = self._h("xy", x, comps)[1]
+            k = p @ h.T @ np.linalg.inv(h @ p @ h.T + r)
+        return xi, k, h, acted
+
+    def _finish_update(self, xi, x, p, r, k, h, comps, plain: bool):
+        """``(x_new, K, H, R)`` for the covariance update. With second-order terms, gain and covariance
+        use R + the curvature spread at the linearisation point: the prediction ``x`` for the plain-EKF
+        answer (the pass that produced it), the final state otherwise."""
         if self.second_order:
-            # The covariance still has to admit what the linearisation leaves out:
-            # gain and covariance at the final point use R + the curvature spread.
-            _, h = self._h("xy", xi, comps)
-            r = r + self._second_order("xy", xi, p, comps)[1]
+            at = x if plain else xi
+            h = self._h("xy", at, comps)[1]
+            r = r + self._second_order("xy", at, p, comps)[1]
             k = p @ h.T @ np.linalg.inv(h @ p @ h.T + r)
         return xi, k, h, r
 
