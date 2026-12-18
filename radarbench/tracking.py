@@ -575,6 +575,13 @@ class Tracker:
         stops early once the state stops moving). 1 = the plain EKF update.
         Iterating makes the track's radial velocity agree with a precise Doppler
         measurement instead of with a straight-line approximation of it.
+    iteration_guard : bool
+        Divergence guard on the iterated update (default True since 17 Dec 2026;
+        False = the old, unguarded passes). Each pass is kept only if it lowers
+        the update's cost (prediction misfit + measurement misfit), with the step
+        halved up to 8 times otherwise, and the plain EKF answer wins whenever it
+        is better. Without it, detections whose noise is far smaller than their
+        real scatter could drag the iterated update tens of metres off course.
     frame : {"radar", "world"}
         Ego-motion compensation (docs/egomotion.md). ``"radar"`` (default, the
         old behaviour): tracks live in the radar's own frame, so on a moving radar
@@ -681,7 +688,7 @@ class Tracker:
                  range_rate_check: float | None = None, range_rate_span: float = 0.4,
                  merge_range: float | None = None, merge_velocity: float = 0.5, merge_frames: int = 5,
                  sidelobe_db: float | None = None, sidelobe_velocity: float = 0.5,
-                 confirmed_first: bool = False, report_misses: int | None = None):
+                 confirmed_first: bool = False, report_misses: int | None = None, iteration_guard: bool = True):
         self.sigma_a = sigma_a
         self.range_std, self.angle_std, self.velocity_std = range_std, math.radians(angle_std_deg), velocity_std
         self.R = np.diag([range_std**2, self.angle_std**2, velocity_std**2])
@@ -709,6 +716,7 @@ class Tracker:
         self.birth_exclusion_probability = birth_exclusion_probability
         self.second_order = second_order
         self.iterations = max(1, int(iterations))
+        self.iteration_guard = bool(iteration_guard)
         if frame not in ("radar", "world"):
             raise ValueError("frame must be 'radar' or 'world'")
         self.frame, self.platform = frame, platform
@@ -943,11 +951,28 @@ class Tracker:
         they describe how the *prediction* spreads through the curvature, which
         the gate and the likelihood still use, while the iteration follows the
         curvature itself. Returns ``(x_new, K, H, R)`` of the last pass.
+
+        **Divergence guard** (``iteration_guard=True``, the default since 17 Dec 2026). Gauss-Newton
+        is only guaranteed to improve when the curve is close to straight over the step. When the
+        measurement is told to be far more precise than the prediction (a tiny ``R``) and the
+        measurement disagrees with the prediction, a full step can overshoot, the next tangent is
+        drawn somewhere worse, and the passes run away (section 12 of docs/validation.md: tens of
+        metres). The guard is a backtracking line search (Skoglund, Hendeby and Axehill 2015; Nocedal
+        and Wright ch. 3): each pass is kept only if it lowers the cost the update minimises,
+        ``(x - x_pred)^T P^-1 (x - x_pred) + (z - h(x))^T R^-1 (z - h(x))``; otherwise the step is
+        halved up to 8 times, and if none of these lowers the cost the iteration stops where it is.
+        Finally the plain EKF answer (the first full pass) is used instead whenever its cost is lower
+        (a sanity cap). When the passes behave (the normal case) every full step lowers the cost and
+        the result is exactly the unguarded one.
         """
         z, r = self._z(det, comps), self._r(det, comps)
         ia = comps.index("a") if "a" in comps else None
         xi = x
-        for _ in range(self.iterations):
+        guard = self.iteration_guard
+        if guard:
+            cost = self._update_cost(x, p, z, r, comps, ia)
+            j_cur, x_plain = cost(x), None
+        for it in range(self.iterations):
             zp, h = self._h("xy", xi, comps)
             y = z - zp - h @ (x - xi)
             if ia is not None:
@@ -955,9 +980,20 @@ class Tracker:
             k = p @ h.T @ np.linalg.inv(h @ p @ h.T + r)
             xn = x + k @ y
             step = float(np.abs(xn - xi).max())
+            converged = step < 1e-9 * (1.0 + float(np.abs(xn).max()))
+            if guard and not converged:
+                if it == 0:
+                    x_plain = xn  # the plain EKF answer, kept for the sanity cap below
+                xn, j_new = self._line_search(cost, xi, xn, j_cur)
+                if xn is None:  # no step along this direction lowers the cost: stop here
+                    break
+                j_cur = j_new
+                step = float(np.abs(xn - xi).max())
             xi = xn
-            if step < 1e-9 * (1.0 + float(np.abs(xn).max())):
+            if converged:
                 break
+        if guard and x_plain is not None and cost(x_plain) < j_cur:
+            xi = x_plain  # sanity cap: never end worse (in cost) than the plain EKF
         if self.second_order:
             # The covariance still has to admit what the linearisation leaves out:
             # gain and covariance at the final point use R + the curvature spread.
@@ -965,6 +1001,39 @@ class Tracker:
             r = r + self._second_order("xy", xi, p, comps)[1]
             k = p @ h.T @ np.linalg.inv(h @ p @ h.T + r)
         return xi, k, h, r
+
+    def _update_cost(self, x, p, z, r, comps, ia):
+        """The cost the iterated update minimises (a function of the candidate state ``xx``):
+        ``(xx - x)^T P^-1 (xx - x) + (z - h(xx))^T R^-1 (z - h(xx))``, angle residual wrapped. The first
+        term says how far ``xx`` is from the prediction in units of its uncertainty, the second how far
+        the measurement it predicts is from the one received, in units of the measurement noise."""
+        try:
+            p_inv = np.linalg.inv(p)
+        except np.linalg.LinAlgError:
+            p_inv = np.linalg.pinv(p)
+        r_inv = np.linalg.inv(r)
+
+        def cost(xx):
+            y = z - self._h("xy", xx, comps)[0]
+            if ia is not None:
+                y[ia] = _wrap(y[ia])
+            dx = xx - x
+            return float(dx @ p_inv @ dx + y @ r_inv @ y)
+        return cost
+
+    @staticmethod
+    def _line_search(cost, xi, xn, j_cur, halvings: int = 8):
+        """Backtracking line search on one Gauss-Newton step ``xi -> xn``: the full step if it lowers
+        the cost, else the step halved up to ``halvings`` times; ``(None, j_cur)`` if none lowers it."""
+        d = xn - xi
+        alpha = 1.0
+        for _ in range(halvings + 1):
+            xc = xn if alpha == 1.0 else xi + alpha * d
+            jc = cost(xc)
+            if jc < j_cur:
+                return xc, jc
+            alpha *= 0.5
+        return None, j_cur
 
     def _usable(self, tr: Track, det_comps) -> tuple:
         return tuple(c for c in _KIND_COMPS[tr.kind] if c in det_comps)
