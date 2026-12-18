@@ -1,7 +1,7 @@
 # Multi-target tracking, from first principles
 
 !!! warning "Beta"
-    Checked so far: Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA (pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six RadarScenes classes (cars 0.68 vs 0.75, pedestrians 0.61 vs 0.80). A candidate frozen beforehand (carrada.PARITY_TRACKING: 3-of-5, confirmed_first, report_misses=1) passes 19 of 20 RadarScenes tests but fails pedestrian coverage there (0.73 vs 0.80) and on CARRADA (0.78 vs 0.89), and tracks per object on two TI recordings. RadarBench has fewer false tracks (CARRADA 0.12 vs 0.28 per frame, RadarScenes 0.62 vs 0.94 per scan), fewer tracks per object and a lower GOSPA than Stone Soup everywhere. Neither meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground (cluster_detections space="xy", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers duplicates, false tracks and GOSPA on RadarScenes. Round 3 found, on 12 tuning sequences, that the people gap is a confirmation-timing effect (tracks on people not yet confirmed), not missing detections; a candidate confirming at 4 hits at any time (carrada.ANYWINDOW_TRACKING) raised people coverage on an untouched CARRADA exam set (pedestrians 0.73 to 0.81, cyclists 0.87 to 0.89 = Stone Soup) but still fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes final exam has not run (download blocked). Not yet proven: Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); an independent review. See [what's proven, and what's not yet](maturity.md).
+    Checked so far: Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA (pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six RadarScenes classes (cars 0.68 vs 0.75, pedestrians 0.61 vs 0.80). A candidate frozen beforehand (carrada.PARITY_TRACKING: 3-of-5, confirmed_first, report_misses=1) passes 19 of 20 RadarScenes tests but fails pedestrian coverage there (0.73 vs 0.80) and on CARRADA (0.78 vs 0.89), and tracks per object on two TI recordings. RadarBench has fewer false tracks (CARRADA 0.12 vs 0.28 per frame, RadarScenes 0.62 vs 0.94 per scan), fewer tracks per object and a lower GOSPA than Stone Soup everywhere. Neither meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground (cluster_detections space="xy", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers duplicates, false tracks and GOSPA on RadarScenes. Round 3 found, on 12 tuning sequences, that the people gap is a confirmation-timing effect (tracks on people not yet confirmed), not missing detections; a candidate confirming at 4 hits at any time (carrada.ANYWINDOW_TRACKING) raised people coverage on an untouched CARRADA exam set (pedestrians 0.73 to 0.81, cyclists 0.87 to 0.89 = Stone Soup) but still fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes final exam has not run (download blocked). Divergence guard (17 Dec 2026, docs/validation.md section 13): fed ungated single-object detections with the old per-peak error bars, the default filter's held-out median position error fell from 15.3 m to 1.21 m (FilterPy EKF 1.91 m; exam 35.9 m to 1.60 m, EKF 3.79 m); with the new error bars it ties the plain EKF (0.385 m, raw detections 0.414 m); fixed noise and simulation unchanged. Inside the tracker (gate on, TI held-out, 7 recordings), the old error bars did make the gate drop people's detections: with the new ones coverage rises or stays (e.g. cm1s000 0.56 to 0.65, pbms004 0.94 to 0.96), but confirmed tracks more than 2 m from every labelled object about double (1.3-3.2 to 2.8-6.6 per frame). The TI comparisons with Stone Soup above used the old error bars, which choked Stone Soup's gate: with the new ones it covers the TI cyclist 0.98 (was 0.34), RadarBench 0.91. Not yet proven: Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); an independent review. See [what's proven, and what's not yet](maturity.md).
 
 **Default tracker (since 16 December 2026):** the GNN tracker ported from the Stone Soup tracking
 framework, `radarbench.tracking_gnn.GNNTracker` ([section 11e](#11e-the-gnn-tracker-ported-from-stone-soup-the-default)).
@@ -185,7 +185,9 @@ Bell & Cathey 1993). Now the track agrees with a precise Doppler measurement:
 | crowded_street_77ghz, radial-velocity RMSE | 0.0043 m/s | 0.107 m/s | 0.0044 m/s |
 | crowded_street_77ghz, range RMSE | 0.0032 m | 0.033 m | 0.0032 m |
 
-`iterations=1` gives the old plain EKF back, for comparison.
+`iterations=1` gives the old plain EKF back, for comparison. Each pass is kept only if it improves the
+fit (`iteration_guard`, section 10b), so the passes cannot run away when a measurement is told to be far
+more precise than it is.
 
 **Which noise to believe.** The pipeline gives every detection its own
 `range_std` and `velocity_std` (from its SNR); the tracker uses them, and its
@@ -474,21 +476,37 @@ print(f.x.round(2))                             # [20.59  1.59]
 * There is no constant-acceleration model in the tracker; the port's `Q_*_white_noise(dim=3)` and
   `GHKFilter` provide one.
 
-**A warning from the real-data test: the per-detection noise is too optimistic.** The pipeline gives each
-detection its own `range_std` and `velocity_std`, and the tracker uses them as `R`. They describe how
-precisely *one peak* is located (median about 3 mm and 0.9 mm/s for the detections fed to the filters in
-[section 12 of the real-data page](validation.md); 13-18 mm and 4-5 mm/s over all detections). But a walking
-person is not one point: from frame to frame the strongest echo jumps between body parts, by tenths of a
-metre and tenths of a m/s. So the filter is told the measurement is up to a thousand times more precise
-than it really is. Think of the Kalman gain as a tug of war: the filter then lets the measurement win
-completely, and every jump between body parts yanks the estimate. In that test, where every detection
-was forced into the filter (no gate), the tracker's default iterated, second-order update was pulled
-kilometres off course, the plain EKF about a metre; with a realistic fixed noise (0.1 m, 1°, 0.1 m/s)
-every filter behaved and they all tied. Inside the tracker each detection must first pass the gate
-(section 4). **Whether that protects it is untested**: with an `S` this small the gate may instead reject
-most of a person's detections, so tracks would be dropped and restarted rather than run away. The
-tracker's behaviour is unchanged; if you track people, consider passing detections without their own
-`range_std`/`velocity_std` (the tracker then uses its own `range_std`, `velocity_std`).
+**A lesson from the real-data test: error bars must describe the object, not just the peak (fixed
+17 Dec 2026).** The pipeline gives each detection its own `range_std` and `velocity_std`, and the tracker
+uses them as `R`. Until 17 December 2026 they described only how precisely *one spectral peak* is located
+(median about 3 mm and 0.9 mm/s for the detections fed to the filters in
+[section 12 of the real-data page](validation.md)). That is right for a single point reflector. But a
+walking person is not one point: from frame to frame the strongest echo jumps between torso, arms and legs,
+by tenths of a metre and tenths of a m/s. So the filter was told the measurement was up to a thousand times
+more precise than it really was. Think of the Kalman gain as a tug of war: the filter let the measurement
+win completely, and every jump between body parts yanked the estimate. Where every detection was forced
+into the filter (no gate), the default iterated, second-order update was pulled tens of metres off course,
+the plain EKF about 2 m.
+
+Two fixes, both on by default ([real-data page, section 13](validation.md)):
+
+* **Realistic error bars.** `PipelineSettings(uncertainty_model="extended")` adds, in quadrature, a floor
+  for the wander of a real object's echo: `σ² = σ_peak² + σ_floor²` with 0.35 m, 0.8 m/s and 2.2°. The floors
+  were fitted against camera truth on six tuning recordings and checked on seven others: there the error
+  divided by its error bar has an RMS of 1.00 in range and 1.32 in Doppler (1 = honest; it was 180 and 2,400),
+  and 93 % and 97 % of errors fall within two error bars. Fed these, every filter tracks better than the raw
+  detections, the default and the plain EKF tie (0.385 m), and nothing runs away. The floors include some of
+  the camera's own error, so they lean pessimistic (median NIS about 0.4 where 3 is exact): the tracker
+  trusts each detection a little less than it could. For simulated point targets, where the per-peak value
+  *is* the whole error, use `uncertainty_model="crb"` (the old behaviour).
+* **A guard on the iterated update.** The iterated update is a Gauss–Newton search for the state that best
+  balances "close to the prediction" against "close to the measurement" (Bell & Cathey 1993). Gauss–Newton
+  draws a straight-line approximation and jumps along it; when the curve bends a lot over the jump it can
+  overshoot, land somewhere worse, and keep going. The guard keeps a jump only if it actually improves that
+  balance (if not, it tries half the jump, then a quarter, up to 8 halvings, and stops if none helps), and
+  falls back to the plain EKF answer whenever that is better. With the old, over-precise error bars it cut the
+  ungated runaway from 15 m to 1.2 m (plain EKF 1.9 m); with normal error bars it changes nothing.
+  `Tracker(iteration_guard=False)` restores the old passes.
 
 ## 11. Scoring a tracker against truth
 
@@ -762,6 +780,7 @@ coverage bar for people.
 | `association` | `"gnn"`, `"jpda"` or `"nn"` | `"gnn"` |
 | `motion` | `"cv"`, `"ct"`, `"imm"`, `"adaptive"`, a model or an `IMM` | `"cv"` |
 | `iterations` | passes of the iterated EKF update (1 = plain EKF) | 10 |
+| `iteration_guard` | keep an iterated pass only if it improves the fit (line search), never end worse than the plain EKF (section 10b) | `True` |
 | `pd`, `clutter_density` | detection probability, false alarms per m·rad·m/s | 0.9, 1e-3 |
 | `merge_range`, `merge_velocity`, `merge_frames` | merge two tracks that stay this close (m), at this speed difference (m/s), for this many frames | off (`None`), 0.5, 5 |
 | `sidelobe_db`, `sidelobe_velocity` | don't start a track from an echo this much weaker (dB) than another at the same Doppler (± m/s) | off (`None`), 0.5 |
@@ -776,6 +795,9 @@ coverage bar for people.
   coordinated turn §11.7, IMM §11.6, NEES/NIS §5.4, PDA/JPDA).
 - S. Blackman, R. Popoli, *Design and Analysis of Modern Tracking Systems*,
   Artech House, 1999 (track score, M-of-N, GNN).
+- M. A. Skoglund, G. Hendeby, D. Axehill, "Extended Kalman filter modifications based on an
+  optimization view point", Proc. 18th Int. Conf. on Information Fusion, 2015 (the line-search
+  iterated EKF behind `iteration_guard`).
 - B. M. Bell, F. W. Cathey, "The iterated Kalman filter update as a
   Gauss-Newton method", IEEE TAC 38(2), 1993.
 - H. A. P. Blom, Y. Bar-Shalom, "The interacting multiple model algorithm for

@@ -8,6 +8,52 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Fixed (per-detection uncertainty, 17 Dec 2026; docs/validation.md section 13)
+- **Per-detection error bars are now realistic for real objects.** `RadarPipeline` gave each detection a
+  `range_std`, `velocity_std` and `angle_std_deg` describing only how precisely one spectral peak is located
+  (a Cramér–Rao-type value, about resolution / √(2·SNR)): medians of 3 mm, 0.9 mm/s and 0.06° on the TI AWR1843
+  people and cyclists, where the real error against camera truth is tenths of a metre, tenths of a m/s and
+  degrees (RMS of error / error bar 180, 2,400 and 112 on held-out recordings, where 1 is honest). A real
+  object's echo is several scatterers whose strongest one changes from frame to frame, so its detection wanders
+  whatever the SNR. Each error bar now adds, in quadrature, a floor for that wander: 0.35 m, 0.8 m/s and 2.2°,
+  fitted on six tuning recordings only (the values that make the RMS of error / error bar 1 there). On seven
+  held-out recordings (29 objects, 4,607 samples): RMS 1.00 [0.82, 1.25] in range and 1.32 [0.84, 1.94] in
+  Doppler, 92.8 % and 96.8 % within two error bars (bar: RMS 0.7-1.5, 90-99 %). The floors include some camera
+  error, so they lean pessimistic.
+- **The Tracker's iterated update can no longer run away.** Fed detections whose noise is far smaller than their
+  real scatter, without a gate, the default iterated second-order update was dragged 15 m (held-out) and 36 m
+  (exam) off course. Each Gauss–Newton pass is now kept only if it lowers the update's cost (backtracking line
+  search, up to 8 halvings), and the plain EKF answer is used whenever its cost is lower. With the old error
+  bars the held-out median position error falls from 15.3 m to 1.21 m (FilterPy's plain EKF: 1.91 m); with the
+  new ones the default ties the plain EKF (0.385 m) and beats the raw detections (0.414 m); with fixed noise and
+  in simulation nothing changes.
+
+### Changed
+- `PipelineSettings.uncertainty_model` (new, default `"extended"`) with `range_std_floor`, `velocity_std_floor`,
+  `angle_std_floor_deg` (defaults 0.35 m, 0.8 m/s, 2.2°). **Old behaviour:**
+  `PipelineSettings(uncertainty_model="crb")`, bit-identical to before (use it for simulated point targets,
+  where the per-peak value is the whole error). Detections themselves (range, Doppler, angle, SNR) are unchanged;
+  only their error bars differ. Everything that reads the error bars sees the new values: the Tracker and the
+  GNN tracker's measurement noise, `cluster_detections` (spread and `noise_sigmas`), scanning-radar plot
+  combining, CSV export, Studio.
+- `Tracker(iteration_guard=True)` (new, on by default). **Old behaviour:** `Tracker(iteration_guard=False)`.
+- **Trackers on real data behave differently with the new error bars.** On the seven held-out TI recordings the
+  wider (honest) gate keeps more of each object's detections, so coverage rises or stays (RadarBench tracker:
+  e.g. a car 0.56 to 0.65; GNN port, the default tracker: 0.07-0.82 to 0.80-1.00), but confirmed tracks more
+  than 2 m from every labelled object about double (RadarBench 1.3-3.2 to 2.8-6.6 per frame; GNN 3.6-6.9 to
+  9.8-15.4). The confirmation settings have not been re-tuned for the new error bars. One floor serves every
+  object: people's error bars are now too large (held-out RMS of error / error bar 0.55), cars' too small (1.6).
+- Validation harnesses reproduce the records made with the old error bars: `filters_real.pipeline_detections`
+  and `tracking_scores.ti_scores` default to `PipelineSettings(uncertainty_model="crb")` (both take
+  `settings=`), `tracking_scores` builds RadarBench's Tracker with `RECORD_TRACKER` (`iteration_guard=False`)
+  under the caller's settings, and section 12's `radarbench_ekf` is the unguarded filter
+  (`radarbench_ekf_guarded` is today's default). Two beta tracking tests that call `run_chain` directly now pin
+  the same old configuration. With today's error bars Stone Soup GNN covers the TI cyclist 0.98 (record: 0.34)
+  and RadarBench's tracker 0.91 (record 0.96): the old TI comparison favoured RadarBench's tracker mostly
+  because the GNN's gate choked on the over-precise error bars.
+- Studio: chain key `uncertainty` (`extended`, default; `crb`), e.g. `--b uncertainty=crb`. New: `radarbench.validation.detection_uncertainty`, `tests/detection_uncertainty_bar.json`,
+  `tests/detection_uncertainty_results.json`.
+
 ## [0.4.0] - 2026-12-17
 
 First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and

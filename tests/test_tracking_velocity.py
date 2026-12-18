@@ -79,7 +79,10 @@ def _frames(case):
     """(t, detections, truth) per frame; simulated and processed once per case."""
     if case not in _FRAMES:
         radar = _radar()
-        pipe = orad.RadarPipeline(radar)
+        # Point targets: their per-peak error bars are their whole error (uncertainty_model="crb"); the
+        # default adds a floor for the wander of real objects (docs/validation.md section 13), which would
+        # make the tracker average these exact Doppler measurements instead of following them.
+        pipe = orad.RadarPipeline(radar, orad.PipelineSettings(uncertainty_model="crb"))
         out = []
         for seed in SEEDS:
             run = []

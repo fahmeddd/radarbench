@@ -785,15 +785,20 @@ class Tracker:
         """Measurement-noise covariance of one detection.
 
         Range and velocity: the detection's own ``range_std`` / ``velocity_std``
-        when it has them (the pipeline sets them from the SNR; they match the
-        scatter of a point target's peak in simulation, ``tests/test_core_v2.py``),
-        else the tracker's ``range_std`` / ``velocity_std``. A fixed, pessimistic
-        value (1 m when the radar measured 3 mm) makes the filter distrust good
-        measurements and lag. Caution: on real people they are far too optimistic
-        (medians of a few mm and mm/s, against frame-to-frame scatter of tenths of a
-        metre and m/s as the echo moves between body parts; docs/validation.md
-        section 12). Fed ungated, the default iterated update then runs away; what
-        the gate does with them inside the tracker is untested.
+        when it has them, else the tracker's ``range_std`` / ``velocity_std``.
+        Since 17 Dec 2026 the pipeline's values are realistic for real objects
+        (``PipelineSettings(uncertainty_model="extended")``, the default): the
+        per-peak precision (a few mm and mm/s on a strong echo, which matches a
+        point target's scatter in simulation, ``tests/test_core_v2.py``) plus a
+        floor of 0.35 m and 0.8 m/s for the frame-to-frame wander of a real
+        object's echo, fitted against camera truth (docs/validation.md section 13:
+        RMS of error / error bar 1.00 in range and 1.32 in Doppler on held-out
+        recordings). Before that the pipeline gave only the per-peak values, up to
+        a thousand times too optimistic on people (section 12); with them the
+        iterated update ran away when fed ungated (now prevented by
+        ``iteration_guard``). Detections made with ``uncertainty_model="crb"``
+        still carry those small values: give them to the tracker only for point
+        targets.
         Angle: always the tracker's ``angle_std_deg``. The pipeline's
         per-detection angle std is the estimator noise alone (~0.03 deg on a
         strong target) and leaves out what else turns a bearing (array
@@ -963,7 +968,8 @@ class Tracker:
         halved up to 8 times, and if none of these lowers the cost the iteration stops where it is.
         Finally the plain EKF answer (the first full pass) is used instead whenever its cost is lower
         (a sanity cap). When the passes behave (the normal case) every full step lowers the cost and
-        the result is exactly the unguarded one.
+        the result is exactly the unguarded one (a pass may leave the cost unchanged to within 1e-10
+        relative, the rounding of a converged step).
         """
         z, r = self._z(det, comps), self._r(det, comps)
         ia = comps.index("a") if "a" in comps else None
@@ -1023,14 +1029,16 @@ class Tracker:
 
     @staticmethod
     def _line_search(cost, xi, xn, j_cur, halvings: int = 8):
-        """Backtracking line search on one Gauss-Newton step ``xi -> xn``: the full step if it lowers
-        the cost, else the step halved up to ``halvings`` times; ``(None, j_cur)`` if none lowers it."""
+        """Backtracking line search on one Gauss-Newton step ``xi -> xn``: the full step if it does not
+        raise the cost (beyond 1e-10 relative, rounding), else the step halved up to ``halvings`` times;
+        ``(None, j_cur)`` if none qualifies."""
         d = xn - xi
         alpha = 1.0
+        slack = 1e-10 * max(1.0, abs(j_cur))  # rounding: a converging step may "raise" the cost by an ulp
         for _ in range(halvings + 1):
             xc = xn if alpha == 1.0 else xi + alpha * d
             jc = cost(xc)
-            if jc < j_cur:
+            if jc <= j_cur + slack:
                 return xc, jc
             alpha *= 0.5
         return None, j_cur

@@ -341,7 +341,7 @@ def test_velocity_inside_the_notch_is_unbiased_and_its_uncertainty_is_honest():
     Far from the notch the last check used to expect velocity_std=None; every detection now carries
     the ordinary interpolation uncertainty, so the check is that it is NOT re-fitted."""
     wf = SCENARIOS["marine_3ghz"].waveform
-    p = orad.RadarPipeline(wf)
+    p = orad.RadarPipeline(wf, orad.PipelineSettings(uncertainty_model="crb"))  # the per-peak value: a simulated point target has no wander
     for v in (-0.6, 0.4, 1.2):
         err, std = [], []
         for seed in range(25):
@@ -373,11 +373,12 @@ def _fmcw77():
 def test_detection_std_matches_scatter(snr_in, frac):
     """Pull = error / reported std should have RMS ~1 for velocity, range and angle.
     Truth is at mid-dwell; range errors are de-meaned (the remaining ~1 mm mean is the
-    parabola's deterministic bias, already inside range_std)."""
+    parabola's deterministic bias, already inside range_std). A simulated point target: the per-peak
+    value (``uncertainty_model="crb"``) is its whole error; the default adds a floor for real objects."""
     wf = _fmcw77()
     ra, va = wf.range_axis(), wf.velocity_axis()
     r, v, az = float(ra[80] + frac * (ra[1] - ra[0])), float(va[84] + frac * (va[1] - va[0])), 12.0
-    p = orad.RadarPipeline(wf)
+    p = orad.RadarPipeline(wf, orad.PipelineSettings(uncertainty_model="crb"))
     ev, er, ea, sv, sr, sa = [], [], [], [], [], []
     for seed in range(50):
         raw = simulate_frame(wf, [orad.Target(r - v * wf.dwell_time / 2, v, angle_deg=az, snr_db=snr_in)], rng=seed)
@@ -439,7 +440,7 @@ def test_tdm_mimo_detection_range_std_is_finite():
     wf = orad.TDMMIMO(base, n_tx=2)
     ra = wf.range_axis()
     dr = float(ra[1] - ra[0])
-    p = orad.RadarPipeline(wf)
+    p = orad.RadarPipeline(wf, orad.PipelineSettings(uncertainty_model="crb"))  # the per-peak value (the default adds a 0.35 m floor)
     stds = {}
     for snr_in in (-20.0, 0.0):
         raw = simulate_frame(wf, [orad.Target(float(ra[40]), 3.0, angle_deg=5.0, snr_db=snr_in)], rng=1)
@@ -448,6 +449,29 @@ def test_tdm_mimo_detection_range_std_is_finite():
         assert 0 < d.range_std < dr, (d.range_std, dr)
         stds[snr_in] = d.range_std
     assert stds[0.0] < 0.5 * stds[-20.0]
+
+
+def test_extended_uncertainty_is_the_per_peak_value_plus_the_floor():
+    """docs/validation.md section 13: the default error bars are sqrt(per-peak^2 + floor^2), the detections
+    themselves are unchanged, and uncertainty_model="crb" gives the per-peak values exactly."""
+    from radarbench.pipeline import (ANGLE_STD_FLOOR_DEG, RANGE_STD_FLOOR, VELOCITY_STD_FLOOR, with_floor)
+    wf = _fmcw77()
+    raw = simulate_frame(wf, [orad.Target(20.0, 3.0, angle_deg=10.0, snr_db=-10.0),
+                              orad.Target(35.0, -6.0, angle_deg=-20.0, snr_db=-20.0)], rng=3)
+    crb = orad.RadarPipeline(wf, orad.PipelineSettings(uncertainty_model="crb")).process(raw).detections
+    ext = orad.RadarPipeline(wf).process(raw).detections
+    assert orad.PipelineSettings().uncertainty_model == "extended" and len(crb) == len(ext) > 0
+    for a, b in zip(crb, ext):
+        assert (a.range, a.velocity, a.angle_deg, a.snr_db) == (b.range, b.velocity, b.angle_deg, b.snr_db)
+        assert b.range_std == with_floor(a.range_std, RANGE_STD_FLOOR) >= RANGE_STD_FLOOR
+        assert b.velocity_std == with_floor(a.velocity_std, VELOCITY_STD_FLOOR) >= VELOCITY_STD_FLOOR
+        assert b.angle_std_deg == with_floor(a.angle_std_deg, ANGLE_STD_FLOOR_DEG) >= ANGLE_STD_FLOOR_DEG
+    custom = orad.PipelineSettings(range_std_floor=0.1, velocity_std_floor=0.0, angle_std_floor_deg=0.0)
+    c = orad.RadarPipeline(wf, custom).process(raw).detections
+    assert [d.velocity_std for d in c] == [d.velocity_std for d in crb]
+    assert np.allclose([d.range_std for d in c], [math.hypot(d.range_std, 0.1) for d in crb], rtol=1e-14, atol=0)
+    with pytest.raises(ValueError, match="uncertainty_model"):
+        orad.RadarPipeline(wf, orad.PipelineSettings(uncertainty_model="cramer"))
 
 
 def test_interpolation_std_is_bounded_on_a_bin():

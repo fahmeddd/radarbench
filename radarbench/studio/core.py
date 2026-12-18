@@ -258,6 +258,8 @@ class ChainSpec:
     looks: str = "channels"  # CFAR: "channels", "measured" or "balanced" (PipelineSettings.cfar_looks)
     neighbours: int = 0  # looks="balanced" only: also balance this many range columns each side
     signal_gate: float | None = None  # looks="measured"/"balanced": keep K where no channel dominates
+    # ---- added 17 Dec 2026 ----
+    uncertainty: str = "extended"  # detection error bars: "extended" (default) or "crb" (per-peak only, the old)
 
     def to_settings(self) -> PipelineSettings:
         """Translate to :class:`PipelineSettings` (registry names are passed through)."""
@@ -283,6 +285,8 @@ class ChainSpec:
             kw["static_clutter_removal"] = self.clutter != "none"
         if "detection_filter" in names:
             kw["detection_filter"] = None if self.detections in ("none", "", None) else self.detections
+        if self.uncertainty != "extended" and "uncertainty_model" in names:
+            kw["uncertainty_model"] = self.uncertainty
         if self.range_window == "rect":
             kw["range_window"] = None
         if self.doppler_window == "rect":
@@ -302,7 +306,7 @@ class ChainSpec:
         """The options added on 16 Dec 2026 that differ from their defaults (for labels and logs)."""
         d = ChainSpec()
         out = {}
-        for k in ("angle_method", "equalise", "looks", "neighbours", "signal_gate"):
+        for k in ("angle_method", "equalise", "looks", "neighbours", "signal_gate", "uncertainty"):
             v = getattr(self, k)
             if v != getattr(d, k):
                 out[k] = ("on" if v else "off") if isinstance(v, bool) else v
@@ -580,6 +584,8 @@ def parse_chain_arg(text: str | None, base: ChainSpec | None = None) -> ChainSpe
             raise ValueError("motion must be cv, ct, imm or adaptive")
         if key == "angle_method" and val not in ("default",) + ported_methods():
             raise ValueError(f"angle_method must be default or one of: {', '.join(ported_methods())}")
+        if key == "uncertainty" and val not in ("extended", "crb"):
+            raise ValueError("uncertainty must be extended or crb")
         if key == "looks" and val not in ("channels", "measured", "balanced"):
             raise ValueError("looks must be channels, measured or balanced")
         if key == "equalise":

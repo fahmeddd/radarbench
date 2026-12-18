@@ -126,8 +126,19 @@ def measurements(seg: dict, dets: dict, fixed_noise: bool = False) -> list:
 
 # ---------------------------------------------------------------------------------------- filters
 
+#: Section 12 was registered and scored on 16 Dec 2026 with the pipeline's per-peak error bars and the
+#: unguarded iterated update. To keep that record reproducible, this harness pins both by default:
+#: :func:`pipeline_detections` uses ``PipelineSettings(uncertainty_model="crb")`` and ``radarbench_ekf``
+#: is the Tracker's filter with ``iteration_guard=False``. Section 13 (the fix) runs the same harness with
+#: the new error bars (``pipeline_detections(seq, settings=PipelineSettings())``) and the guarded filter
+#: (``radarbench_ekf_guarded``, today's default).
+SECTION12_PIPELINE = {"uncertainty_model": "crb"}
+SECTION12_TRACKER = {"iteration_guard": False}
+
+
 def _tracker(motion="cv", **kw):
     s = SETTINGS
+    kw = {**SECTION12_TRACKER, **kw}
     return trk.Tracker(sigma_a=s["sigma_a"], range_std=s["range_std"], angle_std_deg=s["angle_std_deg"],
                        velocity_std=s["velocity_std"], turn_rate_std=s["turn_rate_std"],
                        cross_velocity_std=s["cross_velocity_std"], motion=motion, confirm_hits=1, **kw)
@@ -216,6 +227,7 @@ class _Port:
 def make_filter(name: str, lib=port):
     return {"radarbench_ekf": lambda: _Ours("cv"),
             "radarbench_ekf_plain": lambda: _Ours("cv", second_order=False, iterations=1),
+            "radarbench_ekf_guarded": lambda: _Ours("cv", iteration_guard=True),
             "radarbench_imm": lambda: _Ours("imm"), "radarbench_adaptive": lambda: _Ours("adaptive"),
             "filterpy_ekf": lambda: _Port("ekf", lib), "filterpy_ukf": lambda: _Port("ukf", lib),
             "filterpy_imm": lambda: _Port("imm", lib)}[name]()
@@ -456,13 +468,17 @@ def self_sensitivity(seq_names, dets_for, kinds=("ekf", "ukf", "imm"), fixed_noi
     return worst
 
 
-def pipeline_detections(seq: str) -> dict:
+def pipeline_detections(seq: str, settings=None) -> dict:
     """``{radar frame: detections}`` of the standard pipeline for the frames that the recording's
-    single-object segments need (saved and reused with ``RADARBENCH_CACHE_DIR``)."""
+    single-object segments need (saved and reused with ``RADARBENCH_CACHE_DIR``). ``settings``: a
+    ``PipelineSettings``; default: section 12's (:data:`SECTION12_PIPELINE`, the per-peak error bars)."""
+    import radarbench as rb
+    if settings is None:
+        settings = rb.PipelineSettings(**SECTION12_PIPELINE)
     path = find_sequence(seq)
     segs = segments(gao.read_labels(path))
     off = gao.CONVENTIONS["frame_offset"]
     need = {k + off for s in segs for k in s["frames"]}
     files = [f for f in sorted(Path(path, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))
              if int(f.stem) in need]
-    return dict(gao._pipeline_detections(files))
+    return dict(gao._pipeline_detections(files, settings))

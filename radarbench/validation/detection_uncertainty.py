@@ -57,9 +57,11 @@ def samples(seq_names, settings=None) -> list[dict]:
         path = fr.find_sequence(seq)
         if path is None:
             continue
-        segs = fr.segments(gao.read_labels(path))
+        labels = gao.read_labels(path)
+        segs = fr.segments(labels)
         if not segs:
             continue
+        cls = {uid: gao.CLASSES.get(c, str(c)) for objs in labels.values() for uid, c, _px, _py in objs}
         dets = pipeline_detections(seq, settings)
         for seg in segs:
             for k, d in zip(seg["frames"], fr.measurements(seg, dets)):
@@ -67,7 +69,7 @@ def samples(seq_names, settings=None) -> list[dict]:
                     continue
                 _x, _y, r, az, rr, _vx, _vy = seg["truth"][k]
                 moving = bool(np.isfinite(rr) and 0.5 < abs(rr) < vmax)
-                out.append({"seq": seq, "obj": f"{seq}/{seg['uid']}", "frame": k,
+                out.append({"seq": seq, "obj": f"{seq}/{seg['uid']}", "cls": cls.get(seg["uid"], "?"), "frame": k,
                             "e_range": d.range - r, "e_velocity": (d.velocity - rr) if moving else float("nan"),
                             "e_angle": d.angle_deg - az, "s_range": d.range_std, "s_velocity": d.velocity_std,
                             "s_angle": d.angle_std_deg, "t_range": r, "t_velocity": rr if moving else float("nan"),
@@ -87,6 +89,14 @@ def _arrays(smp, quantity, floor):
 
 def _rms(z):
     return float(np.sqrt(np.mean(np.square(z))))
+
+
+def by_class(smp, floors: dict | None = None, seed: int = 0) -> dict:
+    """:func:`calibration` per object class (person, cyclist, car, ...)."""
+    out = {}
+    for c in sorted({s["cls"] for s in smp}):
+        out[c] = calibration([s for s in smp if s["cls"] == c], floors, seed)
+    return out
 
 
 def calibration(smp, floors: dict | None = None, seed: int = 0) -> dict:
@@ -154,6 +164,9 @@ def tuned_floors(smp) -> dict:
     out = {}
     for q in QUANTITIES:
         e, sd, _ = _arrays(smp, q, 0.0)
+        if _rms(e / sd) <= 1.0:  # already honest (or pessimistic) without a floor
+            out[q] = {"exact": 0.0, "rounded_up": 0.0}
+            continue
         f = brentq(lambda f, e=e, sd=sd: _rms(e / np.sqrt(sd ** 2 + f ** 2)) - 1.0, 0.0, 1e3)
         p = 10 ** (math.floor(math.log10(f)) - 1)
         out[q] = {"exact": float(f), "rounded_up": float(round(math.ceil(f / p - 1e-9) * p, 12))}

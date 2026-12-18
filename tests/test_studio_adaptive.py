@@ -35,12 +35,26 @@ def test_adaptive_beats_default_on_a_weak_target_in_studio():
 
     Measured when added (60 frames): radial velocity 5.37 -> 3.95 cm/s and range 1.97 -> 1.68 cm.
     Both errors are reported, and adaptive must not make either worse.
+
+    The scenario is a simulated point target, whose per-peak error bars are its whole error, so both chains
+    use them (uncertainty=crb). With the default error bars (a floor for real objects' wander, 17 Dec 2026)
+    the default tracker already averages the Doppler (about 4.0 cm/s) and adaptive adds nothing.
     """
-    res = core.run_batch("weak_target_77ghz", core.parse_chain_arg(""), core.parse_chain_arg("motion=adaptive"),
-                         n_frames=60, out=lambda *a, **k: None)
+    res = core.run_batch("weak_target_77ghz", core.parse_chain_arg("uncertainty=crb"),
+                         core.parse_chain_arg("uncertainty=crb,motion=adaptive"), n_frames=60, out=lambda *a, **k: None)
     default, adaptive = res["tracking"]
     for t in (default, adaptive):
         assert math.isfinite(t["range_rmse"]) and math.isfinite(t["radial_velocity_rmse"])
         assert t["n_false_tracks"] == 0
     assert adaptive["radial_velocity_rmse"] < 0.9 * default["radial_velocity_rmse"]
     assert adaptive["range_rmse"] <= default["range_rmse"] * 1.05
+
+
+def test_uncertainty_option_reaches_the_pipeline():
+    """Studio's ``uncertainty`` key (17 Dec 2026): default = the pipeline's realistic error bars, ``crb`` = the
+    old per-peak ones; anything else is refused."""
+    assert core.parse_chain_arg("").to_settings().uncertainty_model == "extended"
+    spec = core.parse_chain_arg("uncertainty=crb")
+    assert spec.to_settings().uncertainty_model == "crb" and spec.options_changed() == {"uncertainty": "crb"}
+    with pytest.raises(ValueError, match="uncertainty must be"):
+        core.parse_chain_arg("uncertainty=cramer")

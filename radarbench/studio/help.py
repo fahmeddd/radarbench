@@ -125,6 +125,14 @@ STAGE_HELP = {
         "0 = only the flagged columns (default).\n"
         + CFAR_CLAIM_NOTE
     ),
+    "uncertainty": (
+        "Detection error bars - how far off each detection's range, Doppler and angle may be.\n\n"
+        "extended (default): the precision of the spectral peak plus a floor (0.35 m, 0.8 m/s, 2.2 deg) for "
+        "the wander of a real object's echo between its parts from frame to frame, fitted on real camera-"
+        "truth data (docs/validation.md section 13). crb: the peak's precision alone (the old default): right "
+        "for a simulated point target, far too small for real people and cars. The trackers use these error "
+        "bars as their measurement noise."
+    ),
     "signal_gate": (
         "Signal gate - with looks=measured or balanced, do not lower the looks for a real echo.\n\n"
         "A real echo spread along a column (a wheel's micro-Doppler, a fan) is seen by every channel alike, "

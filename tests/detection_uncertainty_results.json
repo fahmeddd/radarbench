@@ -1,0 +1,2446 @@
+{
+ "what": "Results for tests/detection_uncertainty_bar.json (docs/validation.md section 13). Floors fitted on tuning (committed 04d7bbe before any held-out scoring); held-out = decision; exam scored once afterwards.",
+ "floors": {
+  "fitted_exact": {
+   "range": 0.34639,
+   "velocity": 0.79686,
+   "angle": 2.14225
+  },
+  "used": {
+   "range_m": 0.35,
+   "velocity_mps": 0.8,
+   "angle_deg": 2.2
+  }
+ },
+ "calibration": {
+  "tuning": {
+   "new": {
+    "range": {
+     "n": 2097,
+     "objects": 14,
+     "rms": 0.9897,
+     "rms_ci": [
+      0.5299,
+      1.3059
+     ],
+     "within_2": 0.9256,
+     "within_2_ci": [
+      0.8374,
+      0.9969
+     ],
+     "rms_debiased": 0.8615,
+     "median_std": 0.35001,
+     "median_abs_error": 0.172
+    },
+    "velocity": {
+     "n": 1967,
+     "objects": 14,
+     "rms": 0.9961,
+     "rms_ci": [
+      0.7154,
+      1.3436
+     ],
+     "within_2": 0.9776,
+     "within_2_ci": [
+      0.9569,
+      0.9903
+     ],
+     "rms_debiased": 0.9938,
+     "median_std": 0.8,
+     "median_abs_error": 0.2467
+    },
+    "angle": {
+     "n": 2097,
+     "objects": 14,
+     "rms": 0.9739,
+     "rms_ci": [
+      0.7389,
+      1.1435
+     ],
+     "within_2": 0.9499,
+     "within_2_ci": [
+      0.9071,
+      0.9934
+     ],
+     "rms_debiased": 0.753,
+     "median_std": 2.20024,
+     "median_abs_error": 1.339
+    }
+   },
+   "old": {
+    "range": {
+     "n": 2097,
+     "objects": 14,
+     "rms": 196.0567,
+     "rms_ci": [
+      116.897,
+      242.2311
+     ],
+     "within_2": 0.0172,
+     "within_2_ci": [
+      0.0102,
+      0.0287
+     ],
+     "rms_debiased": 185.1338,
+     "median_std": 0.00278,
+     "median_abs_error": 0.172
+    },
+    "velocity": {
+     "n": 1967,
+     "objects": 14,
+     "rms": 2062.4407,
+     "rms_ci": [
+      1470.6852,
+      2636.7274
+     ],
+     "within_2": 0.0046,
+     "within_2_ci": [
+      0.0022,
+      0.0078
+     ],
+     "rms_debiased": 2097.6327,
+     "median_std": 0.0008,
+     "median_abs_error": 0.2467
+    },
+    "angle": {
+     "n": 2097,
+     "objects": 14,
+     "rms": 164.4581,
+     "rms_ci": [
+      85.5903,
+      209.3967
+     ],
+     "within_2": 0.0358,
+     "within_2_ci": [
+      0.0169,
+      0.0649
+     ],
+     "rms_debiased": 126.3311,
+     "median_std": 0.03279,
+     "median_abs_error": 1.339
+    }
+   }
+  },
+  "held_out": {
+   "new": {
+    "range": {
+     "n": 4607,
+     "objects": 29,
+     "rms": 1.0008,
+     "rms_ci": [
+      0.8192,
+      1.2456
+     ],
+     "within_2": 0.9275,
+     "within_2_ci": [
+      0.8649,
+      0.9642
+     ],
+     "rms_debiased": 0.7895,
+     "median_std": 0.35001,
+     "median_abs_error": 0.1957
+    },
+    "velocity": {
+     "n": 4310,
+     "objects": 29,
+     "rms": 1.3186,
+     "rms_ci": [
+      0.8432,
+      1.9424
+     ],
+     "within_2": 0.968,
+     "within_2_ci": [
+      0.9373,
+      0.9846
+     ],
+     "rms_debiased": 1.2231,
+     "median_std": 0.8,
+     "median_abs_error": 0.2862
+    },
+    "angle": {
+     "n": 4607,
+     "objects": 29,
+     "rms": 1.185,
+     "rms_ci": [
+      0.9582,
+      1.4823
+     ],
+     "within_2": 0.8852,
+     "within_2_ci": [
+      0.792,
+      0.9418
+     ],
+     "rms_debiased": 0.9842,
+     "median_std": 2.20079,
+     "median_abs_error": 1.5061
+    }
+   },
+   "old": {
+    "range": {
+     "n": 4607,
+     "objects": 29,
+     "rms": 179.7778,
+     "rms_ci": [
+      141.7075,
+      229.7878
+     ],
+     "within_2": 0.0178,
+     "within_2_ci": [
+      0.012,
+      0.0245
+     ],
+     "rms_debiased": 130.9748,
+     "median_std": 0.0032,
+     "median_abs_error": 0.1957
+    },
+    "velocity": {
+     "n": 4310,
+     "objects": 29,
+     "rms": 2406.0987,
+     "rms_ci": [
+      1047.1805,
+      4249.0552
+     ],
+     "within_2": 0.0032,
+     "within_2_ci": [
+      0.0015,
+      0.0051
+     ],
+     "rms_debiased": 2346.3774,
+     "median_std": 0.00091,
+     "median_abs_error": 0.2862
+    },
+    "angle": {
+     "n": 4607,
+     "objects": 29,
+     "rms": 111.6538,
+     "rms_ci": [
+      75.3251,
+      159.3381
+     ],
+     "within_2": 0.0567,
+     "within_2_ci": [
+      0.0344,
+      0.0735
+     ],
+     "rms_debiased": 86.264,
+     "median_std": 0.05881,
+     "median_abs_error": 1.5061
+    }
+   },
+   "chance_new": {
+    "range": {
+     "rms": 20.969261548289833,
+     "within_2": 0.12025179075320165
+    },
+    "velocity": {
+     "rms": 5.185428085272781,
+     "within_2": 0.28214020312112953
+    },
+    "angle": {
+     "rms": 11.705217331030758,
+     "within_2": 0.22530931191664857
+    }
+   },
+   "pass": {
+    "range": true,
+    "velocity": true,
+    "all": true
+   }
+  },
+  "exam": {
+   "new": {
+    "range": {
+     "n": 2617,
+     "objects": 26,
+     "rms": 1.071,
+     "rms_ci": [
+      0.9431,
+      1.2083
+     ],
+     "within_2": 0.9209,
+     "within_2_ci": [
+      0.8818,
+      0.9498
+     ],
+     "rms_debiased": 0.9485,
+     "median_std": 0.35002,
+     "median_abs_error": 0.2254
+    },
+    "velocity": {
+     "n": 2471,
+     "objects": 26,
+     "rms": 0.9237,
+     "rms_ci": [
+      0.7396,
+      1.1574
+     ],
+     "within_2": 0.9543,
+     "within_2_ci": [
+      0.908,
+      0.9837
+     ],
+     "rms_debiased": 0.8284,
+     "median_std": 0.8,
+     "median_abs_error": 0.3452
+    },
+    "angle": {
+     "n": 2617,
+     "objects": 26,
+     "rms": 1.2638,
+     "rms_ci": [
+      0.9949,
+      1.5767
+     ],
+     "within_2": 0.8712,
+     "within_2_ci": [
+      0.7679,
+      0.94
+     ],
+     "rms_debiased": 1.0446,
+     "median_std": 2.20084,
+     "median_abs_error": 1.4861
+    }
+   },
+   "old": {
+    "range": {
+     "n": 2617,
+     "objects": 26,
+     "rms": 215.4016,
+     "rms_ci": [
+      170.2791,
+      262.2855
+     ],
+     "within_2": 0.016,
+     "within_2_ci": [
+      0.0094,
+      0.0242
+     ],
+     "rms_debiased": 186.4362,
+     "median_std": 0.00326,
+     "median_abs_error": 0.2254
+    },
+    "velocity": {
+     "n": 2471,
+     "objects": 26,
+     "rms": 2930.6376,
+     "rms_ci": [
+      997.9325,
+      5259.7409
+     ],
+     "within_2": 0.0032,
+     "within_2_ci": [
+      0.0008,
+      0.0065
+     ],
+     "rms_debiased": 3781.9958,
+     "median_std": 0.00095,
+     "median_abs_error": 0.3452
+    },
+    "angle": {
+     "n": 2617,
+     "objects": 26,
+     "rms": 241.1326,
+     "rms_ci": [
+      98.5114,
+      384.3329
+     ],
+     "within_2": 0.0875,
+     "within_2_ci": [
+      0.0489,
+      0.1411
+     ],
+     "rms_debiased": 262.703,
+     "median_std": 0.06086,
+     "median_abs_error": 1.4861
+    }
+   },
+   "chance_new": {
+    "range": {
+     "rms": 15.425596078404084,
+     "within_2": 0.08215513947267863
+    },
+    "velocity": {
+     "rms": 2.9543168472250954,
+     "within_2": 0.5265183917878529
+    },
+    "angle": {
+     "rms": 11.057240094220873,
+     "within_2": 0.2319449751623997
+    }
+   },
+   "pass": {
+    "range": true,
+    "velocity": true,
+    "all": true
+   }
+  },
+  "by_class_new": {
+   "tuning": {
+    "cyclist": {
+     "range": {
+      "n": 820,
+      "objects": 4,
+      "rms": 1.397,
+      "rms_ci": [
+       0.854,
+       1.554
+      ],
+      "within_2": 0.815
+     },
+     "velocity": {
+      "n": 775,
+      "objects": 4,
+      "rms": 1.1,
+      "rms_ci": [
+       0.743,
+       1.85
+      ],
+      "within_2": 0.97
+     },
+     "angle": {
+      "n": 820,
+      "objects": 4,
+      "rms": 1.129,
+      "rms_ci": [
+       0.954,
+       1.187
+      ],
+      "within_2": 0.913
+     }
+    },
+    "motorbike": {
+     "range": {
+      "n": 49,
+      "objects": 1,
+      "rms": 1.039,
+      "rms_ci": [
+       1.039,
+       1.039
+      ],
+      "within_2": 0.939
+     },
+     "velocity": {
+      "n": 45,
+      "objects": 1,
+      "rms": 0.403,
+      "rms_ci": [
+       0.403,
+       0.403
+      ],
+      "within_2": 1.0
+     },
+     "angle": {
+      "n": 49,
+      "objects": 1,
+      "rms": 0.55,
+      "rms_ci": [
+       0.55,
+       0.55
+      ],
+      "within_2": 1.0
+     }
+    },
+    "person": {
+     "range": {
+      "n": 1228,
+      "objects": 9,
+      "rms": 0.572,
+      "rms_ci": [
+       0.399,
+       0.765
+      ],
+      "within_2": 0.999
+     },
+     "velocity": {
+      "n": 1147,
+      "objects": 9,
+      "rms": 0.937,
+      "rms_ci": [
+       0.581,
+       1.322
+      ],
+      "within_2": 0.982
+     },
+     "angle": {
+      "n": 1228,
+      "objects": 9,
+      "rms": 0.87,
+      "rms_ci": [
+       0.642,
+       1.161
+      ],
+      "within_2": 0.972
+     }
+    }
+   },
+   "held": {
+    "car": {
+     "range": {
+      "n": 1127,
+      "objects": 13,
+      "rms": 1.635,
+      "rms_ci": [
+       1.478,
+       1.775
+      ],
+      "within_2": 0.732
+     },
+     "velocity": {
+      "n": 981,
+      "objects": 13,
+      "rms": 2.566,
+      "rms_ci": [
+       1.666,
+       3.506
+      ],
+      "within_2": 0.877
+     },
+     "angle": {
+      "n": 1127,
+      "objects": 13,
+      "rms": 1.916,
+      "rms_ci": [
+       1.76,
+       2.088
+      ],
+      "within_2": 0.615
+     }
+    },
+    "cyclist": {
+     "range": {
+      "n": 1125,
+      "objects": 9,
+      "rms": 0.891,
+      "rms_ci": [
+       0.805,
+       0.996
+      ],
+      "within_2": 0.972
+     },
+     "velocity": {
+      "n": 1082,
+      "objects": 9,
+      "rms": 0.735,
+      "rms_ci": [
+       0.65,
+       0.814
+      ],
+      "within_2": 0.984
+     },
+     "angle": {
+      "n": 1125,
+      "objects": 9,
+      "rms": 1.101,
+      "rms_ci": [
+       0.9,
+       1.387
+      ],
+      "within_2": 0.926
+     }
+    },
+    "person": {
+     "range": {
+      "n": 2355,
+      "objects": 7,
+      "rms": 0.548,
+      "rms_ci": [
+       0.495,
+       0.598
+      ],
+      "within_2": 1.0
+     },
+     "velocity": {
+      "n": 2247,
+      "objects": 7,
+      "rms": 0.446,
+      "rms_ci": [
+       0.42,
+       0.467
+      ],
+      "within_2": 1.0
+     },
+     "angle": {
+      "n": 2355,
+      "objects": 7,
+      "rms": 0.641,
+      "rms_ci": [
+       0.542,
+       0.786
+      ],
+      "within_2": 0.995
+     }
+    }
+   },
+   "exam": {
+    "car": {
+     "range": {
+      "n": 447,
+      "objects": 5,
+      "rms": 1.368,
+      "rms_ci": [
+       1.046,
+       1.756
+      ],
+      "within_2": 0.848
+     },
+     "velocity": {
+      "n": 432,
+      "objects": 5,
+      "rms": 1.458,
+      "rms_ci": [
+       0.835,
+       2.241
+      ],
+      "within_2": 0.829
+     },
+     "angle": {
+      "n": 447,
+      "objects": 5,
+      "rms": 1.51,
+      "rms_ci": [
+       0.922,
+       2.129
+      ],
+      "within_2": 0.785
+     }
+    },
+    "cyclist": {
+     "range": {
+      "n": 1061,
+      "objects": 9,
+      "rms": 1.035,
+      "rms_ci": [
+       0.974,
+       1.136
+      ],
+      "within_2": 0.932
+     },
+     "velocity": {
+      "n": 1031,
+      "objects": 9,
+      "rms": 0.813,
+      "rms_ci": [
+       0.712,
+       1.046
+      ],
+      "within_2": 0.982
+     },
+     "angle": {
+      "n": 1061,
+      "objects": 9,
+      "rms": 0.882,
+      "rms_ci": [
+       0.697,
+       1.035
+      ],
+      "within_2": 0.98
+     }
+    },
+    "motorbike": {
+     "range": {
+      "n": 33,
+      "objects": 1,
+      "rms": 0.952,
+      "rms_ci": [
+       0.952,
+       0.952
+      ],
+      "within_2": 0.97
+     },
+     "velocity": {
+      "n": 28,
+      "objects": 1,
+      "rms": 0.632,
+      "rms_ci": [
+       0.632,
+       0.632
+      ],
+      "within_2": 1.0
+     },
+     "angle": {
+      "n": 33,
+      "objects": 1,
+      "rms": 0.589,
+      "rms_ci": [
+       0.589,
+       0.589
+      ],
+      "within_2": 1.0
+     }
+    },
+    "person": {
+     "range": {
+      "n": 828,
+      "objects": 9,
+      "rms": 0.737,
+      "rms_ci": [
+       0.57,
+       0.888
+      ],
+      "within_2": 0.983
+     },
+     "velocity": {
+      "n": 738,
+      "objects": 9,
+      "rms": 0.681,
+      "rms_ci": [
+       0.483,
+       0.838
+      ],
+      "within_2": 0.976
+     },
+     "angle": {
+      "n": 828,
+      "objects": 9,
+      "rms": 1.444,
+      "rms_ci": [
+       0.657,
+       2.009
+      ],
+      "within_2": 0.802
+     }
+    },
+    "truck": {
+     "range": {
+      "n": 248,
+      "objects": 2,
+      "rms": 1.49,
+      "rms_ci": [
+       1.413,
+       1.647
+      ],
+      "within_2": 0.79
+     },
+     "velocity": {
+      "n": 242,
+      "objects": 2,
+      "rms": 0.803,
+      "rms_ci": [
+       0.749,
+       0.909
+      ],
+      "within_2": 0.992
+     },
+     "angle": {
+      "n": 248,
+      "objects": 2,
+      "rms": 1.552,
+      "rms_ci": [
+       1.408,
+       1.614
+      ],
+      "within_2": 0.774
+     }
+    }
+   }
+  },
+  "quick_short_held_out": {
+   "recordings": [
+    "2019_04_30_cm1s000",
+    "2019_05_29_cm1s014"
+   ],
+   "new": {
+    "range": {
+     "n": 131,
+     "rms": 1.5597,
+     "within_2": 0.7328
+    },
+    "velocity": {
+     "n": 126,
+     "rms": 2.1548,
+     "within_2": 0.746
+    },
+    "angle": {
+     "n": 131,
+     "rms": 1.8234,
+     "within_2": 0.6489
+    }
+   }
+  }
+ },
+ "ungated_filters": {
+  "held_out": {
+   "A_new": {
+    "radarbench_ekf": {
+     "position_error": {
+      "median": 0.3853,
+      "ci": [
+       0.2868,
+       0.6387
+      ],
+      "chance": 8.167
+     },
+     "radial_velocity_error": {
+      "median": 0.2611,
+      "ci": [
+       0.214,
+       0.3531
+      ],
+      "chance": 2.502
+     },
+     "velocity_2d_error": {
+      "median": 0.5784,
+      "ci": [
+       0.4817,
+       0.8079
+      ],
+      "chance": 3.048
+     },
+     "nis_median": 0.3832,
+     "radial_velocity_bias": -0.0087
+    },
+    "radarbench_ekf_guarded": {
+     "position_error": {
+      "median": 0.3853,
+      "ci": [
+       0.2868,
+       0.6387
+      ],
+      "chance": 8.167
+     },
+     "radial_velocity_error": {
+      "median": 0.2611,
+      "ci": [
+       0.214,
+       0.3531
+      ],
+      "chance": 2.502
+     },
+     "velocity_2d_error": {
+      "median": 0.5784,
+      "ci": [
+       0.4817,
+       0.8079
+      ],
+      "chance": 3.048
+     },
+     "nis_median": 0.3834,
+     "radial_velocity_bias": -0.0087
+    },
+    "radarbench_ekf_plain": {
+     "position_error": {
+      "median": 0.3853,
+      "ci": [
+       0.2874,
+       0.6341
+      ],
+      "chance": 8.169
+     },
+     "radial_velocity_error": {
+      "median": 0.2617,
+      "ci": [
+       0.2146,
+       0.3547
+      ],
+      "chance": 2.507
+     },
+     "velocity_2d_error": {
+      "median": 0.5808,
+      "ci": [
+       0.4844,
+       0.8087
+      ],
+      "chance": 3.05
+     },
+     "nis_median": 0.3905,
+     "radial_velocity_bias": -0.0046
+    },
+    "filterpy_ekf": {
+     "position_error": {
+      "median": 0.3853,
+      "ci": [
+       0.2874,
+       0.6341
+      ],
+      "chance": 8.169
+     },
+     "radial_velocity_error": {
+      "median": 0.2617,
+      "ci": [
+       0.2146,
+       0.3547
+      ],
+      "chance": 2.507
+     },
+     "velocity_2d_error": {
+      "median": 0.5808,
+      "ci": [
+       0.4844,
+       0.8087
+      ],
+      "chance": 3.05
+     },
+     "nis_median": 0.3905,
+     "radial_velocity_bias": -0.0046
+    },
+    "filterpy_ukf": {
+     "position_error": {
+      "median": 0.385,
+      "ci": [
+       0.2865,
+       0.6342
+      ],
+      "chance": 8.168
+     },
+     "radial_velocity_error": {
+      "median": 0.2625,
+      "ci": [
+       0.2139,
+       0.3535
+      ],
+      "chance": 2.511
+     },
+     "velocity_2d_error": {
+      "median": 0.5808,
+      "ci": [
+       0.4825,
+       0.8086
+      ],
+      "chance": 3.055
+     },
+     "nis_median": 0.3867,
+     "radial_velocity_bias": -0.007
+    },
+    "raw_detections": {
+     "position_error": {
+      "median": 0.4139,
+      "ci": [
+       0.3142,
+       0.6593
+      ],
+      "chance": 8.121
+     },
+     "radial_velocity_error": {
+      "median": 0.2826,
+      "ci": [
+       0.2324,
+       0.3693
+      ],
+      "chance": 2.679
+     },
+     "velocity_2d_error": null,
+     "nis_median": null,
+     "radial_velocity_bias": 0.0017
+    },
+    "alpha_beta_range": {
+     "position_error": null,
+     "radial_velocity_error": {
+      "median": 0.2977,
+      "ci": [
+       0.233,
+       0.4393
+      ],
+      "chance": 2.552
+     },
+     "velocity_2d_error": null,
+     "nis_median": null,
+     "radial_velocity_bias": -0.0109
+    }
+   },
+   "A_old": {
+    "radarbench_ekf": {
+     "position_error": {
+      "median": 15.2695,
+      "ci": [
+       3.6324,
+       704.0977
+      ],
+      "chance": 18.25
+     },
+     "radial_velocity_error": {
+      "median": 3.3186,
+      "ci": [
+       0.4909,
+       3460.6203
+      ],
+      "chance": 7.793
+     },
+     "velocity_2d_error": {
+      "median": 51.772,
+      "ci": [
+       8.8561,
+       4353.6282
+      ],
+      "chance": 53.284
+     },
+     "nis_median": 75049.4664,
+     "radial_velocity_bias": 3.1664
+    },
+    "radarbench_ekf_guarded": {
+     "position_error": {
+      "median": 1.2051,
+      "ci": [
+       0.9163,
+       1.8921
+      ],
+      "chance": 8.391
+     },
+     "radial_velocity_error": {
+      "median": 0.2865,
+      "ci": [
+       0.2334,
+       0.3728
+      ],
+      "chance": 2.665
+     },
+     "velocity_2d_error": {
+      "median": 3.0248,
+      "ci": [
+       2.4062,
+       4.9317
+      ],
+      "chance": 5.306
+     },
+     "nis_median": 424.3199,
+     "radial_velocity_bias": 0.0016
+    },
+    "radarbench_ekf_plain": {
+     "position_error": {
+      "median": 1.9119,
+      "ci": [
+       1.2972,
+       3.7103
+      ],
+      "chance": 8.801
+     },
+     "radial_velocity_error": {
+      "median": 0.297,
+      "ci": [
+       0.2434,
+       0.4049
+      ],
+      "chance": 2.635
+     },
+     "velocity_2d_error": {
+      "median": 3.1154,
+      "ci": [
+       2.2867,
+       5.4354
+      ],
+      "chance": 5.3
+     },
+     "nis_median": 572.4736,
+     "radial_velocity_bias": 0.0517
+    },
+    "filterpy_ekf": {
+     "position_error": {
+      "median": 1.9119,
+      "ci": [
+       1.2972,
+       3.7103
+      ],
+      "chance": 8.801
+     },
+     "radial_velocity_error": {
+      "median": 0.297,
+      "ci": [
+       0.2434,
+       0.4049
+      ],
+      "chance": 2.635
+     },
+     "velocity_2d_error": {
+      "median": 3.1154,
+      "ci": [
+       2.2867,
+       5.4354
+      ],
+      "chance": 5.3
+     },
+     "nis_median": 572.4736,
+     "radial_velocity_bias": 0.0517
+    },
+    "filterpy_ukf": {
+     "position_error": {
+      "median": 1.7956,
+      "ci": [
+       1.0227,
+       4.3624
+      ],
+      "chance": 9.033
+     },
+     "radial_velocity_error": {
+      "median": 0.2984,
+      "ci": [
+       0.2428,
+       0.3991
+      ],
+      "chance": 2.633
+     },
+     "velocity_2d_error": {
+      "median": 2.9407,
+      "ci": [
+       1.9512,
+       5.5911
+      ],
+      "chance": 5.431
+     },
+     "nis_median": 569.3617,
+     "radial_velocity_bias": 0.0487
+    },
+    "raw_detections": {
+     "position_error": {
+      "median": 0.4139,
+      "ci": [
+       0.3142,
+       0.6593
+      ],
+      "chance": 8.121
+     },
+     "radial_velocity_error": {
+      "median": 0.2826,
+      "ci": [
+       0.2324,
+       0.3693
+      ],
+      "chance": 2.679
+     },
+     "velocity_2d_error": null,
+     "nis_median": null,
+     "radial_velocity_bias": 0.0017
+    },
+    "alpha_beta_range": {
+     "position_error": null,
+     "radial_velocity_error": {
+      "median": 0.2977,
+      "ci": [
+       0.233,
+       0.4393
+      ],
+      "chance": 2.552
+     },
+     "velocity_2d_error": null,
+     "nis_median": null,
+     "radial_velocity_bias": -0.0109
+    }
+   },
+   "B": {
+    "radarbench_ekf": {
+     "position_error": {
+      "median": 0.3824,
+      "ci": [
+       0.2831,
+       0.6417
+      ],
+      "chance": 8.198
+     },
+     "radial_velocity_error": {
+      "median": 0.2705,
+      "ci": [
+       0.2228,
+       0.3584
+      ],
+      "chance": 2.66
+     },
+     "velocity_2d_error": {
+      "median": 0.5967,
+      "ci": [
+       0.4952,
+       0.8411
+      ],
+      "chance": 3.136
+     },
+     "nis_median": 2.1998,
+     "radial_velocity_bias": 0.0022
+    },
+    "radarbench_ekf_guarded": {
+     "position_error": {
+      "median": 0.3824,
+      "ci": [
+       0.2834,
+       0.6407
+      ],
+      "chance": 8.198
+     },
+     "radial_velocity_error": {
+      "median": 0.2704,
+      "ci": [
+       0.2224,
+       0.3584
+      ],
+      "chance": 2.667
+     },
+     "velocity_2d_error": {
+      "median": 0.5908,
+      "ci": [
+       0.4939,
+       0.8379
+      ],
+      "chance": 3.129
+     },
+     "nis_median": 2.2607,
+     "radial_velocity_bias": 0.0022
+    },
+    "radarbench_ekf_plain": {
+     "position_error": {
+      "median": 0.3815,
+      "ci": [
+       0.2842,
+       0.6481
+      ],
+      "chance": 8.175
+     },
+     "radial_velocity_error": {
+      "median": 0.2697,
+      "ci": [
+       0.2219,
+       0.3562
+      ],
+      "chance": 2.653
+     },
+     "velocity_2d_error": {
+      "median": 0.5936,
+      "ci": [
+       0.4956,
+       0.8374
+      ],
+      "chance": 3.12
+     },
+     "nis_median": 2.2818,
+     "radial_velocity_bias": 0.0025
+    },
+    "filterpy_ekf": {
+     "position_error": {
+      "median": 0.3815,
+      "ci": [
+       0.2842,
+       0.6481
+      ],
+      "chance": 8.175
+     },
+     "radial_velocity_error": {
+      "median": 0.2697,
+      "ci": [
+       0.2219,
+       0.3562
+      ],
+      "chance": 2.653
+     },
+     "velocity_2d_error": {
+      "median": 0.5936,
+      "ci": [
+       0.4956,
+       0.8374
+      ],
+      "chance": 3.12
+     },
+     "nis_median": 2.2818,
+     "radial_velocity_bias": 0.0025
+    },
+    "filterpy_ukf": {
+     "position_error": {
+      "median": 0.3816,
+      "ci": [
+       0.2824,
+       0.642
+      ],
+      "chance": 8.172
+     },
+     "radial_velocity_error": {
+      "median": 0.2698,
+      "ci": [
+       0.2219,
+       0.356
+      ],
+      "chance": 2.656
+     },
+     "velocity_2d_error": {
+      "median": 0.5924,
+      "ci": [
+       0.4934,
+       0.8402
+      ],
+      "chance": 3.124
+     },
+     "nis_median": 2.2548,
+     "radial_velocity_bias": -0.0007
+    },
+    "raw_detections": {
+     "position_error": {
+      "median": 0.4139,
+      "ci": [
+       0.3142,
+       0.6593
+      ],
+      "chance": 8.121
+     },
+     "radial_velocity_error": {
+      "median": 0.2826,
+      "ci": [
+       0.2324,
+       0.3693
+      ],
+      "chance": 2.679
+     },
+     "velocity_2d_error": null,
+     "nis_median": null,
+     "radial_velocity_bias": 0.0017
+    },
+    "alpha_beta_range": {
+     "position_error": null,
+     "radial_velocity_error": {
+      "median": 0.2977,
+      "ci": [
+       0.233,
+       0.4393
+      ],
+      "chance": 2.552
+     },
+     "velocity_2d_error": null,
+     "nis_median": null,
+     "radial_velocity_bias": -0.0109
+    }
+   }
+  },
+  "exam": {
+   "A_new": {
+    "radarbench_ekf": {
+     "position_error": {
+      "median": 0.4312,
+      "ci": [
+       0.3718,
+       0.4906
+      ],
+      "chance": 7.194
+     },
+     "radial_velocity_error": {
+      "median": 0.2955,
+      "ci": [
+       0.2321,
+       0.3711
+      ],
+      "chance": 1.467
+     },
+     "velocity_2d_error": {
+      "median": 0.676,
+      "ci": [
+       0.5725,
+       0.829
+      ],
+      "chance": 2.481
+     },
+     "nis_median": 0.7582,
+     "radial_velocity_bias": 0.085
+    },
+    "radarbench_ekf_guarded": {
+     "position_error": {
+      "median": 0.4312,
+      "ci": [
+       0.3718,
+       0.4906
+      ],
+      "chance": 7.194
+     },
+     "radial_velocity_error": {
+      "median": 0.2955,
+      "ci": [
+       0.2321,
+       0.3711
+      ],
+      "chance": 1.467
+     },
+     "velocity_2d_error": {
+      "median": 0.676,
+      "ci": [
+       0.5725,
+       0.829
+      ],
+      "chance": 2.481
+     },
+     "nis_median": 0.7582,
+     "radial_velocity_bias": 0.085
+    },
+    "radarbench_ekf_plain": {
+     "position_error": {
+      "median": 0.4303,
+      "ci": [
+       0.3707,
+       0.4897
+      ],
+      "chance": 7.187
+     },
+     "radial_velocity_error": {
+      "median": 0.3014,
+      "ci": [
+       0.237,
+       0.3787
+      ],
+      "chance": 1.494
+     },
+     "velocity_2d_error": {
+      "median": 0.6718,
+      "ci": [
+       0.5688,
+       0.8298
+      ],
+      "chance": 2.499
+     },
+     "nis_median": 0.7687,
+     "radial_velocity_bias": 0.0901
+    },
+    "filterpy_ekf": {
+     "position_error": {
+      "median": 0.4303,
+      "ci": [
+       0.3707,
+       0.4897
+      ],
+      "chance": 7.187
+     },
+     "radial_velocity_error": {
+      "median": 0.3014,
+      "ci": [
+       0.237,
+       0.3787
+      ],
+      "chance": 1.494
+     },
+     "velocity_2d_error": {
+      "median": 0.6718,
+      "ci": [
+       0.5688,
+       0.8298
+      ],
+      "chance": 2.499
+     },
+     "nis_median": 0.7687,
+     "radial_velocity_bias": 0.0901
+    },
+    "filterpy_ukf": {
+     "position_error": {
+      "median": 0.43,
+      "ci": [
+       0.3693,
+       0.4901
+      ],
+      "chance": 7.185
+     },
+     "radial_velocity_error": {
+      "median": 0.2973,
+      "ci": [
+       0.2328,
+       0.3806
+      ],
+      "chance": 1.478
+     },
+     "velocity_2d_error": {
+      "median": 0.674,
+      "ci": [
+       0.5713,
+       0.8278
+      ],
+      "chance": 2.491
+     },
+     "nis_median": 0.7621,
+     "radial_velocity_bias": 0.0849
+    },
+    "raw_detections": {
+     "position_error": {
+      "median": 0.4876,
+      "ci": [
+       0.3946,
+       0.5637
+      ],
+      "chance": 7.258
+     },
+     "radial_velocity_error": {
+      "median": 0.3505,
+      "ci": [
+       0.2947,
+       0.4214
+      ],
+      "chance": 1.503
+     },
+     "velocity_2d_error": null,
+     "nis_median": null,
+     "radial_velocity_bias": 0.077
+    },
+    "alpha_beta_range": {
+     "position_error": null,
+     "radial_velocity_error": {
+      "median": 0.3724,
+      "ci": [
+       0.2883,
+       0.4466
+      ],
+      "chance": 1.464
+     },
+     "velocity_2d_error": null,
+     "nis_median": null,
+     "radial_velocity_bias": -0.0174
+    }
+   },
+   "A_old": {
+    "radarbench_ekf": {
+     "position_error": {
+      "median": 35.9305,
+      "ci": [
+       13.7835,
+       457.8669
+      ],
+      "chance": 34.982
+     },
+     "radial_velocity_error": {
+      "median": 104.3189,
+      "ci": [
+       2.8586,
+       3555.82
+      ],
+      "chance": 84.395
+     },
+     "velocity_2d_error": {
+      "median": 240.4577,
+      "ci": [
+       38.0187,
+       4158.8533
+      ],
+      "chance": 237.454
+     },
+     "nis_median": 12541846.9033,
+     "radial_velocity_bias": 104.3189
+    },
+    "radarbench_ekf_guarded": {
+     "position_error": {
+      "median": 1.5972,
+      "ci": [
+       1.1579,
+       2.193
+      ],
+      "chance": 7.627
+     },
+     "radial_velocity_error": {
+      "median": 0.3643,
+      "ci": [
+       0.3029,
+       0.4425
+      ],
+      "chance": 1.546
+     },
+     "velocity_2d_error": {
+      "median": 4.8787,
+      "ci": [
+       3.5076,
+       6.0462
+      ],
+      "chance": 5.228
+     },
+     "nis_median": 1196.9494,
+     "radial_velocity_bias": 0.0957
+    },
+    "radarbench_ekf_plain": {
+     "position_error": {
+      "median": 3.7906,
+      "ci": [
+       1.796,
+       5.7273
+      ],
+      "chance": 8.181
+     },
+     "radial_velocity_error": {
+      "median": 0.4052,
+      "ci": [
+       0.3312,
+       0.4913
+      ],
+      "chance": 1.545
+     },
+     "velocity_2d_error": {
+      "median": 5.0099,
+      "ci": [
+       3.2199,
+       7.7953
+      ],
+      "chance": 5.727
+     },
+     "nis_median": 1980.6873,
+     "radial_velocity_bias": 0.1671
+    },
+    "filterpy_ekf": {
+     "position_error": {
+      "median": 3.7906,
+      "ci": [
+       1.796,
+       5.7273
+      ],
+      "chance": 8.181
+     },
+     "radial_velocity_error": {
+      "median": 0.4052,
+      "ci": [
+       0.3312,
+       0.4913
+      ],
+      "chance": 1.545
+     },
+     "velocity_2d_error": {
+      "median": 5.0099,
+      "ci": [
+       3.2199,
+       7.7953
+      ],
+      "chance": 5.727
+     },
+     "nis_median": 1980.6873,
+     "radial_velocity_bias": 0.1671
+    },
+    "filterpy_ukf": {
+     "position_error": {
+      "median": 4.0027,
+      "ci": [
+       2.0801,
+       6.4265
+      ],
+      "chance": 8.254
+     },
+     "radial_velocity_error": {
+      "median": 0.4052,
+      "ci": [
+       0.3313,
+       0.4894
+      ],
+      "chance": 1.54
+     },
+     "velocity_2d_error": {
+      "median": 5.4143,
+      "ci": [
+       3.5691,
+       9.0709
+      ],
+      "chance": 6.201
+     },
+     "nis_median": 2250.9575,
+     "radial_velocity_bias": 0.1788
+    },
+    "raw_detections": {
+     "position_error": {
+      "median": 0.4876,
+      "ci": [
+       0.3946,
+       0.5637
+      ],
+      "chance": 7.258
+     },
+     "radial_velocity_error": {
+      "median": 0.3505,
+      "ci": [
+       0.2947,
+       0.4214
+      ],
+      "chance": 1.503
+     },
+     "velocity_2d_error": null,
+     "nis_median": null,
+     "radial_velocity_bias": 0.077
+    },
+    "alpha_beta_range": {
+     "position_error": null,
+     "radial_velocity_error": {
+      "median": 0.3724,
+      "ci": [
+       0.2883,
+       0.4466
+      ],
+      "chance": 1.464
+     },
+     "velocity_2d_error": null,
+     "nis_median": null,
+     "radial_velocity_bias": -0.0174
+    }
+   },
+   "B": {
+    "radarbench_ekf": {
+     "position_error": {
+      "median": 0.4464,
+      "ci": [
+       0.3796,
+       0.5047
+      ],
+      "chance": 7.142
+     },
+     "radial_velocity_error": {
+      "median": 0.3314,
+      "ci": [
+       0.2715,
+       0.4082
+      ],
+      "chance": 1.523
+     },
+     "velocity_2d_error": {
+      "median": 0.6937,
+      "ci": [
+       0.6041,
+       0.8214
+      ],
+      "chance": 2.491
+     },
+     "nis_median": 4.3421,
+     "radial_velocity_bias": 0.0874
+    },
+    "radarbench_ekf_guarded": {
+     "position_error": {
+      "median": 0.4429,
+      "ci": [
+       0.3739,
+       0.5022
+      ],
+      "chance": 7.143
+     },
+     "radial_velocity_error": {
+      "median": 0.3314,
+      "ci": [
+       0.2715,
+       0.4083
+      ],
+      "chance": 1.523
+     },
+     "velocity_2d_error": {
+      "median": 0.6926,
+      "ci": [
+       0.6006,
+       0.819
+      ],
+      "chance": 2.514
+     },
+     "nis_median": 4.3421,
+     "radial_velocity_bias": 0.0874
+    },
+    "radarbench_ekf_plain": {
+     "position_error": {
+      "median": 0.4383,
+      "ci": [
+       0.3735,
+       0.4988
+      ],
+      "chance": 7.145
+     },
+     "radial_velocity_error": {
+      "median": 0.3303,
+      "ci": [
+       0.2687,
+       0.4104
+      ],
+      "chance": 1.524
+     },
+     "velocity_2d_error": {
+      "median": 0.7018,
+      "ci": [
+       0.612,
+       0.8627
+      ],
+      "chance": 2.553
+     },
+     "nis_median": 4.4617,
+     "radial_velocity_bias": 0.0894
+    },
+    "filterpy_ekf": {
+     "position_error": {
+      "median": 0.4383,
+      "ci": [
+       0.3735,
+       0.4988
+      ],
+      "chance": 7.145
+     },
+     "radial_velocity_error": {
+      "median": 0.3303,
+      "ci": [
+       0.2687,
+       0.4104
+      ],
+      "chance": 1.524
+     },
+     "velocity_2d_error": {
+      "median": 0.7018,
+      "ci": [
+       0.612,
+       0.8627
+      ],
+      "chance": 2.553
+     },
+     "nis_median": 4.4617,
+     "radial_velocity_bias": 0.0894
+    },
+    "filterpy_ukf": {
+     "position_error": {
+      "median": 0.4354,
+      "ci": [
+       0.371,
+       0.4961
+      ],
+      "chance": 7.142
+     },
+     "radial_velocity_error": {
+      "median": 0.3305,
+      "ci": [
+       0.2719,
+       0.4091
+      ],
+      "chance": 1.525
+     },
+     "velocity_2d_error": {
+      "median": 0.686,
+      "ci": [
+       0.5987,
+       0.8054
+      ],
+      "chance": 2.529
+     },
+     "nis_median": 4.2527,
+     "radial_velocity_bias": 0.0851
+    },
+    "raw_detections": {
+     "position_error": {
+      "median": 0.4876,
+      "ci": [
+       0.3946,
+       0.5637
+      ],
+      "chance": 7.258
+     },
+     "radial_velocity_error": {
+      "median": 0.3505,
+      "ci": [
+       0.2947,
+       0.4214
+      ],
+      "chance": 1.503
+     },
+     "velocity_2d_error": null,
+     "nis_median": null,
+     "radial_velocity_bias": 0.077
+    },
+    "alpha_beta_range": {
+     "position_error": null,
+     "radial_velocity_error": {
+      "median": 0.3724,
+      "ci": [
+       0.2883,
+       0.4466
+      ],
+      "chance": 1.464
+     },
+     "velocity_2d_error": null,
+     "nis_median": null,
+     "radial_velocity_bias": -0.0174
+    }
+   }
+  },
+  "names": {
+   "radarbench_ekf": "default filter before the fix (unguarded)",
+   "radarbench_ekf_guarded": "today's default (guard on)",
+   "A_new": "the detections' own error bars, new model",
+   "A_old": "the detections' own error bars, old model (crb)",
+   "B": "fixed TI noise (section 12's comparison B)"
+  }
+ },
+ "gated_tracker_ti_held_out": {
+  "rb": "RadarBench Tracker, raw_adc_awr1843.ROBUST_TRACKER, spread grouping; new = default chain and guard, old = crb and no guard",
+  "gnn": "GNN port with the TI comparison settings",
+  "off_object_per_frame": "confirmed tracks more than 2 m from every labelled object, per labelled frame, with a 1 s block bootstrap interval",
+  "per_recording": {
+   "2019_05_09_bm1s007": {
+    "rb_new": {
+     "coverage": [
+      0.209,
+      0.029,
+      0.406
+     ],
+     "chance": 0.012,
+     "tracks_per_object": 1.0,
+     "gospa": 4.964,
+     "velocity_error_ci": [
+      -0.219,
+      -0.496,
+      -0.133
+     ],
+     "velocity_frames": 24,
+     "off_object_per_frame": [
+      2.791,
+      2.388,
+      3.194
+     ]
+    },
+    "rb_old": {
+     "coverage": [
+      0.169,
+      0.017,
+      0.342
+     ],
+     "chance": 0.007,
+     "tracks_per_object": 1.0,
+     "gospa": 3.084,
+     "velocity_error_ci": [
+      -0.279,
+      -0.551,
+      -0.192
+     ],
+     "velocity_frames": 20,
+     "off_object_per_frame": [
+      1.393,
+      1.16,
+      1.629
+     ]
+    },
+    "gnn_new": {
+     "coverage": [
+      0.799,
+      0.682,
+      0.886
+     ],
+     "chance": 0.59,
+     "tracks_per_object": 1.117,
+     "gospa": 13.271,
+     "velocity_error_ci": [
+      -0.181,
+      -0.482,
+      0.896
+     ],
+     "velocity_frames": 34,
+     "off_object_per_frame": [
+      9.759,
+      9.17,
+      10.307
+     ]
+    },
+    "gnn_old": {
+     "coverage": [
+      0.07,
+      0.026,
+      0.123
+     ],
+     "chance": 0.075,
+     "tracks_per_object": 1.0,
+     "gospa": 4.886,
+     "velocity_error_ci": [
+      NaN,
+      NaN,
+      NaN
+     ],
+     "velocity_frames": 0,
+     "off_object_per_frame": [
+      3.629,
+      3.138,
+      4.099
+     ]
+    }
+   },
+   "2019_04_30_mlms001": {
+    "rb_new": {
+     "coverage": [
+      0.992,
+      0.98,
+      1.0
+     ],
+     "chance": 0.283,
+     "tracks_per_object": 1.1,
+     "gospa": 8.133,
+     "velocity_error_ci": [
+      0.023,
+      -0.024,
+      0.07
+     ],
+     "velocity_frames": 812,
+     "off_object_per_frame": [
+      5.67,
+      5.15,
+      6.273
+     ]
+    },
+    "rb_old": {
+     "coverage": [
+      0.996,
+      0.99,
+      1.0
+     ],
+     "chance": 0.28,
+     "tracks_per_object": 1.073,
+     "gospa": 4.417,
+     "velocity_error_ci": [
+      0.046,
+      0.007,
+      0.082
+     ],
+     "velocity_frames": 816,
+     "off_object_per_frame": [
+      2.727,
+      2.332,
+      3.117
+     ]
+    },
+    "gnn_new": {
+     "coverage": [
+      0.999,
+      0.997,
+      1.0
+     ],
+     "chance": 0.325,
+     "tracks_per_object": 1.136,
+     "gospa": 17.288,
+     "velocity_error_ci": [
+      0.021,
+      -0.016,
+      0.061
+     ],
+     "velocity_frames": 818,
+     "off_object_per_frame": [
+      13.628,
+      12.666,
+      14.789
+     ]
+    },
+    "gnn_old": {
+     "coverage": [
+      0.772,
+      0.643,
+      0.882
+     ],
+     "chance": 0.246,
+     "tracks_per_object": 1.132,
+     "gospa": 7.093,
+     "velocity_error_ci": [
+      0.055,
+      -0.009,
+      0.11
+     ],
+     "velocity_frames": 621,
+     "off_object_per_frame": [
+      5.347,
+      4.735,
+      5.964
+     ]
+    }
+   },
+   "2019_05_09_pbms004": {
+    "rb_new": {
+     "coverage": [
+      0.964,
+      0.912,
+      0.994
+     ],
+     "chance": 0.262,
+     "tracks_per_object": 1.039,
+     "gospa": 4.622,
+     "velocity_error_ci": [
+      -0.114,
+      -0.217,
+      -0.024
+     ],
+     "velocity_frames": 429,
+     "off_object_per_frame": [
+      3.656,
+      3.229,
+      4.098
+     ]
+    },
+    "rb_old": {
+     "coverage": [
+      0.94,
+      0.883,
+      0.98
+     ],
+     "chance": 0.269,
+     "tracks_per_object": 1.01,
+     "gospa": 2.211,
+     "velocity_error_ci": [
+      -0.063,
+      -0.179,
+      0.046
+     ],
+     "velocity_frames": 429,
+     "off_object_per_frame": [
+      1.334,
+      1.019,
+      1.691
+     ]
+    },
+    "gnn_new": {
+     "coverage": [
+      0.998,
+      0.994,
+      1.0
+     ],
+     "chance": 0.323,
+     "tracks_per_object": 1.2,
+     "gospa": 14.908,
+     "velocity_error_ci": [
+      -0.038,
+      -0.141,
+      0.186
+     ],
+     "velocity_frames": 451,
+     "off_object_per_frame": [
+      13.74,
+      13.245,
+      14.237
+     ]
+    },
+    "gnn_old": {
+     "coverage": [
+      0.198,
+      0.095,
+      0.32
+     ],
+     "chance": 0.092,
+     "tracks_per_object": 1.029,
+     "gospa": 5.597,
+     "velocity_error_ci": [
+      -0.091,
+      -0.191,
+      0.12
+     ],
+     "velocity_frames": 126,
+     "off_object_per_frame": [
+      4.517,
+      4.048,
+      4.997
+     ]
+    }
+   },
+   "2019_04_30_mlms000": {
+    "rb_new": {
+     "coverage": [
+      0.999,
+      0.997,
+      1.0
+     ],
+     "chance": 0.118,
+     "tracks_per_object": 1.083,
+     "gospa": 7.57,
+     "velocity_error_ci": [
+      -0.028,
+      -0.068,
+      0.022
+     ],
+     "velocity_frames": 746,
+     "off_object_per_frame": [
+      6.076,
+      5.47,
+      6.623
+     ]
+    },
+    "rb_old": {
+     "coverage": [
+      0.991,
+      0.978,
+      0.999
+     ],
+     "chance": 0.078,
+     "tracks_per_object": 1.039,
+     "gospa": 4.095,
+     "velocity_error_ci": [
+      -0.008,
+      -0.059,
+      0.038
+     ],
+     "velocity_frames": 739,
+     "off_object_per_frame": [
+      3.155,
+      2.667,
+      3.592
+     ]
+    },
+    "gnn_new": {
+     "coverage": [
+      0.999,
+      0.997,
+      1.0
+     ],
+     "chance": 0.225,
+     "tracks_per_object": 1.255,
+     "gospa": 17.786,
+     "velocity_error_ci": [
+      -0.035,
+      -0.072,
+      0.005
+     ],
+     "velocity_frames": 746,
+     "off_object_per_frame": [
+      15.17,
+      14.345,
+      16.03
+     ]
+    },
+    "gnn_old": {
+     "coverage": [
+      0.784,
+      0.665,
+      0.893
+     ],
+     "chance": 0.137,
+     "tracks_per_object": 1.066,
+     "gospa": 8.004,
+     "velocity_error_ci": [
+      -0.018,
+      -0.064,
+      0.035
+     ],
+     "velocity_frames": 599,
+     "off_object_per_frame": [
+      6.858,
+      6.214,
+      7.39
+     ]
+    }
+   },
+   "2019_04_30_pcms001": {
+    "rb_new": {
+     "coverage": [
+      0.999,
+      0.997,
+      1.0
+     ],
+     "chance": 0.324,
+     "tracks_per_object": 1.101,
+     "gospa": 8.713,
+     "velocity_error_ci": [
+      0.013,
+      -0.035,
+      0.078
+     ],
+     "velocity_frames": 721,
+     "off_object_per_frame": [
+      6.635,
+      5.999,
+      7.301
+     ]
+    },
+    "rb_old": {
+     "coverage": [
+      0.998,
+      0.994,
+      1.0
+     ],
+     "chance": 0.317,
+     "tracks_per_object": 1.059,
+     "gospa": 4.315,
+     "velocity_error_ci": [
+      0.028,
+      -0.018,
+      0.078
+     ],
+     "velocity_frames": 721,
+     "off_object_per_frame": [
+      3.066,
+      2.667,
+      3.448
+     ]
+    },
+    "gnn_new": {
+     "coverage": [
+      0.999,
+      0.997,
+      1.0
+     ],
+     "chance": 0.392,
+     "tracks_per_object": 1.15,
+     "gospa": 18.458,
+     "velocity_error_ci": [
+      -0.01,
+      -0.062,
+      0.056
+     ],
+     "velocity_frames": 721,
+     "off_object_per_frame": [
+      15.419,
+      14.221,
+      16.599
+     ]
+    },
+    "gnn_old": {
+     "coverage": [
+      0.82,
+      0.719,
+      0.902
+     ],
+     "chance": 0.272,
+     "tracks_per_object": 1.089,
+     "gospa": 6.567,
+     "velocity_error_ci": [
+      0.009,
+      -0.04,
+      0.08
+     ],
+     "velocity_frames": 589,
+     "off_object_per_frame": [
+      5.734,
+      5.164,
+      6.226
+     ]
+    }
+   },
+   "2019_05_29_cm1s014": {
+    "rb_new": {
+     "coverage": [
+      0.96,
+      0.862,
+      1.0
+     ],
+     "chance": 0.04,
+     "tracks_per_object": 2.7,
+     "gospa": 8.489,
+     "velocity_error_ci": [
+      -0.484,
+      -1.05,
+      -0.024
+     ],
+     "velocity_frames": 108,
+     "off_object_per_frame": [
+      5.898,
+      4.685,
+      7.575
+     ]
+    },
+    "rb_old": {
+     "coverage": [
+      0.936,
+      0.824,
+      0.981
+     ],
+     "chance": 0.048,
+     "tracks_per_object": 1.822,
+     "gospa": 4.895,
+     "velocity_error_ci": [
+      -0.728,
+      -1.317,
+      0.206
+     ],
+     "velocity_frames": 107,
+     "off_object_per_frame": [
+      3.161,
+      1.803,
+      5.102
+     ]
+    },
+    "gnn_new": {
+     "coverage": [
+      0.944,
+      0.804,
+      1.0
+     ],
+     "chance": 0.104,
+     "tracks_per_object": 3.153,
+     "gospa": 15.441,
+     "velocity_error_ci": [
+      -0.745,
+      -1.207,
+      -0.194
+     ],
+     "velocity_frames": 104,
+     "off_object_per_frame": [
+      12.657,
+      9.874,
+      14.547
+     ]
+    },
+    "gnn_old": {
+     "coverage": [
+      0.608,
+      0.356,
+      0.831
+     ],
+     "chance": 0.016,
+     "tracks_per_object": 1.145,
+     "gospa": 5.677,
+     "velocity_error_ci": [
+      -0.747,
+      -1.35,
+      0.411
+     ],
+     "velocity_frames": 57,
+     "off_object_per_frame": [
+      4.628,
+      3.507,
+      5.49
+     ]
+    }
+   },
+   "2019_04_30_cm1s000": {
+    "rb_new": {
+     "coverage": [
+      0.653,
+      0.045,
+      0.95
+     ],
+     "chance": 0.0,
+     "tracks_per_object": 2.8,
+     "gospa": 8.339,
+     "velocity_error_ci": [
+      0.262,
+      -0.431,
+      2.912
+     ],
+     "velocity_frames": 40,
+     "off_object_per_frame": [
+      6.08,
+      4.394,
+      7.719
+     ]
+    },
+    "rb_old": {
+     "coverage": [
+      0.56,
+      0.045,
+      0.774
+     ],
+     "chance": 0.0,
+     "tracks_per_object": 1.714,
+     "gospa": 3.998,
+     "velocity_error_ci": [
+      0.314,
+      -0.419,
+      3.187
+     ],
+     "velocity_frames": 33,
+     "off_object_per_frame": [
+      2.489,
+      1.032,
+      3.293
+     ]
+    },
+    "gnn_new": {
+     "coverage": [
+      0.813,
+      0.455,
+      0.973
+     ],
+     "chance": 0.067,
+     "tracks_per_object": 3.939,
+     "gospa": 15.949,
+     "velocity_error_ci": [
+      0.294,
+      -0.654,
+      3.074
+     ],
+     "velocity_frames": 40,
+     "off_object_per_frame": [
+      12.83,
+      8.032,
+      16.239
+     ]
+    },
+    "gnn_old": {
+     "coverage": [
+      0.427,
+      0.045,
+      0.622
+     ],
+     "chance": 0.0,
+     "tracks_per_object": 1.219,
+     "gospa": 5.733,
+     "velocity_error_ci": [
+      0.213,
+      -0.262,
+      3.334
+     ],
+     "velocity_frames": 22,
+     "off_object_per_frame": [
+      4.534,
+      2.097,
+      6.552
+     ]
+    }
+   }
+  }
+ }
+}
