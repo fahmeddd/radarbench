@@ -3263,6 +3263,64 @@ Reproduce (data under `RADARBENCH_DATA_DIR`; FilterPy for the live checks):
 `imm_switching`), `radarbench.validation.filters_real` (`collect`, `score`, `decide_both`,
 `real_lockstep`, `self_sensitivity`); `benchmarks/filters_filterpy_golden.py` writes the golden file.
 
+## 13. Per-detection uncertainty: error bars a tracker can trust
+
+### Why this test
+
+Every detection the processing chain makes carries three *error bars*: `range_std`, `velocity_std` and
+`angle_std_deg`. An error bar (a 1-sigma uncertainty) is the chain's own answer to "how far off might this
+number be?": about two times in three the true value should lie within one error bar, about 19 times in
+20 within two. A tracker uses them as its measurement noise `R` (tracking guide, sections 6 and 10b): a
+small error bar tells the filter "trust me, follow me closely"; a large one says "average me with what you
+expected".
+
+Section 12 found these error bars far too small on real objects. The chain computes them from the
+sharpness of one spectral peak and its signal-to-noise ratio (the Cramér–Rao-type value, roughly
+resolution ÷ √(2·SNR)): millimetres in range and mm/s in Doppler for a strong echo. That is right for a
+single point reflector, and the simulation tests confirm it. But a walking person is not a point: the
+echo is the sum of a torso, two arms and two legs, each at a slightly different range and moving at a
+different speed, and from one frame to the next a different part is the strongest. The detection's
+range and Doppler therefore *wander* by tenths of a metre and tenths of a m/s, and no amount of SNR
+removes that. Told the measurement is a thousand times better than it is, a filter is yanked around by
+every jump (development NIS about 600 where 3 is honest), and RadarBench's iterated update ran away
+when nothing stopped it (15 m held-out, 36 m on the exam).
+
+### The bar (set 17 December 2026, committed before any calibration statistic, floor or new tracker result)
+
+Machine-readable copy: `tests/detection_uncertainty_bar.json`.
+
+* **Samples.** Exactly section 12's measurement sequences: in each frame of each single-object segment
+  of the TI AWR1843 recordings, the strongest detection within ±1 m and ±8° of the camera truth.
+* **Normalised error** `z = error ÷ reported error bar`, for range (against the labelled range) and radial
+  velocity (against the labelled range rate, on frames where the object moves radially faster than
+  0.5 m/s). If the error bars are honest, z behaves like a standard normal number: RMS 1, and about 95 %
+  of values between −2 and +2.
+* **Pass (held-out recordings, range and velocity each):** RMS of z between 0.7 and 1.5, and between 90 %
+  and 99 % of samples within ±2 error bars. Intervals: 95 % cluster bootstrap over objects.
+* **The camera truth has its own error** (single-camera depth: tenths of a metre). It is not subtracted,
+  so the fitted error bars include some of it and are expected to be somewhat pessimistic; a truth-free
+  check (NIS) is reported beside it.
+* **Model.** `σ² = σ_point² + σ_floor²`: the existing per-peak value plus a constant floor in metres, m/s
+  and degrees. Constants, not fractions of a range bin, because the wander comes from the object's
+  physical size and the motion of its parts, which do not depend on the radar's resolution. Each floor
+  is fitted on the **tuning** recordings only, as the value that makes the RMS of z exactly 1 there,
+  rounded up to two significant figures. No truth, label or object class is used when the chain runs.
+  The old error bars stay available as `PipelineSettings(uncertainty_model="crb")`.
+* **Tracker guard.** The Tracker's iterated update becomes a *guarded* Gauss–Newton search: a pass is
+  kept only if it lowers the update's cost (step halved up to 8 times otherwise), and the plain EKF
+  answer is used whenever it is better. Old behaviour: `Tracker(iteration_guard=False)`.
+* **Robustness.** With no gate (section 12's harness), the default filter's median position and
+  radial-velocity errors at most 2× the FilterPy EKF's, held-out, with the new error bars *and* with the
+  old ones. With fixed noise (section 12's comparison B) and in simulation: no harm. With the gate (the
+  full Tracker on the held-out TI recordings): coverage not worse beyond interval overlap; CARRADA
+  (detections not from the chain, range-Doppler tracks) unchanged.
+* **Split.** Section 12's: tuning = its 6 development recordings, decision = its 7 held-out recordings,
+  exam = its 7 exam recordings, scored once afterwards. **None of them is fresh**: section 12 ran filters
+  on all three and quoted the error-bar medians. The two other labelled recordings on disk have no
+  isolated moving object, so there is no fresh exam; the held-out set and the independent reviewer are
+  the safeguards.
+* **No regressions:** every stable entry's evidence test passes unchanged; if one cannot, stop and report.
+
 ---
 
 ## Summary
