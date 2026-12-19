@@ -8,6 +8,12 @@ only fix bugs.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
+First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and
+Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install from source with
+`pip install "git+https://github.com/fahmeddd/radarbench@v0.4.0"`.
+
 ### Fixed (per-detection uncertainty, 17 Dec 2026; docs/validation.md section 13)
 - Owner decision (18 Dec 2026, after the independent review): the realistic error bars are the default;
   re-tuning the trackers' confirmation rule for them is an open item in ROADMAP.
@@ -62,12 +68,6 @@ only fix bugs.
   Ungated held-out with the old error bars: 1.19 m (was 1.21 m); exam 1.80 m (was 1.60 m).
 - Detections whose error bar is `None` get no floor; the tracker uses its own `range_std` / `velocity_std`. New: `radarbench.validation.detection_uncertainty`, `tests/detection_uncertainty_bar.json`,
   `tests/detection_uncertainty_results.json`.
-
-## [0.4.0] - 2026-12-17
-
-First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and
-Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install from source with
-`pip install "git+https://github.com/fahmeddd/radarbench@v0.4.0"`.
 
 ### Fixed (Studio review, 16 Dec 2026)
 - **Studio's CFAR maturity lines now follow the registry's whole CFAR scope.** They said "within CFAR's stable
