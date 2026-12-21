@@ -3713,8 +3713,8 @@ Counted separately, per frame, points on no labelled object:
 Without bin 0, 20 % (held-out) and 27 % (exam) of RadarBench's points have a partner instead of 17 % and 22 %, and the other direction
 does not move: bin 0 is a real defect of the point cloud, but not the reason the two lists differ.
 
-**Which step removes them in the TI-style chain** (90 tuning frames): the first CFAR pass, along Doppler. In bin 0 the noise is 2–4 dB
-higher than in the next bins even at 4 to 7 m/s, and rises towards zero speed (13 dB higher at 0.13 m/s). A cell compared
+**Which step removes them in the TI-style chain** (90 tuning frames): the first CFAR pass, along Doppler. In bin 0 the noise is 1–3 dB
+higher than in bins 1 to 5 even at 4 to 7 m/s, and rises towards zero speed (about 12 dB above bins 2 to 5 at 0.13 m/s). A cell compared
 with other *speeds in the same range bin* does not stand out: only 0.2 % of RadarBench's bin-0 points pass that rule. RadarBench's ring
 also takes in range bins 1 to 10, which are quieter, so the raised floor looks like targets. The high threshold helps too: at 7 dB
 instead of 15 the TI-style chain gives 1.5 per frame. OpenRadar's own demo also drops bin 0 outright (a minimum range of half a bin).
