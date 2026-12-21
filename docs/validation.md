@@ -3491,6 +3491,60 @@ Soup GNN 0.98 instead of 0.34: Stone Soup's poor TI record was mostly its gate c
   change. On the TI samples above every detection had all three.
 - **CARRADA cannot calibrate this** (its annotations come from the radar itself).
 
+## 14. Track confirmation under realistic error bars
+
+### Why this test
+
+A tracker cannot tell, from one detection, whether it comes from a real object or from noise, clutter or a
+sidelobe. So it starts a *tentative* track from every detection that no existing track explains, and keeps
+it hidden. Only when the tentative track has shown that it *persists*, i.e. that new detections keep landing
+where it predicted, is it **confirmed** and reported. That waiting is **confirmation**. The classic rule is
+**M-of-N**: report a track once it has M hits in its first N frames (RadarBench's TI settings use 5 of 6).
+A false alarm rarely lands inside the same small window several frames running, so it dies before it is
+reported, while a real object keeps feeding its track.
+
+The catch is the word *small*. Each track only accepts detections inside its **gate**, a window sized by the
+detections' error bars. Section 13 made those error bars honest, and on real objects that made them tens to
+hundreds of times larger. A larger gate catches more of an object's own scattered detections (coverage went
+up), but it also catches more unrelated echoes, so a chance run of 5 hits in 6 frames became much more likely.
+The M-of-N numbers were chosen when the gates were tiny. Since then both trackers confirm about twice as many
+tracks away from every labelled object on the TI recordings (section 13).
+
+A rule that counts hits treats a hit as a hit, whatever the gate size. A **track score** does not: it adds up,
+hit by hit, how much better "a real object" explains each detection than "a chance echo" does, and a hit in a
+huge gate is weak evidence. That is the idea this section tests.
+
+### The bar (set 21 December 2026, 15:21 CST, committed before any candidate was run or any score of this study computed)
+
+Machine-readable copy: `tests/confirmation_retune_bar.json`; scoring: `radarbench.validation.confirmation_retune`.
+
+* **Trackers.** Today's RadarBench tracker (TI noise settings plus `raw_adc_awr1843.ROBUST_TRACKER`, guard on;
+  section 13's gated table) and today's GNN (`tracking_scores.gnn_factory("ti")`). **The GNN's default stays
+  the verified Stone Soup port, bit for bit**: any GNN change is opt-in and only reported. No tracker or option
+  may use labels, classes or truth.
+* **Data.** TI AWR1843 with the camera truth of *every* labelled object, today's chain with spread grouping.
+  Split as in sections 12 and 13: tuning (6 recordings: diagnosis and all iterations), held-out (7: the
+  decision, scored once after freezing), exam (7: scored once afterwards). **None is fresh**: section 13
+  already scored both trackers on the held-out set. CARRADA held-out as a no-harm guard. RadarScenes is not
+  used (only two sequences on disk and slow on the shared cores).
+* **Metrics.** Coverage per class; **off-object tracks per frame** (more than 2 m from every labelled object)
+  split into *static* (radial speed under 0.3 m/s) or *moving*, and *short-lived* (reported for less than 1 s
+  in all) or *persistent*; duplicates per object (extra tracks on an object that has one); GOSPA; velocity
+  against the truth, radial (median |error| and bias) and 2-D; time to confirm (frames from the detector first
+  seeing an object to a confirmed track on it).
+* **Static scenery is real.** Only the people, cyclists and cars are labelled. A static, persistent track 30 m
+  away is most likely a parked car or a pole, so it is reported, never counted as a false track; a drop of more
+  than 30 % in those is flagged as a possible loss of real scenery.
+* **Pass (held-out, RadarBench's tracker, against today's defaults on identical detections):** off-object
+  *moving short-lived* tracks per frame down by at least 40 % (P1) and duplicates per object down by at least
+  40 % (P2), with coverage per class not below today's minus 0.02 (G1), median time to confirm per class at
+  most 2 frames later (G2), radial and 2-D velocity errors not worse beyond interval overlap (G3), GOSPA at
+  most 1.05 x today's (G4), and on CARRADA held-out coverage per class at most 0.02 lower, false tracks at most
+  1.10 x and velocity bias at most 0.05 m/s worse (G5).
+* **Process.** A cause table on tuning; at most 3 iterations on tuning, stopping at the first that passes there;
+  the candidate's code and settings committed before held-out scoring. If it passes it becomes the RadarBench
+  tracker's default (old rule kept as an option); if it fails it stays opt-in.
+
 ---
 
 ## Summary

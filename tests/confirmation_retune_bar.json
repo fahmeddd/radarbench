@@ -1,0 +1,50 @@
+{
+  "what": "The bar for re-tuning track confirmation under the realistic per-detection error bars of 17 Dec 2026 (ROADMAP open item; docs/validation.md section 14). Written and committed before any candidate was run and before any tuning, held-out or exam score of this study was computed. Known beforehand (docs/validation.md section 13 and the review of it): on the seven held-out TI AWR1843 recordings, with today's chain, confirmed tracks more than 2 m from every labelled object rose from 1.3-3.2 to 2.8-6.6 per frame for RadarBench's tracker (raw_adc_awr1843.ROBUST_TRACKER) and from 3.6-6.9 to 9.8-15.4 for the GNN port (tracking_scores.gnn_factory('ti')); 60-70 % of them static (|v_r| < 0.3 m/s), the persistent ones at 15-60 m (plausibly real, unlabelled scenery); many short-lived tracks within 5 m (median life 6 frames); duplicate tracks on cars up from 1.8 to 2.7 per car.",
+  "set": "2026-12-21T15:21-06:00 (CST)",
+  "trackers": {
+    "radarbench_today": "radarbench.Tracker(**raw_adc_awr1843-style TI noise {sigma_a 2, range_std 0.1, angle_std_deg 1, velocity_std 0.1}, **raw_adc_awr1843.ROBUST_TRACKER) with today's class defaults (iteration_guard=True): the configuration of section 13's gated table. It is BETA, so its defaults may change if this bar passes; the old behaviour stays reachable through an option.",
+    "gnn_today": "tracking_gnn.GNNTracker with tracking_scores.gnn_factory('ti') settings (min_points 5). Its default configuration is the verified port of Stone Soup 1.9.1 and stays bit-identical whatever happens here: any GNN change is opt-in (a layer on top or a new option whose default is off), and the GNN equivalence and golden tests must pass unchanged. The opt-in GNN variant is scored with the same metrics and reported against gnn_today; it is not part of the pass rule.",
+    "runtime": "No label, class or truth is used by any tracker or option. Only the detections (range, angle, Doppler, power, their error bars) and time."
+  },
+  "data": {
+    "ti": {
+      "dataset": "TI AWR1843 raw ADC (Gao et al.), camera truth for every labelled object in each frame; detections from today's default chain (PipelineSettings()) grouped with cluster_detections(uncertainty='spread'); radarbench.validation.confirmation_retune.",
+      "split": {
+        "tuning (diagnosis and every iteration)": ["2019_04_09_bms1000", "2019_04_09_cms1000", "2019_04_09_pms1000", "2019_04_09_pms2000", "2019_05_09_mlms003", "2019_05_29_pbms007"],
+        "held_out (the decision, scored once after the candidate is frozen)": ["2019_05_09_bm1s007", "2019_04_30_mlms001", "2019_05_09_pbms004", "2019_04_30_mlms000", "2019_04_30_pcms001", "2019_05_29_cm1s014", "2019_04_30_cm1s000"],
+        "exam (scored once, after the decision)": ["2019_04_09_pms3000", "2019_05_29_mlms006", "2019_05_09_pcms002", "2019_04_30_pbms002", "2019_05_29_bcms000", "2019_05_29_pcms005", "2019_05_09_cm1s003"],
+        "honesty": "filters_real.DEVELOPMENT, HELD_OUT and FINAL_EXAM, as in sections 12 and 13. None is fresh: section 13 scored both trackers on the held-out set (the numbers in 'what') and section 12/13 ran filters on all three. The held-out tracker numbers above are known; the candidate is chosen on tuning only and frozen (code and settings committed) before held-out scoring."
+      }
+    },
+    "carrada": "CARRADA held-out (carrada.HELD_OUT_SEQUENCES), RadarBench's tracker with carrada.ROBUST_TRACKING (today) against the same plus the candidate's new options, scored with tracking_scores.carrada_scores. A no-harm guard: its detections are cut from the dataset's maps with fixed error bars and the zero-Doppler rows removed (so no static scenery), range-Doppler tracks only.",
+    "radarscenes": "Not used: only sequences 1 and 10 are on disk and a run takes long on the shared 2 cores; stated, not hidden."
+  },
+  "metrics": {
+    "coverage_per_class": "person, cyclist, car: over object-frames where the detector saw the object (a detection within 1.5 m and 10 deg), the share with a confirmed track in the same window. 95 % interval: cluster bootstrap over object passes.",
+    "off_object_per_frame": "Confirmed tracks more than 2 m from every labelled object, per labelled frame, split four ways: static (|track radial velocity| < 0.3 m/s) or moving; short-lived (reported in fewer than 30 frames = 1 s over its whole life) or persistent. Interval: 1 s blocks per recording. Static persistent tracks are NOT counted as false: most are plausibly real, unlabelled scenery (parked cars, poles, walls).",
+    "duplicates_per_object": "Per class and pooled: over object-frames with at least one confirmed track on the object, the mean number of extra tracks on it (tracks on it minus one). Interval: object passes.",
+    "gospa": "p = 1, cut-off 2 m, all confirmed tracks against all labelled objects, per frame (static scenery tracks count as false here, so it is a comparison number, not a false-track rate).",
+    "velocity": "The owner's standing rule. For each object-frame with a track on the object, the nearest track: radial velocity minus the labelled range rate (frames with |range rate| > 0.5 m/s), as median |error| and median signed error; and the 2-D velocity error |v_track - v_truth| (objects faster than 0.5 m/s). Truth: straight-line slopes over +-7 label frames of the camera position. Interval: object passes.",
+    "time_to_confirm": "Per object pass: frames from the first frame the detector saw it to the first frame a confirmed track was on it (to the end of the pass if never). Median per class, interval over passes."
+  },
+  "pass_rule": {
+    "where": "TI held-out, RadarBench's tracker, candidate against radarbench_today on identical detections (point values unless stated).",
+    "P1": "Off-object MOVING SHORT-LIVED tracks per frame drop by at least 40 %.",
+    "P2": "Duplicates per object (pooled over all labelled objects) drop by at least 40 %.",
+    "G1": "Coverage per class (person, cyclist, car) not below today's minus 0.02.",
+    "G2": "Median time to confirm per class not more than today's + 2 frames.",
+    "G3": "Velocity (pooled): median |radial error| and median 2-D error not worse beyond interval overlap (fail if the candidate's lower limit is above today's upper limit).",
+    "G4": "GOSPA not above 1.05 x today's.",
+    "G5_carrada": "CARRADA held-out: coverage per class not below today's minus 0.02; false tracks per frame not above 1.10 x today's; |velocity bias| per class not worse by more than 0.05 m/s.",
+    "reported_not_bar": "Static short-lived, static persistent and moving persistent off-object tracks (a drop of more than 30 % in static persistent tracks is flagged as a possible loss of real scenery, not claimed as an improvement); per-class duplicates; signed velocity bias; the opt-in GNN variant against gnn_today; any opt-in 'suppress static' mode, reported separately and never in the defaults unless separately justified.",
+    "numbers": {"drop": 0.40, "coverage_margin": 0.02, "time_to_confirm_frames": 2, "gospa_ratio": 1.05, "carrada_false_ratio": 1.10, "carrada_velocity_margin": 0.05, "static_persistent_flag_drop": 0.30},
+    "exam": "Scored once after the decision with the same rule and reported; it does not change the decision (a seen set)."
+  },
+  "process": {
+    "diagnose": "On tuning only: a cause table for today's off-object tracks and duplicates (static/moving, short/persistent, near/far, duplicate-like, sidelobe-like, range-rate-inconsistent).",
+    "iterate": "At most 3 candidate iterations, on tuning only, scored with this rule against radarbench_today on tuning. Stop at the first that passes on tuning; if none passes, freeze the best (fewest failed checks, then largest P1 drop).",
+    "freeze": "Commit the candidate's code and a settings file (tests/confirmation_retune_frozen.json) before any held-out scoring; then held-out once, exam once.",
+    "decision": "Pass on held-out: the candidate becomes RadarBench Tracker's default (the old rule reachable by an option); the GNN default stays the verified port. Fail: the candidate stays opt-in and the failure is reported."
+  },
+  "scope": "Track confirmation, deletion and duplicate handling of RadarBench's Tracker on TI AWR1843 (people, cyclists, cars) with today's error bars. The Tracker stays BETA; nothing is promoted."
+}
