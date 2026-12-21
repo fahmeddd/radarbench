@@ -3493,6 +3493,49 @@ Soup GNN 0.98 instead of 0.34: Stone Soup's poor TI record was mostly its gate c
 
 ---
 
+## 14. From raw data to points: RadarBench's chain beside TI's documented one
+
+### Why this test
+
+A point cloud is the end of a long chain: raw samples → range FFT → Doppler FFT → detection (CFAR) →
+angle → a point \((x, y, z)\) with a speed. Section 5 checked the *end* of that chain against a camera. This
+section asks a different question: do the *steps in between* agree with the chain Texas Instruments (TI)
+documents for its own radars, on the same raw data? If two independently written chains give the same numbers,
+a mistake must have been made twice to go unseen. If they differ, each difference needs a reason.
+
+**What the reference is, and is not.** TI's own source code has a restrictive licence and was not used. The
+reference is [OpenRadar](https://github.com/PreSenseRadar/OpenRadar) (Apache-2.0), a third-party re-creation
+of TI's chain in Python. *Agreeing with OpenRadar is not agreeing with TI.* The key steps are therefore also
+checked against theory and against the TI documents that could be read: *MIMO Radar*
+([SWRA554A](https://www.ti.com/lit/an/swra554a/swra554a.pdf)), the *mmWave SDK User Guide* 3.6 and the SDK
+training slides ([SLYP721](https://www.ti.com/lit/ml/slyp721/slyp721.pdf)).
+
+### The bar (set 21 December 2026, committed before either chain was run on the same input)
+
+Machine-readable copy: `tests/point_cloud_bar.json`. Three separate claims:
+
+* **(a) Steps with one right answer** (virtual-antenna order, range FFT, Doppler FFT, TDM phase
+  compensation, angle FFT, conversion to \(x, y, z\)). Same input, same window, after undoing documented
+  conventions: largest difference ≤ 1e-9 of the largest value (1e-6 for the TDM step, because OpenRadar uses
+  32-bit floats there), the same angle-FFT peak bin, and positions within 1e-9 m. Both must also match theory:
+  two chains can be wrong together.
+* **(b) Detected points.** The detectors are different algorithms, so numbers cannot match; points can. Two
+  points are *partners* if they are within 1 range bin, 1 Doppler bin and 1/32 in \(\sin\theta\) (one bin of a
+  64-point angle FFT, 1.8° straight ahead). Pass: at least 95 % partnered on simulated isolated targets, and at
+  least 90 % both ways on held-out real frames.
+* **(c) Accuracy against the camera, for both chains**: range, azimuth, radial velocity, found rate per class,
+  points away from any labelled object, each with a 95 % interval over objects and a chance level. Absolute
+  limits (median error): 0.5 m, 3°, 0.5 m/s, with people and cyclists found in at least 80 % of frames. "No worse
+  than the reference": within half a range bin, 0.9°, 0.1 m/s and 5 points of found rate.
+
+**Split.** Section 12's: 6 tuning, 7 held-out, 7 exam recordings (exam scored once, afterwards). **None is
+untouched**: all were used in earlier sections, so the absolute limits were not set blind.
+
+**Height.** These recordings use one horizontal line of antennas and their labels have no height, so they
+cannot test elevation at all. Height is compared in simulation only.
+
+---
+
 ## Summary
 
 | what | dataset | result |
