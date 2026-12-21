@@ -734,9 +734,19 @@ few tenths of a m/s.
 
 Three things the dataset does not state were **measured on the pedestrian
 sequence, then held fixed** for the car and the cyclist (a held-out check):
-the labels run 2 frames (67 ms) behind the radar frames; the label x axis is
-positive to the *left* (RadarBench's azimuth is positive to the right); and
-the radar's Doppler needs no sign flip.
+the labels run 2 frames (67 ms) behind the radar frames; the radar's Doppler
+needs no sign flip; and the label x axis must be negated to match the azimuth
+this check computes.
+
+*Correction (21 December 2026).* This page used to say the last point means
+"the label x axis is positive to the left". The camera pictures show the
+opposite: a label of x = −1.7 m is a person on the left, +4.8 m a car on the
+right. The labels are fine; the mirror is in this check's waveform, which lists
+the antennas from left to right, while the board numbers them from right to left.
+So a *positive* azimuth in sections 5, 6 and 9 to 13 means *left*. Every error, spread
+and score is unaffected, because the truth is mirrored the same way (only the
+sign of a stated bias flips). RadarBench's reader for TI boards already uses TI's
+right-to-left numbering ([section 14](#14-from-raw-data-to-points-radarbenchs-chain-beside-tis-documented-one)).
 
 ### Scoring, and the chance level
 

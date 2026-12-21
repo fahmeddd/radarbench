@@ -25,9 +25,12 @@ velocity here is the rate at which the labelled range changes (a least-squares l
 +/- 7 frames, about 0.47 s), which is independent of the radar's Doppler but noisy.
 
 Three conventions the dataset does not state are *measured* on one sequence and then held fixed
-for the others (see :data:`CONVENTIONS`): the label x axis is positive to the *left* (so RadarBench's
-azimuth, positive to the right, is ``atan2(-px, py)``), labels run 2 frames (67 ms) behind the radar
-frames, and the radar's Doppler sign needs no flip.
+for the others (see :data:`CONVENTIONS`): labels run 2 frames (67 ms) behind the radar frames, the radar's
+Doppler sign needs no flip, and azimuths must be compared as ``atan2(-px, py)``. That last sign is this
+module's doing, not the labels': the camera pictures show the label x axis is positive to the *right*, and
+:func:`waveform` lists the antennas left to right while this board numbers them right to left (as TI's own
+geometry and :mod:`radarbench.devices.ti_mmwave` do). So azimuths *from this module* are mirrored: positive
+means left. Errors and scores are unaffected, because the truth is mirrored the same way.
 
 Scoring
 -------
