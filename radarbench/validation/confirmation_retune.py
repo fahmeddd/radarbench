@@ -219,6 +219,37 @@ def score_split(seqs, make_tracker, dets_by_seq: dict | None = None, n_boot: int
     return {"pooled": pooled(recs, n_boot=n_boot), "records": recs}
 
 
+def close_pairs(dets: dict, tracks: dict, objs: dict, sep: float = 1.0, gate: float = 1.5) -> tuple[int, int]:
+    """(object-frames with a track of their own, object-frames) over the labelled objects that have another
+    labelled object less than ``sep`` m away.
+
+    Coverage in :func:`records` asks whether *any* track is near an object, so two people side by side both
+    count as covered by one track, and a second track, even the neighbour's own, counts as a duplicate. Here
+    each track may serve one object only: tracks and all labelled objects of the frame are paired one to one
+    with the smallest total distance, no pair further apart than ``gate`` m. Added after the re-tune was
+    scored; not part of its bar."""
+    from ..bench import assign_min_cost
+    own = n = 0
+    for k, rows in objs.items():
+        f = k + G.CONVENTIONS["frame_offset"]
+        if f not in tracks or f not in dets or len(rows) < 2:
+            continue
+        X = np.array([r[2:4] for r in rows], float)
+        between = np.hypot(X[:, None, 0] - X[None, :, 0], X[:, None, 1] - X[None, :, 1])
+        np.fill_diagonal(between, np.inf)
+        close = set(np.flatnonzero(between.min(1) < sep).tolist())
+        if not close:
+            continue
+        n += len(close)
+        if not tracks[f]:
+            continue
+        Y = np.array([t[1:3] for t in tracks[f]], float)
+        d = np.hypot(X[:, None, 0] - Y[None, :, 0], X[:, None, 1] - Y[None, :, 1])
+        pairs = assign_min_cost(np.where(d < gate, d, 1e3))
+        own += len(close & {int(i) for i, j in pairs if d[i, j] < gate})
+    return own, n
+
+
 def _v(x):
     return float(x[0]) if isinstance(x, (list, tuple)) else float(x)
 

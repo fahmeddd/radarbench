@@ -686,21 +686,34 @@ class Tracker:
         alpha of confirming a false track and beta of dropping a real one the
         thresholds are ln((1 - beta) / alpha) and ln(beta / (1 - alpha)): 13.7 and
         -2.3 for alpha = 1e-6, beta = 0.1 (Blackman & Popoli 1999, section 6.2).
-        The score's scale depends on ``pd`` and ``clutter_density``.
+        alpha and beta are design inputs, not measured error rates: they would be
+        the real rates only if ``pd``, ``clutter_density`` and the error bars were
+        exactly right. The score starts at ln(birth_density / clutter_density); a
+        start below ``delete_score`` is refused (every track would die at birth).
     part_range, part_db : float or None, float
         Weak-part rule (``part_range=None`` = off, the old behaviour; opt-in). A
         walking person's limbs echo at almost the same place as the body but with
         their own Doppler (micro-Doppler) and much weaker, so merging (which asks
-        for the same radial velocity) never joins them. Two objects cannot be at
-        the same place, so a tentative track within ``part_range`` metres of a
-        confirmed one whose echo is at least ``part_db`` dB weaker is a part of
-        it and is not confirmed; of two confirmed tracks in that relation for
-        ``merge_frames`` frames, the weaker is deleted. The cost: two real objects
-        closer than ``part_range`` with echoes ``part_db`` apart get one track.
+        for the same radial velocity) never joins them. The rule assumes that a
+        much weaker echo that close belongs to the stronger one: a tentative track
+        within ``part_range`` metres of a confirmed one whose echo is at least
+        ``part_db`` dB weaker is not confirmed; of two confirmed tracks in that
+        relation for ``merge_frames`` frames, the weaker is deleted. It applies
+        only to tracks with angle; without it, equal range says nothing about the
+        distance across the beam, so the rule does nothing.
+
+        .. warning:: The assumption is wrong for two real objects side by side, and
+           the weaker one is then lost. In simulation a walker passing 0.8 m aside
+           with an 8-15 dB weaker echo keeps its own track in 73 % of frames
+           instead of 100 %, a person 0.7 m from a car 66 % instead of 100 %. On
+           the TI tuning recordings, objects with a labelled neighbour under 1 m
+           away had their own track in 283 of 516 object-frames instead of 434.
+           Do not use it where people walk close together or stand beside vehicles.
+
         On TI AWR1843 (docs/validation.md section 14) the three options together
         cut duplicates by 43 % and short-lived moving tracks off the labelled
-        objects by 30 % (held-out) with no loss of coverage; the bar asked for
-        40 % on both, so they stay off by default.
+        objects by 30 % (held-out); the bar asked for 40 % on both, so they stay
+        off by default. That section's coverage score cannot see the loss above.
     """
 
     def __init__(self, sigma_a: float = 3.0, range_std: float = 1.0, angle_std_deg: float = 1.5,
@@ -740,6 +753,10 @@ class Tracker:
         self.pd = pd
         self.clutter_density = clutter_density
         self.birth_density = clutter_density if birth_density is None else birth_density
+        if delete_score is not None and math.log(self.birth_density / clutter_density) < delete_score:
+            raise ValueError("every new track would be deleted at birth: its starting score "
+                             "ln(birth_density / clutter_density) is below delete_score; raise birth_density or "
+                             "lower delete_score")
         self.use_angle = use_angle
         self.jpda_max_hypotheses = jpda_max_hypotheses
         self.birth_exclusion_probability = birth_exclusion_probability
@@ -1192,7 +1209,9 @@ class Tracker:
         tr._xs, tr._ps = xs, ps
         self._combine(tr)
         self._record(tr, det, t)
-        if self.confirm_hits <= 1 and self._range_rate_ok(tr):
+        if (self.confirm_hits <= 1 and self._range_rate_ok(tr)
+                and (self.confirm_score is None or tr.score >= self.confirm_score)
+                and not any(o.confirmed and self._weak_part_of(o, tr) for o in self.tracks)):
             self._confirm(tr, t)
         self._next_id += 1
         return tr
@@ -1376,15 +1395,11 @@ class Tracker:
         return pa >= pb
 
     def _weak_part_of(self, a: Track, b: Track) -> bool:
-        """Is ``b`` a much weaker echo at the same place as ``a`` (``part_range``), whatever its Doppler?"""
-        if self.part_range is None:
+        """Is ``b`` a much weaker echo within ``part_range`` of ``a``, whatever its Doppler? (Never without angle.)"""
+        # only with angle: at equal range two objects can be many metres apart across the beam
+        if self.part_range is None or a.kind != "xy" or b.kind != "xy":
             return False
-        if a.kind == "xy" and b.kind == "xy":
-            dist = float(np.hypot(*(np.asarray(a.state[:2]) - np.asarray(b.state[:2]))))
-        elif a.kind != "doppler" and b.kind != "doppler":
-            dist = abs(a.range - b.range)
-        else:
-            return False
+        dist = float(np.hypot(*(np.asarray(a.state[:2]) - np.asarray(b.state[:2]))))
         pa, pb = a._power_db, b._power_db
         return dist <= self.part_range and math.isfinite(pa) and math.isfinite(pb) and pa - pb >= self.part_db
 

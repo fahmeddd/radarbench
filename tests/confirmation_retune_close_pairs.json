@@ -1,0 +1,226 @@
+{
+ "what": "Side check made after the re-tune was scored, not part of its bar: labelled objects with another labelled object less than 1 m away, and how many of those object-frames had a track of their own (one-to-one matching, 1.5 m gate; confirmation_retune.close_pairs), as [with own track, object-frames]. Also the detections in range bin 0 per frame after grouping, and the headline scores of the score test and the part rule taken separately. Some lost second tracks may have been limb echoes, not the neighbour.",
+ "radarbench": {
+  "tuning": {
+   "today": [
+    434,
+    516
+   ],
+   "score_test_only": [
+    433,
+    516
+   ],
+   "part_rule_only": [
+    283,
+    516
+   ],
+   "frozen_candidate": [
+    279,
+    516
+   ]
+  },
+  "held_out": {
+   "today": [
+    27,
+    54
+   ],
+   "score_test_only": [
+    27,
+    54
+   ],
+   "part_rule_only": [
+    27,
+    54
+   ],
+   "frozen_candidate": [
+    27,
+    54
+   ]
+  },
+  "exam": {
+   "today": [
+    11,
+    40
+   ],
+   "score_test_only": [
+    12,
+    40
+   ],
+   "part_rule_only": [
+    12,
+    40
+   ],
+   "frozen_candidate": [
+    12,
+    40
+   ]
+  }
+ },
+ "gnn": {
+  "tuning": {
+   "today": [
+    470,
+    516
+   ],
+   "score_test_only": [
+    470,
+    516
+   ],
+   "part_rule_only": [
+    344,
+    516
+   ],
+   "frozen_candidate": [
+    344,
+    516
+   ]
+  },
+  "held_out": {
+   "today": [
+    34,
+    54
+   ],
+   "score_test_only": [
+    34,
+    54
+   ],
+   "part_rule_only": [
+    33,
+    54
+   ],
+   "frozen_candidate": [
+    33,
+    54
+   ]
+  },
+  "exam": {
+   "today": [
+    31,
+    40
+   ],
+   "score_test_only": [
+    31,
+    40
+   ],
+   "part_rule_only": [
+    31,
+    40
+   ],
+   "frozen_candidate": [
+    31,
+    40
+   ]
+  }
+ },
+ "per_recording_mlms003": {
+  "radarbench": {
+   "today": [
+    431,
+    512
+   ],
+   "score_test_only": [
+    430,
+    512
+   ],
+   "part_rule_only": [
+    281,
+    512
+   ],
+   "frozen_candidate": [
+    277,
+    512
+   ]
+  },
+  "gnn": {
+   "today": [
+    466,
+    512
+   ],
+   "score_test_only": [
+    466,
+    512
+   ],
+   "part_rule_only": [
+    341,
+    512
+   ],
+   "frozen_candidate": [
+    341,
+    512
+   ]
+  }
+ },
+ "separate_rules_radarbench": {
+  "tuning": {
+   "today": {
+    "off_moving_short": 0.584,
+    "duplicates_per_object": 0.212,
+    "coverage_all": 0.801
+   },
+   "score_test_only": {
+    "off_moving_short": 0.194,
+    "duplicates_per_object": 0.208,
+    "coverage_all": 0.808
+   },
+   "part_rule_only": {
+    "off_moving_short": 0.594,
+    "duplicates_per_object": 0.053,
+    "coverage_all": 0.799
+   },
+   "frozen_candidate": {
+    "off_moving_short": 0.195,
+    "duplicates_per_object": 0.055,
+    "coverage_all": 0.803
+   }
+  },
+  "held_out": {
+   "today": {
+    "off_moving_short": 1.503,
+    "duplicates_per_object": 0.333,
+    "coverage_all": 0.805
+   },
+   "score_test_only": {
+    "off_moving_short": 1.074,
+    "duplicates_per_object": 0.346,
+    "coverage_all": 0.804
+   },
+   "part_rule_only": {
+    "off_moving_short": 1.453,
+    "duplicates_per_object": 0.188,
+    "coverage_all": 0.803
+   },
+   "frozen_candidate": {
+    "off_moving_short": 1.046,
+    "duplicates_per_object": 0.19,
+    "coverage_all": 0.802
+   }
+  },
+  "exam": {
+   "today": {
+    "off_moving_short": 1.303,
+    "duplicates_per_object": 0.233,
+    "coverage_all": 0.834
+   },
+   "score_test_only": {
+    "off_moving_short": 0.777,
+    "duplicates_per_object": 0.232,
+    "coverage_all": 0.839
+   },
+   "part_rule_only": {
+    "off_moving_short": 1.257,
+    "duplicates_per_object": 0.166,
+    "coverage_all": 0.836
+   },
+   "frozen_candidate": {
+    "off_moving_short": 0.766,
+    "duplicates_per_object": 0.162,
+    "coverage_all": 0.842
+   }
+  }
+ },
+ "range_bin_0_detections_per_frame": {
+  "tuning": 3.49,
+  "held_out": 3.19,
+  "exam": 3.81
+ }
+}

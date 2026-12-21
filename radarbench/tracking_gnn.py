@@ -298,8 +298,11 @@ class GNNTracker:
     track score, kept with ``pd`` and ``clutter_density``: a held track is confirmed only when it has
     ``min_points`` updates *and* this score, and dropped when its score falls below ``delete_score``) and
     ``part_range`` / ``part_db`` (a held track within ``part_range`` m of a confirmed or promotable track whose
-    echo is ``part_db`` dB stronger is not confirmed). See :class:`radarbench.Tracker` and
-    docs/validation.md section 14 (reported, not claimed).
+    echo is ``part_db`` dB stronger is not confirmed; only with angle, it does nothing for range-Doppler
+    data). **The part rule can lose a real object that stands beside a stronger one**: see the warning under
+    ``part_range`` in :class:`radarbench.Tracker`. Here, on the TI tuning recordings, objects with a labelled
+    neighbour under 1 m away had their own track in 344 of 516 object-frames instead of 470.
+    See docs/validation.md section 14 (reported, not claimed).
     """
 
     def __init__(self, sigma_a: float = 2.0, range_std: float = 0.1, angle_std_deg: float = 1.0,
@@ -451,14 +454,14 @@ class GNNTracker:
 
     def _weak_part(self, tr: _Track, others) -> bool:
         """Opt-in: ``tr`` is an echo at least ``part_db`` weaker than one of ``others`` within ``part_range``
-        (a part of that object, such as a limb's micro-Doppler echo)."""
-        if self.part_range is None or not math.isfinite(tr.power_db):
+        (taken as a part of that object, such as a limb's micro-Doppler echo). Never without angle: at equal
+        range two objects can be many metres apart across the beam."""
+        if self.part_range is None or not self.use_angle or not math.isfinite(tr.power_db):
             return False
         for o in others:
             if o is tr or not math.isfinite(o.power_db) or o.power_db - tr.power_db < self.part_db:
                 continue
-            dist = math.hypot(o.x[0] - tr.x[0], o.x[2] - tr.x[2]) if self.use_angle else abs(o.x[0] - tr.x[0])
-            if dist <= self.part_range:
+            if math.hypot(o.x[0] - tr.x[0], o.x[2] - tr.x[2]) <= self.part_range:
                 return True
         return False
 

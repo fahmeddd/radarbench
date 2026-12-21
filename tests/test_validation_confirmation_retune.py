@@ -25,6 +25,7 @@ BAR = json.loads((HERE / "confirmation_retune_bar.json").read_text())
 FROZEN = json.loads((HERE / "confirmation_retune_frozen.json").read_text())
 RES = json.loads((HERE / "confirmation_retune_results.json").read_text())
 ROOT = os.environ.get("RADARBENCH_DATA_DIR", "")
+CLOSE = json.loads((HERE / "confirmation_retune_close_pairs.json").read_text())
 OPTIONS = ("confirm_score", "delete_score", "part_range")
 
 
@@ -78,6 +79,39 @@ def test_gnn_opt_in_never_costs_coverage():
         for c in ("person", "cyclist", "car"):
             assert t["gnn_opt_in"][c]["coverage"][0] >= t["gnn_today"][c]["coverage"][0] - 0.005, (split, c)
         assert t["gnn_opt_in"]["all"]["duplicates_per_object"][0] < t["gnn_today"]["all"]["duplicates_per_object"][0]
+
+
+def test_close_pairs_counts_one_track_for_one_object():
+    """Two people 0.8 m apart, a third far away: one track near the pair covers both by 'any track near', but
+    only one of them has a track of their own."""
+    row = lambda i, x: (i, "person", x, 10.0, 0.0, 0.0, 0.0)  # noqa: E731
+    objs = {0: [row(1, 0.0), row(2, 0.8), row(3, 8.0)]}
+    one, two = [(1, 0.1, 10.0)], [(1, 0.1, 10.0), (2, 0.9, 10.0)]
+    assert CR.close_pairs({2: []}, {2: one}, objs) == (1, 2)
+    assert CR.close_pairs({2: []}, {2: two}, objs) == (2, 2)
+    assert CR.close_pairs({2: []}, {2: []}, objs) == (0, 2)
+
+
+def test_stored_close_pairs_show_the_part_rule_loss_and_not_the_score_test():
+    t = CLOSE["radarbench"]["tuning"]
+    assert (t["today"], t["score_test_only"], t["part_rule_only"]) == ([434, 516], [433, 516], [283, 516])
+    assert CLOSE["gnn"]["tuning"]["today"][0] - CLOSE["gnn"]["tuning"]["part_rule_only"][0] > 100
+    h = CLOSE["separate_rules_radarbench"]["held_out"]
+    assert h["frozen_candidate"]["off_moving_short"] == pytest.approx(
+        RES["ti"]["held_out"]["radarbench_candidate"]["off_moving_short"][0], abs=1e-3)
+
+
+@pytest.mark.realdata
+@pytest.mark.slow
+def test_close_pairs_reproduce_on_the_recording_with_the_loss():
+    name = "2019_05_09_mlms003"
+    if not ROOT or fr.find_sequence(name) is None:
+        pytest.skip(f"needs {name} under RADARBENCH_DATA_DIR")
+    from radarbench.validation import raw_adc_awr1843 as G
+    d, objs = CR.detections(name), CR.truth(name)
+    for key, kw in (("today", {}), ("part_rule_only", {"part_range": 1.0, "part_db": 6.0})):
+        tracks = CR.run(d, rb.Tracker(**CR.TI_NOISE, **G.ROBUST_TRACKER, **kw))
+        assert list(CR.close_pairs(d, tracks, objs)) == CLOSE["per_recording_mlms003"]["radarbench"][key], key
 
 
 @pytest.mark.realdata
