@@ -15,15 +15,21 @@ approach, then see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Tracker accuracy.** A tracker smooths a target's measurements over time. It should never
   make a speed estimate worse than the raw Doppler measurement, and it should improve noisy
   ones.
-- **Fewer short-lived false tracks under the realistic error bars.** Since 17 Dec 2026 each detection's error
-  bars include the wander of a real object's echo (docs/validation.md section 13), and both trackers confirm about
-  twice as many tracks away from every labelled object on the TI recordings. A first re-tune against its own bar
-  (21 Dec 2026, section 14) found the causes (short-lived tracks on the radar's own leakage at 0 m, duplicates on
-  limbs' echoes) and added opt-in rules: confirmation by track score (Wald's test) and a weak-part rule. They cut
-  duplicates by 43 % and short-lived moving tracks by 30 % on held-out recordings without losing coverage, short of
-  the bar's 40 % on both, so they stay off by default. Next: remove the 0 m leakage detections in the processing
-  chain (a minimum-range cut), estimate the clutter density from the data instead of a fixed default, and score
-  another round on labelled recordings that have not been seen.
+- **Fewer short-lived false tracks under the realistic error bars.** Since 17 Dec 2026 each detection's
+  error bars include the wander of a real object's echo (docs/validation.md section 13), and both
+  trackers confirm about twice as many tracks away from every labelled object on the TI recordings. A
+  first re-tune (21 Dec 2026, section 14) added two opt-in rules: confirmation by track score, and a
+  weak-part rule against limbs' echoes. Together they missed their bar (moving short-lived tracks −30 %
+  against −40 %), and the weak-part rule turned out to remove real people beside a stronger echo, which
+  the bar's coverage could not see. Next:
+    - judge the score test and the weak-part rule **separately**. The score test alone already took moving
+      short-lived tracks from 1.503 to 1.074 per frame on held-out, without that loss;
+    - use **one-to-one coverage** (a track may serve one object only) and a **close-pairs guard** (objects
+      with a neighbour under 1 m away must keep their own tracks) in the next bar;
+    - remove the radar's fixed near-zero-range residue in the processing chain (3.2 to 3.8 detections per
+      frame in the first range bin, most likely transmitter leakage and/or a DC offset);
+    - estimate the clutter density from the data instead of a fixed default, and score on labelled
+      recordings that have not been seen, with more people walking close together.
 - **Synthetic target injection.** Add a simulated target with exactly known range, speed and
   angle into a real recording, then score detectors against that known truth.
 

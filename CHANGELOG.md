@@ -12,27 +12,38 @@ only fix bugs.
 - `Tracker(confirm_score=..., delete_score=...)`: Wald's sequential probability ratio test on the existing track
   score (Blackman and Popoli). A tentative track is confirmed only once it has its M-of-N hits **and** a score of
   `confirm_score`, and dropped when its score falls below `delete_score`; ln(0.9 / 1e-6) = 13.7 and ln(0.1) = −2.3
-  are the textbook thresholds. Unlike M-of-N, the score gives a hit inside a huge gate (wide error bars, or a track
+  are the textbook thresholds for the design inputs alpha = 1e-6 and beta = 0.1 (not measured error rates). Unlike M-of-N, the score gives a hit inside a huge gate (wide error bars, or a track
   right next to the radar) little weight.
 - `Tracker(part_range=..., part_db=...)`: a tentative track within `part_range` metres of a confirmed one whose
-  echo is at least `part_db` dB weaker is a part of that object (a limb's micro-Doppler echo), whatever its
-  Doppler, and is not confirmed; two confirmed tracks in that relation for `merge_frames` frames lose the weaker.
+  echo is at least `part_db` dB weaker is taken for a part of that object (a limb's micro-Doppler echo), whatever
+  its Doppler, and is not confirmed; two confirmed tracks in that relation for `merge_frames` frames lose the
+  weaker. It needs angle and does nothing for range-only tracks. **Known loss: it removes a real, weaker object
+  beside a stronger one.** Simulated: a walker overtaking 0.8 m aside, 8-15 dB weaker, keeps their own track in
+  73 % of frames instead of 100 %; a person 0.7 m from a car 66 % instead of 100 %. TI tuning recordings: objects
+  with a labelled neighbour under 1 m away had their own track in 283 of 516 object-frames instead of 434 (433 with
+  the score test alone; GNN 470 to 344); held-out 27 of 54 before and after, exam 11 to 12 of 40. Some of the lost
+  second tracks may have been limb echoes.
+- `confirm_score` also holds with `confirm_hits=1`, and a `birth_density` so low that `delete_score` would delete
+  every track at birth is refused with a `ValueError`.
 - `GNNTracker` takes the same three options as an **opt-in layer** (with `pd`, `clutter_density`); all default to
   `None`, and with them off it is the verified Stone Soup 1.9.1 port, unchanged (golden and lockstep tests pass
   unchanged).
 - `radarbench.validation.confirmation_retune`: TI AWR1843 scoring against every labelled object, with off-object
   tracks split static/moving and short-lived/persistent, duplicates, GOSPA, radial and 2-D velocity and time to
-  confirm. Bar `tests/confirmation_retune_bar.json` (set before any result), frozen candidate
-  `tests/confirmation_retune_frozen.json`, results `tests/confirmation_retune_results.json`.
+  confirm; and `close_pairs`, one-to-one coverage of objects standing next to each other. Bar `tests/confirmation_retune_bar.json` (set before any result), frozen candidate
+  `tests/confirmation_retune_frozen.json`, results `tests/confirmation_retune_results.json`,
+  close pairs `tests/confirmation_retune_close_pairs.json`.
 
 ### Not changed (the bar was missed)
 - All of the above are **off by default**. On the held-out TI recordings `confirm_score=13.7, delete_score=-2.3,
   part_range=1.0` cut duplicates per object by 43 % and short-lived moving tracks away from labelled objects by
-  30 %, with coverage, time to confirm and velocity unchanged; the bar asked for 40 % on both (exam: 30 % and
-  41 %). RadarBench's tracker and the GNN keep their defaults.
-- Found on the way: most short-lived off-object tracks on the TI tuning recordings sit at 0 m, on the radar's own
-  leakage (about two detections per frame in the first range bin), and the GNN's persistent "static" tracks there
-  are half leakage, not scenery. Removing them belongs in the processing chain (ROADMAP).
+  30 %; the bar asked for 40 % on both (exam: 30 % and 41 %). The bar's coverage, delay and velocity checks passed,
+  but its coverage counts any nearby track and so could not see the loss of close neighbours above. RadarBench's tracker and the GNN keep their defaults.
+- Found on the way: a fixed near-zero-range residue of the TI radar itself (most likely transmitter leakage and/or a
+  DC offset, not separated) gives 3.2 to 3.8 detections per frame in the first range bin. Most short-lived
+  off-object tracks sit there on the tuning recordings (24 % of the moving and 34 % of the static ones on held-out),
+  and so do half of the GNN's persistent "static" tracks on tuning. Removing it belongs in the processing chain
+  (ROADMAP).
 
 ## [0.4.0] - 2026-12-18
 

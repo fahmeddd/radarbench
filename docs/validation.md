@@ -3569,30 +3569,35 @@ lived and its track score when it was confirmed.
 
 What this says:
 
-1. **Most short-lived junk sits at the radar itself.** About two detections per frame come out of the chain
-   at a range of 0 m (the radar's own transmitter-to-receiver leakage and DC, in the first range bin). A track
+1. **On these recordings, most short-lived junk sits at the radar itself.** 3.5 detections per frame (after
+   grouping) come out of the chain in the first range bin, within about 1 cm of 0 m: 3.49 on tuning, 3.19 on
+   held-out, 3.81 on the exam. This is a fixed near-zero-range residue of the radar itself, most likely
+   transmitter leakage and/or a DC offset; the two are not separated here. "Most" holds on tuning only: on
+   held-out 24 % of the moving and 34 % of the static short-lived tracks sit within 1 m of the radar. A track
    started there is degenerate: at zero range a few centimetres of position error is any bearing at all, so
    every gate is huge and every hit is weak evidence. Its track score shows it: −5 and −2 at confirmation,
    against 25 to 49 (10th to 90th percentile) for the tracks on labelled objects. M-of-N cannot tell.
-2. **The review's "static, so plausibly real scenery" is only partly right.** For the GNN, half of the static
-   persistent tracks and two thirds of the moving persistent ones are leakage within 1 m of the radar; for
+2. **"Static, so plausibly real scenery" (section 13's reading) is only partly right.** For the GNN, half of the static
+   persistent tracks and two thirds of the moving persistent ones are this residue, within 1 m of the radar; for
    RadarBench's tracker, 63 % of the static persistent ones sit at the last range bin (28.3 m), where echoes
-   from beyond the maximum range fold in. Both are reported, not counted against the bar.
-3. **Duplicates are limbs, not halves of a car.** 1,662 object-frames had an extra track on the object; 30 % of
+   from beyond the maximum range may fold in. Both are reported, not counted against the bar.
+3. **Most duplicates look like limbs, not halves of a car.** 1,662 object-frames had an extra track on the object; 30 % of
    these are a real neighbour (another labelled object), but the rest sit a median 0.56 m from the object's main
-   track, 19 dB weaker, with a radial velocity 1.9 m/s different: the swing of arms and legs (micro-Doppler).
+   track, 19 dB weaker, with a radial velocity 1.9 m/s different, as swinging arms and legs would give (micro-Doppler).
+   That is an inference from distance, strength and Doppler: the labels do not mark limbs.
    The merging rule asks for the same radial velocity (within 1 m/s), so it never joined 83 % of them.
 
 ### Iterations (tuning only)
 
-**Iteration 1** answered both causes with principled rules, using textbook constants and nothing fitted:
+**Iteration 1** answered both causes with principled rules, using textbook constants and nothing fitted ($\alpha$ and
+$\beta$ below are design inputs, not measured error rates):
 
 * **Wald's sequential test on the existing track score** (docs/tracking.md, section 8): confirm a tentative
   track only once, besides its 5 hits in 6 frames, its score has reached $\ln\frac{1-\beta}{\alpha} = 13.7$
   ($\alpha = 10^{-6}$, $\beta = 0.1$), and drop it as soon as the score falls below $\ln\frac{\beta}{1-\alpha} = -2.3$.
   (`confirm_score=13.7, delete_score=-2.3`.)
-* **Weak parts**: a tentative track within 1 m of a confirmed one whose echo is at least 6 dB weaker is a part
-  of that object, whatever its Doppler (`part_range=1.0, part_db=6.0`; 6 dB is the sidelobe rule's value).
+* **Weak parts**: a tentative track within 1 m of a confirmed one whose echo is at least 6 dB weaker is taken
+  for a part of that object, whatever its Doppler (`part_range=1.0, part_db=6.0`; 6 dB is the sidelobe rule's value).
 
 On tuning it passed every check: moving short-lived off-object tracks 0.584 → 0.195 per frame (−67 %),
 duplicates 0.212 → 0.055 per object (−74 %), coverage per class within +0.004, time to confirm unchanged,
@@ -3635,19 +3640,73 @@ passes otherwise.
 **Decision: failed.** On held-out every check passed except P1: the moving short-lived tracks fell by 30 %, not
 40 %. The options stay **opt-in**; RadarBench's tracker keeps its defaults (`Tracker()` and
 `raw_adc_awr1843.ROBUST_TRACKER` unchanged), and so does the GNN. The exam shows the same picture the other way
-round (P1 −41 %, P2 −30 %): a real, consistent improvement of 30-40 % on both targets, with no cost found in
-coverage, time to confirm or velocity, but not the 40 % on both that the bar asked for.
+round (P1 −41 %, P2 −30 %). The coverage, time-to-confirm and velocity checks passed, but they could not see a
+real cost of the weak-part rule, described next. One recording did lose coverage even by the bar's own measure:
+the short car recording cm1s000 fell from 0.653 to 0.587 (88 frames, too few to move the pooled figure).
 
-Why P1 fell short on held-out: there, only a quarter of the moving short-lived tracks sit within 1 m of the radar
-(half on tuning); the rest are at a median 12 m, where the score test and the part rule have little to say. The
-candidate removes most of the leakage ones (24 % → 5 % of the group). The remaining ones are either clutter that
+### What the bar could not see: the weak-part rule removes real people
+
+Two people can walk 0.8 m apart, and a person can stand 0.7 m from a car. If one echo is 6 dB weaker, the
+weak-part rule takes that person for a limb of the other and removes their track. The bar's metrics missed this for
+two reasons. An object counts as *covered* if **any** track is near it, so the neighbour's track covers both. And a
+second track near an object counts as a *duplicate*, even when it is the neighbour's own, so removing a real
+person's track improved the duplicate score.
+
+**In simulation** (share of frames in which the weaker object has a track of its own; 8 runs each):
+
+| scene | RadarBench today | frozen candidate | GNN today | GNN with the options |
+|---|---|---|---|---|
+| walker overtakes 0.8 m aside, 1.5 m/s faster, echo 3 dB weaker | 100 % | 100 % | 100 % | 100 % |
+| the same, 8 or 15 dB weaker | 100 % | **73 %** | 100 % | 100 % |
+| person passing 0.7 m from a car track, 1.5 m/s apart, 10 or 20 dB weaker | 100 % | **66 %** | 100 % | 100 % |
+| side by side 0.8 m apart at the same speed, 20 dB weaker | 1 % (already merged) | 0 % | 100 % | **62 %** |
+
+**On the TI recordings**, tracks and labelled objects paired one to one (a track may serve one object only, within
+1.5 m), over the object-frames with another labelled object less than 1 m away:
+
+| own track / object-frames | today | score test alone | weak-part rule alone | both (frozen) |
+|---|---|---|---|---|
+| RadarBench, tuning | 434 / 516 | 433 / 516 | **283 / 516** | 279 / 516 |
+| RadarBench, held-out | 27 / 54 | 27 / 54 | 27 / 54 | 27 / 54 |
+| RadarBench, exam | 11 / 40 | 12 / 40 | 12 / 40 | 12 / 40 |
+| GNN, tuning | 470 / 516 | 470 / 516 | **344 / 516** | 344 / 516 |
+| GNN, held-out | 34 / 54 | 34 / 54 | 33 / 54 | 33 / 54 |
+| GNN, exam | 31 / 40 | 31 / 40 | 31 / 40 | 31 / 40 |
+
+Nearly all of the loss is in one recording of people walking together (mlms003: 431 → 281 of 512). Held-out and
+exam hold too few such frames to confirm or rule out the loss. A caveat: some of the lost second tracks may have
+been limb echoes that happened to lie near the neighbour (in one pair of people there, the second track kept
+being restarted under a new number and was about 18 dB weaker), so the 151 lost object-frames are an upper estimate
+of real people lost. By the same argument, part of the −43 % in duplicates may be real neighbours removed.
+
+**The two rules did different jobs.** The score test alone gives nearly all of the P1 gain, without this loss; the
+weak-part rule alone gives the P2 gain, with it:
+
+| held-out | today | score test alone | weak-part rule alone | both (frozen) |
+|---|---|---|---|---|
+| off-object, moving, short-lived, per frame | 1.503 | 1.074 (−29 %) | 1.453 | 1.046 |
+| duplicates per object | 0.333 | 0.346 | 0.188 | 0.191 |
+
+These checks were made after the scoring and are not part of the bar; the recorded results above are unchanged
+(`tests/confirmation_retune_close_pairs.json`, `confirmation_retune.close_pairs`).
+
+**Without angle the weak-part rule does nothing.** As first scored it compared range alone there, so it could
+delete an object many metres away across the beam (simulated: a pedestrian 15 m from a car at the same range lost
+their track in every frame). It is now skipped for tracks without angle, in both trackers.
+
+### Why P1 fell short, and the GNN
+
+On held-out only a quarter of the moving short-lived tracks sit within 1 m of the radar (half on tuning); the
+group's median range is 12 m, where the score test has less to say. The candidate removes most of the near-radar
+ones (24 % → 5 % of the group). The remaining ones are either clutter that
 looks like a real mover for under a second or real but unlabelled movers; this study cannot tell them apart.
 
 **The GNN, opt-in layer (reported, not part of the rule).** `GNNTracker(confirm_score=13.7, delete_score=-2.3,
 part_range=1.0)`: held-out duplicates 0.589 → 0.456 per object, moving short-lived off-object tracks 1.56 → 1.40
-per frame (−10 %), coverage unchanged (0.956), velocity unchanged; exam −32 % duplicates, −10 % moving
-short-lived. Most of the GNN's off-object tracks are persistent leakage tracks at the radar, which get a hit every
-frame and so pass any persistence test; it has no sidelobe or merging rules.
+per frame (−10 %), coverage by the bar's any-track measure unchanged (0.956; see the loss of close
+neighbours above), velocity unchanged; exam −32 % duplicates, −10 % moving
+short-lived. On held-out about a third of the GNN's persistent off-object tracks are at the radar itself (half or
+more on tuning); they get a hit almost every frame and so pass any persistence test.
 
 **The GNN's port claim is untouched.** The three options default to `None`; with them off, `GNNTracker` runs the
 same code as before (the option branches are skipped). The tests that hold the claim pass unchanged: the golden
@@ -3666,19 +3725,22 @@ All numbers: `tests/confirmation_retune_results.json`; harness `radarbench.valid
 - **Time to confirm says little here**: the median is 0 frames almost everywhere, because most object passes
   begin when an object comes back into the camera's labels while its track is still alive. A first-appearance
   time would be more telling; it was not in the bar.
-- **More persistent static tracks** with the candidate (+11 % held-out, +27 % exam). Part of the rise is leakage at
-  the radar (held-out 0.09 → 0.27 per frame within 1 m): a leakage track that once had too low a score to be
-  confirmed waits as tentative and is confirmed later, once its score has grown.
+- **More persistent static tracks** with the candidate (+11 % held-out, +27 % exam). Part of the rise is the
+  residue at the radar (held-out 0.09 → 0.27 per frame within 1 m); the reason was not traced.
+- **The weak-part rule removes real people beside a stronger echo**, and the bar's coverage could not see it (above).
+- **$\alpha$ and $\beta$ are design inputs, not measured error rates.** Nothing here shows that one false track in
+  a million is confirmed or one real track in ten is dropped; that would need the density below to be right.
 - **The score's scale rests on `clutter_density` (1e-3) and `pd` (0.9)**, left at their defaults. They are not the
   TI radar's true values (about 9 detections per frame over the measurement space suggests a density several times
   higher), so 13.7 is a textbook threshold on a score whose zero point is only roughly right.
-- **The near-radar leakage itself is not removed.** About two detections per frame at 0 m reach both trackers;
+- **The near-zero-range residue itself is not removed.** 3.2 to 3.8 detections per frame reach both trackers;
   a minimum-range cut in the processing chain would remove them at the source. That is a change to the chain,
   outside this study.
 - **The range-edge tracks** (last range bin, 28.3 m) are counted as scenery; they may be real objects beyond the
   maximum range, folded in.
-- **CARRADA is no test of the score rule**: its detections have small fixed error bars, so the score always passes;
-  its scores are unchanged to 0.001.
+- **CARRADA is no test of the score rule**: its detections have small fixed error bars, so the score almost always passes
+  (false tracks 0.119 → 0.118 per frame, GOSPA 1.003 → 1.002, coverage unchanged). It is no test of the weak-part
+  rule either: its tracks have no angle, so the rule is off, and turning it on changes none of its scores.
 - **RadarScenes was not run** (two sequences on disk, slow on the shared cores).
 
 ---
@@ -3718,7 +3780,7 @@ All numbers: `tests/confirmation_retune_results.json`; harness `radarbench.valid
 | single-target filters ported from FilterPy vs FilterPy 2.0.0 (stable as a verified port) | simulation, TI AWR1843 77 GHz | 0 mismatches in 4,400 outputs (60,000 steps) and 28,098 real steps (fixed noise), worst 2.6e-10; RadarBench's own EKF, IMM and alpha-beta equal to FilterPy where the maths is the same |
 | per-detection error bars vs camera truth, held-out (RMS of error / error bar; 1 = honest) | TI AWR1843 77 GHz | range 1.00, Doppler 1.32 (was 180 and 2,406); 93 % and 97 % within two error bars; people over-, cars under-covered |
 | filter position / radial / 2-D velocity error vs camera, held-out single objects, fixed noise (reported, not claimed) | TI AWR1843 77 GHz | 0.38 m / 0.27 m/s / 0.60 m/s for every filter (raw detections 0.41 m / 0.28 m/s; chance 8.2 m / 2.7 m/s / 3.1 m/s); default unchanged (no evidence for a switch) |
-| track confirmation by track score + weak-part rule vs today's defaults, held-out (beta, opt-in: bar missed) | TI AWR1843 77 GHz | duplicates per object −43 %, off-object moving short-lived tracks −30 % (bar −40 % each; exam −30 % / −41 %); coverage, time to confirm and velocity (0.30 m/s radial, 0.60 m/s 2-D) unchanged |
+| track confirmation by track score + weak-part rule vs today's defaults, held-out (beta, opt-in: bar missed) | TI AWR1843 77 GHz | duplicates per object −43 %, off-object moving short-lived tracks −30 % (bar −40 % each; exam −30 % / −41 %); velocity 0.30 m/s radial, 0.60 m/s 2-D, unchanged; the weak-part rule loses real people beside a stronger echo (own track 434 → 283 of 516 close-pair object-frames, tuning) |
 
 Reproduce: every number on this page comes from `radarbench.validation`.
 `kth_saab.recording_table` + `cross_validate`;

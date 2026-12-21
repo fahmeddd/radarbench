@@ -476,21 +476,26 @@ _ENTRIES = [
         "(1.3-3.2 to 2.8-6.6 per frame). The TI comparisons with Stone Soup above used the old error bars, which "
         "choked Stone Soup's gate: with the new ones it covers the TI cyclist 0.98 (was 0.34), RadarBench 0.91. "
         "Confirmation re-tune (21 Dec 2026, docs/validation.md section 14; bar committed before any result, candidate "
-        "frozen before held-out): most short-lived off-object tracks sat at 0 m (the radar's own leakage) and most "
-        "duplicates were limbs' echoes (0.6 m away, 19 dB weaker, 1.9 m/s different Doppler). Opt-in Wald test on the "
+        "frozen before held-out): on tuning, most short-lived off-object tracks sat at 0 m on a fixed residue of the radar "
+        "itself (most likely transmitter leakage and/or DC, not separated; 3.2-3.8 detections per frame; on held-out "
+        "24 % of the moving and 34 % of the static ones), and most duplicates looked like limbs' echoes (0.6 m away, "
+        "19 dB weaker, 1.9 m/s different Doppler). Opt-in Wald test on the "
         "track score (confirm_score=13.7, delete_score=-2.3) plus a weak-part rule (part_range=1.0): TI held-out "
         "duplicates per object 0.333 to 0.191 (-43 %), off-object moving short-lived tracks 1.50 to 1.05 per frame "
-        "(-30 %; the bar asked for -40 %: failed, so they stay opt-in), coverage 0.805 to 0.802, time to confirm "
-        "unchanged, radial velocity |error| 0.325 to 0.303 m/s and 2-D 0.612 to 0.604 m/s; exam -30 % / -41 %; "
-        "CARRADA unchanged.",
+        "(-30 %; the bar asked for -40 %: failed, so they stay opt-in), any-track coverage 0.805 to 0.802, "
+        "radial velocity |error| 0.325 to 0.303 m/s and 2-D 0.612 to 0.604 m/s; exam -30 % / -41 %. "
+        "The weak-part rule removes real people beside a stronger echo, which that coverage cannot see: objects with a "
+        "labelled neighbour under 1 m away had their own track in 434 of 516 object-frames on tuning, 283 with the rule "
+        "(433 with the score test alone; some lost tracks may have been limbs).",
         to_prove="Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) "
                  "without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians "
                  "near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the "
                  "untouched final-exam recordings (blocked download); an independent review. Open item (ROADMAP): "
                  "fewer short-lived moving tracks away from labelled objects under the realistic error bars of 17 Dec "
                  "2026: the opt-in score confirmation and weak-part rule (section 14) reached -30 % held-out against "
-                 "a -40 % bar; another round needs fresh labelled recordings, and the leakage detections at 0 m "
-                 "should be removed in the processing chain first.",
+                 "a -40 % bar; another round should judge the two rules separately, with one-to-one coverage and a "
+                 "close-pairs guard, on fresh labelled recordings, after the near-zero-range residue is removed in the "
+                 "processing chain.",
         scope="The optional low-false-track tracker (make_tracker('radarbench') or radarbench.Tracker; the default "
               "is the GNN port, radarbench.tracking_gnn): range-Doppler(-angle) tracking of people, cyclists and "
               "cars from a fixed or car-mounted 77 GHz radar.",
@@ -515,7 +520,8 @@ _ENTRIES = [
                     "(about twice as many on TI) were re-tuned against a bar on 21 Dec 2026 (section 14): the "
                     "candidate rules missed the bar and are opt-in (confirm_score, delete_score, part_range), so the "
                     "defaults still confirm by M-of-N alone; their score's scale rests on default pd and "
-                    "clutter_density, not fitted to any radar. The tracking records "
+                    "clutter_density, not fitted to any radar, its alpha and beta are design inputs, not measured error "
+                    "rates, and part_range can remove a real object beside a stronger one. The tracking records "
                     "above (sections 10-11) use the old error bars and no guard (tracking_scores pins "
                     "uncertainty_model='crb' and RECORD_TRACKER) so that they reproduce; the guard alone moves them "
                     "by at most 0.02 in coverage (section 13).",
@@ -631,9 +637,10 @@ _ENTRIES = [
                     "is different (docs/validation.md section 13: held-out coverage 0.07-0.82 to 0.80-1.00, "
                     "tracks more than 2 m from every labelled object 3.6-6.9 to 9.8-15.4 per frame), reported "
                     "and not reviewed; section 14 found that on the TI tuning recordings half of its static and two "
-                    "thirds of its moving persistent off-object tracks sit within 1 m of the radar (leakage, not "
-                    "scenery). The opt-in confirm_score, delete_score and part_range options (21 Dec 2026, section "
-                    "14) are a RadarBench layer, not part of the port: off by default, and with them off the port "
+                    "thirds of its moving persistent off-object tracks sit within 1 m of the radar (a fixed "
+                    "residue of the radar itself, not scenery). The opt-in confirm_score, delete_score and part_range options (21 Dec 2026, section "
+                    "14) are a RadarBench layer, not part of the port (part_range can remove a real object beside a stronger "
+                    "one): off by default, and with them off the port "
                     "is unchanged (golden and Stone Soup lockstep tests pass unchanged).",
         evidence_type=REAL_DATA),
     _stable_pending(
