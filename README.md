@@ -1,20 +1,37 @@
 <p align="center">
-  <img src="docs/img/brand/radarbench_logo.png" alt="RadarBench logo: Blip the pixel robot at a lab bench with a wrench and an oscilloscope" width="720">
+  <img src="docs/img/brand/radarbench_logo.png" alt="RadarBench logo: Blip the pixel robot at a lab bench with a wrench and an oscilloscope" width="480">
 </p>
 
 # RadarBench — open-source radar toolkit
 
-RadarBench is an open-source radar signal-processing toolkit in pure Python and
-NumPy. It gives you a large set of small, independent, tested building
-blocks behind one consistent function-style API
-— waveforms, FFT processing, CFAR detection, angle finding, beamforming, point
-clouds, tracking, micro-Doppler, SAR, vital signs, ego-motion, and clutter,
-multipath and interference simulation — plus ready-made pipelines, readers for
-real radars and public datasets, and **RadarBench Studio**, a desktop app for
-A/B testing a new algorithm against the stock one.
+**Radar signal processing in pure Python and NumPy, from raw samples to tracked objects,
+with every result checked against the truth, for range *and* speed.**
 
-It is written to be learned from: every function's docstring and every
-tutorial explains *why* from the physics up, assuming no radar background.
+<p align="center">
+  <img src="docs/img/studio_ab.gif" alt="Animated RadarBench Studio window: a busy simulated street processed by two chains side by side; range-Doppler maps, CFAR thresholds, a top-down view and a metrics table update frame by frame" width="900">
+</p>
+<p align="center"><sub>RadarBench Studio comparing the stock CFAR detector (chain A, blue) with a trimmed-mean plug-in (chain B, orange) on the same simulated street: B finds 97 % of the targets, A 82 %.</sub></p>
+
+**New here? → [Start here](https://github.com/fahmeddd/radarbench/blob/main/docs/start_here.md)**:
+install, your first A/B comparison and your first ten lines of Python, in five minutes, no radar background needed.
+
+- **Honest labels.** Every part says how far to trust it: *alpha* (runs; numbers not yet trusted),
+  *beta* (matches theory and simulation) or **stable** (proven on real radar data, or pure maths).
+  The stable parts are being re-audited against a stricter ten-box bar; the evidence is listed
+  part by part in [What's proven, and what's not yet](https://fahmeddd.github.io/radarbench/maturity/).
+- **Verified methods.** Small, independent, tested building blocks behind one function-style API
+  (waveforms, FFTs, CFAR, angle finding, beamforming, tracking, micro-Doppler, SAR, vital signs,
+  clutter and interference). Every tutorial runs in the test suite and checks **velocity as well as
+  range** against the simulated truth; ported methods are checked against their reference code.
+- **Studio A/B.** A desktop app that runs a new algorithm next to the stock one on identical
+  frames and scores both against the truth, so you can see whether a change really helps.
+
+**Install.** *No Python:* download RadarBench Studio for Windows, macOS or Linux from the
+[Releases page](https://github.com/fahmeddd/radarbench/releases) (v0.4.0 appears there once it is
+published; until then, from the latest run of the
+[Studio installers workflow](https://github.com/fahmeddd/radarbench/actions/workflows/installers.yml)
+under **Artifacts**; see [Install Studio](#install-studio) for the Windows and macOS warnings).
+*Python 3.10+:* `pip install "git+https://github.com/fahmeddd/radarbench"` (PyPI is coming soon).
 
 **Created by [Fahim Ahmed](https://github.com/fahmeddd)**, an RF and microwave
 engineer. Fahim conceived RadarBench, set its scope and physics conventions,
@@ -23,14 +40,10 @@ reviewed its development. Developed with AI-assisted coding.
 
 - **Radar types:** FMCW, TDM-MIMO FMCW, pulsed (plain, LFM, NLFM, Barker / Frank / P4
   codes), stepped frequency, PMCW (code-division MIMO), CW Doppler
-- **Status:** an early (0.x) release. Every part is tagged *alpha* (runs; numbers not yet trusted),
-  *beta* (matches theory and simulation) or **stable** (proven on real radar data, or pure maths); the
-  stable parts are being re-audited against a stricter ten-box bar: see [What's proven, and what's not yet](https://fahmeddd.github.io/radarbench/maturity/)
-  and [RadarBench on real data](https://fahmeddd.github.io/radarbench/validation/)
 - **Dependency:** NumPy only (matplotlib for plots, PySide6 + pyqtgraph for Studio)
 - **License:** MIT · **Python:** 3.10+ · **Version:** 0.4.0
 - **Documentation site:** <https://fahmeddd.github.io/radarbench/>
-- **Docs in the repository:** [tutorials](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md), [theory](https://github.com/fahmeddd/radarbench/blob/main/docs/theory.md),
+- **Docs in the repository:** [start here](https://github.com/fahmeddd/radarbench/blob/main/docs/start_here.md), [tutorials](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md), [theory](https://github.com/fahmeddd/radarbench/blob/main/docs/theory.md),
   [supported radars](https://github.com/fahmeddd/radarbench/blob/main/docs/devices.md), [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/studio.md),
   [SAR guide](https://github.com/fahmeddd/radarbench/blob/main/docs/sar.md), [target injection guide](https://github.com/fahmeddd/radarbench/blob/main/docs/injection.md),
   [real-data results](https://github.com/fahmeddd/radarbench/blob/main/docs/validation.md), [what's proven](https://github.com/fahmeddd/radarbench/blob/main/docs/maturity.md),

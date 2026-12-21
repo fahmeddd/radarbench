@@ -34,6 +34,7 @@ exclude_docs: |
   devices_contract.md
 
 nav:
+  - Start here: start_here.md
   - Home: index.md
   - Tutorials:
       - Your first radar frame: tutorials/01_first_frame.md
