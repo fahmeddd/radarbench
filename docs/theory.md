@@ -167,6 +167,9 @@ noise. Distance includes velocity (`velocity_weight` m per m/s), so two objects
 side by side but moving differently stay separate. Cluster centroids are
 SNR-weighted and can be fed to the tracker as single detections.
 
+`ti_style.ti_style_points` is a second, opt-in chain that detects points the way TI documents for its own radars;
+[section 14 of the real-data page](validation.md) compares the two step by step.
+
 ---
 
 ## 9. Micro-Doppler (`microdoppler`)

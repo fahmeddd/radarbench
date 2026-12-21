@@ -593,6 +593,41 @@ def truth_partners(truth, rows, wf) -> np.ndarray:
     return partners(t, rows, wf)
 
 
+def golden_waveform(name: str):
+    """The two small waveforms of ``tests/point_cloud_golden.json``: 2 transmitters with an odd number of loops
+    (33, as the recordings have 255) and 3 transmitters with an elevated row, antennas numbered right to left."""
+    from ..waveforms import FMCW, TDMMIMO
+
+    n_tx, loops, sign = {"2tx_odd": (2, 33, 1), "3tx": (3, 32, -1)}[name]
+    base = FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, sample_rate=2e6, n_samples=64, n_chirps=n_tx * loops,
+                n_rx=4)
+    h = base.wavelength / 2
+    base = FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, sample_rate=2e6, n_samples=64, n_chirps=n_tx * loops,
+                n_rx=4, rx_positions=tuple((sign * i * h, 0.0) for i in range(4)))
+    tx = ((0.0, 0.0), (sign * 4 * h, 0.0), (sign * 2 * h, h))[:n_tx]
+    return TDMMIMO(base=base, tx_positions=tx)
+
+
+def golden_raw(samples) -> np.ndarray:
+    """Complex samples from the stored whole numbers (last axis: real, imaginary)."""
+    s = np.asarray(samples, dtype=float)
+    return s[..., 0] + 1j * s[..., 1]
+
+
+def reference_stages(raw, wf, op, n_cells: int = 12) -> dict:
+    """OpenRadar's intermediate numbers at the ``n_cells`` largest cells of its map: cells (range bin, signed
+    Doppler bin), antenna values before and after the Doppler compensation, and the log map."""
+    n_tx, n_d = _n_tx(wf), wf.n_pulses
+    win = op.Window.HANNING
+    det, aoa = op.doppler_processing(op.range_processing(_cube(raw, wf), window_type_1d=win), num_tx_antennas=n_tx,
+                                     window_type_2d=win)
+    r, k = np.unravel_index(np.argsort(det, axis=None)[::-1][:n_cells], det.shape)
+    k = np.mod(k + n_d // 2, n_d) - n_d // 2
+    ant = aoa[r, :, k % n_d]
+    comp = op.add_doppler_compensation(ant[:, :, None].copy(), n_tx, k.copy(), n_d)[:, :, 0]
+    return {"cells": np.column_stack([r, k]), "antennas": ant, "compensated": comp, "log_map": det[r, k % n_d]}
+
+
 def noise_only(wf, chains: dict, n_frames: int = 200, seed: int = 0) -> dict:
     """Points per frame of each chain on receiver noise alone: every point is false."""
     from ..simulate import simulate_frame

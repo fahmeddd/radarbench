@@ -545,3 +545,21 @@ redistributed with RadarBench; download them from their owners under their own l
 - Gao, Xing, Roy, Liu (2021). RAMP-CNN: a novel neural network for enhanced automotive radar object recognition. IEEE Sensors Journal 21(4). Dataset: Raw ADC data of 77 GHz mmWave radar for automotive object detection, IEEE DataPort, doi:10.21227/xm40-jx59 (format: github.com/Xiangyu-Gao/Raw_ADC_radar_dataset_for_automotive_object_detection, MIT). Used in `radarbench.validation.raw_adc_awr1843`.
 - Ouaknine, Newson, Rebut, Tupin, Pérez (2021). CARRADA dataset: camera and automotive radar with range-angle-Doppler annotations. ICPR 2020 (IEEE, 2021). Data under CC BY-NC-SA 4.0 (github.com/valeoai/carrada_dataset). Used in `radarbench.validation.carrada`.
 - Schellenberger, Shi, Steigleder, Malessa, Michler, Hameyer, Neumann, Lurz, Weigel, Ostgathe, Koelpin (2020). A dataset of clinically recorded radar vital signs with synchronised reference sensor signals. Scientific Data 7, 291. doi:10.1038/s41597-020-00629-5; data doi:10.6084/m9.figshare.12186516 (CC BY 4.0).
+
+## TI's mmWave chain and OpenRadar (compared with, not copied)
+
+Used in: `radarbench.ti_style`, `radarbench.validation.point_cloud_chain` and
+[section 14 of the real-data page](validation.md).
+
+- Texas Instruments, *MIMO Radar*, application report SWRA554A, 2017, revised July 2018,
+  https://www.ti.com/lit/an/swra554a/swra554a.pdf: virtual array, TDM-MIMO, the order of the steps.
+- Texas Instruments, *mmWave SDK User Guide*, version 03.06.00.00-LTS, 2021: the `cfarCfg`, `clutterRemoval`
+  and peak-grouping commands.
+- Texas Instruments, mmWave SDK training slides, SLYP721, https://www.ti.com/lit/ml/slyp721/slyp721.pdf: CFAR
+  first along Doppler, then along range.
+- MathWorks, "Create a Digital Twin of a TI mmWave Radar" (Radar Toolbox example): prints a TI demo
+  configuration, the source of the CFAR values.
+- E. Pan, J. Tang, D. Kosaka, R. Yao and A. Gupta, *OpenRadar*, 2019,
+  https://github.com/PreSenseRadar/OpenRadar (Apache License 2.0), commit 65bcd62: a third-party re-creation of
+  TI's chain in Python. RadarBench calls it for comparison and stores some of its outputs as test data; no code is
+  copied.
