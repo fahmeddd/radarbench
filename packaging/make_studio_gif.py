@@ -17,8 +17,9 @@ Run from the repository folder (needs the ``[studio]`` extra and Pillow):
     QT_QPA_PLATFORM=offscreen python packaging/make_studio_gif.py
     QT_QPA_PLATFORM=offscreen python packaging/make_studio_gif.py --frames 12 --stills docs/img/studio
 
-``--stills DIR`` also saves the full-size PNG used by docs/start_here.md,
-``start_here_1_setup.png`` (plug-in loaded, chain B set, before the run).
+``--stills DIR`` also saves the two full-size PNGs used by docs/start_here.md:
+``start_here_1_setup.png`` (plug-in loaded, chain B set, before the run, 1280 x 800) and
+``01_scenario_ab.png`` (the result at the scenario's default 8 frames, 1680 x 1050).
 """
 
 from __future__ import annotations
@@ -53,7 +54,7 @@ def main(argv=None) -> Path:
     ap.add_argument("--size", default="1280x800", help="window size before scaling")
     ap.add_argument("--width", type=int, default=900, help="GIF width in pixels")
     ap.add_argument("--ms", type=int, default=600, help="milliseconds per GIF frame")
-    ap.add_argument("--stills", type=Path, default=None, help="also save the full-size 'before' PNG here")
+    ap.add_argument("--stills", type=Path, default=None, help="also save the full-size before/after PNGs here")
     args = ap.parse_args(argv)
     args.out = args.out.resolve()
     args.stills = args.stills.resolve() if args.stills else None
@@ -140,6 +141,14 @@ def _render(args) -> Path:
     gif[0].save(args.out, save_all=True, append_images=gif[1:], duration=durations, loop=0, optimize=True)
     print(f"saved {args.out} ({n + 1} frames, {args.out.stat().st_size / 1e6:.2f} MB)")
     win.close()
+
+    if args.stills:
+        # The full-size A/B result used by Start here step 5 and the README's Studio section:
+        # the same chains at the scenario's default frame count (8), middle frame, 1680 x 1050.
+        code = app.screenshot(args.stills / "01_scenario_ab.png", plugin_dir=Path("plugins"),
+                              scenario=args.scenario, spec_b=core.parse_chain_arg("cfar=trimmed_mean"))
+        if code:
+            raise SystemExit("could not save 01_scenario_ab.png")
     return args.out
 
 

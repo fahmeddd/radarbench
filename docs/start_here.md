@@ -82,7 +82,7 @@ throws away the loudest surroundings before averaging.
 
 1. **Pick a scene.** Start Studio. In the **Source** box, set **Scenario** to
    `crowded_street_77ghz`: a 77 GHz car radar looking at a busy street with close pairs of
-   targets.
+   targets. Leave **Frames** at *scenario default* (8 frames).
 2. **Load the plug-in.** Click **Open plugin...** and choose
    `examples/plugins/trimmed_mean_cfar.py` (from the repository; with the installed app,
    download that one file first). The log says `loaded trimmed_mean_cfar.py: cfar/trimmed_mean`.
@@ -93,8 +93,9 @@ throws away the loudest surroundings before averaging.
 
 4. **Run.** Click **Run A vs B**. Frames appear as they are processed.
 5. **Read the result.** In the **Metrics** table, B finds every target (`pd` 1.000) where
-   A misses some (`pd` about 0.82), with no extra false alarms. Use **▶**, **‹ ›** or the
-   slider to step through the frames.
+   A misses some (`pd` 0.818, 72 of 88 target-frames), with no extra false alarms. Use **▶**,
+   **‹ ›** or the slider to step through the frames. A longer run gives slightly different
+   numbers: the 14-frame animation on the README has B at about 97 % and A at about 82 %.
 
     ![Studio after the run: B finds every target, A misses two](img/studio/01_scenario_ab.png)
 
