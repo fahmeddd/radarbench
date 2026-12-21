@@ -1,0 +1,2826 @@
+{
+ "what": "Results of the confirmation re-tune (docs/validation.md section 14; bar tests/confirmation_retune_bar.json, frozen candidate tests/confirmation_retune_frozen.json). Pooled scores from radarbench.validation.confirmation_retune.pooled; each metric (value, low, high) with 95 % cluster-bootstrap intervals (2000 draws).",
+ "ti": {
+  "tuning": {
+   "radarbench_today": {
+    "object_frames": 10863,
+    "frames": 5368,
+    "person": {
+     "passes": 51,
+     "visible": 5209,
+     "coverage": [
+      0.8028,
+      0.677,
+      0.8964
+     ],
+     "duplicates_per_object": [
+      0.3014,
+      0.2034,
+      0.4106
+     ],
+     "radial_velocity_abs_error": [
+      0.2676,
+      0.2093,
+      0.3534
+     ],
+     "radial_velocity_bias": [
+      -0.0362,
+      -0.0926,
+      -0.0049
+     ],
+     "velocity_2d_error": [
+      0.4834,
+      0.4222,
+      0.5965
+     ],
+     "velocity_frames": 2925,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "cyclist": {
+     "passes": 41,
+     "visible": 2736,
+     "coverage": [
+      0.8322,
+      0.6647,
+      0.8883
+     ],
+     "duplicates_per_object": [
+      0.1301,
+      0.0544,
+      0.1968
+     ],
+     "radial_velocity_abs_error": [
+      0.3627,
+      0.3115,
+      0.4781
+     ],
+     "radial_velocity_bias": [
+      0.0258,
+      -0.0715,
+      0.1399
+     ],
+     "velocity_2d_error": [
+      0.6989,
+      0.5895,
+      0.9316
+     ],
+     "velocity_frames": 1478,
+     "time_to_confirm_frames": [
+      12.0,
+      1.0,
+      24.0
+     ]
+    },
+    "car": {
+     "passes": 16,
+     "visible": 1447,
+     "coverage": [
+      0.7284,
+      0.5319,
+      0.8046
+     ],
+     "duplicates_per_object": [
+      0.0737,
+      0.0,
+      0.1002
+     ],
+     "radial_velocity_abs_error": [
+      0.5534,
+      0.1616,
+      1.1948
+     ],
+     "radial_velocity_bias": [
+      0.2206,
+      -1.1948,
+      0.4894
+     ],
+     "velocity_2d_error": [
+      0.6376,
+      0.4951,
+      1.9183
+     ],
+     "velocity_frames": 41,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      12.0
+     ]
+    },
+    "all": {
+     "passes": 113,
+     "visible": 9594,
+     "coverage": [
+      0.8007,
+      0.7155,
+      0.8609
+     ],
+     "duplicates_per_object": [
+      0.2124,
+      0.146,
+      0.2834
+     ],
+     "radial_velocity_abs_error": [
+      0.3055,
+      0.2445,
+      0.3702
+     ],
+     "radial_velocity_bias": [
+      -0.0251,
+      -0.0641,
+      0.0222
+     ],
+     "velocity_2d_error": [
+      0.5602,
+      0.4795,
+      0.6683
+     ],
+     "velocity_frames": 4531,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "off_static_short": [
+     0.9091,
+     0.842,
+     0.9727
+    ],
+    "off_static_persistent": [
+     0.6481,
+     0.5472,
+     0.7501
+    ],
+    "off_moving_short": [
+     0.5844,
+     0.537,
+     0.6311
+    ],
+    "off_moving_persistent": [
+     0.1803,
+     0.1256,
+     0.2415
+    ],
+    "off_object": [
+     2.3219,
+     2.1973,
+     2.4484
+    ],
+    "gospa": [
+     3.9208,
+     3.6951,
+     4.1783
+    ]
+   },
+   "radarbench_candidate": {
+    "object_frames": 10863,
+    "frames": 5368,
+    "person": {
+     "passes": 51,
+     "visible": 5209,
+     "coverage": [
+      0.8067,
+      0.6778,
+      0.8972
+     ],
+     "duplicates_per_object": [
+      0.0476,
+      0.0278,
+      0.074
+     ],
+     "radial_velocity_abs_error": [
+      0.2521,
+      0.2073,
+      0.3334
+     ],
+     "radial_velocity_bias": [
+      -0.0134,
+      -0.0617,
+      0.0119
+     ],
+     "velocity_2d_error": [
+      0.4686,
+      0.4129,
+      0.5667
+     ],
+     "velocity_frames": 2923,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "cyclist": {
+     "passes": 41,
+     "visible": 2736,
+     "coverage": [
+      0.8315,
+      0.6611,
+      0.8878
+     ],
+     "duplicates_per_object": [
+      0.0599,
+      0.0236,
+      0.0936
+     ],
+     "radial_velocity_abs_error": [
+      0.352,
+      0.3106,
+      0.4635
+     ],
+     "radial_velocity_bias": [
+      0.008,
+      -0.1072,
+      0.1224
+     ],
+     "velocity_2d_error": [
+      0.6978,
+      0.5859,
+      0.9441
+     ],
+     "velocity_frames": 1473,
+     "time_to_confirm_frames": [
+      12.0,
+      1.0,
+      24.0
+     ]
+    },
+    "car": {
+     "passes": 16,
+     "visible": 1447,
+     "coverage": [
+      0.7298,
+      0.5319,
+      0.8067
+     ],
+     "duplicates_per_object": [
+      0.0762,
+      0.0,
+      0.1036
+     ],
+     "radial_velocity_abs_error": [
+      0.5534,
+      0.1616,
+      1.1948
+     ],
+     "radial_velocity_bias": [
+      0.2206,
+      -1.1948,
+      0.4894
+     ],
+     "velocity_2d_error": [
+      0.6468,
+      0.4951,
+      1.9183
+     ],
+     "velocity_frames": 41,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      12.0
+     ]
+    },
+    "all": {
+     "passes": 113,
+     "visible": 9594,
+     "coverage": [
+      0.8027,
+      0.7172,
+      0.8623
+     ],
+     "duplicates_per_object": [
+      0.0549,
+      0.0358,
+      0.0745
+     ],
+     "radial_velocity_abs_error": [
+      0.2893,
+      0.2401,
+      0.3491
+     ],
+     "radial_velocity_bias": [
+      -0.0102,
+      -0.0467,
+      0.0251
+     ],
+     "velocity_2d_error": [
+      0.5443,
+      0.4692,
+      0.642
+     ],
+     "velocity_frames": 4523,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "off_static_short": [
+     0.3718,
+     0.3161,
+     0.4332
+    ],
+    "off_static_persistent": [
+     0.8148,
+     0.7038,
+     0.9228
+    ],
+    "off_moving_short": [
+     0.1949,
+     0.1614,
+     0.229
+    ],
+    "off_moving_persistent": [
+     0.1896,
+     0.1403,
+     0.2465
+    ],
+    "off_object": [
+     1.5712,
+     1.4312,
+     1.7106
+    ],
+    "gospa": [
+     3.0304,
+     2.7851,
+     3.3016
+    ]
+   },
+   "gnn_today": {
+    "object_frames": 10863,
+    "frames": 5368,
+    "person": {
+     "passes": 51,
+     "visible": 5209,
+     "coverage": [
+      0.9925,
+      0.9861,
+      0.9959
+     ],
+     "duplicates_per_object": [
+      0.343,
+      0.2369,
+      0.4805
+     ],
+     "radial_velocity_abs_error": [
+      0.2418,
+      0.2006,
+      0.3046
+     ],
+     "radial_velocity_bias": [
+      -0.0277,
+      -0.078,
+      -0.0003
+     ],
+     "velocity_2d_error": [
+      0.4201,
+      0.3761,
+      0.5081
+     ],
+     "velocity_frames": 3503,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "cyclist": {
+     "passes": 41,
+     "visible": 2736,
+     "coverage": [
+      0.9419,
+      0.8724,
+      0.9666
+     ],
+     "duplicates_per_object": [
+      0.3445,
+      0.1866,
+      0.4723
+     ],
+     "radial_velocity_abs_error": [
+      0.3703,
+      0.2881,
+      0.5
+     ],
+     "radial_velocity_bias": [
+      0.0003,
+      -0.081,
+      0.079
+     ],
+     "velocity_2d_error": [
+      0.6336,
+      0.5648,
+      0.8326
+     ],
+     "velocity_frames": 1583,
+     "time_to_confirm_frames": [
+      1.0,
+      0.0,
+      9.0
+     ]
+    },
+    "car": {
+     "passes": 16,
+     "visible": 1447,
+     "coverage": [
+      0.9475,
+      0.8168,
+      0.9759
+     ],
+     "duplicates_per_object": [
+      0.2183,
+      0.0208,
+      0.3007
+     ],
+     "radial_velocity_abs_error": [
+      0.642,
+      0.2631,
+      1.2834
+     ],
+     "radial_velocity_bias": [
+      0.4033,
+      -1.2834,
+      0.55
+     ],
+     "velocity_2d_error": [
+      0.8165,
+      0.7238,
+      1.1295
+     ],
+     "velocity_frames": 61,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "all": {
+     "passes": 113,
+     "visible": 9594,
+     "coverage": [
+      0.9712,
+      0.9557,
+      0.9807
+     ],
+     "duplicates_per_object": [
+      0.3196,
+      0.237,
+      0.4017
+     ],
+     "radial_velocity_abs_error": [
+      0.2771,
+      0.2311,
+      0.3409
+     ],
+     "radial_velocity_bias": [
+      -0.0236,
+      -0.0615,
+      0.0016
+     ],
+     "velocity_2d_error": [
+      0.4887,
+      0.4212,
+      0.5786
+     ],
+     "velocity_frames": 5257,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "off_static_short": [
+     0.7411,
+     0.6321,
+     0.8655
+    ],
+    "off_static_persistent": [
+     5.1481,
+     4.9842,
+     5.3098
+    ],
+    "off_moving_short": [
+     0.4212,
+     0.3621,
+     0.4854
+    ],
+    "off_moving_persistent": [
+     1.5946,
+     1.5001,
+     1.6939
+    ],
+    "off_object": [
+     7.905,
+     7.7169,
+     8.1116
+    ],
+    "gospa": [
+     9.5125,
+     9.2119,
+     9.8417
+    ]
+   },
+   "gnn_opt_in": {
+    "object_frames": 10863,
+    "frames": 5368,
+    "person": {
+     "passes": 51,
+     "visible": 5209,
+     "coverage": [
+      0.991,
+      0.9826,
+      0.9954
+     ],
+     "duplicates_per_object": [
+      0.0878,
+      0.0493,
+      0.1522
+     ],
+     "radial_velocity_abs_error": [
+      0.2263,
+      0.1926,
+      0.2818
+     ],
+     "radial_velocity_bias": [
+      -0.0215,
+      -0.0693,
+      0.0051
+     ],
+     "velocity_2d_error": [
+      0.4098,
+      0.3643,
+      0.4877
+     ],
+     "velocity_frames": 3503,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "cyclist": {
+     "passes": 41,
+     "visible": 2736,
+     "coverage": [
+      0.9412,
+      0.872,
+      0.9655
+     ],
+     "duplicates_per_object": [
+      0.1947,
+      0.0668,
+      0.3034
+     ],
+     "radial_velocity_abs_error": [
+      0.3492,
+      0.2931,
+      0.4947
+     ],
+     "radial_velocity_bias": [
+      0.0015,
+      -0.1041,
+      0.0847
+     ],
+     "velocity_2d_error": [
+      0.6178,
+      0.5613,
+      0.8326
+     ],
+     "velocity_frames": 1580,
+     "time_to_confirm_frames": [
+      1.0,
+      0.0,
+      9.0
+     ]
+    },
+    "car": {
+     "passes": 16,
+     "visible": 1447,
+     "coverage": [
+      0.9475,
+      0.8168,
+      0.9759
+     ],
+     "duplicates_per_object": [
+      0.2176,
+      0.0208,
+      0.3007
+     ],
+     "radial_velocity_abs_error": [
+      0.642,
+      0.2631,
+      1.2834
+     ],
+     "radial_velocity_bias": [
+      0.4033,
+      -1.2834,
+      0.55
+     ],
+     "velocity_2d_error": [
+      0.8165,
+      0.7238,
+      1.1295
+     ],
+     "velocity_frames": 61,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "all": {
+     "passes": 113,
+     "visible": 9594,
+     "coverage": [
+      0.9702,
+      0.9544,
+      0.9798
+     ],
+     "duplicates_per_object": [
+      0.1386,
+      0.078,
+      0.2034
+     ],
+     "radial_velocity_abs_error": [
+      0.2627,
+      0.2212,
+      0.3164
+     ],
+     "radial_velocity_bias": [
+      -0.0167,
+      -0.0572,
+      0.0103
+     ],
+     "velocity_2d_error": [
+      0.473,
+      0.4112,
+      0.5543
+     ],
+     "velocity_frames": 5254,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "off_static_short": [
+     0.7031,
+     0.5935,
+     0.8277
+    ],
+    "off_static_persistent": [
+     5.0276,
+     4.8622,
+     5.1937
+    ],
+    "off_moving_short": [
+     0.3363,
+     0.2861,
+     0.3913
+    ],
+    "off_moving_persistent": [
+     1.4933,
+     1.3983,
+     1.5928
+    ],
+    "off_object": [
+     7.5602,
+     7.3734,
+     7.7619
+    ],
+    "gospa": [
+     8.9566,
+     8.6707,
+     9.2736
+    ]
+   }
+  },
+  "held_out": {
+   "radarbench_today": {
+    "object_frames": 11756,
+    "frames": 4700,
+    "person": {
+     "passes": 23,
+     "visible": 3661,
+     "coverage": [
+      0.9795,
+      0.9427,
+      0.9955
+     ],
+     "duplicates_per_object": [
+      0.0795,
+      0.0414,
+      0.096
+     ],
+     "radial_velocity_abs_error": [
+      0.1944,
+      0.1729,
+      0.2412
+     ],
+     "radial_velocity_bias": [
+      -0.0043,
+      -0.042,
+      0.0219
+     ],
+     "velocity_2d_error": [
+      0.4338,
+      0.3969,
+      0.5228
+     ],
+     "velocity_frames": 2941,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "cyclist": {
+     "passes": 31,
+     "visible": 2925,
+     "coverage": [
+      0.8031,
+      0.6449,
+      0.9543
+     ],
+     "duplicates_per_object": [
+      0.1876,
+      0.0476,
+      0.3921
+     ],
+     "radial_velocity_abs_error": [
+      0.4246,
+      0.3686,
+      0.4998
+     ],
+     "radial_velocity_bias": [
+      0.0625,
+      -0.0488,
+      0.2139
+     ],
+     "velocity_2d_error": [
+      0.6386,
+      0.5631,
+      0.8055
+     ],
+     "velocity_frames": 1440,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "car": {
+     "passes": 79,
+     "visible": 2838,
+     "coverage": [
+      0.5803,
+      0.4401,
+      0.7176
+     ],
+     "duplicates_per_object": [
+      1.0341,
+      0.8132,
+      1.2205
+     ],
+     "radial_velocity_abs_error": [
+      1.005,
+      0.8171,
+      1.2316
+     ],
+     "radial_velocity_bias": [
+      -0.1912,
+      -0.3937,
+      0.0537
+     ],
+     "velocity_2d_error": [
+      1.8769,
+      1.6386,
+      2.1641
+     ],
+     "velocity_frames": 1240,
+     "time_to_confirm_frames": [
+      1.0,
+      0.0,
+      6.0
+     ]
+    },
+    "all": {
+     "passes": 135,
+     "visible": 9462,
+     "coverage": [
+      0.8052,
+      0.7035,
+      0.8804
+     ],
+     "duplicates_per_object": [
+      0.3332,
+      0.2137,
+      0.5069
+     ],
+     "radial_velocity_abs_error": [
+      0.3246,
+      0.2505,
+      0.4922
+     ],
+     "radial_velocity_bias": [
+      -0.0059,
+      -0.0522,
+      0.0299
+     ],
+     "velocity_2d_error": [
+      0.6122,
+      0.5148,
+      0.8433
+     ],
+     "velocity_frames": 5649,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "off_static_short": [
+     1.4526,
+     1.3177,
+     1.5926
+    ],
+    "off_static_persistent": [
+     1.3153,
+     1.1893,
+     1.4406
+    ],
+    "off_moving_short": [
+     1.5032,
+     1.3401,
+     1.6727
+    ],
+    "off_moving_persistent": [
+     0.7755,
+     0.6564,
+     0.8932
+    ],
+    "off_object": [
+     5.0466,
+     4.7249,
+     5.3722
+    ],
+    "gospa": [
+     7.3609,
+     6.9902,
+     7.7335
+    ]
+   },
+   "radarbench_candidate": {
+    "object_frames": 11756,
+    "frames": 4700,
+    "person": {
+     "passes": 23,
+     "visible": 3661,
+     "coverage": [
+      0.9798,
+      0.9433,
+      0.9955
+     ],
+     "duplicates_per_object": [
+      0.0092,
+      0.0033,
+      0.0198
+     ],
+     "radial_velocity_abs_error": [
+      0.1896,
+      0.1701,
+      0.2383
+     ],
+     "radial_velocity_bias": [
+      -0.0007,
+      -0.041,
+      0.0231
+     ],
+     "velocity_2d_error": [
+      0.4299,
+      0.3941,
+      0.5218
+     ],
+     "velocity_frames": 2942,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "cyclist": {
+     "passes": 31,
+     "visible": 2925,
+     "coverage": [
+      0.7956,
+      0.6417,
+      0.9438
+     ],
+     "duplicates_per_object": [
+      0.1093,
+      0.0217,
+      0.2385
+     ],
+     "radial_velocity_abs_error": [
+      0.4241,
+      0.3558,
+      0.4811
+     ],
+     "radial_velocity_bias": [
+      0.0094,
+      -0.0727,
+      0.1627
+     ],
+     "velocity_2d_error": [
+      0.6388,
+      0.5715,
+      0.7815
+     ],
+     "velocity_frames": 1435,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "car": {
+     "passes": 79,
+     "visible": 2838,
+     "coverage": [
+      0.5789,
+      0.4415,
+      0.7154
+     ],
+     "duplicates_per_object": [
+      0.6826,
+      0.5245,
+      0.815
+     ],
+     "radial_velocity_abs_error": [
+      0.8019,
+      0.6383,
+      1.0293
+     ],
+     "radial_velocity_bias": [
+      0.0427,
+      -0.2085,
+      0.259
+     ],
+     "velocity_2d_error": [
+      1.7578,
+      1.509,
+      2.1278
+     ],
+     "velocity_frames": 1224,
+     "time_to_confirm_frames": [
+      1.0,
+      0.0,
+      6.0
+     ]
+    },
+    "all": {
+     "passes": 135,
+     "visible": 9462,
+     "coverage": [
+      0.8025,
+      0.7007,
+      0.878
+     ],
+     "duplicates_per_object": [
+      0.1905,
+      0.1087,
+      0.3104
+     ],
+     "radial_velocity_abs_error": [
+      0.3031,
+      0.24,
+      0.45
+     ],
+     "radial_velocity_bias": [
+      0.0037,
+      -0.0347,
+      0.0479
+     ],
+     "velocity_2d_error": [
+      0.6042,
+      0.5074,
+      0.827
+     ],
+     "velocity_frames": 5628,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "off_static_short": [
+     1.1455,
+     1.0148,
+     1.2848
+    ],
+    "off_static_persistent": [
+     1.4545,
+     1.3258,
+     1.5806
+    ],
+    "off_moving_short": [
+     1.046,
+     0.883,
+     1.2202
+    ],
+    "off_moving_persistent": [
+     0.81,
+     0.696,
+     0.9282
+    ],
+    "off_object": [
+     4.456,
+     4.1611,
+     4.7722
+    ],
+    "gospa": [
+     6.5204,
+     6.1833,
+     6.852
+    ]
+   },
+   "gnn_today": {
+    "object_frames": 11756,
+    "frames": 4700,
+    "person": {
+     "passes": 23,
+     "visible": 3661,
+     "coverage": [
+      0.9967,
+      0.9883,
+      0.9995
+     ],
+     "duplicates_per_object": [
+      0.1546,
+      0.106,
+      0.1988
+     ],
+     "radial_velocity_abs_error": [
+      0.1989,
+      0.1788,
+      0.2543
+     ],
+     "radial_velocity_bias": [
+      -0.0124,
+      -0.0532,
+      0.0204
+     ],
+     "velocity_2d_error": [
+      0.4356,
+      0.3918,
+      0.5387
+     ],
+     "velocity_frames": 2982,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "cyclist": {
+     "passes": 31,
+     "visible": 2925,
+     "coverage": [
+      0.9983,
+      0.9966,
+      0.9997
+     ],
+     "duplicates_per_object": [
+      0.4608,
+      0.2942,
+      0.6769
+     ],
+     "radial_velocity_abs_error": [
+      0.3744,
+      0.3256,
+      0.464
+     ],
+     "radial_velocity_bias": [
+      0.0563,
+      0.0046,
+      0.1073
+     ],
+     "velocity_2d_error": [
+      0.6184,
+      0.5346,
+      0.7736
+     ],
+     "velocity_frames": 1975,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "car": {
+     "passes": 79,
+     "visible": 2838,
+     "coverage": [
+      0.8594,
+      0.8055,
+      0.9106
+     ],
+     "duplicates_per_object": [
+      1.2909,
+      0.896,
+      1.6614
+     ],
+     "radial_velocity_abs_error": [
+      1.0037,
+      0.7873,
+      1.4354
+     ],
+     "radial_velocity_bias": [
+      -0.151,
+      -0.4148,
+      0.0931
+     ],
+     "velocity_2d_error": [
+      1.921,
+      1.6296,
+      2.397
+     ],
+     "velocity_frames": 1348,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "all": {
+     "passes": 135,
+     "visible": 9462,
+     "coverage": [
+      0.9556,
+      0.9271,
+      0.9753
+     ],
+     "duplicates_per_object": [
+      0.5885,
+      0.4123,
+      0.8357
+     ],
+     "radial_velocity_abs_error": [
+      0.3163,
+      0.2493,
+      0.4582
+     ],
+     "radial_velocity_bias": [
+      -0.0043,
+      -0.0354,
+      0.028
+     ],
+     "velocity_2d_error": [
+      0.6122,
+      0.5146,
+      0.8055
+     ],
+     "velocity_frames": 6330,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "off_static_short": [
+     1.7804,
+     1.6182,
+     1.9474
+    ],
+    "off_static_persistent": [
+     6.7674,
+     6.377,
+     7.1347
+    ],
+    "off_moving_short": [
+     1.5572,
+     1.3754,
+     1.7612
+    ],
+    "off_moving_persistent": [
+     3.4079,
+     3.1252,
+     3.7185
+    ],
+    "off_object": [
+     13.513,
+     13.0104,
+     13.9911
+    ],
+    "gospa": [
+     16.2849,
+     15.7692,
+     16.8191
+    ]
+   },
+   "gnn_opt_in": {
+    "object_frames": 11756,
+    "frames": 4700,
+    "person": {
+     "passes": 23,
+     "visible": 3661,
+     "coverage": [
+      0.9967,
+      0.9883,
+      0.9995
+     ],
+     "duplicates_per_object": [
+      0.0717,
+      0.0291,
+      0.1318
+     ],
+     "radial_velocity_abs_error": [
+      0.1959,
+      0.1764,
+      0.2516
+     ],
+     "radial_velocity_bias": [
+      -0.0021,
+      -0.0436,
+      0.0283
+     ],
+     "velocity_2d_error": [
+      0.4312,
+      0.3872,
+      0.5343
+     ],
+     "velocity_frames": 2982,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "cyclist": {
+     "passes": 31,
+     "visible": 2925,
+     "coverage": [
+      0.9979,
+      0.9962,
+      0.9995
+     ],
+     "duplicates_per_object": [
+      0.3395,
+      0.183,
+      0.5352
+     ],
+     "radial_velocity_abs_error": [
+      0.3615,
+      0.3215,
+      0.4375
+     ],
+     "radial_velocity_bias": [
+      0.0563,
+      0.002,
+      0.1086
+     ],
+     "velocity_2d_error": [
+      0.6107,
+      0.5297,
+      0.7469
+     ],
+     "velocity_frames": 1974,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "car": {
+     "passes": 79,
+     "visible": 2838,
+     "coverage": [
+      0.8594,
+      0.8055,
+      0.9106
+     ],
+     "duplicates_per_object": [
+      1.0948,
+      0.7484,
+      1.4244
+     ],
+     "radial_velocity_abs_error": [
+      0.9361,
+      0.7345,
+      1.3773
+     ],
+     "radial_velocity_bias": [
+      -0.1204,
+      -0.2873,
+      0.1193
+     ],
+     "velocity_2d_error": [
+      1.8923,
+      1.5649,
+      2.3695
+     ],
+     "velocity_frames": 1348,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "all": {
+     "passes": 135,
+     "visible": 9462,
+     "coverage": [
+      0.9555,
+      0.927,
+      0.9751
+     ],
+     "duplicates_per_object": [
+      0.4563,
+      0.2959,
+      0.6806
+     ],
+     "radial_velocity_abs_error": [
+      0.3042,
+      0.2457,
+      0.4444
+     ],
+     "radial_velocity_bias": [
+      0.004,
+      -0.0274,
+      0.034
+     ],
+     "velocity_2d_error": [
+      0.6015,
+      0.5072,
+      0.7752
+     ],
+     "velocity_frames": 6329,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "off_static_short": [
+     1.7145,
+     1.5669,
+     1.8648
+    ],
+    "off_static_persistent": [
+     6.5957,
+     6.2077,
+     6.9681
+    ],
+    "off_moving_short": [
+     1.4006,
+     1.2233,
+     1.5988
+    ],
+    "off_moving_persistent": [
+     3.2119,
+     2.9325,
+     3.5189
+    ],
+    "off_object": [
+     12.9228,
+     12.4302,
+     13.4127
+    ],
+    "gospa": [
+     15.403,
+     14.9079,
+     15.9228
+    ]
+   }
+  },
+  "exam": {
+   "radarbench_today": {
+    "object_frames": 10601,
+    "frames": 5550,
+    "person": {
+     "passes": 45,
+     "visible": 4219,
+     "coverage": [
+      0.7869,
+      0.6657,
+      0.8875
+     ],
+     "duplicates_per_object": [
+      0.1246,
+      0.0658,
+      0.1995
+     ],
+     "radial_velocity_abs_error": [
+      0.3813,
+      0.2641,
+      0.5696
+     ],
+     "radial_velocity_bias": [
+      -0.0101,
+      -0.0852,
+      0.1106
+     ],
+     "velocity_2d_error": [
+      0.5938,
+      0.5146,
+      0.7256
+     ],
+     "velocity_frames": 1839,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "cyclist": {
+     "passes": 30,
+     "visible": 1933,
+     "coverage": [
+      0.9679,
+      0.9336,
+      0.993
+     ],
+     "duplicates_per_object": [
+      0.2732,
+      0.1226,
+      0.4047
+     ],
+     "radial_velocity_abs_error": [
+      0.394,
+      0.3078,
+      0.4867
+     ],
+     "radial_velocity_bias": [
+      0.0097,
+      -0.1057,
+      0.0974
+     ],
+     "velocity_2d_error": [
+      0.8936,
+      0.7714,
+      1.1388
+     ],
+     "velocity_frames": 1490,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "car": {
+     "passes": 44,
+     "visible": 1352,
+     "coverage": [
+      0.7308,
+      0.5209,
+      0.887
+     ],
+     "duplicates_per_object": [
+      0.3053,
+      0.0628,
+      0.5654
+     ],
+     "radial_velocity_abs_error": [
+      0.4484,
+      0.316,
+      1.4102
+     ],
+     "radial_velocity_bias": [
+      0.1977,
+      -0.0548,
+      0.6194
+     ],
+     "velocity_2d_error": [
+      0.986,
+      0.763,
+      2.1132
+     ],
+     "velocity_frames": 568,
+     "time_to_confirm_frames": [
+      1.0,
+      0.0,
+      5.0
+     ]
+    },
+    "all": {
+     "passes": 125,
+     "visible": 7989,
+     "coverage": [
+      0.8336,
+      0.7551,
+      0.8942
+     ],
+     "duplicates_per_object": [
+      0.2332,
+      0.1555,
+      0.3198
+     ],
+     "radial_velocity_abs_error": [
+      0.4056,
+      0.3338,
+      0.4893
+     ],
+     "radial_velocity_bias": [
+      0.0466,
+      -0.0312,
+      0.1215
+     ],
+     "velocity_2d_error": [
+      0.7736,
+      0.672,
+      0.8979
+     ],
+     "velocity_frames": 4259,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "off_static_short": [
+     1.1198,
+     1.039,
+     1.2025
+    ],
+    "off_static_persistent": [
+     1.0856,
+     0.9646,
+     1.2213
+    ],
+    "off_moving_short": [
+     1.3029,
+     1.1357,
+     1.486
+    ],
+    "off_moving_persistent": [
+     0.5463,
+     0.4359,
+     0.6702
+    ],
+    "off_object": [
+     4.0546,
+     3.725,
+     4.3916
+    ],
+    "gospa": [
+     5.576,
+     5.2311,
+     5.9479
+    ]
+   },
+   "radarbench_candidate": {
+    "object_frames": 10601,
+    "frames": 5550,
+    "person": {
+     "passes": 45,
+     "visible": 4219,
+     "coverage": [
+      0.7981,
+      0.6731,
+      0.8976
+     ],
+     "duplicates_per_object": [
+      0.0599,
+      0.0295,
+      0.1006
+     ],
+     "radial_velocity_abs_error": [
+      0.3696,
+      0.2616,
+      0.557
+     ],
+     "radial_velocity_bias": [
+      0.0032,
+      -0.0801,
+      0.1341
+     ],
+     "velocity_2d_error": [
+      0.5827,
+      0.5052,
+      0.7025
+     ],
+     "velocity_frames": 1855,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "cyclist": {
+     "passes": 30,
+     "visible": 1933,
+     "coverage": [
+      0.9747,
+      0.9435,
+      0.9932
+     ],
+     "duplicates_per_object": [
+      0.1729,
+      0.0989,
+      0.2558
+     ],
+     "radial_velocity_abs_error": [
+      0.386,
+      0.2984,
+      0.4764
+     ],
+     "radial_velocity_bias": [
+      0.021,
+      -0.0899,
+      0.0981
+     ],
+     "velocity_2d_error": [
+      0.8759,
+      0.7397,
+      1.1305
+     ],
+     "velocity_frames": 1502,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "car": {
+     "passes": 44,
+     "visible": 1352,
+     "coverage": [
+      0.7345,
+      0.5316,
+      0.8901
+     ],
+     "duplicates_per_object": [
+      0.239,
+      0.0634,
+      0.4304
+     ],
+     "radial_velocity_abs_error": [
+      0.4374,
+      0.315,
+      1.3954
+     ],
+     "radial_velocity_bias": [
+      0.1877,
+      -0.0316,
+      0.6042
+     ],
+     "velocity_2d_error": [
+      1.0219,
+      0.763,
+      2.2273
+     ],
+     "velocity_frames": 563,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      5.0
+     ]
+    },
+    "all": {
+     "passes": 125,
+     "visible": 7989,
+     "coverage": [
+      0.8418,
+      0.763,
+      0.9023
+     ],
+     "duplicates_per_object": [
+      0.1618,
+      0.1002,
+      0.2343
+     ],
+     "radial_velocity_abs_error": [
+      0.3959,
+      0.323,
+      0.4756
+     ],
+     "radial_velocity_bias": [
+      0.0527,
+      -0.02,
+      0.132
+     ],
+     "velocity_2d_error": [
+      0.7638,
+      0.6593,
+      0.8933
+     ],
+     "velocity_frames": 4282,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "off_static_short": [
+     0.6701,
+     0.5918,
+     0.755
+    ],
+    "off_static_persistent": [
+     1.3735,
+     1.2454,
+     1.5082
+    ],
+    "off_moving_short": [
+     0.7665,
+     0.6189,
+     0.9302
+    ],
+    "off_moving_persistent": [
+     0.5921,
+     0.4859,
+     0.7112
+    ],
+    "off_object": [
+     3.4022,
+     3.0874,
+     3.7212
+    ],
+    "gospa": [
+     4.8182,
+     4.4838,
+     5.1808
+    ]
+   },
+   "gnn_today": {
+    "object_frames": 10601,
+    "frames": 5550,
+    "person": {
+     "passes": 45,
+     "visible": 4219,
+     "coverage": [
+      0.9917,
+      0.9823,
+      0.9987
+     ],
+     "duplicates_per_object": [
+      0.1836,
+      0.105,
+      0.2751
+     ],
+     "radial_velocity_abs_error": [
+      0.3592,
+      0.2658,
+      0.5019
+     ],
+     "radial_velocity_bias": [
+      0.0162,
+      -0.0605,
+      0.1159
+     ],
+     "velocity_2d_error": [
+      0.528,
+      0.4668,
+      0.6306
+     ],
+     "velocity_frames": 2286,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "cyclist": {
+     "passes": 30,
+     "visible": 1933,
+     "coverage": [
+      0.9938,
+      0.9814,
+      0.9995
+     ],
+     "duplicates_per_object": [
+      0.4818,
+      0.2633,
+      0.6735
+     ],
+     "radial_velocity_abs_error": [
+      0.3549,
+      0.3098,
+      0.4177
+     ],
+     "radial_velocity_bias": [
+      0.0654,
+      -0.0554,
+      0.1357
+     ],
+     "velocity_2d_error": [
+      0.7756,
+      0.6713,
+      0.9917
+     ],
+     "velocity_frames": 1516,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "car": {
+     "passes": 44,
+     "visible": 1352,
+     "coverage": [
+      0.8469,
+      0.6733,
+      0.9506
+     ],
+     "duplicates_per_object": [
+      0.6888,
+      0.2396,
+      1.2408
+     ],
+     "radial_velocity_abs_error": [
+      0.5943,
+      0.3322,
+      1.6417
+     ],
+     "radial_velocity_bias": [
+      0.2366,
+      0.0434,
+      0.9562
+     ],
+     "velocity_2d_error": [
+      0.9928,
+      0.7799,
+      2.0457
+     ],
+     "velocity_frames": 666,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      3.0
+     ]
+    },
+    "all": {
+     "passes": 125,
+     "visible": 7989,
+     "coverage": [
+      0.968,
+      0.9351,
+      0.9875
+     ],
+     "duplicates_per_object": [
+      0.3985,
+      0.2667,
+      0.5414
+     ],
+     "radial_velocity_abs_error": [
+      0.3897,
+      0.3319,
+      0.4675
+     ],
+     "radial_velocity_bias": [
+      0.0615,
+      0.0036,
+      0.1272
+     ],
+     "velocity_2d_error": [
+      0.693,
+      0.6042,
+      0.7997
+     ],
+     "velocity_frames": 4832,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "off_static_short": [
+     0.9641,
+     0.8525,
+     1.0904
+    ],
+    "off_static_persistent": [
+     6.3449,
+     6.0503,
+     6.6528
+    ],
+    "off_moving_short": [
+     0.8638,
+     0.6952,
+     1.0484
+    ],
+    "off_moving_persistent": [
+     3.2641,
+     2.891,
+     3.6365
+    ],
+    "off_object": [
+     11.4369,
+     10.7432,
+     12.1394
+    ],
+    "gospa": [
+     13.1204,
+     12.4434,
+     13.8485
+    ]
+   },
+   "gnn_opt_in": {
+    "object_frames": 10601,
+    "frames": 5550,
+    "person": {
+     "passes": 45,
+     "visible": 4219,
+     "coverage": [
+      0.9891,
+      0.9793,
+      0.9973
+     ],
+     "duplicates_per_object": [
+      0.0834,
+      0.0443,
+      0.1343
+     ],
+     "radial_velocity_abs_error": [
+      0.3445,
+      0.2539,
+      0.4743
+     ],
+     "radial_velocity_bias": [
+      0.0288,
+      -0.0471,
+      0.1195
+     ],
+     "velocity_2d_error": [
+      0.519,
+      0.4611,
+      0.6177
+     ],
+     "velocity_frames": 2273,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "cyclist": {
+     "passes": 30,
+     "visible": 1933,
+     "coverage": [
+      0.9938,
+      0.9814,
+      0.9995
+     ],
+     "duplicates_per_object": [
+      0.2541,
+      0.1907,
+      0.3604
+     ],
+     "radial_velocity_abs_error": [
+      0.3196,
+      0.2883,
+      0.39
+     ],
+     "radial_velocity_bias": [
+      0.0672,
+      -0.0301,
+      0.1355
+     ],
+     "velocity_2d_error": [
+      0.7254,
+      0.6266,
+      0.972
+     ],
+     "velocity_frames": 1516,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "car": {
+     "passes": 44,
+     "visible": 1352,
+     "coverage": [
+      0.8469,
+      0.6733,
+      0.9506
+     ],
+     "duplicates_per_object": [
+      0.5929,
+      0.2124,
+      1.0589
+     ],
+     "radial_velocity_abs_error": [
+      0.5523,
+      0.3285,
+      1.3838
+     ],
+     "radial_velocity_bias": [
+      0.2366,
+      0.046,
+      0.8455
+     ],
+     "velocity_2d_error": [
+      0.9723,
+      0.773,
+      1.7786
+     ],
+     "velocity_frames": 666,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      3.0
+     ]
+    },
+    "all": {
+     "passes": 125,
+     "visible": 7989,
+     "coverage": [
+      0.9666,
+      0.9336,
+      0.9862
+     ],
+     "duplicates_per_object": [
+      0.2707,
+      0.1653,
+      0.4015
+     ],
+     "radial_velocity_abs_error": [
+      0.3638,
+      0.3127,
+      0.44
+     ],
+     "radial_velocity_bias": [
+      0.0631,
+      0.0153,
+      0.1236
+     ],
+     "velocity_2d_error": [
+      0.6639,
+      0.5859,
+      0.7741
+     ],
+     "velocity_frames": 4819,
+     "time_to_confirm_frames": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "off_static_short": [
+     0.9178,
+     0.8139,
+     1.0401
+    ],
+    "off_static_persistent": [
+     6.1506,
+     5.8528,
+     6.4631
+    ],
+    "off_moving_short": [
+     0.7796,
+     0.6179,
+     0.9559
+    ],
+    "off_moving_persistent": [
+     3.1288,
+     2.7697,
+     3.485
+    ],
+    "off_object": [
+     10.9769,
+     10.2852,
+     11.6824
+    ],
+    "gospa": [
+     12.4672,
+     11.7706,
+     13.2097
+    ]
+   }
+  }
+ },
+ "pass_rule": {
+  "tuning": {
+   "P1_off_moving_short": true,
+   "P2_duplicates": true,
+   "G1_coverage_person": true,
+   "G2_time_to_confirm_person": true,
+   "G1_coverage_cyclist": true,
+   "G2_time_to_confirm_cyclist": true,
+   "G1_coverage_car": true,
+   "G2_time_to_confirm_car": true,
+   "G3_radial_velocity_abs_error": true,
+   "G3_velocity_2d_error": true,
+   "G4_gospa": true,
+   "all": true
+  },
+  "tuning_gnn_reported": {
+   "P1_off_moving_short": false,
+   "P2_duplicates": true,
+   "G1_coverage_person": true,
+   "G2_time_to_confirm_person": true,
+   "G1_coverage_cyclist": true,
+   "G2_time_to_confirm_cyclist": true,
+   "G1_coverage_car": true,
+   "G2_time_to_confirm_car": true,
+   "G3_radial_velocity_abs_error": true,
+   "G3_velocity_2d_error": true,
+   "G4_gospa": true,
+   "all": false
+  },
+  "held_out": {
+   "P1_off_moving_short": false,
+   "P2_duplicates": true,
+   "G1_coverage_person": true,
+   "G2_time_to_confirm_person": true,
+   "G1_coverage_cyclist": true,
+   "G2_time_to_confirm_cyclist": true,
+   "G1_coverage_car": true,
+   "G2_time_to_confirm_car": true,
+   "G3_radial_velocity_abs_error": true,
+   "G3_velocity_2d_error": true,
+   "G4_gospa": true,
+   "all": false,
+   "G5_carrada": true
+  },
+  "held_out_gnn_reported": {
+   "P1_off_moving_short": false,
+   "P2_duplicates": false,
+   "G1_coverage_person": true,
+   "G2_time_to_confirm_person": true,
+   "G1_coverage_cyclist": true,
+   "G2_time_to_confirm_cyclist": true,
+   "G1_coverage_car": true,
+   "G2_time_to_confirm_car": true,
+   "G3_radial_velocity_abs_error": true,
+   "G3_velocity_2d_error": true,
+   "G4_gospa": true,
+   "all": false
+  },
+  "exam": {
+   "P1_off_moving_short": true,
+   "P2_duplicates": false,
+   "G1_coverage_person": true,
+   "G2_time_to_confirm_person": true,
+   "G1_coverage_cyclist": true,
+   "G2_time_to_confirm_cyclist": true,
+   "G1_coverage_car": true,
+   "G2_time_to_confirm_car": true,
+   "G3_radial_velocity_abs_error": true,
+   "G3_velocity_2d_error": true,
+   "G4_gospa": true,
+   "all": false
+  },
+  "exam_gnn_reported": {
+   "P1_off_moving_short": false,
+   "P2_duplicates": false,
+   "G1_coverage_person": true,
+   "G2_time_to_confirm_person": true,
+   "G1_coverage_cyclist": true,
+   "G2_time_to_confirm_cyclist": true,
+   "G1_coverage_car": true,
+   "G2_time_to_confirm_car": true,
+   "G3_radial_velocity_abs_error": true,
+   "G3_velocity_2d_error": true,
+   "G4_gospa": true,
+   "all": false
+  }
+ },
+ "carrada_held_out": {
+  "radarbench_today": {
+   "car": {
+    "coverage": [
+     0.9083,
+     0.8724,
+     0.9325
+    ],
+    "tracks_per_object": [
+     1.0611,
+     1.0,
+     1.1151
+    ],
+    "velocity_error_median": [
+     0.0096,
+     -0.1998,
+     0.1641
+    ]
+   },
+   "cyclist": {
+    "coverage": [
+     0.8626,
+     0.7143,
+     0.9042
+    ],
+    "tracks_per_object": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "velocity_error_median": [
+     0.0938,
+     -0.1517,
+     0.1754
+    ]
+   },
+   "pedestrian": {
+    "coverage": [
+     0.6614,
+     0.6396,
+     0.6731
+    ],
+    "tracks_per_object": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "velocity_error_median": [
+     0.107,
+     0.0275,
+     0.1637
+    ]
+   },
+   "frames_complete": 1105,
+   "false_per_frame": [
+    0.1195,
+    0.0753,
+    0.1661
+   ],
+   "gospa": [
+    1.0034,
+    0.8977,
+    1.1207
+   ]
+  },
+  "radarbench_candidate": {
+   "car": {
+    "coverage": [
+     0.9083,
+     0.8724,
+     0.9325
+    ],
+    "tracks_per_object": [
+     1.0611,
+     1.0,
+     1.1151
+    ],
+    "velocity_error_median": [
+     0.0096,
+     -0.1998,
+     0.1641
+    ]
+   },
+   "cyclist": {
+    "coverage": [
+     0.8626,
+     0.7143,
+     0.9042
+    ],
+    "tracks_per_object": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "velocity_error_median": [
+     0.0938,
+     -0.1517,
+     0.1754
+    ]
+   },
+   "pedestrian": {
+    "coverage": [
+     0.6614,
+     0.6396,
+     0.6731
+    ],
+    "tracks_per_object": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "velocity_error_median": [
+     0.107,
+     0.0275,
+     0.1637
+    ]
+   },
+   "frames_complete": 1105,
+   "false_per_frame": [
+    0.1176,
+    0.0738,
+    0.1638
+   ],
+   "gospa": [
+    1.0016,
+    0.8967,
+    1.1183
+   ]
+  }
+ },
+ "carrada_tuning": {
+  "radarbench_today": {
+   "car": {
+    "coverage": [
+     0.9065,
+     0.8684,
+     0.9363
+    ],
+    "tracks_per_object": [
+     1.0289,
+     1.0072,
+     1.0586
+    ],
+    "velocity_error_median": [
+     0.2067,
+     -0.1978,
+     0.2773
+    ]
+   },
+   "cyclist": {
+    "coverage": [
+     0.9615,
+     0.9524,
+     0.9651
+    ],
+    "tracks_per_object": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "velocity_error_median": [
+     -0.0027,
+     -0.1773,
+     0.0355
+    ]
+   },
+   "pedestrian": {
+    "coverage": [
+     0.9642,
+     0.9286,
+     0.9945
+    ],
+    "tracks_per_object": [
+     1.003,
+     1.0,
+     1.0068
+    ],
+    "velocity_error_median": [
+     0.0196,
+     -0.1775,
+     0.1211
+    ]
+   },
+   "frames_complete": 1022,
+   "false_per_frame": [
+    0.1018,
+    0.0438,
+    0.1824
+   ],
+   "gospa": [
+    1.0023,
+    0.8467,
+    1.156
+   ]
+  },
+  "radarbench_candidate": {
+   "car": {
+    "coverage": [
+     0.9065,
+     0.8684,
+     0.9363
+    ],
+    "tracks_per_object": [
+     1.0289,
+     1.0072,
+     1.0586
+    ],
+    "velocity_error_median": [
+     0.2067,
+     -0.1978,
+     0.2773
+    ]
+   },
+   "cyclist": {
+    "coverage": [
+     0.9615,
+     0.9524,
+     0.9651
+    ],
+    "tracks_per_object": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "velocity_error_median": [
+     -0.0027,
+     -0.1773,
+     0.0355
+    ]
+   },
+   "pedestrian": {
+    "coverage": [
+     0.9642,
+     0.9286,
+     0.9945
+    ],
+    "tracks_per_object": [
+     1.003,
+     1.0,
+     1.0068
+    ],
+    "velocity_error_median": [
+     0.0196,
+     -0.1775,
+     0.1211
+    ]
+   },
+   "frames_complete": 1022,
+   "false_per_frame": [
+    0.1018,
+    0.0438,
+    0.1824
+   ],
+   "gospa": [
+    1.0023,
+    0.8467,
+    1.156
+   ]
+  }
+ },
+ "where_off_object_tracks": {
+  "tuning": {
+   "rb_today": {
+    "static_short": {
+     "per_frame": 0.9091,
+     "under_1m": 0.6775,
+     "1_to_5m": 0.01,
+     "range_edge_27.5m+": 0.2482,
+     "median_range": 0.0575
+    },
+    "static_persistent": {
+     "per_frame": 0.6481,
+     "under_1m": 0.1549,
+     "1_to_5m": 0.0,
+     "range_edge_27.5m+": 0.6321,
+     "median_range": 28.3116
+    },
+    "moving_short": {
+     "per_frame": 0.5844,
+     "under_1m": 0.5005,
+     "1_to_5m": 0.1725,
+     "range_edge_27.5m+": 0.1473,
+     "median_range": 0.9939
+    },
+    "moving_persistent": {
+     "per_frame": 0.1803,
+     "under_1m": 0.1074,
+     "1_to_5m": 0.0041,
+     "range_edge_27.5m+": 0.1002,
+     "median_range": 19.2964
+    }
+   },
+   "rb_cand": {
+    "static_short": {
+     "per_frame": 0.3718,
+     "under_1m": 0.2244,
+     "1_to_5m": 0.0301,
+     "range_edge_27.5m+": 0.5902,
+     "median_range": 28.304
+    },
+    "static_persistent": {
+     "per_frame": 0.8148,
+     "under_1m": 0.3082,
+     "1_to_5m": 0.0069,
+     "range_edge_27.5m+": 0.5139,
+     "median_range": 28.2773
+    },
+    "moving_short": {
+     "per_frame": 0.1949,
+     "under_1m": 0.1654,
+     "1_to_5m": 0.0497,
+     "range_edge_27.5m+": 0.4503,
+     "median_range": 17.2074
+    },
+    "moving_persistent": {
+     "per_frame": 0.1896,
+     "under_1m": 0.1434,
+     "1_to_5m": 0.0157,
+     "range_edge_27.5m+": 0.0815,
+     "median_range": 17.5153
+    }
+   },
+   "gnn_today": {
+    "static_short": {
+     "per_frame": 0.7411,
+     "under_1m": 0.1825,
+     "1_to_5m": 0.0392,
+     "range_edge_27.5m+": 0.5324,
+     "median_range": 28.3176
+    },
+    "static_persistent": {
+     "per_frame": 5.1481,
+     "under_1m": 0.5116,
+     "1_to_5m": 0.0091,
+     "range_edge_27.5m+": 0.3903,
+     "median_range": 0.5998
+    },
+    "moving_short": {
+     "per_frame": 0.4212,
+     "under_1m": 0.4011,
+     "1_to_5m": 0.0265,
+     "range_edge_27.5m+": 0.2738,
+     "median_range": 10.3107
+    },
+    "moving_persistent": {
+     "per_frame": 1.5946,
+     "under_1m": 0.6881,
+     "1_to_5m": 0.0112,
+     "range_edge_27.5m+": 0.1612,
+     "median_range": 0.2817
+    }
+   },
+   "gnn_opt": {
+    "static_short": {
+     "per_frame": 0.7031,
+     "under_1m": 0.1479,
+     "1_to_5m": 0.0376,
+     "range_edge_27.5m+": 0.5554,
+     "median_range": 28.3247
+    },
+    "static_persistent": {
+     "per_frame": 5.0276,
+     "under_1m": 0.5,
+     "1_to_5m": 0.0093,
+     "range_edge_27.5m+": 0.3996,
+     "median_range": 1.0139
+    },
+    "moving_short": {
+     "per_frame": 0.3363,
+     "under_1m": 0.2748,
+     "1_to_5m": 0.0288,
+     "range_edge_27.5m+": 0.3385,
+     "median_range": 15.6117
+    },
+    "moving_persistent": {
+     "per_frame": 1.4933,
+     "under_1m": 0.668,
+     "1_to_5m": 0.0127,
+     "range_edge_27.5m+": 0.1722,
+     "median_range": 0.2836
+    }
+   }
+  },
+  "held_out": {
+   "rb_today": {
+    "static_short": {
+     "per_frame": 1.4526,
+     "under_1m": 0.3363,
+     "1_to_5m": 0.0231,
+     "range_edge_27.5m+": 0.0114,
+     "median_range": 17.1719
+    },
+    "static_persistent": {
+     "per_frame": 1.3153,
+     "under_1m": 0.0671,
+     "1_to_5m": 0.011,
+     "range_edge_27.5m+": 0.0168,
+     "median_range": 22.5784
+    },
+    "moving_short": {
+     "per_frame": 1.5032,
+     "under_1m": 0.2425,
+     "1_to_5m": 0.0927,
+     "range_edge_27.5m+": 0.0021,
+     "median_range": 11.6777
+    },
+    "moving_persistent": {
+     "per_frame": 0.7755,
+     "under_1m": 0.0291,
+     "1_to_5m": 0.0118,
+     "range_edge_27.5m+": 0.0121,
+     "median_range": 19.6794
+    }
+   },
+   "rb_cand": {
+    "static_short": {
+     "per_frame": 1.1455,
+     "under_1m": 0.1224,
+     "1_to_5m": 0.0349,
+     "range_edge_27.5m+": 0.0139,
+     "median_range": 18.9842
+    },
+    "static_persistent": {
+     "per_frame": 1.4545,
+     "under_1m": 0.1846,
+     "1_to_5m": 0.0059,
+     "range_edge_27.5m+": 0.0149,
+     "median_range": 20.8997
+    },
+    "moving_short": {
+     "per_frame": 1.046,
+     "under_1m": 0.0509,
+     "1_to_5m": 0.0423,
+     "range_edge_27.5m+": 0.0031,
+     "median_range": 16.6645
+    },
+    "moving_persistent": {
+     "per_frame": 0.81,
+     "under_1m": 0.0525,
+     "1_to_5m": 0.0208,
+     "range_edge_27.5m+": 0.0108,
+     "median_range": 19.3472
+    }
+   },
+   "gnn_today": {
+    "static_short": {
+     "per_frame": 1.7804,
+     "under_1m": 0.0854,
+     "1_to_5m": 0.0289,
+     "range_edge_27.5m+": 0.2582,
+     "median_range": 21.224
+    },
+    "static_persistent": {
+     "per_frame": 6.7674,
+     "under_1m": 0.3331,
+     "1_to_5m": 0.0116,
+     "range_edge_27.5m+": 0.0556,
+     "median_range": 17.1848
+    },
+    "moving_short": {
+     "per_frame": 1.5572,
+     "under_1m": 0.1411,
+     "1_to_5m": 0.0246,
+     "range_edge_27.5m+": 0.0489,
+     "median_range": 15.544
+    },
+    "moving_persistent": {
+     "per_frame": 3.4079,
+     "under_1m": 0.3157,
+     "1_to_5m": 0.0137,
+     "range_edge_27.5m+": 0.014,
+     "median_range": 11.5979
+    }
+   },
+   "gnn_opt": {
+    "static_short": {
+     "per_frame": 1.7145,
+     "under_1m": 0.0614,
+     "1_to_5m": 0.0273,
+     "range_edge_27.5m+": 0.2673,
+     "median_range": 21.3495
+    },
+    "static_persistent": {
+     "per_frame": 6.5957,
+     "under_1m": 0.3157,
+     "1_to_5m": 0.0119,
+     "range_edge_27.5m+": 0.057,
+     "median_range": 17.4551
+    },
+    "moving_short": {
+     "per_frame": 1.4006,
+     "under_1m": 0.0914,
+     "1_to_5m": 0.0214,
+     "range_edge_27.5m+": 0.0541,
+     "median_range": 15.8494
+    },
+    "moving_persistent": {
+     "per_frame": 3.2119,
+     "under_1m": 0.2847,
+     "1_to_5m": 0.0154,
+     "range_edge_27.5m+": 0.0145,
+     "median_range": 12.3633
+    }
+   }
+  }
+ },
+ "decision": "Failed on held-out (P1: off-object moving short-lived tracks -30 %, bar -40 %; every other check passed, duplicates -43 %). The candidate stays opt-in; the RadarBench Tracker's and the GNN's defaults are unchanged. Exam (scored once afterwards): P1 -41 % passed, P2 duplicates -30 % failed.",
+ "cause_table_tuning": {
+  "rb": {
+   "moving_persistent": {
+    "per_frame": 0.18,
+    "within_1m_of_radar": 0.11,
+    "1_to_5m": 0.0,
+    "at_range_edge_27.5m_plus": 0.1,
+    "next_to_labelled_object_same_doppler": 0.09,
+    "beside_another_track": 0.0,
+    "range_rate_disagrees_with_doppler": 0.03,
+    "median_life_frames": 108.0,
+    "median_range_m": 19.3,
+    "median_score_at_confirmation": 32.5
+   },
+   "moving_short": {
+    "per_frame": 0.584,
+    "within_1m_of_radar": 0.5,
+    "1_to_5m": 0.17,
+    "at_range_edge_27.5m_plus": 0.15,
+    "next_to_labelled_object_same_doppler": 0.07,
+    "beside_another_track": 0.14,
+    "range_rate_disagrees_with_doppler": 0.44,
+    "median_life_frames": 8.0,
+    "median_range_m": 1.0,
+    "median_score_at_confirmation": -5.0
+   },
+   "static_persistent": {
+    "per_frame": 0.648,
+    "within_1m_of_radar": 0.15,
+    "1_to_5m": 0.0,
+    "at_range_edge_27.5m_plus": 0.63,
+    "next_to_labelled_object_same_doppler": 0.08,
+    "beside_another_track": 0.0,
+    "range_rate_disagrees_with_doppler": 0.03,
+    "median_life_frames": 65.0,
+    "median_range_m": 28.3,
+    "median_score_at_confirmation": 27.2
+   },
+   "static_short": {
+    "per_frame": 0.909,
+    "within_1m_of_radar": 0.68,
+    "1_to_5m": 0.01,
+    "at_range_edge_27.5m_plus": 0.25,
+    "next_to_labelled_object_same_doppler": 0.07,
+    "beside_another_track": 0.08,
+    "range_rate_disagrees_with_doppler": 0.24,
+    "median_life_frames": 14.0,
+    "median_range_m": 0.1,
+    "median_score_at_confirmation": -2.3
+   }
+  },
+  "gnn": {
+   "moving_persistent": {
+    "per_frame": 1.595,
+    "within_1m_of_radar": 0.69,
+    "1_to_5m": 0.01,
+    "at_range_edge_27.5m_plus": 0.16,
+    "next_to_labelled_object_same_doppler": 0.06,
+    "beside_another_track": 0.71,
+    "range_rate_disagrees_with_doppler": 0.0,
+    "median_life_frames": 129.0,
+    "median_range_m": 0.3,
+    "median_score_at_confirmation": null
+   },
+   "moving_short": {
+    "per_frame": 0.421,
+    "within_1m_of_radar": 0.4,
+    "1_to_5m": 0.03,
+    "at_range_edge_27.5m_plus": 0.27,
+    "next_to_labelled_object_same_doppler": 0.18,
+    "beside_another_track": 0.45,
+    "range_rate_disagrees_with_doppler": 0.07,
+    "median_life_frames": 15.0,
+    "median_range_m": 10.3,
+    "median_score_at_confirmation": null
+   },
+   "static_persistent": {
+    "per_frame": 5.148,
+    "within_1m_of_radar": 0.51,
+    "1_to_5m": 0.01,
+    "at_range_edge_27.5m_plus": 0.39,
+    "next_to_labelled_object_same_doppler": 0.06,
+    "beside_another_track": 0.57,
+    "range_rate_disagrees_with_doppler": 0.0,
+    "median_life_frames": 132.0,
+    "median_range_m": 0.6,
+    "median_score_at_confirmation": null
+   },
+   "static_short": {
+    "per_frame": 0.741,
+    "within_1m_of_radar": 0.18,
+    "1_to_5m": 0.04,
+    "at_range_edge_27.5m_plus": 0.53,
+    "next_to_labelled_object_same_doppler": 0.1,
+    "beside_another_track": 0.33,
+    "range_rate_disagrees_with_doppler": 0.06,
+    "median_life_frames": 19.0,
+    "median_range_m": 28.3,
+    "median_score_at_confirmation": null
+   }
+  },
+  "rb_score_at_confirmation": {
+   "tracks_on_labelled_objects_p10_p50_p90": [
+    24.9,
+    31.3,
+    48.7
+   ]
+  },
+  "rb_duplicates": {
+   "extra_track_object_frames": 1662,
+   "true_neighbour_share": 0.3,
+   "others_median_distance_m": 0.56,
+   "others_median_doppler_difference_mps": 1.92,
+   "others_median_power_difference_db": -19.4,
+   "others_blocked_by_merge_velocity": "83 % differ by at least 1 m/s in radial velocity (or lie more than 5 m apart), so merge_velocity = 1 m/s never joins them"
+  }
+ },
+ "recheck_cm1s000": {
+  "radarbench_today": {
+   "off_object": 6.0795,
+   "off_moving_short": 4.1818,
+   "coverage_all": 0.6533,
+   "duplicates_all": 1.8,
+   "gospa": 8.3387
+  },
+  "radarbench_candidate": {
+   "off_object": 5.4886,
+   "off_moving_short": 3.7614,
+   "coverage_all": 0.5867,
+   "duplicates_all": 1.25,
+   "gospa": 7.2111
+  }
+ }
+}

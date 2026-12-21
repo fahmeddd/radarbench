@@ -292,6 +292,14 @@ class GNNTracker:
       at the first frame with a usable detection (with angle if any detection in that frame has one), and
       keeps that choice for the rest of the run. Detections without
       range (CW Doppler radars) cannot be tracked by this tracker; use ``make_tracker("radarbench")``.
+
+    **Opt-in, not part of the Stone Soup port** (all off by default; with them off the tracker is the
+    verified port, bit for bit): ``confirm_score`` / ``delete_score`` (Wald's test on Blackman and Popoli's
+    track score, kept with ``pd`` and ``clutter_density``: a held track is confirmed only when it has
+    ``min_points`` updates *and* this score, and dropped when its score falls below ``delete_score``) and
+    ``part_range`` / ``part_db`` (a held track within ``part_range`` m of a confirmed or promotable track whose
+    echo is ``part_db`` dB stronger is not confirmed). See :class:`radarbench.Tracker` and
+    docs/validation.md section 14 (reported, not claimed).
     """
 
     def __init__(self, sigma_a: float = 2.0, range_std: float = 0.1, angle_std_deg: float = 1.0,

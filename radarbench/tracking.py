@@ -674,6 +674,33 @@ class Tracker:
         track that coasts without detections is a guess, and the guess gets worse
         each frame; when the object has stopped, left the beam or was never
         there, every coasted frame is a reported track on nothing.
+    confirm_score, delete_score : float or None
+        Wald's sequential probability ratio test on the track score (``None`` =
+        off, the old behaviour; opt-in since 21 Dec 2026). ``score`` adds, per hit,
+        ln(pd * N(y; 0, S) / clutter_density): how much better a real object
+        explains the detection than a chance echo, so a hit inside a huge gate
+        (large S: wide error bars, or a track right next to the radar) adds little,
+        while M-of-N counts it as a full hit. A tentative track is confirmed only
+        when, besides M of N hits, its score has reached ``confirm_score``, and is
+        dropped as soon as its score falls below ``delete_score``. For a chance
+        alpha of confirming a false track and beta of dropping a real one the
+        thresholds are ln((1 - beta) / alpha) and ln(beta / (1 - alpha)): 13.7 and
+        -2.3 for alpha = 1e-6, beta = 0.1 (Blackman & Popoli 1999, section 6.2).
+        The score's scale depends on ``pd`` and ``clutter_density``.
+    part_range, part_db : float or None, float
+        Weak-part rule (``part_range=None`` = off, the old behaviour; opt-in). A
+        walking person's limbs echo at almost the same place as the body but with
+        their own Doppler (micro-Doppler) and much weaker, so merging (which asks
+        for the same radial velocity) never joins them. Two objects cannot be at
+        the same place, so a tentative track within ``part_range`` metres of a
+        confirmed one whose echo is at least ``part_db`` dB weaker is a part of
+        it and is not confirmed; of two confirmed tracks in that relation for
+        ``merge_frames`` frames, the weaker is deleted. The cost: two real objects
+        closer than ``part_range`` with echoes ``part_db`` apart get one track.
+        On TI AWR1843 (docs/validation.md section 14) the three options together
+        cut duplicates by 43 % and short-lived moving tracks off the labelled
+        objects by 30 % (held-out) with no loss of coverage; the bar asked for
+        40 % on both, so they stay off by default.
     """
 
     def __init__(self, sigma_a: float = 3.0, range_std: float = 1.0, angle_std_deg: float = 1.5,

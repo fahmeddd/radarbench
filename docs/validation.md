@@ -3545,6 +3545,142 @@ Machine-readable copy: `tests/confirmation_retune_bar.json`; scoring: `radarbenc
   the candidate's code and settings committed before held-out scoring. If it passes it becomes the RadarBench
   tracker's default (old rule kept as an option); if it fails it stays opt-in.
 
+### Diagnosis: where today's off-object tracks come from (tuning recordings only)
+
+Six tuning recordings, 5,368 labelled frames, today's defaults. Each off-object track-frame is put in one of
+the four groups, then described: how far from the radar, whether it sits 2-5 m from a labelled object at that
+object's Doppler (a part or ghost of it), whether another confirmed track is within 3 m at the same Doppler,
+whether its range slope over its life disagrees with its mean Doppler by more than 0.5 m/s, how long it
+lived and its track score when it was confirmed.
+
+| RadarBench's tracker | per frame | within 1 m of the radar | at the range edge (≥ 27.5 m) | part of a labelled object | beside another track | range slope ≠ Doppler | median life, frames | median score at confirmation |
+|---|---|---|---|---|---|---|---|---|
+| moving, short-lived | 0.58 | 50 % | 15 % | 7 % | 14 % | 44 % | 8 | −5.0 |
+| moving, persistent | 0.18 | 11 % | 10 % | 9 % | 0 % | 3 % | 108 | 32.5 |
+| static, short-lived | 0.91 | 68 % | 25 % | 7 % | 8 % | 24 % | 14 | −2.3 |
+| static, persistent | 0.65 | 15 % | 63 % | 8 % | 0 % | 3 % | 65 | 27.2 |
+
+| GNN (default) | per frame | within 1 m of the radar | at the range edge | beside another track | median life, frames |
+|---|---|---|---|---|---|
+| moving, short-lived | 0.42 | 40 % | 27 % | 45 % | 15 |
+| moving, persistent | 1.60 | 69 % | 16 % | 71 % | 129 |
+| static, short-lived | 0.74 | 18 % | 53 % | 33 % | 19 |
+| static, persistent | 5.15 | 51 % | 39 % | 57 % | 132 |
+
+What this says:
+
+1. **Most short-lived junk sits at the radar itself.** About two detections per frame come out of the chain
+   at a range of 0 m (the radar's own transmitter-to-receiver leakage and DC, in the first range bin). A track
+   started there is degenerate: at zero range a few centimetres of position error is any bearing at all, so
+   every gate is huge and every hit is weak evidence. Its track score shows it: −5 and −2 at confirmation,
+   against 25 to 49 (10th to 90th percentile) for the tracks on labelled objects. M-of-N cannot tell.
+2. **The review's "static, so plausibly real scenery" is only partly right.** For the GNN, half of the static
+   persistent tracks and two thirds of the moving persistent ones are leakage within 1 m of the radar; for
+   RadarBench's tracker, 63 % of the static persistent ones sit at the last range bin (28.3 m), where echoes
+   from beyond the maximum range fold in. Both are reported, not counted against the bar.
+3. **Duplicates are limbs, not halves of a car.** 1,662 object-frames had an extra track on the object; 30 % of
+   these are a real neighbour (another labelled object), but the rest sit a median 0.56 m from the object's main
+   track, 19 dB weaker, with a radial velocity 1.9 m/s different: the swing of arms and legs (micro-Doppler).
+   The merging rule asks for the same radial velocity (within 1 m/s), so it never joined 83 % of them.
+
+### Iterations (tuning only)
+
+**Iteration 1** answered both causes with principled rules, using textbook constants and nothing fitted:
+
+* **Wald's sequential test on the existing track score** (docs/tracking.md, section 8): confirm a tentative
+  track only once, besides its 5 hits in 6 frames, its score has reached $\ln\frac{1-\beta}{\alpha} = 13.7$
+  ($\alpha = 10^{-6}$, $\beta = 0.1$), and drop it as soon as the score falls below $\ln\frac{\beta}{1-\alpha} = -2.3$.
+  (`confirm_score=13.7, delete_score=-2.3`.)
+* **Weak parts**: a tentative track within 1 m of a confirmed one whose echo is at least 6 dB weaker is a part
+  of that object, whatever its Doppler (`part_range=1.0, part_db=6.0`; 6 dB is the sidelobe rule's value).
+
+On tuning it passed every check: moving short-lived off-object tracks 0.584 → 0.195 per frame (−67 %),
+duplicates 0.212 → 0.055 per object (−74 %), coverage per class within +0.004, time to confirm unchanged,
+velocity slightly better, GOSPA 3.92 → 3.03; CARRADA tuning unchanged. The iterations stopped there, as the
+bar says, and the candidate was frozen (commit 42eef3d, `tests/confirmation_retune_frozen.json`) before any
+held-out score.
+
+### Results: held-out recordings (the decision) and exam
+
+Seven held-out recordings (4,700 labelled frames, 135 object passes), scored once; the exam (7 recordings,
+5,550 frames, 125 passes) once afterwards. 95 % intervals: one-second blocks for per-frame rates, object
+passes otherwise.
+
+| held-out, RadarBench's tracker | today's defaults | frozen candidate | change | bar |
+|---|---|---|---|---|
+| **off-object, moving, short-lived** (P1) | 1.50 [1.34, 1.67] | 1.05 [0.88, 1.22] | **−30 %** | −40 %: **failed** |
+| **duplicates per object** (P2) | 0.333 [0.214, 0.507] | 0.191 [0.109, 0.310] | **−43 %** | −40 %: passed |
+| off-object, moving, persistent | 0.78 [0.66, 0.89] | 0.81 [0.70, 0.93] | +4 % | reported |
+| off-object, static, short-lived | 1.45 [1.32, 1.59] | 1.15 [1.01, 1.28] | −21 % | reported |
+| off-object, static, persistent | 1.32 [1.19, 1.44] | 1.45 [1.33, 1.58] | +11 % | reported |
+| all off-object | 5.05 [4.72, 5.37] | 4.46 [4.16, 4.77] | −12 % | |
+| coverage: people / cyclists / cars | 0.980 / 0.803 / 0.580 | 0.980 / 0.796 / 0.579 | | ≥ −0.02: passed |
+| duplicates per car | 1.03 [0.81, 1.22] | 0.68 [0.52, 0.82] | −34 % | |
+| time to confirm, median (people / cyclists / cars) | 0 / 0 / 1 frames | 0 / 0 / 1 frames | | ≤ +2: passed |
+| radial velocity, median \|error\| | 0.325 [0.251, 0.492] m/s | 0.303 [0.240, 0.450] m/s | | overlap: passed |
+| radial velocity, bias | −0.006 [−0.052, 0.030] m/s | +0.004 [−0.035, 0.048] m/s | | |
+| 2-D velocity, median error | 0.612 [0.515, 0.843] m/s | 0.604 [0.507, 0.827] m/s | | overlap: passed |
+| GOSPA | 7.36 [6.99, 7.73] | 6.52 [6.18, 6.85] | −11 % | ≤ 1.05x: passed |
+| CARRADA held-out: coverage ped / cyc / car, false per frame | 0.661 / 0.863 / 0.908, 0.119 | 0.661 / 0.863 / 0.908, 0.118 | | passed |
+
+| exam (scored once, after the decision) | today's defaults | frozen candidate | change |
+|---|---|---|---|
+| off-object, moving, short-lived (P1) | 1.30 [1.14, 1.49] | 0.77 [0.62, 0.93] | −41 % (would pass) |
+| duplicates per object (P2) | 0.233 [0.155, 0.320] | 0.162 [0.100, 0.234] | −30 % (would fail) |
+| off-object, static, persistent | 1.09 [0.96, 1.22] | 1.37 [1.25, 1.51] | +27 % |
+| coverage: people / cyclists / cars | 0.787 / 0.968 / 0.731 | 0.798 / 0.975 / 0.735 | |
+| radial velocity \|error\| / 2-D error | 0.406 / 0.774 m/s | 0.396 / 0.764 m/s | |
+| GOSPA | 5.58 | 4.82 | −14 % |
+
+**Decision: failed.** On held-out every check passed except P1: the moving short-lived tracks fell by 30 %, not
+40 %. The options stay **opt-in**; RadarBench's tracker keeps its defaults (`Tracker()` and
+`raw_adc_awr1843.ROBUST_TRACKER` unchanged), and so does the GNN. The exam shows the same picture the other way
+round (P1 −41 %, P2 −30 %): a real, consistent improvement of 30-40 % on both targets, with no cost found in
+coverage, time to confirm or velocity, but not the 40 % on both that the bar asked for.
+
+Why P1 fell short on held-out: there, only a quarter of the moving short-lived tracks sit within 1 m of the radar
+(half on tuning); the rest are at a median 12 m, where the score test and the part rule have little to say. The
+candidate removes most of the leakage ones (24 % → 5 % of the group). The remaining ones are either clutter that
+looks like a real mover for under a second or real but unlabelled movers; this study cannot tell them apart.
+
+**The GNN, opt-in layer (reported, not part of the rule).** `GNNTracker(confirm_score=13.7, delete_score=-2.3,
+part_range=1.0)`: held-out duplicates 0.589 → 0.456 per object, moving short-lived off-object tracks 1.56 → 1.40
+per frame (−10 %), coverage unchanged (0.956), velocity unchanged; exam −32 % duplicates, −10 % moving
+short-lived. Most of the GNN's off-object tracks are persistent leakage tracks at the radar, which get a hit every
+frame and so pass any persistence test; it has no sidelobe or merging rules.
+
+**The GNN's port claim is untouched.** The three options default to `None`; with them off, `GNNTracker` runs the
+same code as before (the option branches are skipped). The tests that hold the claim pass unchanged: the golden
+Stone Soup 1.9.1 output (`tests/gnn_port_golden.json`, recorded before this change), and the frame-by-frame
+lockstep against real Stone Soup 1.9.1 on a CARRADA sequence and a TI recording (`tests/test_validation_tracking_gnn.py`).
+
+All numbers: `tests/confirmation_retune_results.json`; harness `radarbench.validation.confirmation_retune`
+(`detections`, `truth`, `run`, `records`, `pooled`, `passes`). Evidence test:
+`tests/test_validation_confirmation_retune.py`; simulation tests `tests/test_tracking_confirmation.py`.
+
+### Failures, honestly
+
+- **The bar was missed** (P1 −30 % against −40 % on held-out). No second attempt was made on held-out: the
+  iteration rule allowed changes on tuning only, and the candidate had passed there.
+- **No fresh data.** All three TI sets had been scored before (section 13); the exam is a seen set.
+- **Time to confirm says little here**: the median is 0 frames almost everywhere, because most object passes
+  begin when an object comes back into the camera's labels while its track is still alive. A first-appearance
+  time would be more telling; it was not in the bar.
+- **More persistent static tracks** with the candidate (+11 % held-out, +27 % exam). Part of the rise is leakage at
+  the radar (held-out 0.09 → 0.27 per frame within 1 m): a leakage track that once had too low a score to be
+  confirmed waits as tentative and is confirmed later, once its score has grown.
+- **The score's scale rests on `clutter_density` (1e-3) and `pd` (0.9)**, left at their defaults. They are not the
+  TI radar's true values (about 9 detections per frame over the measurement space suggests a density several times
+  higher), so 13.7 is a textbook threshold on a score whose zero point is only roughly right.
+- **The near-radar leakage itself is not removed.** About two detections per frame at 0 m reach both trackers;
+  a minimum-range cut in the processing chain would remove them at the source. That is a change to the chain,
+  outside this study.
+- **The range-edge tracks** (last range bin, 28.3 m) are counted as scenery; they may be real objects beyond the
+  maximum range, folded in.
+- **CARRADA is no test of the score rule**: its detections have small fixed error bars, so the score always passes;
+  its scores are unchanged to 0.001.
+- **RadarScenes was not run** (two sequences on disk, slow on the shared cores).
+
 ---
 
 ## Summary
@@ -3582,6 +3718,7 @@ Machine-readable copy: `tests/confirmation_retune_bar.json`; scoring: `radarbenc
 | single-target filters ported from FilterPy vs FilterPy 2.0.0 (stable as a verified port) | simulation, TI AWR1843 77 GHz | 0 mismatches in 4,400 outputs (60,000 steps) and 28,098 real steps (fixed noise), worst 2.6e-10; RadarBench's own EKF, IMM and alpha-beta equal to FilterPy where the maths is the same |
 | per-detection error bars vs camera truth, held-out (RMS of error / error bar; 1 = honest) | TI AWR1843 77 GHz | range 1.00, Doppler 1.32 (was 180 and 2,406); 93 % and 97 % within two error bars; people over-, cars under-covered |
 | filter position / radial / 2-D velocity error vs camera, held-out single objects, fixed noise (reported, not claimed) | TI AWR1843 77 GHz | 0.38 m / 0.27 m/s / 0.60 m/s for every filter (raw detections 0.41 m / 0.28 m/s; chance 8.2 m / 2.7 m/s / 3.1 m/s); default unchanged (no evidence for a switch) |
+| track confirmation by track score + weak-part rule vs today's defaults, held-out (beta, opt-in: bar missed) | TI AWR1843 77 GHz | duplicates per object −43 %, off-object moving short-lived tracks −30 % (bar −40 % each; exam −30 % / −41 %); coverage, time to confirm and velocity (0.30 m/s radial, 0.60 m/s 2-D) unchanged |
 
 Reproduce: every number on this page comes from `radarbench.validation`.
 `kth_saab.recording_table` + `cross_validate`;
@@ -3593,4 +3730,5 @@ tracked, multi-sensor; each with `odometry_lag_s=0` and `-0.12`),
 per scan) and 24 min (RadarScenes, all ego-motion modes, one lag) on one or two CPU cores.
 Sections 5 and 6: `raw_adc_awr1843` (about 2 min per sequence and method set).
 Section 7: `carrada` (about 10 min for eight sequences). Section 8: `cfar_noise`. Section 9:
-`two_target_angle`. Section 10: `carrada.track_quality` and `raw_adc_awr1843.run_chain`.
+`two_target_angle`. Section 10: `carrada.track_quality` and `raw_adc_awr1843.run_chain`. Section 14:
+`confirmation_retune` (about 2 min per TI recording for the detections, then seconds per tracker run).

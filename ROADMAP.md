@@ -15,14 +15,15 @@ approach, then see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Tracker accuracy.** A tracker smooths a target's measurements over time. It should never
   make a speed estimate worse than the raw Doppler measurement, and it should improve noisy
   ones.
-- **Re-tune track confirmation for the realistic error bars.** Since 17 Dec 2026 each detection's
-  error bars include the wander of a real object's echo (docs/validation.md section 13). Trackers
-  now keep more of each object's detections, but also confirm more tracks away from every labelled
-  object on the TI recordings: RadarBench's tracker 2.8–6.6 per frame, the GNN tracker 9.8–15.4
-  (the targets to beat; before the change 1.3–3.2 and 3.6–6.9). The review found that 60–70 % of
-  these are static (plausibly real scenery that is not labelled), many are short-lived tracks within
-  5 m of the radar, and duplicate tracks on cars rose from 1.8 to 2.7 per car. Needs its own bar,
-  written before results, with a tuning/held-out split and coverage and velocity against the truth.
+- **Fewer short-lived false tracks under the realistic error bars.** Since 17 Dec 2026 each detection's error
+  bars include the wander of a real object's echo (docs/validation.md section 13), and both trackers confirm about
+  twice as many tracks away from every labelled object on the TI recordings. A first re-tune against its own bar
+  (21 Dec 2026, section 14) found the causes (short-lived tracks on the radar's own leakage at 0 m, duplicates on
+  limbs' echoes) and added opt-in rules: confirmation by track score (Wald's test) and a weak-part rule. They cut
+  duplicates by 43 % and short-lived moving tracks by 30 % on held-out recordings without losing coverage, short of
+  the bar's 40 % on both, so they stay off by default. Next: remove the 0 m leakage detections in the processing
+  chain (a minimum-range cut), estimate the clutter density from the data instead of a fixed default, and score
+  another round on labelled recordings that have not been seen.
 - **Synthetic target injection.** Add a simulated target with exactly known range, speed and
   angle into a real recording, then score detectors against that known truth.
 
