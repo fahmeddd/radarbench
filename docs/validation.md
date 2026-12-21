@@ -3687,14 +3687,54 @@ RadarBench minus the TI-style chain, all objects, the same objects drawn for bot
 exam. RadarBench finds people and cyclists in 100 % of held-out frames (chance 24 %) and 92 % of exam frames
 (interval [76, 100], chance 16 %; the 80 % limit was
 set for the value, and one recording pulls the interval's lower end below it). That recording is `pcms005`: both chains find its
-cyclist and car in 0–3 % of frames. Its labels place them 76° to 86° to the side, where neither the camera nor this array can
-see; the radar's range agrees with them to 0.17 m, its angle does not. The labels look wrong there, but they were kept in the score.
+cyclist and car in 0–3 % of frames. Its labels place them 76° to 86° to the side, where this array measures angle very
+poorly; the radar's range agrees with them to 0.17 m, its angle does not. Whether the labels or the radar are wrong there was
+not settled; the frames were kept in the score.
 RadarBench is a little better in range and speed, by about 2 cm and 2 cm/s: real, since the intervals leave out
 zero, but far too small to matter beside a camera truth good to tenths of a metre.
 
 **Points away from any labelled object** are an upper bound on false points, because parked cars, poles and
 unlabelled people count too. RadarBench has 29 per frame on held-out, the TI-style chain 4: the price of
 finding people in 100 % of frames instead of 92 %.
+
+### Points at 0 m: range bin 0
+
+Range bin 0 is the first output of the range FFT: a beat frequency of zero, or "0 m". Nothing can be measured there; the
+transmitter's signal leaking straight into the receivers lands in it, and so does any slow drift of the receiver itself.
+Counted separately, per frame, points on no labelled object:
+
+| | RadarBench | TI-style chain |
+|---|---|---|
+| held-out: in bin 0 | **4.9 [4.4, 5.3]** | 0.004 |
+| held-out: everywhere else | 24.0 [21.1, 27.3] | 4.2 [3.3, 5.3] |
+| exam: in bin 0 | **5.9 [5.3, 6.3]** | 0.003 |
+| exam: everywhere else | 15.2 [10.8, 20.5] | 4.0 [2.2, 6.4] |
+
+Without bin 0, 20 % (held-out) and 27 % (exam) of RadarBench's points have a partner instead of 17 % and 22 %, and the other direction
+does not move: bin 0 is a real defect of the point cloud, but not the reason the two lists differ.
+
+**Which step removes them in the TI-style chain** (90 tuning frames): the first CFAR pass, along Doppler. In bin 0 the noise is 2–4 dB
+higher than in the next bins even at 4 to 7 m/s, and rises towards zero speed (13 dB higher at 0.13 m/s). A cell compared
+with other *speeds in the same range bin* does not stand out: only 0.2 % of RadarBench's bin-0 points pass that rule. RadarBench's ring
+also takes in range bins 1 to 10, which are quieter, so the raised floor looks like targets. The high threshold helps too: at 7 dB
+instead of 15 the TI-style chain gives 1.5 per frame. OpenRadar's own demo also drops bin 0 outright (a minimum range of half a bin).
+
+**It is not TI's DC range signature removal.** TI's guide describes one (`calibDcRangeSig`): average the first chirps with nothing near
+the radar, then subtract that average from the nearest and farthest range bins. OpenRadar re-creates it
+(`dc_range_signature_removal`), but neither of its demos calls it, and as written it averages the four receivers together and
+overwrites its running sum. More to the point, it subtracts the *same* value from every chirp of a frame, and clutter removal
+already removes anything constant over a frame: with both, the result is identical to 4e-14.
+
+**Is it leakage?** Leakage alone does not explain it. Steady leakage has zero speed and is removed. If the points were the leak
+wobbling as a whole (its phase or strength jittering), their energy would lie along the leak's own pattern across the eight channels. Only 16 %
+does at 0.25–1.3 m/s, where independent noise would give 9 %. So most of it differs from channel to channel, as slow receiver noise
+would. That is evidence against leakage as the main cause, not proof of another one: a recording with the transmitter off would
+settle it.
+
+**What a principled fix would look like** (nothing was changed): bin 0 cannot hold a target, so an FMCW radar's smallest reportable
+range should be half a range bin instead of 0. `PipelineSettings(min_range=...)` does this today: 5.5 bin-0 points per frame become 0 on the tuning frames
+(20.9 points in all become 15.4). `cfar_equalise=True`, which levels the noise between range bins, only brings them to 3.5, because this
+noise also depends on speed.
 
 ### Failures, honestly
 

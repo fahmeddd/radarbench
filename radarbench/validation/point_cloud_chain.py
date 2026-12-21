@@ -437,7 +437,9 @@ def _gate(rows, r, az):
 
 
 def _hits(frames, name, shifted=False):
-    """Per frame: (found, range error, azimuth error, velocity error, points on no labelled object)."""
+    """Per frame: (found, range error, azimuth error, velocity error, points on no labelled object, those of
+    them in range bin 0, the rest)."""
+    half_bin = 0.5 * gao.waveform().range_axis(None)[1]
     vmax = 0.95 * gao.waveform().max_velocity
     by_label: dict = {}
     for f in frames:
@@ -445,7 +447,7 @@ def _hits(frames, name, shifted=False):
     ks = sorted(by_label)
     place = {k: i for i, k in enumerate(ks)}
     shift = min(210, len(ks) // 2)
-    out = np.full((len(frames), 5), np.nan)
+    out = np.full((len(frames), 7), np.nan)
     for i, f in enumerate(frames):
         rows = f["rows"][name]
         t = by_label[ks[(place[f["frame"]] + shift) % len(ks)]][0] if shifted else f
@@ -460,6 +462,8 @@ def _hits(frames, name, shifted=False):
         for r, az in f["all"]:
             on |= _gate(rows, r, az) if len(rows) else on
         out[i, 4] = np.sum(~on)
+        out[i, 5] = np.sum(~on & (np.abs(rows[:, 0]) < half_bin)) if len(rows) else 0  # "0 m": no object can be there
+        out[i, 6] = out[i, 4] - out[i, 5]
     return out
 
 
@@ -489,7 +493,7 @@ def _mean(v):
 
 
 COLUMNS = {"found": (0, _mean), "range": (1, _median_abs), "azimuth": (2, _median_abs), "velocity": (3, _median_abs),
-           "points_elsewhere": (4, _mean)}
+           "points_elsewhere": (4, _mean), "points_in_bin_0": (5, _mean), "points_elsewhere_beyond_bin_0": (6, _mean)}
 
 
 def cluster_boot(groups, stat, n_boot: int = 2000, seed: int = 0) -> tuple[float, float]:
@@ -514,7 +518,7 @@ def score(table: dict, names, classes=None, n_boot: int = 2000) -> dict:
         res = {}
         for q, (c, stat) in COLUMNS.items():
             res[q] = {"value": stat(h[:, c]), "ci": cluster_boot([h[obj == u, c] for u in uniq], stat, n_boot)}
-            if q != "points_elsewhere":  # a count, nothing to guess
+            if not q.startswith("points"):  # a count, nothing to guess
                 res[q]["chance"] = stat(ch[:, c])
         for q in ("range", "azimuth", "velocity"):
             v = h[:, COLUMNS[q][0]]
@@ -538,16 +542,19 @@ def difference(table: dict, a: str, b: str, classes=None, n_boot: int = 2000) ->
     return out
 
 
-def partner_share(collected: list, a: str, b: str, n_boot: int = 2000) -> dict:
+def partner_share(collected: list, a: str, b: str, n_boot: int = 2000, skip_bin_0: bool = False) -> dict:
     """Share of ``a``'s points with a partner in ``b`` (all points of every frame), a 95 % interval over
-    recordings, and chance (partners looked for in the frame half a recording away)."""
+    recordings, and chance (partners looked for in the frame half a recording away). ``skip_bin_0`` leaves out
+    the points of ``a`` in range bin 0."""
     wf = gao.waveform()
+    nearest = 0.5 * wf.range_axis(None)[1] if skip_bin_0 else -np.inf
     groups, chance = [], []
     for c in collected:
         by_frame = list({f["frame"]: f["rows"] for f in c["frames"]}.values())
         n = len(by_frame)
         if not n:
             continue
+        by_frame = [{a: r[a][r[a][:, 0] >= nearest], b: r[b]} for r in by_frame]
         groups.append(np.concatenate([partners(r[a], r[b], wf) for r in by_frame]))
         chance.append(np.concatenate([partners(r[a], by_frame[(i + n // 2) % n][b], wf)
                                       for i, r in enumerate(by_frame)]))

@@ -169,6 +169,17 @@ def test_log_cfar_by_hand():
         ti_style.log_cfar_1d(s, ti_style.LogCFAR(mode="median"), 1, axis=1)
 
 
+def test_dc_range_signature_removal_adds_nothing_to_clutter_removal():
+    """TI's calibDcRangeSig subtracts one fixed value per antenna and range bin from every chirp; subtracting the
+    frame's mean chirp removes any such value, so it cannot be what clears range bin 0."""
+    from radarbench.processing import remove_static_clutter
+
+    rng = np.random.default_rng(2)
+    rc = rng.standard_normal((8, 33, 64)) + 1j * rng.standard_normal((8, 33, 64))
+    signature = 1e3 * (rng.standard_normal((8, 1, 64)) + 1j)
+    assert np.allclose(remove_static_clutter(rc + signature), remove_static_clutter(rc), atol=1e-10)
+
+
 def test_ti_style_input_checks():
     wf = pc.golden_waveform("2tx_odd")
     with pytest.raises(ValueError, match="raw shape"):
@@ -224,6 +235,8 @@ def test_results_file_uses_the_bar_and_its_split():
     for part in ("held_out", "final_exam"):
         s = res[part]["score"]["all"]["radarbench"]
         assert s["range"]["ci"][1] <= 0.5 and s["azimuth"]["ci"][1] <= 3.0 and s["velocity"]["ci"][1] <= 0.5
+        for q in ("points_in_bin_0", "points_elsewhere_beyond_bin_0"):  # "0 m" points are counted on their own
+            assert res[part]["score"]["all"]["radarbench"][q]["value"] > res[part]["score"]["all"]["reference"][q]["value"]
         shares = res[part]["partners"]
         assert min(shares["radarbench->reference"]["share"], shares["reference->radarbench"]["share"]) < 0.90
 

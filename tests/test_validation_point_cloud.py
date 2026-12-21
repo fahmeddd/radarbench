@@ -52,6 +52,8 @@ def test_short_held_out_recordings():
         assert s[chain]["range"]["value"] < 0.8
         assert s[chain]["velocity"]["value"] < 1.0
     assert s["radarbench"]["points_elsewhere"]["value"] > 3 * s["reference"]["points_elsewhere"]["value"]
+    # range bin 0 ("0 m"): several points per frame from the default chain, next to none from the TI-style one
+    assert s["radarbench"]["points_in_bin_0"]["value"] > 2 > 0.1 > s["reference"]["points_in_bin_0"]["value"]
     there = pc.partner_share(col, "radarbench", "reference", n_boot=50)
     back = pc.partner_share(col, "reference", "radarbench", n_boot=50)
     assert there["share"] < 0.4 and back["share"] > 0.7

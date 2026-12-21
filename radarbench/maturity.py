@@ -460,7 +460,9 @@ _ENTRIES = [
             "partnered in simulation (met) and 90 % on real data (not met); (c) accuracy against the camera, no worse "
             "than the TI-style chain (met).",
         datasets=("Gao et al. TI AWR1843 raw ADC (20 recordings, all used before)", "OpenRadar commit 65bcd62"),
-        not_covered="Height on real data (3-D points are checked in simulation only). TI's own implementation. False "
+        not_covered="Height on real data (3-D points are checked in simulation only). TI's own implementation. Range "
+                    "bin 0: on the TI recordings the default chain reports about 5 points per frame at 0 m that cannot be "
+                    "targets (set min_range to half a range bin to drop them). False "
                     "points on real scenes (only an upper bound: unlabelled objects count). Per-point error bars: a "
                     "point cloud's points are the chain's detections and carry their error bars, calibrated only for the "
                     "single-object TI samples of docs/validation.md section 13.",

@@ -83,6 +83,27 @@
   "blocks": 75,
   "recordings": "tuning"
  },
+ "range_bin_0_tuning": {
+  "frames": 90,
+  "points_in_bin_0_per_frame": {
+   "default": 5.53,
+   "cfar_equalise": 3.51,
+   "min_range half a bin": 0.0,
+   "TI-style 15 dB": 0.01,
+   "TI-style 10 dB": 0.61,
+   "TI-style 7 dB": 1.52
+  },
+  "share_of_radarbench_bin_0_points_passing": {
+   "TI Doppler rule": 0.002,
+   "TI range rule": 0.096
+  },
+  "dc_signature_removal_changes_mean_removed_cube_by": 3.8e-14,
+  "energy_along_static_channel_vector": {
+   "0.25-1.3 m/s": 0.16,
+   "4-5 m/s": 0.1,
+   "independent_noise_median": 0.094
+  }
+ },
  "held_out": {
   "score": {
    "all": {
@@ -133,6 +154,20 @@
        26.1267,
        31.7549
       ]
+     },
+     "points_in_bin_0": {
+      "value": 4.8559,
+      "ci": [
+       4.3841,
+       5.2864
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 23.9822,
+      "ci": [
+       21.0713,
+       27.2522
+      ]
      }
     },
     "reference": {
@@ -180,6 +215,20 @@
        3.3484,
        5.3123
       ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0039,
+      "ci": [
+       0.0023,
+       0.0052
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 4.1692,
+      "ci": [
+       3.344,
+       5.3102
+      ]
      }
     },
     "shipped": {
@@ -222,6 +271,20 @@
       "n": 4319
      },
      "points_elsewhere": {
+      "value": 31.1701,
+      "ci": [
+       24.0117,
+       40.5918
+      ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
       "value": 31.1701,
       "ci": [
        24.0117,
@@ -278,6 +341,20 @@
        23.4537,
        31.6748
       ]
+     },
+     "points_in_bin_0": {
+      "value": 4.952,
+      "ci": [
+       4.2712,
+       5.696
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 22.9423,
+      "ci": [
+       18.3429,
+       27.2893
+      ]
      }
     },
     "reference": {
@@ -325,6 +402,20 @@
        2.5251,
        5.1325
       ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0042,
+      "ci": [
+       0.0024,
+       0.0056
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 3.6522,
+      "ci": [
+       2.5196,
+       5.1301
+      ]
      }
     },
     "shipped": {
@@ -367,6 +458,20 @@
       "n": 2247
      },
      "points_elsewhere": {
+      "value": 28.5907,
+      "ci": [
+       18.2581,
+       41.783
+      ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
       "value": 28.5907,
       "ci": [
        18.2581,
@@ -423,6 +528,20 @@
        21.4046,
        24.0033
       ]
+     },
+     "points_in_bin_0": {
+      "value": 5.4942,
+      "ci": [
+       5.0734,
+       6.0343
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 17.0177,
+      "ci": [
+       16.1293,
+       18.3616
+      ]
      }
     },
     "reference": {
@@ -470,6 +589,20 @@
        1.7915,
        3.7389
       ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0035,
+      "ci": [
+       0.0,
+       0.0066
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 2.5421,
+      "ci": [
+       1.7902,
+       3.7372
+      ]
      }
     },
     "shipped": {
@@ -512,6 +645,20 @@
       "n": 1071
      },
      "points_elsewhere": {
+      "value": 14.0142,
+      "ci": [
+       9.9969,
+       18.521
+      ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
       "value": 14.0142,
       "ci": [
        9.9969,
@@ -568,6 +715,20 @@
        22.678,
        29.1817
       ]
+     },
+     "points_in_bin_0": {
+      "value": 5.1275,
+      "ci": [
+       4.6684,
+       5.7003
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 21.0247,
+      "ci": [
+       17.3544,
+       24.3761
+      ]
      }
     },
     "reference": {
@@ -615,6 +776,20 @@
        2.3865,
        4.1921
       ]
+     },
+     "points_in_bin_0": {
+      "value": 0.004,
+      "ci": [
+       0.0022,
+       0.0055
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 3.2929,
+      "ci": [
+       2.3811,
+       4.1897
+      ]
      }
     },
     "shipped": {
@@ -657,6 +832,20 @@
       "n": 3318
      },
      "points_elsewhere": {
+      "value": 23.8728,
+      "ci": [
+       15.5021,
+       32.2425
+      ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
       "value": 23.8728,
       "ci": [
        15.5021,
@@ -713,6 +902,20 @@
        34.3339,
        38.9026
       ]
+     },
+     "points_in_bin_0": {
+      "value": 4.055,
+      "ci": [
+       3.334,
+       4.7739
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 32.7019,
+      "ci": [
+       29.7933,
+       35.2515
+      ]
      }
     },
     "reference": {
@@ -760,6 +963,20 @@
        5.6996,
        8.0389
       ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0034,
+      "ci": [
+       0.0009,
+       0.006
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 6.7528,
+      "ci": [
+       5.6959,
+       8.0342
+      ]
      }
     },
     "shipped": {
@@ -802,6 +1019,20 @@
       "n": 1001
      },
      "points_elsewhere": {
+      "value": 52.685,
+      "ci": [
+       43.1286,
+       63.1028
+      ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
       "value": 52.685,
       "ci": [
        43.1286,
@@ -889,6 +1120,20 @@
       22.5787,
       26.7104
      ]
+    },
+    "points_in_bin_0": {
+     "value": 4.852,
+     "ci": [
+      4.3826,
+      5.282
+     ]
+    },
+    "points_elsewhere_beyond_bin_0": {
+     "value": 19.813,
+     "ci": [
+      17.5851,
+      22.1633
+     ]
     }
    },
    "person": {
@@ -925,6 +1170,20 @@
      "ci": [
       20.7071,
       26.9908
+     ]
+    },
+    "points_in_bin_0": {
+     "value": 4.9478,
+     "ci": [
+      4.2689,
+      5.6912
+     ]
+    },
+    "points_elsewhere_beyond_bin_0": {
+     "value": 19.29,
+     "ci": [
+      15.6221,
+      22.5063
      ]
     }
    },
@@ -963,6 +1222,20 @@
       18.633,
       21.6429
      ]
+    },
+    "points_in_bin_0": {
+     "value": 5.4907,
+     "ci": [
+      5.0672,
+      6.0327
+     ]
+    },
+    "points_elsewhere_beyond_bin_0": {
+     "value": 14.4756,
+     "ci": [
+      13.4231,
+      15.7337
+     ]
     }
    },
    "person+cyclist": {
@@ -999,6 +1272,20 @@
      "ci": [
       20.0139,
       25.1013
+     ]
+    },
+    "points_in_bin_0": {
+     "value": 5.1235,
+     "ci": [
+      4.6645,
+      5.6965
+     ]
+    },
+    "points_elsewhere_beyond_bin_0": {
+     "value": 17.7318,
+     "ci": [
+      14.7754,
+      20.2549
      ]
     }
    },
@@ -1037,7 +1324,43 @@
       27.7362,
       32.2711
      ]
+    },
+    "points_in_bin_0": {
+     "value": 4.0517,
+     "ci": [
+      3.3311,
+      4.7706
+     ]
+    },
+    "points_elsewhere_beyond_bin_0": {
+     "value": 25.9492,
+     "ci": [
+      23.335,
+      28.4051
+     ]
     }
+   }
+  },
+  "partners_without_bin_0": {
+   "radarbench->reference": {
+    "points": 106868,
+    "recordings": 7,
+    "share": 0.1953,
+    "ci": [
+     0.1783,
+     0.237
+    ],
+    "chance": 0.0025
+   },
+   "reference->radarbench": {
+    "points": 24229,
+    "recordings": 7,
+    "share": 0.8543,
+    "ci": [
+     0.8355,
+     0.8652
+    ],
+    "chance": 0.0105
    }
   }
  },
@@ -1091,6 +1414,20 @@
        16.4985,
        26.5934
       ]
+     },
+     "points_in_bin_0": {
+      "value": 5.8517,
+      "ci": [
+       5.3474,
+       6.3285
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 15.2453,
+      "ci": [
+       10.7767,
+       20.5157
+      ]
      }
     },
     "reference": {
@@ -1138,6 +1475,20 @@
        2.1763,
        6.4072
       ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0025,
+      "ci": [
+       0.0006,
+       0.0044
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 4.0383,
+      "ci": [
+       2.1744,
+       6.404
+      ]
      }
     },
     "shipped": {
@@ -1180,6 +1531,20 @@
       "n": 2421
      },
      "points_elsewhere": {
+      "value": 24.545,
+      "ci": [
+       13.206,
+       39.263
+      ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
       "value": 24.545,
       "ci": [
        13.206,
@@ -1236,6 +1601,20 @@
        11.4975,
        23.423
       ]
+     },
+     "points_in_bin_0": {
+      "value": 5.2643,
+      "ci": [
+       4.476,
+       6.1095
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 11.2202,
+      "ci": [
+       6.2277,
+       18.2662
+      ]
      }
     },
     "reference": {
@@ -1283,6 +1662,20 @@
        0.5649,
        5.6273
       ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0024,
+      "ci": [
+       0.0,
+       0.0052
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 2.6179,
+      "ci": [
+       0.5614,
+       5.6273
+      ]
      }
     },
     "shipped": {
@@ -1325,6 +1718,20 @@
       "n": 678
      },
      "points_elsewhere": {
+      "value": 15.2107,
+      "ci": [
+       3.9906,
+       32.1072
+      ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
       "value": 15.2107,
       "ci": [
        3.9906,
@@ -1381,6 +1788,20 @@
        12.6268,
        30.266
       ]
+     },
+     "points_in_bin_0": {
+      "value": 6.2922,
+      "ci": [
+       5.8333,
+       7.1213
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 12.4644,
+      "ci": [
+       6.7473,
+       23.414
+      ]
      }
     },
     "reference": {
@@ -1428,6 +1849,20 @@
        0.4437,
        6.1635
       ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0025,
+      "ci": [
+       0.0,
+       0.0055
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 2.2699,
+      "ci": [
+       0.4419,
+       6.1626
+      ]
      }
     },
     "shipped": {
@@ -1470,6 +1905,20 @@
       "n": 1028
      },
      "points_elsewhere": {
+      "value": 16.6151,
+      "ci": [
+       3.2874,
+       44.6686
+      ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
       "value": 16.6151,
       "ci": [
        3.2874,
@@ -1526,6 +1975,20 @@
        13.5144,
        24.5104
       ]
+     },
+     "points_in_bin_0": {
+      "value": 5.8706,
+      "ci": [
+       5.3259,
+       6.4342
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 11.9541,
+      "ci": [
+       7.7911,
+       18.3865
+      ]
      }
     },
     "reference": {
@@ -1573,6 +2036,20 @@
        0.797,
        4.7908
       ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0024,
+      "ci": [
+       0.0005,
+       0.0045
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 2.4126,
+      "ci": [
+       0.7938,
+       4.7862
+      ]
      }
     },
     "shipped": {
@@ -1615,6 +2092,20 @@
       "n": 1706
      },
      "points_elsewhere": {
+      "value": 16.0391,
+      "ci": [
+       5.3288,
+       32.8912
+      ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
       "value": 16.0391,
       "ci": [
        5.3288,
@@ -1671,6 +2162,20 @@
        24.2273,
        36.0519
       ]
+     },
+     "points_in_bin_0": {
+      "value": 5.7948,
+      "ci": [
+       4.6729,
+       6.7863
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 24.0183,
+      "ci": [
+       18.7945,
+       30.2951
+      ]
      }
     },
     "reference": {
@@ -1718,6 +2223,20 @@
        5.3733,
        12.2504
       ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0026,
+      "ci": [
+       0.0,
+       0.007
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
+      "value": 8.4889,
+      "ci": [
+       5.3686,
+       12.2504
+      ]
      }
     },
     "shipped": {
@@ -1760,6 +2279,20 @@
       "n": 687
      },
      "points_elsewhere": {
+      "value": 48.0627,
+      "ci": [
+       29.62,
+       73.1176
+      ]
+     },
+     "points_in_bin_0": {
+      "value": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "points_elsewhere_beyond_bin_0": {
       "value": 48.0627,
       "ci": [
        29.62,
@@ -1847,6 +2380,20 @@
       14.1648,
       20.4935
      ]
+    },
+    "points_in_bin_0": {
+     "value": 5.8493,
+     "ci": [
+      5.3449,
+      6.3275
+     ]
+    },
+    "points_elsewhere_beyond_bin_0": {
+     "value": 11.207,
+     "ci": [
+      8.4826,
+      14.4468
+     ]
     }
    },
    "person": {
@@ -1883,6 +2430,20 @@
      "ci": [
       10.4307,
       18.1431
+     ]
+    },
+    "points_in_bin_0": {
+     "value": 5.2619,
+     "ci": [
+      4.4739,
+      6.1058
+     ]
+    },
+    "points_elsewhere_beyond_bin_0": {
+     "value": 8.6024,
+     "ci": [
+      5.3045,
+      12.781
      ]
     }
    },
@@ -1921,6 +2482,20 @@
       12.1246,
       24.5935
      ]
+    },
+    "points_in_bin_0": {
+     "value": 6.2897,
+     "ci": [
+      5.8294,
+      7.1189
+     ]
+    },
+    "points_elsewhere_beyond_bin_0": {
+     "value": 10.1945,
+     "ci": [
+      6.2577,
+      17.7096
+     ]
     }
    },
    "person+cyclist": {
@@ -1957,6 +2532,20 @@
      "ci": [
       12.4106,
       19.9116
+     ]
+    },
+    "points_in_bin_0": {
+     "value": 5.8682,
+     "ci": [
+      5.3234,
+      6.4335
+     ]
+    },
+    "points_elsewhere_beyond_bin_0": {
+     "value": 9.5415,
+     "ci": [
+      6.7739,
+      13.6605
      ]
     }
    },
@@ -1995,7 +2584,43 @@
       18.3427,
       24.5896
      ]
+    },
+    "points_in_bin_0": {
+     "value": 5.7922,
+     "ci": [
+      4.6729,
+      6.7863
+     ]
+    },
+    "points_elsewhere_beyond_bin_0": {
+     "value": 15.5294,
+     "ci": [
+      13.0386,
+      18.7668
+     ]
     }
+   }
+  },
+  "partners_without_bin_0": {
+   "radarbench->reference": {
+    "points": 60834,
+    "recordings": 7,
+    "share": 0.2691,
+    "ci": [
+     0.2279,
+     0.307
+    ],
+    "chance": 0.0028
+   },
+   "reference->radarbench": {
+    "points": 19554,
+    "recordings": 7,
+    "share": 0.829,
+    "ci": [
+     0.77,
+     0.8921
+    ],
+    "chance": 0.0084
    }
   }
  },
