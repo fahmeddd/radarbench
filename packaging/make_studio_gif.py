@@ -25,7 +25,9 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,7 +55,24 @@ def main(argv=None) -> Path:
     ap.add_argument("--ms", type=int, default=600, help="milliseconds per GIF frame")
     ap.add_argument("--stills", type=Path, default=None, help="also save the full-size 'before' PNG here")
     args = ap.parse_args(argv)
+    args.out = args.out.resolve()
+    args.stills = args.stills.resolve() if args.stills else None
 
+    # Studio shows its plug-in folder in the window and logs it if it is missing. So that
+    # no machine-specific path (a home folder) appears in the pictures, run from a scratch
+    # folder holding only ./plugins/trimmed_mean_cfar.py and give Studio the relative path.
+    here = Path.cwd()
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "plugins").mkdir()
+        shutil.copy(PLUGIN, Path(tmp) / "plugins" / PLUGIN.name)
+        os.chdir(tmp)
+        try:
+            return _render(args)
+        finally:
+            os.chdir(here)
+
+
+def _render(args) -> Path:
     if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PIL import Image
@@ -64,7 +83,7 @@ def main(argv=None) -> Path:
     size = tuple(int(v) for v in args.size.lower().split("x"))
     qapp = app._qapp()
     app.apply_dark_palette(qapp)
-    win = app.build_window(scenario=args.scenario, plugins=[str(PLUGIN)], n_frames=args.frames,
+    win = app.build_window(scenario=args.scenario, plugin_dir=Path("plugins"), n_frames=args.frames,
                            spec_b=core.parse_chain_arg("cfar=trimmed_mean"))
     win.resize(*size)
     win.show()
