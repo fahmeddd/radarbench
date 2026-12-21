@@ -688,7 +688,9 @@ class Tracker:
                  range_rate_check: float | None = None, range_rate_span: float = 0.4,
                  merge_range: float | None = None, merge_velocity: float = 0.5, merge_frames: int = 5,
                  sidelobe_db: float | None = None, sidelobe_velocity: float = 0.5,
-                 confirmed_first: bool = False, report_misses: int | None = None, iteration_guard: bool = True):
+                 confirmed_first: bool = False, report_misses: int | None = None, iteration_guard: bool = True,
+                 confirm_score: float | None = None, delete_score: float | None = None,
+                 part_range: float | None = None, part_db: float = 6.0):
         self.sigma_a = sigma_a
         self.range_std, self.angle_std, self.velocity_std = range_std, math.radians(angle_std_deg), velocity_std
         self.R = np.diag([range_std**2, self.angle_std**2, velocity_std**2])
@@ -729,6 +731,9 @@ class Tracker:
         self.sidelobe_db, self.sidelobe_velocity = sidelobe_db, float(sidelobe_velocity)
         self.confirmed_first = bool(confirmed_first)
         self.report_misses = None if report_misses is None else max(0, int(report_misses))
+        self.confirm_score = None if confirm_score is None else float(confirm_score)
+        self.delete_score = None if delete_score is None else float(delete_score)
+        self.part_range, self.part_db = (None if part_range is None else float(part_range)), float(part_db)
         self._together: dict[tuple[int, int], int] = {}  # (older id, younger id) -> frames moving together
         self.merged: list[tuple[int, int]] = []  # (kept id, removed id) of every merge
         self._ego = None  # world frame: the radar's EgoState at the current update
@@ -1343,11 +1348,26 @@ class Tracker:
             return (a.born, a.id) <= (b.born, b.id)  # unknown power: the older one
         return pa >= pb
 
+    def _weak_part_of(self, a: Track, b: Track) -> bool:
+        """Is ``b`` a much weaker echo at the same place as ``a`` (``part_range``), whatever its Doppler?"""
+        if self.part_range is None:
+            return False
+        if a.kind == "xy" and b.kind == "xy":
+            dist = float(np.hypot(*(np.asarray(a.state[:2]) - np.asarray(b.state[:2]))))
+        elif a.kind != "doppler" and b.kind != "doppler":
+            dist = abs(a.range - b.range)
+        else:
+            return False
+        pa, pb = a._power_db, b._power_db
+        return dist <= self.part_range and math.isfinite(pa) and math.isfinite(pb) and pa - pb >= self.part_db
+
     def _part_of_confirmed(self, tr: Track) -> bool:
         """With merging on: a tentative track moving with a confirmed one is a part of that object, not a
         new one. If the confirmed one has the stronger echo, the tentative one is not confirmed (it is
         reported only if that track ends). If the tentative one is stronger, it is the object's main
         echo: it is confirmed and the weaker confirmed partners are deleted (a hand-over)."""
+        if any(o.confirmed and o is not tr and self._weak_part_of(o, tr) for o in self.tracks):
+            return True
         if self.merge_range is None:
             return False
         partners = [o for o in self.tracks if o.confirmed and o is not tr and self._together_with(o, tr)]
@@ -1377,7 +1397,8 @@ class Tracker:
                 if a.id in gone or b.id in gone:
                     continue
                 key = (a.id, b.id)
-                if self._together_with(a, b):
+                if ((self.merge_range is not None and self._together_with(a, b))
+                        or self._weak_part_of(a, b) or self._weak_part_of(b, a)):
                     seen[key] = self._together.get(key, 0) + 1
                     if seen[key] >= self.merge_frames:
                         keep, drop = (a, b) if self._stronger(a, b) else (b, a)
@@ -1396,10 +1417,14 @@ class Tracker:
 
     def _evidence_enough(self, tr: Track) -> bool:
         """Has a tentative track shown enough to be reported (before the range-rate and part-of tests)?"""
+        if self.confirm_score is not None and tr.score < self.confirm_score:
+            return False
         return sum(tr.window) >= self.confirm_hits
 
     def _tentative_dead(self, tr: Track) -> bool:
         """Should a tentative track be dropped this frame?"""
+        if self.delete_score is not None and tr.score < self.delete_score:
+            return True
         if self._met_m_of_n(tr):
             # met M of N and waits only for the range-rate test (or for the confirmed track it
             # moves with to end): it has shown it persists, so it ends like a confirmed track
@@ -1696,7 +1721,7 @@ class Tracker:
             else:
                 keep.append(tr)
         self.tracks = keep
-        if self.merge_range is not None:
+        if self.merge_range is not None or self.part_range is not None:
             self._merge_extended()
             gone = getattr(self, "_pending_removal", set())
             if gone:

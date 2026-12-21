@@ -1,0 +1,19 @@
+{
+  "what": "The frozen candidate of the confirmation re-tune (docs/validation.md section 14; bar tests/confirmation_retune_bar.json). Chosen on the TI tuning recordings only, in iteration 1 of at most 3 (it passed every tuning check, so the iterations stopped there; the GNN opt-in was then made to decide promotions after every held track is updated, so two tracks born together are compared, and re-scored on tuning: unchanged to 0.001). Committed with its code before any held-out or exam scoring.",
+  "frozen": "2026-12-21T15:51-06:00 (CST), before any held-out or exam scoring of this study",
+  "radarbench_tracker": {
+    "base": "radarbench.Tracker(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1, **raw_adc_awr1843.ROBUST_TRACKER) (today's defaults otherwise, iteration_guard=True)",
+    "candidate_options": {"confirm_score": 13.7, "delete_score": -2.3, "part_range": 1.0, "part_db": 6.0},
+    "meaning": {
+      "confirm_score": "Wald's sequential probability ratio test on the existing track score (Track.score, Blackman and Popoli's log-likelihood ratio): a tentative track is confirmed only when, besides M of N hits, its score has reached ln((1 - beta) / alpha) = ln(0.9 / 1e-6) = 13.7 (alpha = chance of confirming a false track, beta = chance of dropping a real one; textbook values, not tuned).",
+      "delete_score": "The other SPRT threshold, ln(beta / (1 - alpha)) = ln(0.1) = -2.3: a tentative track whose score falls below it is dropped.",
+      "part_range, part_db": "A tentative track within 1.0 m of a confirmed one whose echo is at least 6 dB weaker is a part of that object (a limb's micro-Doppler echo), whatever its Doppler: not confirmed; two confirmed tracks in that relation for merge_frames frames: the weaker is deleted."
+    },
+    "tuning_result": "Every check passed on tuning: off-object moving short-lived 0.584 -> 0.195 per frame (-67 %), duplicates per object 0.212 -> 0.055 (-74 %), coverage person/cyclist/car 0.803/0.832/0.728 -> 0.807/0.832/0.730, time to confirm unchanged, velocity |radial| 0.305 -> 0.289 m/s and 2-D 0.560 -> 0.544 m/s, GOSPA 3.92 -> 3.03; static persistent 0.648 -> 0.815 (+26 %, reported). CARRADA tuning: identical scores."
+  },
+  "gnn_opt_in": {
+    "base": "GNNTracker with tracking_scores.gnn_factory('ti') settings (the verified port; unchanged)",
+    "candidate_options": {"confirm_score": 13.7, "delete_score": -2.3, "part_range": 1.0, "part_db": 6.0},
+    "status": "Opt-in only, reported (not part of the pass rule). Tuning: off-object moving short-lived 0.421 -> 0.336 (-20 %), duplicates 0.320 -> 0.139 (-57 %), coverage within 0.002."
+  }
+}
