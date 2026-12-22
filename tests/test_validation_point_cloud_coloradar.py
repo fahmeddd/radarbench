@@ -16,7 +16,8 @@ import pytest
 
 from radarbench.validation import point_cloud_coloradar as cr
 
-RESULTS = json.loads((Path(__file__).parent / "point_cloud_coloradar_results.json").read_text())["rounds"]["1"]
+ROUNDS = json.loads((Path(__file__).parent / "point_cloud_coloradar_results.json").read_text())["rounds"]
+RESULTS = ROUNDS["1"]
 LONG = os.environ.get("RADARBENCH_RUN_LONG") == "1"
 
 
@@ -93,3 +94,19 @@ def test_the_speed_check_of_heights_and_the_other_after_the_fact_numbers():
     for rec, one in zip(recs, c):
         s = cr.self_fitted_speed(rec, one)
         assert s["median_abs_self_fitted_mps"] < 0.03 < 0.05 < s["median_abs_pose_mps"]
+
+
+@pytest.mark.parametrize("role, missed", [("held_out_round_2", 0), ("exam", 4)])
+def test_round_2_verdict_follows_from_the_stored_scores(role, missed):
+    """No data needed: the stored scores against the committed second bar give the stored verdict."""
+    got = cr.judge_round2(ROUNDS["2"][role]["scores"])
+    assert len(got) == ROUNDS["2"][role]["rules"]
+    assert [v[0] for v in got if not v[1]] == [f[0] for f in ROUNDS["2"][role]["failed"]]
+    assert sum(not v[1] for v in got) == missed
+
+
+@pytest.mark.realdata
+@pytest.mark.skipif(not LONG, reason="set RADARBENCH_RUN_LONG=1 (about 5 minutes per recording)")
+@pytest.mark.parametrize("role", ["held_out_round_2", "exam"])
+def test_round_2_every_stored_number(role):
+    same(cr.evaluate_round2(_need(cr.split()["roles"][role])), ROUNDS["2"][role]["scores"], role)

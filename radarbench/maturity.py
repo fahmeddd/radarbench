@@ -475,14 +475,14 @@ _ENTRIES = [
         "opened (all 62 passed on tuning and most limits are loose, so the count alone is not strong evidence). A lidar surface within 0.2 m, 3 deg and 6 deg at 0.82 [0.77, 0.87] of points (the board 0.74, chance 0.29); "
         "median speed error 0.061 m/s [0.051, 0.074] (the board 0.081, chance 0.39); a surface at the stated height for 0.79 of points "
         "above and 0.80 below level (mirrored 0.60 and 0.50, flat 0.61 and 0.72). ti_style_points with the board's settings gives back 92 % of the "
-        "board's own points (chance 7 %).",
-        to_prove="A bar whose check of heights by Doppler speed can tell right from wrong: the missed rule (heights above level must fit "
-                 "the speed better than mirrored ones) gained 0.05 [-0.01, 0.11]. The rig was probably carried too level to decide it (mirroring changes the speed by 0.06 m/s), "
-                 "but where mirroring changes it by more than 0.2 m/s, heights above level still did not fit better (-0.07 [-0.29, 0.22]; "
-                 "below level +0.24 [0.08, 0.37]), and the same rule passed below level, narrowly, with an equally small change (0.058 "
-                 "m/s). Then the second held-out set and the final exam (outdoors, motion-capture hall), both still "
-                 "unopened. The absolute zero of azimuth and elevation (a corner reflector at a measured place). An independent "
-                 "review.",
+        "board's own points (chance 7 %). Second round (22 Dec 2026, section 19, bar tests/point_cloud_coloradar_bar2.json; the height rule "
+        "replaced before any new recording was opened, the algorithm unchanged): 72 of 72 rules met on two new held-out recordings; final exam "
+        "(4 recordings) 94 of 98, MISSED. In the exam a lidar surface at 0.82 [0.80, 0.84] of points (the board 0.71, chance 0.32), median speed "
+        "error 0.034 m/s (0.060, chance 0.44), but outdoors only 0.55 and 0.61 of the surface cells that the board finds (limit 0.90).",
+        to_prove="Completeness outdoors. points_3d's fixed quality limit, chosen indoors, drops weak echoes from ground and plants: a limit that "
+                 "adapts to the scene, then new held-out recordings and a new final exam (all ten ColoRadar recordings named in the split "
+                 "are used). For moving objects: a bar on real data that includes cars. The absolute zero of azimuth and elevation (a corner "
+                 "reflector at a measured place). An independent review.",
         scope="Range, azimuth and radial velocity of single moving people and cyclists, 77 GHz TDM-MIMO FMCW, two "
               "transmitters and a horizontal line of virtual antennas. Cars, trucks and buses are reported, not claimed. "
               "points_3d (opt-in): 3-D points of static surroundings, 1 to 12 m away, from a radar carried at walking pace; one TI "
@@ -492,7 +492,7 @@ _ENTRIES = [
             "the TI-style chain (met), and within 0.5 m, 3 deg and 0.5 m/s (passes pooled; people and cyclists together also "
             "pass; cars alone do not; the bar did not specify pooled or per class).",
         datasets=("Gao et al. TI AWR1843 raw ADC (20 recordings, all used before)", "OpenRadar commit 65bcd62",
-                  "ColoRadar single-chip AWR1843 (2 tuning, 2 held-out recordings)"),
+                  "ColoRadar single-chip AWR1843 (2 tuning, 2 + 2 held-out, 4 exam recordings)"),
         not_covered="Cars, trucks and buses, which miss the accuracy limits. Moving objects seen by points_3d, ranges beyond 12 m, other "
                     "radars, and speeds above walking pace. The absolute zero of azimuth and elevation. Range "
                     "bin 0: on the TI recordings the default chain reports about 5 points per frame at 0 m that cannot be "
