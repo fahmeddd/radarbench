@@ -674,6 +674,46 @@ class Tracker:
         track that coasts without detections is a guess, and the guess gets worse
         each frame; when the object has stopped, left the beam or was never
         there, every coasted frame is a reported track on nothing.
+    confirm_score, delete_score : float or None
+        Wald's sequential probability ratio test on the track score (``None`` =
+        off, the old behaviour; opt-in since 21 Dec 2026). ``score`` adds, per hit,
+        ln(pd * N(y; 0, S) / clutter_density): how much better a real object
+        explains the detection than a chance echo, so a hit inside a huge gate
+        (large S: wide error bars, or a track right next to the radar) adds little,
+        while M-of-N counts it as a full hit. A tentative track is confirmed only
+        when, besides M of N hits, its score has reached ``confirm_score``, and is
+        dropped as soon as its score falls below ``delete_score``. For a chance
+        alpha of confirming a false track and beta of dropping a real one the
+        thresholds are ln((1 - beta) / alpha) and ln(beta / (1 - alpha)): 13.7 and
+        -2.3 for alpha = 1e-6, beta = 0.1 (Blackman & Popoli 1999, section 6.2).
+        alpha and beta are design inputs, not measured error rates: they would be
+        the real rates only if ``pd``, ``clutter_density`` and the error bars were
+        exactly right. The score starts at ln(birth_density / clutter_density); a
+        start below ``delete_score`` is refused (every track would die at birth).
+    part_range, part_db : float or None, float
+        Weak-part rule (``part_range=None`` = off, the old behaviour; opt-in). A
+        walking person's limbs echo at almost the same place as the body but with
+        their own Doppler (micro-Doppler) and much weaker, so merging (which asks
+        for the same radial velocity) never joins them. The rule assumes that a
+        much weaker echo that close belongs to the stronger one: a tentative track
+        within ``part_range`` metres of a confirmed one whose echo is at least
+        ``part_db`` dB weaker is not confirmed; of two confirmed tracks in that
+        relation for ``merge_frames`` frames, the weaker is deleted. It applies
+        only to tracks with angle; without it, equal range says nothing about the
+        distance across the beam, so the rule does nothing.
+
+        .. warning:: The assumption is wrong for two real objects side by side, and
+           the weaker one is then lost. In simulation a walker passing 0.8 m aside
+           with an 8-15 dB weaker echo keeps its own track in 73 % of frames
+           instead of 100 %, a person 0.7 m from a car 66 % instead of 100 %. On
+           the TI tuning recordings, objects with a labelled neighbour under 1 m
+           away had their own track in 283 of 516 object-frames instead of 434.
+           Do not use it where people walk close together or stand beside vehicles.
+
+        On TI AWR1843 (docs/validation.md section 14) the three options together
+        cut duplicates by 43 % and short-lived moving tracks off the labelled
+        objects by 30 % (held-out); the bar asked for 40 % on both, so they stay
+        off by default. That section's coverage score cannot see the loss above.
     """
 
     def __init__(self, sigma_a: float = 3.0, range_std: float = 1.0, angle_std_deg: float = 1.5,
@@ -688,7 +728,9 @@ class Tracker:
                  range_rate_check: float | None = None, range_rate_span: float = 0.4,
                  merge_range: float | None = None, merge_velocity: float = 0.5, merge_frames: int = 5,
                  sidelobe_db: float | None = None, sidelobe_velocity: float = 0.5,
-                 confirmed_first: bool = False, report_misses: int | None = None, iteration_guard: bool = True):
+                 confirmed_first: bool = False, report_misses: int | None = None, iteration_guard: bool = True,
+                 confirm_score: float | None = None, delete_score: float | None = None,
+                 part_range: float | None = None, part_db: float = 6.0):
         self.sigma_a = sigma_a
         self.range_std, self.angle_std, self.velocity_std = range_std, math.radians(angle_std_deg), velocity_std
         self.R = np.diag([range_std**2, self.angle_std**2, velocity_std**2])
@@ -711,6 +753,10 @@ class Tracker:
         self.pd = pd
         self.clutter_density = clutter_density
         self.birth_density = clutter_density if birth_density is None else birth_density
+        if delete_score is not None and math.log(self.birth_density / clutter_density) < delete_score:
+            raise ValueError("every new track would be deleted at birth: its starting score "
+                             "ln(birth_density / clutter_density) is below delete_score; raise birth_density or "
+                             "lower delete_score")
         self.use_angle = use_angle
         self.jpda_max_hypotheses = jpda_max_hypotheses
         self.birth_exclusion_probability = birth_exclusion_probability
@@ -729,6 +775,9 @@ class Tracker:
         self.sidelobe_db, self.sidelobe_velocity = sidelobe_db, float(sidelobe_velocity)
         self.confirmed_first = bool(confirmed_first)
         self.report_misses = None if report_misses is None else max(0, int(report_misses))
+        self.confirm_score = None if confirm_score is None else float(confirm_score)
+        self.delete_score = None if delete_score is None else float(delete_score)
+        self.part_range, self.part_db = (None if part_range is None else float(part_range)), float(part_db)
         self._together: dict[tuple[int, int], int] = {}  # (older id, younger id) -> frames moving together
         self.merged: list[tuple[int, int]] = []  # (kept id, removed id) of every merge
         self._ego = None  # world frame: the radar's EgoState at the current update
@@ -1160,7 +1209,9 @@ class Tracker:
         tr._xs, tr._ps = xs, ps
         self._combine(tr)
         self._record(tr, det, t)
-        if self.confirm_hits <= 1 and self._range_rate_ok(tr):
+        if (self.confirm_hits <= 1 and self._range_rate_ok(tr)
+                and (self.confirm_score is None or tr.score >= self.confirm_score)
+                and not any(o.confirmed and self._weak_part_of(o, tr) for o in self.tracks)):
             self._confirm(tr, t)
         self._next_id += 1
         return tr
@@ -1343,11 +1394,22 @@ class Tracker:
             return (a.born, a.id) <= (b.born, b.id)  # unknown power: the older one
         return pa >= pb
 
+    def _weak_part_of(self, a: Track, b: Track) -> bool:
+        """Is ``b`` a much weaker echo within ``part_range`` of ``a``, whatever its Doppler? (Never without angle.)"""
+        # only with angle: at equal range two objects can be many metres apart across the beam
+        if self.part_range is None or a.kind != "xy" or b.kind != "xy":
+            return False
+        dist = float(np.hypot(*(np.asarray(a.state[:2]) - np.asarray(b.state[:2]))))
+        pa, pb = a._power_db, b._power_db
+        return dist <= self.part_range and math.isfinite(pa) and math.isfinite(pb) and pa - pb >= self.part_db
+
     def _part_of_confirmed(self, tr: Track) -> bool:
         """With merging on: a tentative track moving with a confirmed one is a part of that object, not a
         new one. If the confirmed one has the stronger echo, the tentative one is not confirmed (it is
         reported only if that track ends). If the tentative one is stronger, it is the object's main
         echo: it is confirmed and the weaker confirmed partners are deleted (a hand-over)."""
+        if any(o.confirmed and o is not tr and self._weak_part_of(o, tr) for o in self.tracks):
+            return True
         if self.merge_range is None:
             return False
         partners = [o for o in self.tracks if o.confirmed and o is not tr and self._together_with(o, tr)]
@@ -1377,7 +1439,8 @@ class Tracker:
                 if a.id in gone or b.id in gone:
                     continue
                 key = (a.id, b.id)
-                if self._together_with(a, b):
+                if ((self.merge_range is not None and self._together_with(a, b))
+                        or self._weak_part_of(a, b) or self._weak_part_of(b, a)):
                     seen[key] = self._together.get(key, 0) + 1
                     if seen[key] >= self.merge_frames:
                         keep, drop = (a, b) if self._stronger(a, b) else (b, a)
@@ -1396,10 +1459,14 @@ class Tracker:
 
     def _evidence_enough(self, tr: Track) -> bool:
         """Has a tentative track shown enough to be reported (before the range-rate and part-of tests)?"""
+        if self.confirm_score is not None and tr.score < self.confirm_score:
+            return False
         return sum(tr.window) >= self.confirm_hits
 
     def _tentative_dead(self, tr: Track) -> bool:
         """Should a tentative track be dropped this frame?"""
+        if self.delete_score is not None and tr.score < self.delete_score:
+            return True
         if self._met_m_of_n(tr):
             # met M of N and waits only for the range-rate test (or for the confirmed track it
             # moves with to end): it has shown it persists, so it ends like a confirmed track
@@ -1696,7 +1763,7 @@ class Tracker:
             else:
                 keep.append(tr)
         self.tracks = keep
-        if self.merge_range is not None:
+        if self.merge_range is not None or self.part_range is not None:
             self._merge_extended()
             gone = getattr(self, "_pending_removal", set())
             if gone:

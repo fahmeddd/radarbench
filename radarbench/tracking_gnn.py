@@ -228,7 +228,8 @@ class _Track:
     """Internal track: the last state, what the deleter and initiator need from the history, and its
     birth (time in microseconds, index of the detection that started it)."""
 
-    __slots__ = ("x", "P", "t", "n_states", "n_updates", "tail", "birth", "first_x", "det", "confirmed", "uid")
+    __slots__ = ("x", "P", "t", "n_states", "n_updates", "tail", "birth", "first_x", "det", "confirmed", "uid",
+                 "score", "power_db")
     _next_uid = 0
 
     def __init__(self, x, P, t, birth):
@@ -239,6 +240,7 @@ class _Track:
         self.tail = [t]                      # timestamps from the last update on
         self.birth, self.first_x = birth, tuple(float(v) for v in x)
         self.det, self.confirmed = birth[1], False
+        self.score, self.power_db = 0.0, float("nan")   # used only by the opt-in confirmation test
 
     def append(self, x, P, t, det):
         """Add a state (``det`` = detection index for an update, None for a prediction)."""
@@ -290,12 +292,25 @@ class GNNTracker:
       at the first frame with a usable detection (with angle if any detection in that frame has one), and
       keeps that choice for the rest of the run. Detections without
       range (CW Doppler radars) cannot be tracked by this tracker; use ``make_tracker("radarbench")``.
+
+    **Opt-in, not part of the Stone Soup port** (all off by default; with them off the tracker is the
+    verified port, bit for bit): ``confirm_score`` / ``delete_score`` (Wald's test on Blackman and Popoli's
+    track score, kept with ``pd`` and ``clutter_density``: a held track is confirmed only when it has
+    ``min_points`` updates *and* this score, and dropped when its score falls below ``delete_score``) and
+    ``part_range`` / ``part_db`` (a held track within ``part_range`` m of a confirmed or promotable track whose
+    echo is ``part_db`` dB stronger is not confirmed; only with angle, it does nothing for range-Doppler
+    data). **The part rule can lose a real object that stands beside a stronger one**: see the warning under
+    ``part_range`` in :class:`radarbench.Tracker`. Here, on the TI tuning recordings, objects with a labelled
+    neighbour under 1 m away had their own track in 344 of 516 object-frames instead of 470.
+    See docs/validation.md section 14 (reported, not claimed).
     """
 
     def __init__(self, sigma_a: float = 2.0, range_std: float = 0.1, angle_std_deg: float = 1.0,
                  velocity_std: float = 0.1, *, association: str = "gnn", filter: str = "ekf",
                  use_angle: bool = True, gate: float = 11.34, min_points: int = 5, init_max_misses: int = 2,
-                 max_misses: int = 3, cross_velocity_std: float = 15.0):
+                 max_misses: int = 3, cross_velocity_std: float = 15.0, confirm_score: float | None = None,
+                 delete_score: float | None = None, part_range: float | None = None, part_db: float = 6.0,
+                 pd: float = 0.9, clutter_density: float = 1e-3):
         if association != "gnn":
             raise ValueError("GNNTracker ports Stone Soup's GNN only (association='gnn')")
         if filter != "ekf":
@@ -305,6 +320,10 @@ class GNNTracker:
         self.use_angle, self.gate, self.min_points = use_angle, gate, min_points
         self.init_max_misses, self.max_misses, self.cross_velocity_std = init_max_misses, max_misses, cross_velocity_std
         self.q = sigma_a ** 2
+        # opt-in, not part of the Stone Soup port (all None = the verified port, bit for bit)
+        self.confirm_score, self.delete_score, self.part_range = confirm_score, delete_score, part_range
+        self.part_db, self.pd, self.clutter_density = float(part_db), float(pd), float(clutter_density)
+        self._scored = confirm_score is not None or delete_score is not None or part_range is not None
         if use_angle not in (True, False, "auto"):
             raise ValueError("use_angle must be True, False or 'auto'")
         if use_angle != "auto":
@@ -400,6 +419,8 @@ class GNNTracker:
 
     def _apply(self, tr: _Track, mp: dict, j, meas, t: int) -> None:
         """``ExtendedKalmanUpdater.update`` for an assigned detection, else keep the prediction."""
+        if self._scored:
+            self._score(tr, mp, j, meas)
         if j is None:
             tr.append(mp["xp"], mp["Pp"], t, None)
             return
@@ -408,6 +429,41 @@ class GNNTracker:
         P = mp["Pp"] - K @ S @ K.T
         x = mp["xp"] + K @ mp["y"][j]
         tr.append(x, P, t, meas[j][0])
+
+    # ---- opt-in confirmation test (not part of the Stone Soup port) ----------------------------------
+    def _score(self, tr: _Track, mp: dict, j, meas) -> None:
+        """Blackman and Popoli's sequential log-likelihood-ratio track score (as :class:`radarbench.Tracker`'s
+        ``Track.score``) and the running echo power, kept only when an opt-in test is on."""
+        if j is None:
+            p_gate = chi2_cdf(self.gate, 3) if self.use_angle else chi2_cdf(self.missed_distance ** 2, 2)
+            tr.score += math.log(max(1.0 - self.pd * p_gate, 1e-300))
+            return
+        S, y = mp["S"][j], mp["y"][j]
+        d2 = float(y @ np.linalg.solve(S, y))
+        det = float(np.linalg.det(2 * math.pi * S))
+        g = math.exp(-0.5 * d2) / math.sqrt(det) if det > 0 else 0.0
+        tr.score += math.log(max(self.pd * g / self.clutter_density, 1e-300))
+        pw = meas[j][3].power
+        if pw is not None and pw > 0:
+            p_db = 10 * math.log10(pw)
+            tr.power_db = p_db if not math.isfinite(tr.power_db) else 0.7 * tr.power_db + 0.3 * p_db
+
+    def _score_ok(self, tr: _Track) -> bool:
+        """Opt-in: the held track's score has reached ``confirm_score`` (always True when that is off)."""
+        return self.confirm_score is None or tr.score >= self.confirm_score
+
+    def _weak_part(self, tr: _Track, others) -> bool:
+        """Opt-in: ``tr`` is an echo at least ``part_db`` weaker than one of ``others`` within ``part_range``
+        (taken as a part of that object, such as a limb's micro-Doppler echo). Never without angle: at equal
+        range two objects can be many metres apart across the beam."""
+        if self.part_range is None or not self.use_angle or not math.isfinite(tr.power_db):
+            return False
+        for o in others:
+            if o is tr or not math.isfinite(o.power_db) or o.power_db - tr.power_db < self.part_db:
+                continue
+            if math.hypot(o.x[0] - tr.x[0], o.x[2] - tr.x[2]) <= self.part_range:
+                return True
+        return False
 
     # ---- initiation (_RadarInitiator of tracking_stonesoup) ------------------------------------------
     def _start(self, det, idx: int, t: int) -> _Track:
@@ -461,12 +517,23 @@ class GNNTracker:
                 self._apply(tr, mp, j, rest, now)
                 if j is not None:
                     taken.add(j)
+                if self._scored:
+                    continue
                 if tr.n_updates >= self.min_points:
                     tr.confirmed = True
                     sure.append(tr)
                 else:
                     keep.append(tr)
-            self.holding = [tr for tr in keep if not tr.stale(self.init_max_misses)]
+            if self._scored:   # opt-in tests (not part of the port): decided once every held track is updated
+                ready = [tr for tr in self.holding if tr.n_updates >= self.min_points and self._score_ok(tr)]
+                for tr in self.holding:
+                    if tr in ready and not self._weak_part(tr, self.tracks + ready):
+                        tr.confirmed = True
+                        sure.append(tr)
+                    else:
+                        keep.append(tr)
+            self.holding = [tr for tr in keep if not tr.stale(self.init_max_misses)
+                            and not (self.delete_score is not None and tr.score < self.delete_score)]
         self.holding += [self._start(m[3], m[0], now) for k, m in enumerate(rest) if k not in taken]
         self.tracks += sure
         self.last_assignments = {tr.birth: (tr.det if tr.t == now else None)
