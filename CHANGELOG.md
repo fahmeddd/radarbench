@@ -8,6 +8,14 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (false points at 0 m, 21 Dec 2026; docs/validation.md section 16)
+- `PipelineSettings(chirp_offset="mean")` (FMCW only, **off by default**): subtracts each chirp's mean before the range FFT, keeps the
+  noise level and the range of close echoes right, and reports nothing from range bin 0. On the TI AWR1843 recordings the
+  default chain reports about 5 false points per frame at 0 m and 2 to 4 in the last range bin, both from slow (1/f) receiver noise. With the option:
+  none at 0 m and 0.1 to 0.4 in the last bin, with every labelled object, range, azimuth and radial velocity unchanged. Known limit: a very strong
+  echo leaves one faint ghost in the last bin.
+- `processing.remove_chirp_offset`, `processing.chirp_offset_noise` and the scoring module `radarbench.validation.zero_range`.
+
 ### Added (raw data to points, beside TI's documented chain, 21 Dec 2026; docs/validation.md section 14)
 - `radarbench.ti_style.ti_style_points`: the detection and angle steps TI documents for its mmWave demo (sum of
   logs, CFAR in dB along Doppler then range, 64-point angle FFT, two-row height), as an opt-in second chain. The

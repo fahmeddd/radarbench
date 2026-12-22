@@ -4,6 +4,9 @@ Docs: docs/validation.md, section 16. Bar: ``tests/zero_range_bar.json``. The re
 ``tests/test_validation_zero_range.py``."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -88,6 +91,7 @@ def test_a_target_in_the_last_range_bin_survives():
     assert row["mean+half_bin"]["found"] == row["base"]["found"] == 1.0
 
 
+@pytest.mark.slow
 def test_false_alarm_rate_near_zero_range_is_not_raised():
     """Without scaling bins 0, 1 and 127 back, CFAR would take their missing noise for a quieter neighbourhood and
     give over twice the alarms in bins 2 to 11."""
@@ -102,3 +106,51 @@ def test_zero_padded_range_fft():
     raw = rb.simulate_frame(wf, [rb.Target(0.3 - 0.0153, 1.0, snr_db=-10)], rng=rng) + zr.slow_noise(wf, rng)
     best = max(rb.RadarPipeline(wf, s).process(raw).detections, key=lambda d: d.power)
     assert best.range == pytest.approx(0.3, abs=0.02) and best.velocity == pytest.approx(1.0, abs=0.01)
+
+
+def test_chirp_hopping_radar_takes_the_option():
+    """A subclass whose range FFT expects a whole frame of chirps (it crashed the first version of the option)."""
+    from radarbench.interference import HoppingFMCW
+
+    wf = HoppingFMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, sample_rate=10e6, n_samples=256, n_chirps=64,
+                     chirp_offsets=tuple(156250.0 * (i % 5 - 2) for i in range(64)))
+    raw = rb.simulate_frame(wf, [rb.Target(10.0, 2.0, snr_db=0)], rng=1)
+    best = max(rb.RadarPipeline(wf, rb.PipelineSettings(chirp_offset="mean")).process(raw).detections,
+               key=lambda d: d.power)
+    assert best.range == pytest.approx(10.0, abs=0.1) and best.velocity == pytest.approx(2.0, abs=0.1)
+
+
+def test_recorded_results_meet_the_bar():
+    """``zero_range_results.json`` against ``zero_range_bar.json``: held-out and exam, and the close-range simulation."""
+    here = Path(__file__).parent
+    bar = json.loads((here / "zero_range_bar.json").read_text())
+    res = json.loads((here / "zero_range_results.json").read_text())
+    lim, name = bar["pass_real"], json.loads((here / "zero_range_frozen.json").read_text())["candidate"]
+    for part in ("tuning", "held_out", "exam"):
+        r = res[part]
+        p, s = r["points"], r["points"]["score"]
+        for n in (name, name + "/grouped"):
+            assert s[n]["points_in_bin_0"]["ci"][1] <= lim["bin_0_points_per_frame_upper"]
+        assert p["points"][name]["bin_1"] <= p["points"]["base"]["bin_1"] + lim["bin_1_points_per_frame_increase_max"]
+        for q, k in (("range", "range_m"), ("azimuth", "azimuth_deg"), ("velocity", "velocity_mps")):
+            assert s[name][q]["ci"][0] <= s["base"][q]["ci"][1]
+            assert p["minus_base"][name][q]["ci"][1] <= lim["paired_upper"][k]
+        for o, v in p["object_found"]["base"].items():
+            assert p["object_found"][name][o] >= v - lim["object_found_drop_max"]
+        assert not r["lost"][name]["lost"]
+        assert r["lost"][name]["found"] >= r["lost"]["base"]["found"] - lim["all_objects_found_drop_max"]
+        assert r["kept"][name]["kept"] >= lim["kept_share_min"]
+        assert r["kept"][name]["far_equal_1e-3"] >= lim["far_bins_identical_share_min"]
+        assert abs(p["points"][name]["between"] / p["points"]["base"]["between"] - 1) <= lim["count_change_max"]
+        for t in r["jitter"].values():
+            assert np.mean(t[name]["coverage"]) >= np.mean(t["base"]["coverage"]) - lim["tracker_coverage_drop_max"]
+    sim, wf = bar["pass_simulation"], gao.waveform()
+    for row in res["simulation"]["close"] + res["simulation"]["last_bin"]:
+        a, b = row[name], row["base"]
+        assert a["found"] >= b["found"] - sim["found_drop_max"]
+        assert a["range_error"] <= b["range_error"] + sim["range_error_increase_max_bins"] * wf.range_resolution
+        assert a["velocity_error"] <= b["velocity_error"] + sim["velocity_error_increase_max_bins"] * wf.velocity_resolution
+    noise = res["simulation"]["noise"]
+    for g in ("bins 2-11", "bins 12+"):
+        assert noise[name]["rate"][g] <= sim["noise_ratio_max"] * noise["base"]["rate"][g]
+    assert noise[name]["points_per_frame"] <= sim["noise_points_per_frame_max"]
