@@ -2813,24 +2813,27 @@ Single objects: 3,275 odd label frames of **72 objects** in the 7 held-out recor
 a29ca90 set, 246 frames from **18 object pairs** (counted per recording and pair of labels; a29ca90
 reported 19). Intervals are 95 % cluster bootstraps over objects or object pairs.
 
+*The real-data numbers of this section were computed again on 22 December 2026, after the antenna order was corrected.
+[Section 18](#18-left-and-right-a-mirror-in-our-own-antenna-list-corrected) shows old and new side by side and why some methods moved. The default did not.*
+
 | method | single: median \|error\| (°) | single: \|error\| > 7.16° | pairs: both within 3° (chance) | pairs: false peak | pairs: median \|error\| (°) | pairs: speed error, median and median \|·\| (m/s) |
 |---|---|---|---|---|---|---|
 | **root-MUSIC (default)** | **1.42 [1.15, 2.20]** | 0.129 | **0.76 [0.49, 0.91] (0.09)** | 0.09 [0.02, 0.24] | 1.25 | +0.03, 0.24 [0.21, 0.30] |
 | doatools root-MUSIC | 1.42 (equal to 2e-14) | 0.129 | 0.76 (identical) | 0.09 | 1.25 | +0.03, 0.24 |
-| doatools ESPRIT | 1.49 [1.20, 2.25] | 0.132 | 0.73 [0.50, 0.85] (0.09) | 0.07 [0.01, 0.17] | 1.24 | +0.03, 0.25 |
-| ESPRIT-TLS | 1.49 [1.20, 2.25] | 0.132 | 0.66 [0.47, 0.77] (0.07) | 0.07 [0.01, 0.17] | 1.13 | +0.03, 0.24 |
-| CML | 1.53 [1.20, 2.34] | 0.169 | 0.65 [0.45, 0.81] (0.07) | 0.09 [0.02, 0.23] | 1.25 | +0.03, 0.24 |
-| AML | 1.45 [1.16, 2.22] | 0.141 | 0.65 [0.45, 0.81] (0.08) | 0.09 [0.02, 0.23] | 1.30 | +0.03, 0.24 |
-| WSF | 1.58 [1.24, 2.50] | 0.183 | 0.65 [0.45, 0.81] (0.07) | 0.09 [0.02, 0.23] | 1.26 | +0.03, 0.24 |
-| Min-Norm | 1.49 [1.19, 2.30] | 0.134 | 0.13 [0.05, 0.30] (0.02) | 0.77 [0.50, 0.92] | 4.06 | +0.03, 0.25 |
+| doatools ESPRIT | 1.49 [1.20, 2.25] | 0.132 | **0.62** [0.43, 0.74] (0.07) | 0.07 [0.01, 0.17] | 1.31 | +0.03, 0.24 |
+| ESPRIT-TLS | 1.49 [1.20, 2.25] | 0.132 | 0.66 [0.47, 0.77] (0.06) | 0.07 [0.01, 0.17] | 1.13 | +0.03, 0.24 |
+| CML | 1.55 [1.23, 2.34] | 0.174 | 0.65 [0.45, 0.81] (0.09) | 0.09 [0.02, 0.23] | 1.25 | +0.03, 0.24 |
+| AML | 1.46 [1.17, 2.25] | 0.143 | 0.65 [0.45, 0.81] (0.09) | 0.09 [0.02, 0.23] | 1.30 | +0.03, 0.24 |
+| WSF | 1.58 [1.26, 2.48] | 0.189 | 0.65 [0.45, 0.81] (0.09) | 0.09 [0.02, 0.23] | 1.27 | +0.03, 0.24 |
+| Min-Norm | 1.54 [1.23, 2.33] | 0.133 | **0.44** [0.31, 0.64] (0.08) | 0.28 [0.12, 0.39] | 2.64 | +0.03, 0.24 |
 | doatools MUSIC / MVDR / Bartlett | 1.43 / 1.87 / 1.43 | 0.128-0.149 | 0.19 / 0.11 / 0.01 | 0.76-0.91 | 4.5-6.4 | +0.02-0.03, 0.24-0.25 |
 | CLEAN-SC | 1.43 [1.15, 2.17] | 0.129 | 0.10 [0.05, 0.13] (0.04) | **0.03** [0.01, 0.09] | 2.84 | −0.00, 0.23 |
 | SRP-PHAT | 1.46 [1.16, 2.17] | 0.132 | 0.01 [0.00, 0.04] (0.00) | 0.90 [0.69, 1.00] | 6.22 | +0.01, 0.24 |
-| *RadarBench's others:* ESPRIT | 1.48 | 0.129 | 0.79 [0.58, 0.90] (0.10) | 0.05 | 1.24 | +0.02, 0.24 |
-| unitary ESPRIT with smoothing (a29ca90) | 1.41 | 0.124 | 0.60 [0.43, 0.72] (0.07) | 0.16 | 1.41 | +0.03, 0.24 |
-| IAA + ML refinement (a29ca90's best) | 1.42 | 0.130 | 0.64 [0.44, 0.78] (0.07) | 0.11 | 1.25 | +0.03, 0.23 |
-| root-MUSIC with smoothing (a29ca90) | 1.43 | 0.131 | 0.48 [0.33, 0.62] (0.06) | 0.31 | 1.80 | +0.03, 0.24 |
-| *chance* | *15.8* | | *≤ 0.10* | | | *labelled mean speed of the pair (an oracle): 0.03* |
+| *RadarBench's others:* ESPRIT | 1.48 | 0.129 | 0.78 [0.59, 0.89] (0.09) | 0.04 | 1.19 | +0.03, 0.24 |
+| unitary ESPRIT with smoothing (a29ca90) | 1.41 | 0.124 | 0.60 [0.43, 0.72] (0.09) | 0.16 | 1.41 | +0.03, 0.24 |
+| IAA + ML refinement (a29ca90's best) | 1.42 | 0.130 | 0.64 [0.44, 0.78] (0.09) | 0.10 | 1.25 | +0.04, 0.23 |
+| root-MUSIC with smoothing (a29ca90) | 1.43 | 0.131 | 0.48 [0.33, 0.62] (0.05) | 0.31 | 1.80 | +0.03, 0.24 |
+| *chance* | *15.8* | | *≤ 0.11* | | | *labelled mean speed of the pair (an oracle): 0.03* |
 
 Single-object speed (the strongest cell near the object, against the labelled range rate; the
 same for every angle method): median error **−0.00 m/s [−0.05, +0.03]**, median |error| 0.33 m/s,
@@ -2854,7 +2857,7 @@ Cars are large, and the camera marks one point on them: angle errors of several 
 
 What this shows, plainly:
 
-* **On single objects every method is equally good** (1.41-1.58° median error, all intervals
+* **On single objects every method is equally good** (1.41-1.58° median error, 1.87° for doatools' MVDR, all intervals
   overlapping, against 15.8° by chance). The error is the camera's, not the radar's: a29ca90
   measured that the camera itself is only within 3° of the radar 64 % of the time.
 * **The default, root-MUSIC without smoothing, separates 76 % of the close pairs.** That is new:
@@ -2900,10 +2903,10 @@ each detection counted once), it finds the same receiver zigzag as the camera fi
 
 | calibration | default: pairs within 3° | default: single median \|error\| | ESPRIT: pairs | IAA + ML: pairs |
 |---|---|---|---|---|
-| none | 0.52 [0.40, 0.67] | 1.42 | 0.30 | 0.30 |
-| camera phase fit on pms1000 (a29ca90, used above) | 0.76 [0.49, 0.91] | 1.42 | 0.79 | 0.64 |
-| Toeplitz blind fit on pms1000 | 0.79 [0.53, 0.93] | 1.42 | 0.58 | 0.35 |
-| Toeplitz blind fit on each recording itself | 0.72 [0.47, 0.85] | 1.42 | 0.76 | 0.69 |
+| none | 0.52 [0.40, 0.67] | 1.42 | 0.34 | 0.30 |
+| camera phase fit on pms1000 (a29ca90, used above) | 0.76 [0.49, 0.91] | 1.42 | 0.78 | 0.64 |
+| Toeplitz blind fit on pms1000 | 0.79 [0.53, 0.93] | 1.42 | 0.38 | 0.36 |
+| Toeplitz blind fit on each recording itself | 0.72 [0.47, 0.85] | 1.42 | 0.73 | 0.69 |
 
 Calibration matters for pairs (0.52 to 0.76) and not for single objects (the camera map absorbs a
 pointing offset). The blind fit reaches the same result for the default without any camera, but it
