@@ -3,6 +3,7 @@
 ::
 
     raw (n_rx, n_pulses, n_fast)
+      -> [chirp offset removal]         processing.remove_chirp_offset (FMCW, opt-in)
       -> [static clutter removal]       processing.remove_static_clutter
       -> range compression              waveform.range_compress  (FFT / matched filter / none)
       -> Doppler FFT                    processing.doppler_process
@@ -47,7 +48,8 @@ import numpy as np
 from . import registry
 from .cfar import CFARResult
 from .detection import Detection, angle_std_deg, interpolation_std, local_maxima, parabolic_offset
-from .processing import _doppler_bins, doppler_process, noncoherent_power
+from .processing import _doppler_bins, chirp_offset_noise, doppler_process, noncoherent_power, remove_chirp_offset
+from .waveforms.fmcw import FMCW
 
 StageSpec = Union[str, Callable]
 
@@ -64,6 +66,8 @@ RANGE_STD_FLOOR = 0.35
 VELOCITY_STD_FLOOR = 0.8
 ANGLE_STD_FLOOR_DEG = 2.2
 UNCERTAINTY_MODELS = ("extended", "crb")
+CHIRP_OFFSETS = ("keep", "mean")
+"""Values of :attr:`PipelineSettings.chirp_offset`."""
 
 
 def with_floor(std: float | None, floor: float) -> float | None:
@@ -122,6 +126,15 @@ class PipelineSettings:
     range_std_floor: float = RANGE_STD_FLOOR  # m, used by "extended"
     velocity_std_floor: float = VELOCITY_STD_FLOOR  # m/s, used by "extended"
     angle_std_floor_deg: float = ANGLE_STD_FLOOR_DEG  # degrees, used by "extended"
+    # FMCW only (opt-in), against false points at 0 m: "mean" subtracts each chirp's mean before the range FFT, which
+    # removes the receivers' offset and slow noise, keeps the noise level and the range of close echoes right (Hann
+    # window), and reports nothing from bins closer than half a range resolution cell unless min_range says
+    # otherwise. "keep" = the samples as recorded. Known costs (docs/validation.md section 16):
+    #  * ghosts: an echo of ordinary strength (about 40 dB SNR and up) that does not turn a whole number of times per
+    #    chirp has a mean of its own; subtracting it can add a false point in the LAST range bin at the echo's speed;
+    #  * points tracked one by one, without grouping: the median radial velocity error grew from -0.08 to -0.13 and
+    #    from -0.07 to -0.12 m/s on the two recordings checked. Tracks from grouped points did not change.
+    chirp_offset: str = "keep"
 
     @property
     def clutter_stage(self) -> StageSpec:
@@ -361,8 +374,15 @@ class RadarPipeline:
         s = self.settings
         if s.uncertainty_model not in UNCERTAINTY_MODELS:
             raise ValueError(f"uncertainty_model must be one of {UNCERTAINTY_MODELS}, got {s.uncertainty_model!r}")
+        if s.chirp_offset not in CHIRP_OFFSETS:
+            raise ValueError(f"chirp_offset must be one of {CHIRP_OFFSETS}, got {s.chirp_offset!r}")
+        if s.chirp_offset != "keep" and not isinstance(getattr(waveform, "base", waveform), FMCW):
+            raise ValueError(f"chirp_offset={s.chirp_offset!r} needs an FMCW waveform (only there is a constant "
+                             f"offset '0 m'), got {type(waveform).__name__}")
         self.range_window = waveform.default_range_window if s.range_window == "default" else s.range_window
         self.range_axis = waveform.range_axis(s.range_fft_size)
+        if s.chirp_offset != "keep":
+            self._prepare_chirp_offset()
         self.velocity_axis = waveform.velocity_axis(s.doppler_fft_size)
         # Look the stages up once (a hot-reloaded plugin takes effect in the next pipeline).
         self.clutter_fn = registry.resolve("clutter", s.clutter_stage)
@@ -384,6 +404,54 @@ class RadarPipeline:
             raise ValueError("cfar_balance_neighbours must be 0 or more")
         if s.cfar_signal_gate is not None and not 0 < float(s.cfar_signal_gate) <= 1:
             raise ValueError("cfar_signal_gate must be None or in (0, 1]")
+
+    def _prepare_chirp_offset(self) -> None:
+        """What ``chirp_offset="mean"`` does to the noise and to echoes near 0 m, worked out once.
+
+        Noise: the removal leaves less noise in range bins 0, 1 and the last (:func:`processing.chirp_offset_noise`).
+        CFAR would take those quiet cells for the noise level around them and raise too many alarms in bins 2 to
+        11, so each bin is scaled back to the common level (signal and noise alike: the SNR is unchanged).
+
+        Echoes: a tone that makes only one or two turns per chirp has a small mean of its own, which goes with the
+        offset. That bends its peak, so the usual three-point interpolation reads up to 0.2 bins wrong. The
+        distortion is known exactly: :meth:`_range_near_zero` compares with tones put through the same steps.
+        """
+        wf, s = self.wf, self.settings
+        chirp = getattr(wf, "base", wf)
+        n = chirp.n_samples
+        n_fft = int(s.range_fft_size or n)
+        cell = n_fft / n                                   # FFT bins per range resolution cell
+        if int(5 * cell) >= len(self.range_axis):
+            raise ValueError(f"chirp_offset={s.chirp_offset!r}: too few samples per chirp ({n}). It compares echoes near "
+                             "0 m over 5 range bins, which takes about 6 I/Q or 12 real samples; use chirp_offset='keep'")
+        left = chirp_offset_noise(self.range_window, n, n_fft)[: len(self.range_axis)]
+        self._offset_gain = np.where(left > 0.05, 1 / np.sqrt(np.maximum(left, 0.05)), 1.0)
+        pos = np.arange(0.1, 4.0, 0.02)                    # candidate ranges, in resolution cells
+        bins = np.arange(-int(2 * cell) if chirp.complex_adc else 0, int(5 * cell) + 1)
+        tones = np.exp(2j * np.pi * pos[:, None] * np.arange(n) / n)
+        if not chirp.complex_adc:
+            tones = np.stack([tones.real, tones.imag])     # a real tone's phase matters: keep both quadratures
+        # the plain FMCW range FFT: a subclass's own may expect one row per chirp of a whole frame
+        g = FMCW.range_compress(chirp, remove_chirp_offset(tones), self.range_window, s.range_fft_size)
+        g = (g * self._offset_gain)[..., bins]
+        self._near_zero = {"last": int(2.5 * cell) if n >= 16 else -1, "bins": bins, "cell": cell, "pos": pos,
+                           "tones": g if chirp.complex_adc else None}
+        if not chirp.complex_adc:                          # orthonormal pair per candidate
+            self._near_zero["pairs"] = np.linalg.qr(np.transpose(g, (1, 2, 0)))[0]
+
+    def _range_near_zero(self, x) -> float:
+        """Least-squares range (in FFT bins) of one echo close to 0 m; ``x``: channels x range bins.
+
+        Each candidate tone is scaled freely on every channel; the best one explains the most energy."""
+        z = self._near_zero
+        y = x[:, z["bins"]]
+        if z["tones"] is not None:
+            score = np.sum(np.abs(np.conj(z["tones"]) @ y.T) ** 2, 1) / np.sum(np.abs(z["tones"]) ** 2, 1)
+        else:
+            score = np.sum(np.abs(np.einsum("pbq,cb->pcq", np.conj(z["pairs"]), y)) ** 2, axis=(1, 2))
+        j = int(np.argmax(score))
+        step = parabolic_offset(*score[j - 1:j + 2]) if 0 < j < len(score) - 1 else 0.0
+        return float(z["pos"][j] + step * (z["pos"][1] - z["pos"][0])) * z["cell"]
 
     @staticmethod
     def _invalid_bins(wf, s, n_doppler):
@@ -413,6 +481,8 @@ class RadarPipeline:
 
         if hasattr(wf, "to_virtual"):  # TDM-MIMO: regroup chirps into virtual channels
             raw = wf.to_virtual(raw)
+        if s.chirp_offset != "keep":
+            raw = remove_chirp_offset(raw)
         ctx = self._context()
 
         # ---- clutter stage (slow-time filtering of the raw cube) ----
@@ -426,6 +496,8 @@ class RadarPipeline:
         self._n_slow = x.shape[1]  # pulses left after the clutter stage (MTI drops some)
         # ---- range compression + Doppler FFT ----
         rc = wf.range_compress(x, self.range_window, s.range_fft_size)
+        if s.chirp_offset != "keep":
+            rc = rc * self._offset_gain
         # If the clutter stage dropped pulses (MTI), zero-pad the Doppler FFT back to
         # the original length so the bins still match ``velocity_axis``.
         rd = doppler_process(rc, s.doppler_window, s.doppler_fft_size or wf.n_pulses)
@@ -464,13 +536,16 @@ class RadarPipeline:
 
         mask = res.mask.copy()
         min_range = wf.min_range if s.min_range is None else s.min_range
+        if s.min_range is None and s.chirp_offset != "keep":  # what is left in bin 0 is residue: no echo peaks there
+            min_range = max(min_range, 0.5 * wf.range_resolution)
         if min_range > 0 and wf.measures_range:
             mask[:, self.range_axis < min_range] = False
         if s.min_abs_velocity > 0:
             mask[np.abs(self.velocity_axis) < s.min_abs_velocity, :] = False
         if self._invalid is not None:  # no echo can be there: anything found is round-off noise
             mask[self._invalid, :] = False
-        mask = local_maxima(power, mask)
+        # which bin holds a peak is a question about the echo: undo the noise scaling of the bins beside 0 m for it
+        mask = local_maxima(power if s.chirp_offset == "keep" else power / self._offset_gain**2, mask)
 
         # ---- angle stage (inside detection extraction) + detection filter ----
         dets = self._extract(rd, power, mask, res.noise, ctx)
@@ -792,6 +867,8 @@ class RadarPipeline:
         for d, r in idx:
             d, r = int(d), int(r)
             r_off = parabolic_offset(db[d, r - 1], db[d, r], db[d, r + 1]) if 0 < r < n_r - 1 and n_r > 2 else 0.0
+            if s.chirp_offset != "keep" and r <= self._near_zero["last"]:
+                r_off = self._range_near_zero(rd[:, d, :]) - r
             v_off = parabolic_offset(db[(d - 1) % n_d, r], db[d, r], db[(d + 1) % n_d, r])
             ctx.cell = (d, r)
             ang = self.angle_fn(rd[:, d, r], ctx)

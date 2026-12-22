@@ -466,7 +466,9 @@ _ENTRIES = [
         not_covered="Cars, trucks and buses, which miss the accuracy limits. Height on real data (3-D points are checked in "
                     "simulation only). TI's own implementation. Range "
                     "bin 0: on the TI recordings the default chain reports about 5 points per frame at 0 m that cannot be "
-                    "targets (set min_range to half a range bin to drop them). False "
+                    "targets, and 1.7 to 3.5 in the last range bin, most likely the same receiver noise. min_range = half a range "
+                    "bin drops only the first kind; the opt-in chirp_offset='mean' removes the cause but can leave ghosts of "
+                    "ordinary echoes in the last bin (docs/validation.md section 16). False "
                     "points on real scenes (only an upper bound: unlabelled objects count). Per-point error bars: a "
                     "point cloud's points are the chain's detections and carry their error bars, calibrated only for the "
                     "single-object TI samples of docs/validation.md section 13.",

@@ -30,7 +30,9 @@ approach, then see [CONTRIBUTING.md](CONTRIBUTING.md).
       first range bin). Their cause is
       a near-zero-frequency level that changes from chirp to chirp, separately in each receiver, as
       slow (1/f-type) receiver noise would. A constant offset is ruled out. Leakage is not supported
-      as the main cause, but not excluded without a transmitter-off recording;
+      as the main cause, but not excluded without a transmitter-off recording. The opt-in
+      `PipelineSettings(chirp_offset="mean")` does this (docs/validation.md section 16), but leaves ghosts of ordinary echoes
+      in the last range bin: try a mean weighted by the range window, against its own bar, before any new default;
     - estimate the clutter density from the data instead of a fixed default, and score on labelled
       recordings that have not been seen, with more people walking close together.
 - **Synthetic target injection.** Add a simulated target with exactly known range, speed and

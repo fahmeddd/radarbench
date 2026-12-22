@@ -177,6 +177,50 @@ def remove_static_clutter(cube: np.ndarray, axis: int = -2, weights: np.ndarray 
     return cube - (cube * w).sum(axis=axis, keepdims=True) / w.sum()
 
 
+def remove_chirp_offset(raw: np.ndarray, order: int = 0) -> np.ndarray:
+    """Subtract each chirp's mean (``order=0``) or least-squares straight line (``order=1``) along fast time.
+
+    For FMCW samples ``(..., n_chirps, n_samples)``. Why: an echo from range R is a tone that turns
+    ``R / range_resolution`` times during the chirp, so over whole turns it averages to zero. A receiver's
+    offset does not turn, so the mean *is* the offset. Offset and slow receiver noise change from chirp to
+    chirp, which the static-clutter notch (one mean per dwell) cannot follow; here each chirp loses its own.
+
+    What it costs, exactly: the unwindowed DFT bin 0 becomes zero. A Hann window mixes bins -1, 0 and 1 with
+    weights -1/4, 1/2, -1/4, so white noise drops to 1/3 (-4.8 dB) in range bin 0 and to 5/6 (-0.8 dB) in bins 1
+    and N - 1; every other bin keeps the same number. An echo closer than about half a range bin is removed
+    with the offset. ``order=1`` also removes part of bins 1 and 2, so it costs more close to the radar; it missed the
+    bar on recordings (docs/validation.md section 16) and the pipeline does not offer it.
+    """
+    x = np.asarray(raw)
+    if order not in (0, 1):
+        raise ValueError("order must be 0 (mean) or 1 (straight line)")
+    out = x - x.mean(axis=-1, keepdims=True)
+    if order == 1:
+        t = np.arange(x.shape[-1]) - 0.5 * (x.shape[-1] - 1)
+        out = out - (x @ t)[..., None] * (t / (t @ t))
+    return out
+
+
+def chirp_offset_noise(window, n: int, n_fft: int | None = None, order: int = 0) -> np.ndarray:
+    """Share of white noise power left in every range-FFT bin after :func:`remove_chirp_offset`.
+
+    First principles: the removal deletes what the samples have in common with a few unit vectors ``q`` (the
+    constant; for ``order=1`` also the straight line). Range bin k listens with ``w[n] exp(-j 2 pi k n / n_fft)``.
+    White noise loses, in that bin, the part of this listening vector that lies along each ``q``::
+
+        left[k] = 1 - sum_q |FFT(w q)[k]|^2 / sum(w^2)
+
+    Hann window: 1/3 in bin 0, 5/6 in the two bins beside it (one of them is the last bin), 1 elsewhere.
+    """
+    w = get_window(window, n)
+    q = [np.full(n, 1 / np.sqrt(n))]
+    if order == 1:
+        t = np.arange(n) - 0.5 * (n - 1)
+        q.append(t / np.linalg.norm(t))
+    left = 1 - sum(np.abs(np.fft.fft(w * v, int(n_fft or n))) ** 2 for v in q) / np.sum(w**2)
+    return np.clip(left, 0.0, 1.0)
+
+
 def mti_filter(cube: np.ndarray, order: int = 2, axis: int = -2) -> np.ndarray:
     """Moving-target-indication (MTI) canceller along slow time.
 
