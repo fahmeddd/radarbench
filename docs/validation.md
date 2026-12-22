@@ -3953,7 +3953,8 @@ The rule was: no new default if any stable evidence, golden file or documented o
 | the section on raw data to points | its bin-0 rows, the points per frame and the partner shares |
 
 **Stable parts that run the default chain on recordings:** the processing chain, peak grouping, CFAR, angle finding, channel calibration, the
-TDM-MIMO waveform and the GNN port (its TI recordings). All their evidence tests were run with the option as default; only the third-exam CFAR test failed.
+TDM-MIMO waveform and the GNN port (its TI recordings). Their evidence tests were run with the option as default, and only the third-exam CFAR test failed.
+**Not run that way:** the six full-data CFAR re-runs (the second exam among them) and the longest GNN comparison, so their numbers may change too.
 The detections themselves change in every frame: on the pedestrian recording of section 5 from 17.2 to 7.8 per frame, on the cyclist's from 20.1 to 10.5.
 The scores on the labelled person and cyclist do not: found 100 % and 79 %, range −0.19 and +0.40 m, azimuth −1.9° and −1.3°, radial velocity −0.03 and
 +0.04 m/s, identical to three decimals. The GNN's coverage there is also identical, and its GOSPA (a single error for missed, false and misplaced tracks) falls from 5.2 to 0.8 and 5.8 to 1.2 m.
