@@ -28,9 +28,9 @@ Three conventions the dataset does not state are *measured* on one sequence and 
 for the others (see :data:`CONVENTIONS`): labels run 2 frames (67 ms) behind the radar frames, the radar's
 Doppler sign needs no flip, and azimuths must be compared as ``atan2(-px, py)``. That last sign is this
 module's doing, not the labels': the camera pictures show the label x axis is positive to the *right*, and
-:func:`waveform` lists the antennas left to right while this board numbers them right to left (as TI's own
+:func:`waveform` lists the antennas left to right while the board, as mounted in these recordings, has them right to left (as TI's own
 geometry and :mod:`radarbench.devices.ti_mmwave` do). So azimuths *from this module* are mirrored: positive
-means left. Errors and scores are unaffected, because the truth is mirrored the same way.
+means left. The existing scores are unaffected, because the truth is mirrored the same way.
 
 Scoring
 -------

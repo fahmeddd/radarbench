@@ -1,7 +1,7 @@
 # Multi-target tracking, from first principles
 
 !!! warning "Beta"
-    Checked so far: Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA (pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six RadarScenes classes (cars 0.68 vs 0.75, pedestrians 0.61 vs 0.80). A candidate frozen beforehand (carrada.PARITY_TRACKING: 3-of-5, confirmed_first, report_misses=1) passes 19 of 20 RadarScenes tests but fails pedestrian coverage there (0.73 vs 0.80) and on CARRADA (0.78 vs 0.89), and tracks per object on two TI recordings. RadarBench has fewer false tracks (CARRADA 0.12 vs 0.28 per frame, RadarScenes 0.62 vs 0.94 per scan), fewer tracks per object and a lower GOSPA than Stone Soup everywhere. Neither meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground (cluster_detections space="xy", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers duplicates, false tracks and GOSPA on RadarScenes. Round 3 found, on 12 tuning sequences, that the people gap is a confirmation-timing effect (tracks on people not yet confirmed), not missing detections; a candidate confirming at 4 hits at any time (carrada.ANYWINDOW_TRACKING) raised people coverage on an untouched CARRADA exam set (pedestrians 0.73 to 0.81, cyclists 0.87 to 0.89 = Stone Soup) but still fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes final exam has not run (download blocked). Divergence guard (17 Dec 2026, docs/validation.md section 13): fed ungated single-object detections with the old per-peak error bars, the default filter's held-out median position error fell from 15.3 m to 1.19 m (FilterPy EKF 1.91 m; exam 35.9 m to 1.80 m, EKF 3.79 m); with the new error bars it ties the plain EKF (0.385 m, raw detections 0.414 m); fixed noise and simulation unchanged. Inside the tracker (gate on, TI held-out, 7 recordings), the old error bars did make the gate drop people's detections: with the new ones coverage rises or stays (e.g. cm1s000 0.56 to 0.65, pbms004 0.94 to 0.96), but confirmed tracks more than 2 m from every labelled object about double (1.3-3.2 to 2.8-6.6 per frame). The TI comparisons with Stone Soup above used the old error bars, which choked Stone Soup's gate: with the new ones it covers the TI cyclist 0.98 (was 0.34), RadarBench 0.91. Not yet proven: Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); an independent review. Open item (ROADMAP): re-tune the confirmation rule under the realistic error bars of 17 Dec 2026, against its own bar; targets to beat on TI: tracks more than 2 m from every labelled object, RadarBench 2.8-6.6 and GNN 9.8-15.4 per frame (60-70 % of them static, plausibly unlabelled scenery; many short-lived within 5 m; duplicates on cars up from 1.8 to 2.7). See [what's proven, and what's not yet](maturity.md).
+    Checked so far: Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA (pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six RadarScenes classes (cars 0.68 vs 0.75, pedestrians 0.61 vs 0.80). A candidate frozen beforehand (carrada.PARITY_TRACKING: 3-of-5, confirmed_first, report_misses=1) passes 19 of 20 RadarScenes tests but fails pedestrian coverage there (0.73 vs 0.80) and on CARRADA (0.78 vs 0.89), and tracks per object on two TI recordings. RadarBench has fewer false tracks (CARRADA 0.12 vs 0.28 per frame, RadarScenes 0.62 vs 0.94 per scan), fewer tracks per object and a lower GOSPA than Stone Soup everywhere. Neither meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground (cluster_detections space="xy", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers duplicates, false tracks and GOSPA on RadarScenes. Round 3 found, on 12 tuning sequences, that the people gap is a confirmation-timing effect (tracks on people not yet confirmed), not missing detections; a candidate confirming at 4 hits at any time (carrada.ANYWINDOW_TRACKING) raised people coverage on an untouched CARRADA exam set (pedestrians 0.73 to 0.81, cyclists 0.87 to 0.89 = Stone Soup) but still fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes final exam has not run (download blocked). Divergence guard (17 Dec 2026, docs/validation.md section 13): fed ungated single-object detections with the old per-peak error bars, the default filter's held-out median position error fell from 15.3 m to 1.19 m (FilterPy EKF 1.91 m; exam 35.9 m to 1.80 m, EKF 3.79 m); with the new error bars it ties the plain EKF (0.385 m, raw detections 0.414 m); fixed noise and simulation unchanged. Inside the tracker (gate on, TI held-out, 7 recordings), the old error bars did make the gate drop people's detections: with the new ones coverage rises or stays (e.g. cm1s000 0.56 to 0.65, pbms004 0.94 to 0.96), but confirmed tracks more than 2 m from every labelled object about double (1.3-3.2 to 2.8-6.6 per frame). The TI comparisons with Stone Soup above used the old error bars, which choked Stone Soup's gate: with the new ones it covers the TI cyclist 0.98 (was 0.34), RadarBench 0.91. Confirmation re-tune (21 Dec 2026, docs/validation.md section 14; bar committed before any result, candidate frozen before held-out): on tuning, most short-lived off-object tracks sat at 0 m (3.2-3.8 detections per frame there; on held-out 24 % of the moving and 34 % of the static ones). The cause is a near-zero-frequency level that changes from chirp to chirp, separately in each receiver, as slow (1/f-type) receiver noise would. A constant offset is ruled out. Leakage is not supported as the main cause, but not excluded without a transmitter-off recording. Also, most duplicates looked like limbs' echoes (0.6 m away, 19 dB weaker, 1.9 m/s different Doppler). Opt-in Wald test on the track score (confirm_score=13.7, delete_score=-2.3) plus a weak-part rule (part_range=1.0): TI held-out duplicates per object 0.333 to 0.191 (-43 %), off-object moving short-lived tracks 1.50 to 1.05 per frame (-30 %; the bar asked for -40 %: failed, so they stay opt-in), any-track coverage 0.805 to 0.802, radial velocity |error| 0.325 to 0.303 m/s and 2-D 0.612 to 0.604 m/s; exam -30 % / -41 %. The weak-part rule removes real people beside a stronger echo, which that coverage cannot see: objects with a labelled neighbour under 1 m away had their own track in 434 of 516 object-frames on tuning, 283 with the rule (433 with the score test alone; some lost tracks may have been limbs). Not yet proven: Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); an independent review. Open item (ROADMAP): fewer short-lived moving tracks away from labelled objects under the realistic error bars of 17 Dec 2026: the opt-in score confirmation and weak-part rule (section 14) reached -30 % held-out against a -40 % bar; another round should judge the two rules separately, with one-to-one coverage and a close-pairs guard, on fresh labelled recordings, after the near-zero-range points are removed in the processing chain. See [what's proven, and what's not yet](maturity.md).
 
 **Default tracker (since 16 December 2026):** the GNN tracker ported from the Stone Soup tracking
 framework, `radarbench.tracking_gnn.GNNTracker` ([section 11e](#11e-the-gnn-tracker-ported-from-stone-soup-the-default)).
@@ -357,6 +357,85 @@ coverage for every class and cut false tracks on RadarScenes, while CARRADA's
 false-track rate stayed the same; see
 [RadarBench on real data, section 10](validation.md#confirmation-and-reporting-rules-december-2026).
 
+**Confirmation by track score, and weak parts (opt-in, December 2026).**
+
+*Why M-of-N is not enough.* M-of-N counts hits. But a "hit" only means that a detection fell inside the
+track's gate, and the gate's size comes from the error bars (section 4). Since 17 December 2026 the
+processing chain reports honest error bars on real objects (0.35 m, 0.8 m/s and 2.2° at least), so gates
+are far larger than they were, and a chance echo lands in one more often. Right next to the radar the
+gate is larger still: there a few centimetres of position uncertainty already mean tens of degrees of
+bearing uncertainty, because the bearing of a point turns quickly when the point is close. A rule that
+counts hits cannot see any of this: a hit in a huge gate counts as much as a hit in a tiny one.
+
+*The track score* (already kept as `Track.score`, above) can. For each detection it asks: how likely is
+this detection if the track is a real object, compared with how likely it is as a chance echo? For a real
+object the detection should fall near the prediction, with the spread $S$ (prediction uncertainty plus the
+detection's error bars, section 3), so its likelihood is the Gaussian density
+
+$$
+g = \frac{1}{\sqrt{\det(2\pi S)}}\; e^{-d^2/2}, \qquad d^2 = y^\top S^{-1} y ,
+$$
+
+where $y$ is the miss (detection minus prediction). A chance echo is equally likely anywhere, with the
+clutter density $\lambda$ (false detections per unit of measurement space). Each hit adds the log of the
+ratio, and each miss the log of the chance of missing a real object:
+
+$$
+L \leftarrow L + \ln\frac{P_D\, g}{\lambda} \quad\text{(hit)}, \qquad
+L \leftarrow L + \ln\left(1 - P_D P_G\right) \quad\text{(miss)} .
+$$
+
+A large $S$ (a big gate) makes $\det(2\pi S)$ large and $g$ small, so a hit there adds little. On the TI
+tuning recordings, tracks on the labelled people, cyclists and cars had a score of 25 to 49 when M-of-N
+confirmed them (10th to 90th percentile); the short-lived tracks away from every object had a median
+score of −5 and −2, because on those recordings most of them sat within 1 m of the radar, where those gates are
+enormous (on the held-out recordings only a quarter to a third do).
+
+*Wald's test.* Abraham Wald's sequential probability ratio test (SPRT) turns the score into a decision
+with two thresholds. If you are willing to accept a chance $\alpha$ of confirming a false track and a chance $\beta$ of
+dropping a real one:
+
+$$
+\text{confirm when } L \ge \ln\frac{1-\beta}{\alpha}, \qquad \text{drop when } L \le \ln\frac{\beta}{1-\alpha} .
+$$
+
+With the textbook $\alpha = 10^{-6}$ and $\beta = 0.1$ these are 13.7 and −2.3 (Blackman and Popoli 1999,
+section 6.2). In RadarBench: `Tracker(confirm_score=13.7, delete_score=-2.3)`. A tentative track is then
+reported only when it has its M-of-N hits **and** a score of 13.7, and dropped as soon as its score falls
+below −2.3. Two cautions. $\alpha$ and $\beta$ are **design inputs, not measured error rates**: they would be the
+real rates only if `pd`, `clutter_density` and the error bars were exactly right, and the score's scale depends
+on all three (`Tracker.clutter_density_from` helps to set the density). And a new track starts at
+$\ln(\text{birth density} / \lambda)$; if that is already below `delete_score`, every track would die at birth, so
+the tracker refuses such settings.
+
+*Weak parts* (`part_range=1.0, part_db=6.0`). A walking person's arms and legs swing faster and slower than
+the body, so their echoes carry a different Doppler (micro-Doppler) at almost the same place, and much
+weaker. The merging rule above never joins them, because it asks for the same radial velocity. This rule
+makes an assumption instead: an echo within `part_range` metres of a confirmed track that is at least
+`part_db` dB weaker belongs to that object, whatever its Doppler. It is not confirmed; two confirmed tracks in
+that relation for `merge_frames` frames lose the weaker one. The rule needs a position, so it does nothing for
+tracks without angle: at the same range, two objects can be many metres apart across the beam.
+
+!!! warning "The weak-part rule can remove a real person"
+    The assumption is wrong when two real objects are close together: two people can walk 0.8 m apart, and an
+    adult's echo can be much stronger than a child's. The weaker one is then taken for a limb and lost. In
+    simulation, a walker overtaking 0.8 m aside with an 8-15 dB weaker echo keeps their own track in 73 % of
+    frames instead of 100 %, and a person 0.7 m from a car in 66 % instead of 100 %. On the TI tuning recordings,
+    objects with a labelled neighbour less than 1 m away had their own track in 283 of 516 object-frames instead
+    of 434 (GNN: 344 instead of 470); some of those lost tracks may have been limb echoes after all. The score
+    test alone does not do this (433 of 516). Leave `part_range` off where people walk close together or stand
+    beside vehicles.
+
+*Did it work?* Partly. On the held-out TI recordings the three options together cut duplicate tracks by
+43 % and moving short-lived tracks away from labelled objects by 30 % (on the exam the other way round: 30 %
+and 41 %). The bar, set before the results, asked for 40 % on both, so **these options stay off by
+default**. Its coverage, delay and velocity checks passed, but its coverage check asks only whether *any* track is
+near an object, so it could not see the lost neighbours above. The score test alone gives nearly all of the cut in
+short-lived tracks (29 %); the weak-part rule gives the cut in duplicates, part of which may be real neighbours
+([RadarBench on real data, section 14](validation.md#14-track-confirmation-under-realistic-error-bars)).
+`GNNTracker` takes the same three options as an opt-in layer; with them off it is the verified Stone Soup
+port, unchanged.
+
 **How many false tracks should I expect?** If false alarms arrive at density
 λ, a tentative track's gate of volume V catches at least one with probability
 `1 − exp(−λV)`. Following that through the M-of-N rule gives the expected
@@ -516,7 +595,16 @@ What the realistic error bars cost (section 13 of the real-data page):
 * **More tracks away from labelled objects.** With honest error bars the gate is wider in metres, so clutter,
   sidelobes and static scenery join or start tracks more easily: on the TI recordings about twice as many
   confirmed tracks sit more than 2 m from every labelled object (RadarBench's tracker 2.8–6.6 per frame, the
-  GNN 9.8–15.4), while coverage rises. The confirmation rule has not been re-tuned for them yet (ROADMAP).
+  GNN 9.8–15.4), while coverage rises. A re-tune (section 14 of the real-data page, 21 Dec 2026) found that
+  many short-lived ones sit at 0 m, at the radar itself (most of them on the tuning recordings, a quarter to a
+  third on held-out). Their cause is
+  a near-zero-frequency level that changes from chirp to chirp, separately in each receiver, as slow (1/f-type)
+  receiver noise would. A constant offset is ruled out. Leakage is not supported as the main cause, but not
+  excluded without a transmitter-off recording.
+  It also found that most duplicates look like limbs' echoes. The opt-in
+  `confirm_score`/`delete_score`/`part_range` rules (section 8) cut short-lived moving tracks by 30 % and
+  duplicates by 43 %, short of the 40 % on both that its bar asked for, and `part_range` also removes real people
+  beside a stronger echo, so the defaults are unchanged.
 * **One floor for every object**: a person's error bars are now too wide, a car's too narrow.
 * **Simulated point targets carry the floors too.** The simulator's targets are single points, so their
   per-peak error bars are their whole error; with the default they are reported as 0.35 m and 0.8 m/s, and a
@@ -804,6 +892,8 @@ coverage bar for people.
 | `range_rate_check`, `range_rate_span` | confirm only when range slope and Doppler agree within this (m/s), over at least this long (s) | off (`None`), 0.4 |
 | `confirmed_first` | pair confirmed tracks with detections before tentative ones | `False` |
 | `report_misses` | report a confirmed track only while it has missed at most this many frames in a row | off (`None`) |
+| `confirm_score`, `delete_score` | Wald's test on the track score: confirm only once the score reaches this (and M-of-N is met); drop a tentative track below this (13.7 and −2.3 for α = 1e-6, β = 0.1) | off (`None`) |
+| `part_range`, `part_db` | an echo within this many metres of a confirmed track and at least this many dB weaker is taken for a part of it (any Doppler; needs angle). Can remove a real person beside a stronger echo: section 8 | off (`None`), 6.0 |
 
 ## References
 
@@ -811,7 +901,9 @@ coverage bar for people.
   Tracking and Navigation*, Wiley, 2001 (EKF and second-order EKF §10.3,
   coordinated turn §11.7, IMM §11.6, NEES/NIS §5.4, PDA/JPDA).
 - S. Blackman, R. Popoli, *Design and Analysis of Modern Tracking Systems*,
-  Artech House, 1999 (track score, M-of-N, GNN).
+  Artech House, 1999 (track score, M-of-N, GNN; sequential track confirmation, section 6.2).
+- A. Wald, "Sequential tests of statistical hypotheses", Ann. Math. Statist. 16(2), 1945 (the SPRT
+  behind `confirm_score` and `delete_score`).
 - M. A. Skoglund, G. Hendeby, D. Axehill, "Extended Kalman filter modifications based on an
   optimization view point", Proc. 18th Int. Conf. on Information Fusion, 2015 (the line-search
   iterated EKF behind `iteration_guard`).

@@ -1,4 +1,4 @@
-"""Raw samples to points beside OpenRadar's re-creation of TI's chain (docs/validation.md, section 14; bar in
+"""Raw samples to points beside OpenRadar's re-creation of TI's chain (docs/validation.md, section 15; bar in
 ``tests/point_cloud_bar.json``).
 
 * Golden tests: OpenRadar's stored outputs on two scenes stored sample by sample; OpenRadar is not needed.
@@ -17,7 +17,7 @@ import pytest
 
 import radarbench as rb
 from radarbench import ti_style
-from radarbench.angle import array_steering, estimate_angle, fft_angle
+from radarbench.angle import array_steering, estimate_angle, estimate_az_el, fft_angle
 from radarbench.processing import doppler_process
 from radarbench.simulate import Target, simulate_frame
 from radarbench.validation import point_cloud_chain as pc
@@ -144,11 +144,28 @@ def test_fft_angle_does_not_mirror_arrays_numbered_right_to_left():
                      rx_positions=tuple((i * h, 0.0) for i in order))
         x = array_steering(wf.positions, wf.wavelength, 20.0)[0]
         assert estimate_angle(x, wf, "fft")[0] == pytest.approx(20.0, abs=0.1)
-    # left-to-right arrays: exactly the numbers from before the fix
+    # left-to-right arrays: the numbers from before the fix
     x = np.random.default_rng(0).standard_normal(8) + 1j
     spec = np.fft.fftshift(np.fft.fft(x * np.ones(8), n=64, axis=-1), axes=-1)
     ang, p = fft_angle(x, base)
-    assert np.array_equal(p, (np.abs(spec) ** 2)[-len(p):]) and len(ang) == len(p)
+    assert np.allclose(p, (np.abs(spec) ** 2)[-len(p):], rtol=1e-12, atol=1e-12 * p.max()) and len(ang) == len(p)
+
+
+def test_fft_angle_refuses_arrays_an_fft_cannot_handle():
+    """A gap in the line used to give 12.8 deg for a target at 20 deg, silently. Bartlett handles these layouts."""
+    kw = dict(fc=77e9, bandwidth=1e9, chirp_duration=50e-6, sample_rate=4e6, n_samples=128, n_chirps=32, n_rx=8)
+    h = rb.FMCW(**kw).wavelength / 2
+    gap = [(i * h, 0.0) for i in (0, 1, 2, 3, 8, 9, 10, 11)]
+    grid = [(i * h, j * h) for j in range(2) for i in range(4)]
+    for layout in (gap, grid):
+        wf = rb.FMCW(**kw, rx_positions=tuple(layout))
+        x = array_steering(wf.positions, wf.wavelength, 20.0)[0]
+        with pytest.raises(ValueError, match="evenly spaced"):
+            fft_angle(x, wf)
+        with pytest.raises(ValueError, match="evenly spaced"):
+            estimate_angle(x, wf, "fft")
+        assert estimate_angle(x, wf, "bartlett")[0] == pytest.approx(20.0, abs=0.1)
+        assert estimate_az_el(x, wf, "fft")[0] == pytest.approx(20.0, abs=0.1)  # what the pipeline calls: unaffected
 
 
 # ------------------------------------------------------------------------------------- the opt-in chain

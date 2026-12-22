@@ -1,4 +1,4 @@
-"""Real-data evidence for the point-cloud chain (docs/validation.md, section 14; bar in
+"""Real-data evidence for the point-cloud chain (docs/validation.md, section 15; bar in
 ``tests/point_cloud_bar.json``): TI AWR1843 raw samples with camera truth.
 
 Needs the Gao et al. recordings under ``RADARBENCH_DATA_DIR``. The quick tests use the shortest held-out

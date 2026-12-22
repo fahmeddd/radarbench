@@ -742,11 +742,19 @@ this check computes.
 "the label x axis is positive to the left". The camera pictures show the
 opposite: a label of x = −1.7 m is a person on the left, +4.8 m a car on the
 right. The labels are fine; the mirror is in this check's waveform, which lists
-the antennas from left to right, while the board numbers them from right to left.
-So a *positive* azimuth in sections 5, 6 and 9 to 13 means *left*. Every error, spread
-and score is unaffected, because the truth is mirrored the same way (only the
+the antennas from left to right, while the board, as mounted in these recordings,
+has them from right to left (a board mounted upside down would be the other way
+round). So a *positive* azimuth in sections 5, 6 and 9 to 13 means *left*. The
+existing scores are unaffected, because the truth is mirrored the same way (only the
 sign of a stated bias flips). RadarBench's reader for TI boards already uses TI's
-right-to-left numbering ([section 14](#14-from-raw-data-to-points-radarbenchs-chain-beside-tis-documented-one)).
+right-to-left numbering ([section 15](#15-from-raw-data-to-points-radarbenchs-chain-beside-tis-documented-one)).
+
+*If the order is corrected later*, detections mirror exactly and the default GNN tracker's
+scores stay the same, but the scores of RadarBench's own Tracker move. On the first 300 frames of the cyclist
+recording `bms1000` (grouped detections, tracks): median azimuth error 0.66° → 1.85°, median radial velocity
+error +0.07 → −0.12 m/s. That is not the mirror making it worse. Adding random jitter of only
+2e-5° to every detection, three times, gives 0.64° to 1.42° and +0.09 to −0.02 m/s: tiny rounding differences decide which
+detection a track takes, so this tracker's score on a single recording depends on them.
 
 ### Scoring, and the chance level
 
@@ -3501,9 +3509,296 @@ Soup GNN 0.98 instead of 0.34: Stone Soup's poor TI record was mostly its gate c
   change. On the TI samples above every detection had all three.
 - **CARRADA cannot calibrate this** (its annotations come from the radar itself).
 
+## 14. Track confirmation under realistic error bars
+
+### Why this test
+
+A tracker cannot tell, from one detection, whether it comes from a real object or from noise, clutter or a
+sidelobe. So it starts a *tentative* track from every detection that no existing track explains, and keeps
+it hidden. Only when the tentative track has shown that it *persists*, i.e. that new detections keep landing
+where it predicted, is it **confirmed** and reported. That waiting is **confirmation**. The classic rule is
+**M-of-N**: report a track once it has M hits in its first N frames (RadarBench's TI settings use 5 of 6).
+A false alarm rarely lands inside the same small window several frames running, so it dies before it is
+reported, while a real object keeps feeding its track.
+
+The catch is the word *small*. Each track only accepts detections inside its **gate**, a window sized by the
+detections' error bars. Section 13 made those error bars honest, and on real objects that made them tens to
+hundreds of times larger. A larger gate catches more of an object's own scattered detections (coverage went
+up), but it also catches more unrelated echoes, so a chance run of 5 hits in 6 frames became much more likely.
+The M-of-N numbers were chosen when the gates were tiny. Since then both trackers confirm about twice as many
+tracks away from every labelled object on the TI recordings (section 13).
+
+A rule that counts hits treats a hit as a hit, whatever the gate size. A **track score** does not: it adds up,
+hit by hit, how much better "a real object" explains each detection than "a chance echo" does, and a hit in a
+huge gate is weak evidence. That is the idea this section tests.
+
+### The bar (set 21 December 2026, 15:21 CST, committed before any candidate was run or any score of this study computed)
+
+Machine-readable copy: `tests/confirmation_retune_bar.json`; scoring: `radarbench.validation.confirmation_retune`.
+
+* **Trackers.** Today's RadarBench tracker (TI noise settings plus `raw_adc_awr1843.ROBUST_TRACKER`, guard on;
+  section 13's gated table) and today's GNN (`tracking_scores.gnn_factory("ti")`). **The GNN's default stays
+  the verified Stone Soup port, bit for bit**: any GNN change is opt-in and only reported. No tracker or option
+  may use labels, classes or truth.
+* **Data.** TI AWR1843 with the camera truth of *every* labelled object, today's chain with spread grouping.
+  Split as in sections 12 and 13: tuning (6 recordings: diagnosis and all iterations), held-out (7: the
+  decision, scored once after freezing), exam (7: scored once afterwards). **None is fresh**: section 13
+  already scored both trackers on the held-out set. CARRADA held-out as a no-harm guard. RadarScenes is not
+  used (only two sequences on disk and slow on the shared cores).
+* **Metrics.** Coverage per class; **off-object tracks per frame** (more than 2 m from every labelled object)
+  split into *static* (radial speed under 0.3 m/s) or *moving*, and *short-lived* (reported for less than 1 s
+  in all) or *persistent*; duplicates per object (extra tracks on an object that has one); GOSPA; velocity
+  against the truth, radial (median |error| and bias) and 2-D; time to confirm (frames from the detector first
+  seeing an object to a confirmed track on it).
+* **Static scenery is real.** Only the people, cyclists and cars are labelled. A static, persistent track 30 m
+  away is most likely a parked car or a pole, so it is reported, never counted as a false track; a drop of more
+  than 30 % in those is flagged as a possible loss of real scenery.
+* **Pass (held-out, RadarBench's tracker, against today's defaults on identical detections):** off-object
+  *moving short-lived* tracks per frame down by at least 40 % (P1) and duplicates per object down by at least
+  40 % (P2), with coverage per class not below today's minus 0.02 (G1), median time to confirm per class at
+  most 2 frames later (G2), radial and 2-D velocity errors not worse beyond interval overlap (G3), GOSPA at
+  most 1.05 x today's (G4), and on CARRADA held-out coverage per class at most 0.02 lower, false tracks at most
+  1.10 x and velocity bias at most 0.05 m/s worse (G5).
+* **Process.** A cause table on tuning; at most 3 iterations on tuning, stopping at the first that passes there;
+  the candidate's code and settings committed before held-out scoring. If it passes it becomes the RadarBench
+  tracker's default (old rule kept as an option); if it fails it stays opt-in.
+
+### Diagnosis: where today's off-object tracks come from (tuning recordings only)
+
+Six tuning recordings, 5,368 labelled frames, today's defaults. Each off-object track-frame is put in one of
+the four groups, then described: how far from the radar, whether it sits 2-5 m from a labelled object at that
+object's Doppler (a part or ghost of it), whether another confirmed track is within 3 m at the same Doppler,
+whether its range slope over its life disagrees with its mean Doppler by more than 0.5 m/s, how long it
+lived and its track score when it was confirmed.
+
+| RadarBench's tracker | per frame | within 1 m of the radar | at the range edge (≥ 27.5 m) | part of a labelled object | beside another track | range slope ≠ Doppler | median life, frames | median score at confirmation |
+|---|---|---|---|---|---|---|---|---|
+| moving, short-lived | 0.58 | 50 % | 15 % | 7 % | 14 % | 44 % | 8 | −5.0 |
+| moving, persistent | 0.18 | 11 % | 10 % | 9 % | 0 % | 3 % | 108 | 32.5 |
+| static, short-lived | 0.91 | 68 % | 25 % | 7 % | 8 % | 24 % | 14 | −2.3 |
+| static, persistent | 0.65 | 15 % | 63 % | 8 % | 0 % | 3 % | 65 | 27.2 |
+
+(The points within 1 m of the radar and at the range edge most likely share one cause, receiver noise: [section 16](#16-false-points-at-0-m-and-how-to-remove-them).)
+
+| GNN (default) | per frame | within 1 m of the radar | at the range edge | beside another track | median life, frames |
+|---|---|---|---|---|---|
+| moving, short-lived | 0.42 | 40 % | 27 % | 45 % | 15 |
+| moving, persistent | 1.60 | 69 % | 16 % | 71 % | 129 |
+| static, short-lived | 0.74 | 18 % | 53 % | 33 % | 19 |
+| static, persistent | 5.15 | 51 % | 39 % | 57 % | 132 |
+
+What this says:
+
+1. **On these recordings, most short-lived junk sits at the radar itself.** 3.5 detections per frame (after
+   grouping) come out of the chain in the first range bin, within about 1 cm of 0 m: 3.49 on tuning, 3.19 on
+   held-out, 3.81 on the exam. The cause is
+   a near-zero-frequency level that changes from chirp to chirp, separately in each receiver, as slow (1/f-type)
+   receiver noise would. A constant offset is ruled out. Leakage is not supported as the main cause, but not
+   excluded without a transmitter-off recording.
+   Measured on 60 tuning frames: this energy is coherent between the two transmitters in the same receiver (0.72)
+   and independent between receivers (0.22, where chance gives about 0.19). Removing the frame-average offset leaves
+   5.50 points per frame in the first bin (before grouping); removing each chirp's own mean leaves 0.37. "Most"
+   holds on tuning only: on held-out 24 % of the moving and 34 % of the static short-lived tracks sit within 1 m of the radar. A track
+   started there is degenerate: at zero range a few centimetres of position error is any bearing at all, so
+   every gate is huge and every hit is weak evidence. Its track score shows it: −5 and −2 at confirmation,
+   against 25 to 49 (10th to 90th percentile) for the tracks on labelled objects. M-of-N cannot tell.
+2. **"Static, so plausibly real scenery" (section 13's reading) is only partly right.** For the GNN, half of the static
+   persistent tracks and two thirds of the moving persistent ones are these near-zero-range points, within 1 m of the radar; for
+   RadarBench's tracker, 63 % of the static persistent ones sit at the last range bin (28.3 m). Those are most likely
+   the same receiver noise, not distant scenery: the FFT is circular, so the last bin is also the neighbour of bin 0 ([section 16](#16-false-points-at-0-m-and-how-to-remove-them)).
+   Both are reported, not counted against the bar.
+3. **Most duplicates look like limbs, not halves of a car.** 1,662 object-frames had an extra track on the object; 30 % of
+   these are a real neighbour (another labelled object), but the rest sit a median 0.56 m from the object's main
+   track, 19 dB weaker, with a radial velocity 1.9 m/s different, as swinging arms and legs would give (micro-Doppler).
+   That is an inference from distance, strength and Doppler: the labels do not mark limbs.
+   The merging rule asks for the same radial velocity (within 1 m/s), so it never joined 83 % of them.
+
+### Iterations (tuning only)
+
+**Iteration 1** answered both causes with principled rules, using textbook constants and nothing fitted ($\alpha$ and
+$\beta$ below are design inputs, not measured error rates):
+
+* **Wald's sequential test on the existing track score** (docs/tracking.md, section 8): confirm a tentative
+  track only once, besides its 5 hits in 6 frames, its score has reached $\ln\frac{1-\beta}{\alpha} = 13.7$
+  ($\alpha = 10^{-6}$, $\beta = 0.1$), and drop it as soon as the score falls below $\ln\frac{\beta}{1-\alpha} = -2.3$.
+  (`confirm_score=13.7, delete_score=-2.3`.)
+* **Weak parts**: a tentative track within 1 m of a confirmed one whose echo is at least 6 dB weaker is taken
+  for a part of that object, whatever its Doppler (`part_range=1.0, part_db=6.0`; 6 dB is the sidelobe rule's value).
+
+On tuning it passed every check: moving short-lived off-object tracks 0.584 → 0.195 per frame (−67 %),
+duplicates 0.212 → 0.055 per object (−74 %), coverage per class within +0.004, time to confirm unchanged,
+velocity slightly better, GOSPA 3.92 → 3.03; CARRADA tuning unchanged. The iterations stopped there, as the
+bar says, and the candidate was frozen (commit 42eef3d, `tests/confirmation_retune_frozen.json`) before any
+held-out score.
+
+### Results: held-out recordings (the decision) and exam
+
+Seven held-out recordings (4,700 labelled frames, 135 object passes), scored once; the exam (7 recordings,
+5,550 frames, 125 passes) once afterwards. 95 % intervals: one-second blocks for per-frame rates, object
+passes otherwise.
+
+| held-out, RadarBench's tracker | today's defaults | frozen candidate | change | bar |
+|---|---|---|---|---|
+| **off-object, moving, short-lived** (P1) | 1.50 [1.34, 1.67] | 1.05 [0.88, 1.22] | **−30 %** | −40 %: **failed** |
+| **duplicates per object** (P2) | 0.333 [0.214, 0.507] | 0.191 [0.109, 0.310] | **−43 %** | −40 %: passed |
+| off-object, moving, persistent | 0.78 [0.66, 0.89] | 0.81 [0.70, 0.93] | +4 % | reported |
+| off-object, static, short-lived | 1.45 [1.32, 1.59] | 1.15 [1.01, 1.28] | −21 % | reported |
+| off-object, static, persistent | 1.32 [1.19, 1.44] | 1.45 [1.33, 1.58] | +11 % | reported |
+| all off-object | 5.05 [4.72, 5.37] | 4.46 [4.16, 4.77] | −12 % | |
+| coverage: people / cyclists / cars | 0.980 / 0.803 / 0.580 | 0.980 / 0.796 / 0.579 | | ≥ −0.02: passed |
+| duplicates per car | 1.03 [0.81, 1.22] | 0.68 [0.52, 0.82] | −34 % | |
+| time to confirm, median (people / cyclists / cars) | 0 / 0 / 1 frames | 0 / 0 / 1 frames | | ≤ +2: passed |
+| radial velocity, median \|error\| | 0.325 [0.251, 0.492] m/s | 0.303 [0.240, 0.450] m/s | | overlap: passed |
+| radial velocity, bias | −0.006 [−0.052, 0.030] m/s | +0.004 [−0.035, 0.048] m/s | | |
+| 2-D velocity, median error | 0.612 [0.515, 0.843] m/s | 0.604 [0.507, 0.827] m/s | | overlap: passed |
+| GOSPA | 7.36 [6.99, 7.73] | 6.52 [6.18, 6.85] | −11 % | ≤ 1.05x: passed |
+| CARRADA held-out: coverage ped / cyc / car, false per frame | 0.661 / 0.863 / 0.908, 0.119 | 0.661 / 0.863 / 0.908, 0.118 | | passed |
+
+| exam (scored once, after the decision) | today's defaults | frozen candidate | change |
+|---|---|---|---|
+| off-object, moving, short-lived (P1) | 1.30 [1.14, 1.49] | 0.77 [0.62, 0.93] | −41 % (would pass) |
+| duplicates per object (P2) | 0.233 [0.155, 0.320] | 0.162 [0.100, 0.234] | −30 % (would fail) |
+| off-object, static, persistent | 1.09 [0.96, 1.22] | 1.37 [1.25, 1.51] | +27 % |
+| coverage: people / cyclists / cars | 0.787 / 0.968 / 0.731 | 0.798 / 0.975 / 0.735 | |
+| radial velocity \|error\| / 2-D error | 0.406 / 0.774 m/s | 0.396 / 0.764 m/s | |
+| GOSPA | 5.58 | 4.82 | −14 % |
+
+**Decision: failed.** On held-out every check passed except P1: the moving short-lived tracks fell by 30 %, not
+40 %. The options stay **opt-in**; RadarBench's tracker keeps its defaults (`Tracker()` and
+`raw_adc_awr1843.ROBUST_TRACKER` unchanged), and so does the GNN. The exam shows the same picture the other way
+round (P1 −41 %, P2 −30 %). The coverage, time-to-confirm and velocity checks passed, but they could not see a
+real cost of the weak-part rule, described next. One recording did lose coverage even by the bar's own measure:
+the short car recording cm1s000 fell from 0.653 to 0.587 (88 frames, too few to move the pooled figure).
+
+### What the bar could not see: the weak-part rule removes real people
+
+Two people can walk 0.8 m apart, and a person can stand 0.7 m from a car. If one echo is 6 dB weaker, the
+weak-part rule takes that person for a limb of the other and removes their track. The bar's metrics missed this for
+two reasons. An object counts as *covered* if **any** track is near it, so the neighbour's track covers both. And a
+second track near an object counts as a *duplicate*, even when it is the neighbour's own, so removing a real
+person's track improved the duplicate score.
+
+**In simulation** (share of frames in which the weaker object has a track of its own; 8 runs each):
+
+| scene | RadarBench today | frozen candidate | GNN today | GNN with the options |
+|---|---|---|---|---|
+| walker overtakes 0.8 m aside, 1.5 m/s faster, echo 3 dB weaker | 100 % | 100 % | 100 % | 100 % |
+| the same, 8 or 15 dB weaker | 100 % | **73 %** | 100 % | 100 % |
+| person passing 0.7 m from a car track, 1.5 m/s apart, 10 or 20 dB weaker | 100 % | **66 %** | 100 % | 100 % |
+| side by side 0.8 m apart at the same speed, 20 dB weaker | 1 % (already merged) | 0 % | 100 % | **62 %** |
+
+**On the TI recordings**, tracks and labelled objects paired one to one (a track may serve one object only, within
+1.5 m), over the object-frames with another labelled object less than 1 m away:
+
+| own track / object-frames | today | score test alone | weak-part rule alone | both (frozen) |
+|---|---|---|---|---|
+| RadarBench, tuning | 434 / 516 | 433 / 516 | **283 / 516** | 279 / 516 |
+| RadarBench, held-out | 27 / 54 | 27 / 54 | 27 / 54 | 27 / 54 |
+| RadarBench, exam | 11 / 40 | 12 / 40 | 12 / 40 | 12 / 40 |
+| GNN, tuning | 470 / 516 | 470 / 516 | **344 / 516** | 344 / 516 |
+| GNN, held-out | 34 / 54 | 34 / 54 | 33 / 54 | 33 / 54 |
+| GNN, exam | 31 / 40 | 31 / 40 | 31 / 40 | 31 / 40 |
+
+Nearly all of the loss is in one recording of people walking together (mlms003: 431 → 281 of 512). Held-out and
+exam hold too few such frames to confirm or rule out the loss. A caveat: some of the lost second tracks may have
+been limb echoes that happened to lie near the neighbour (in one pair of people there, the second track kept
+being restarted under a new number and was about 18 dB weaker), so the 151 lost object-frames are an upper estimate
+of real people lost. By the same argument, part of the −43 % in duplicates may be real neighbours removed.
+
+**The two rules did different jobs.** The score test alone gives nearly all of the P1 gain, without this loss; the
+weak-part rule alone gives the P2 gain, with it:
+
+| held-out | today | score test alone | weak-part rule alone | both (frozen) |
+|---|---|---|---|---|
+| off-object, moving, short-lived, per frame | 1.503 | 1.074 (−29 %) | 1.453 | 1.046 |
+| duplicates per object | 0.333 | 0.346 | 0.188 | 0.191 |
+
+These checks were made after the scoring and are not part of the bar; the recorded results above are unchanged
+(`tests/confirmation_retune_close_pairs.json`, `confirmation_retune.close_pairs`).
+
+**Without angle the weak-part rule does nothing.** As first scored it compared range alone there, so it could
+delete an object many metres away across the beam (simulated: a pedestrian 15 m from a car at the same range lost
+their track in every frame). It is now skipped for tracks without angle, in both trackers.
+
+### Sensitivity check: do the scores depend on rounding?
+
+A tracker makes yes/no choices (which track takes this detection? is it inside the gate?), so a change far below any
+measurement error can tip one choice and send a track down another path. To see how much that matters here, a random
+±0.00002° was added to every detection's angle before grouping, with five random seeds, and the held-out recordings
+were run again with today's defaults and with the frozen candidate. This is a check on the scoring above, not a new
+scoring; the recorded numbers and the decision stand.
+
+| held-out | recorded | range over the 5 jittered runs | bar |
+|---|---|---|---|
+| P1, moving short-lived per frame: today | 1.503 | 1.474 to 1.513 | |
+| P1: frozen candidate | 1.046 | 1.036 to 1.047 | |
+| **P1 change** | **−30.4 %** | **−29.3 % to −31.1 %** | −40 %: fails in all 5 |
+| P2, duplicates per object: today | 0.333 | 0.334 to 0.337 | |
+| P2: frozen candidate | 0.191 | 0.190 to 0.191 | |
+| **P2 change** | **−42.8 %** | **−42.9 % to −43.6 %** | −40 %: passes in all 5 |
+| radial velocity bias: today / candidate | −0.006 / +0.004 m/s | −0.006 to −0.004 / +0.004 m/s | |
+| 2-D velocity error: today / candidate | 0.612 / 0.604 m/s | 0.612 to 0.615 / 0.604 m/s | |
+
+**The pass/fail outcomes are robust to it**: all five runs fail P1 and pass every other TI check. Single recordings
+move more: the P1 change of mlms001 ranges from −25 % to −32 % and that of mlms000 from −28 % to −35 %, so do not
+read a few points' difference in one recording as real. Two limits. The jitter tests rounding only; the wider
+uncertainty from having just seven recordings is in the intervals above. And the exam was not jittered: its P1
+change (−41 %) is within about one point of the bar, so that "would pass" could flip.
+
+All runs: `tests/confirmation_retune_sensitivity.json`.
+
+### Why P1 fell short, and the GNN
+
+On held-out only a quarter of the moving short-lived tracks sit within 1 m of the radar (half on tuning); the
+group's median range is 12 m, where the score test has less to say. The candidate removes most of the near-radar
+ones (24 % → 5 % of the group). The remaining ones are either clutter that
+looks like a real mover for under a second or real but unlabelled movers; this study cannot tell them apart.
+
+**The GNN, opt-in layer (reported, not part of the rule).** `GNNTracker(confirm_score=13.7, delete_score=-2.3,
+part_range=1.0)`: held-out duplicates 0.589 → 0.456 per object, moving short-lived off-object tracks 1.56 → 1.40
+per frame (−10 %), coverage by the bar's any-track measure unchanged (0.956; see the loss of close
+neighbours above), velocity unchanged; exam −32 % duplicates, −10 % moving
+short-lived. On held-out about a third of the GNN's persistent off-object tracks are at the radar itself (half or
+more on tuning); they get a hit almost every frame and so pass any persistence test.
+
+**The GNN's port claim is untouched.** The three options default to `None`; with them off, `GNNTracker` runs the
+same code as before (the option branches are skipped). The tests that hold the claim pass unchanged: the golden
+Stone Soup 1.9.1 output (`tests/gnn_port_golden.json`, recorded before this change), and the frame-by-frame
+lockstep against real Stone Soup 1.9.1 on a CARRADA sequence and a TI recording (`tests/test_validation_tracking_gnn.py`).
+
+All numbers: `tests/confirmation_retune_results.json`; harness `radarbench.validation.confirmation_retune`
+(`detections`, `truth`, `run`, `records`, `pooled`, `passes`). Evidence test:
+`tests/test_validation_confirmation_retune.py`; simulation tests `tests/test_tracking_confirmation.py`.
+
+### Failures, honestly
+
+- **The bar was missed** (P1 −30 % against −40 % on held-out). No second attempt was made on held-out: the
+  iteration rule allowed changes on tuning only, and the candidate had passed there.
+- **No fresh data.** All three TI sets had been scored before (section 13); the exam is a seen set.
+- **Time to confirm says little here**: the median is 0 frames almost everywhere, because most object passes
+  begin when an object comes back into the camera's labels while its track is still alive. A first-appearance
+  time would be more telling; it was not in the bar.
+- **More persistent static tracks** with the candidate (+11 % held-out, +27 % exam). Part of the rise is the
+  near-zero-range points (held-out 0.09 → 0.27 per frame within 1 m); the reason was not traced.
+- **The weak-part rule removes real people beside a stronger echo**, and the bar's coverage could not see it (above).
+- **$\alpha$ and $\beta$ are design inputs, not measured error rates.** Nothing here shows that one false track in
+  a million is confirmed or one real track in ten is dropped; that would need the density below to be right.
+- **The score's scale rests on `clutter_density` (1e-3) and `pd` (0.9)**, left at their defaults. They are not the
+  TI radar's true values (about 9 detections per frame over the measurement space suggests a density several times
+  higher), so 13.7 is a textbook threshold on a score whose zero point is only roughly right.
+- **The near-zero-range points themselves are not removed.** 3.2 to 3.8 detections per frame reach both trackers;
+  removing each chirp's mean, or a minimum-range cut, in the processing chain would remove most of them at the source. That is a change to the chain,
+  outside this study; [section 16](#16-false-points-at-0-m-and-how-to-remove-them) tests it.
+- **The range-edge tracks** (last range bin, 28.3 m) are counted as scenery here. [section 16](#16-false-points-at-0-m-and-how-to-remove-them) shows that the default
+  chain's points in that bin carry the signature of the noise at 0 m, not of an echo, so most of these tracks are probably false.
+- **CARRADA is no test of the score rule**: its detections have small fixed error bars, so the score almost always passes
+  (false tracks 0.119 → 0.118 per frame, GOSPA 1.003 → 1.002, coverage unchanged). It is no test of the weak-part
+  rule either: its tracks have no angle, so the rule is off, and turning it on changes none of its scores.
+- **RadarScenes was not run** (two sequences on disk, slow on the shared cores).
+
 ---
 
-## 14. From raw data to points: RadarBench's chain beside TI's documented one
+## 15. From raw data to points: RadarBench's chain beside TI's documented one
 
 ### Why this test
 
@@ -3514,7 +3809,7 @@ documents for its own radars, on the same raw data? If two independently written
 a mistake must have been made twice to go unseen. If they differ, each difference needs a reason.
 
 **What the reference is, and is not.** TI's own source code has a restrictive licence and was not used. The
-reference is [OpenRadar](https://github.com/PreSenseRadar/OpenRadar) (Apache-2.0), a third-party re-creation
+reference is [OpenRadar](https://github.com/PreSenseRadar/OpenRadar) (Apache-2.0 by its LICENSE file and source headers; its `setup.py` says MIT), a third-party re-creation
 of TI's chain in Python. *Agreeing with OpenRadar is not agreeing with TI.* The key steps are therefore also
 checked against theory and against the TI documents that could be read: *MIMO Radar*
 ([SWRA554A](https://www.ti.com/lit/an/swra554a/swra554a.pdf)), the *mmWave SDK User Guide* 3.6 and the SDK
@@ -3603,8 +3898,8 @@ antennas predicts the step *between* the two transmitters' groups; whatever is l
 | clutter removal: TI subtracts the plain mean chirp; RadarBench a mean weighted by the Doppler window, which empties the zero-speed bin exactly | algorithm | changes about 1 in 5 of RadarBench's points on real frames, mostly slow ones |
 | detection map: sum of \(\log_2 \lvert X\rvert\) (TI style) against sum of \(\lvert X\rvert^2\) (RadarBench) | algorithm | small beside the next line |
 | threshold: 15 dB above the neighbourhood in Doppler and again in range, against one 2-D ring set for one false alarm in a million cells | algorithm | **the main one**: 5 points per frame against 24 (tuning recordings) |
-| `fft_angle` mirrored arrays numbered right to left (TI's numbering): −20° for a target at +20° | **RadarBench bug, fixed** | `fft_angle` and `estimate_angle(method="fft")` only; the pipeline never used them |
-| the TI recordings' check lists the antennas left to right, so its azimuths are mirrored; section 5 blamed the labels | **RadarBench documentation error, corrected** | errors and scores unchanged |
+| `fft_angle` mirrored arrays numbered right to left (TI's numbering): −20° for a target at +20° | **RadarBench bug, fixed** | `fft_angle` and `estimate_angle(method="fft")` only; the pipeline never used them. Unevenly spaced and 2-D arrays, where an FFT gives a wrong angle, now raise an error |
+| the TI recordings' check lists the antennas left to right, which is mirrored as the board is mounted in these recordings; section 5 blamed the labels | **RadarBench documentation error, corrected** (the antenna order itself is left as it was) | existing scores unchanged; see section 5 for what a later correction would move |
 | TDM product computes \(j\,c\,v^*\) instead of \(c\,v\); every object overwritten by the last; transmitters 2 and 3 get the same phase; needs a power-of-two size; raises an error on Python 3 | OpenRadar bug | wrong angles for moving targets |
 | `naive_xyz` compares the two antenna rows at two different FFT peaks | OpenRadar bug | a target at height 0 is reported at \(z = -0.375 R\) |
 | `beamforming_naive_mixed_xyz` uses \(z = R\tan(el)\), \(y = R\cos(az)\) | OpenRadar bug | a point 10 m away is placed 11.5 m away at 30° elevation |
@@ -3612,8 +3907,15 @@ antennas predicts the step *between* the two transmitters' groups; whatever is l
 | the index-to-speed rule assumes an even number of loops | OpenRadar bug | bin +127 of 255 read as −128: −8.1 instead of +8.0 m/s |
 | its demo program never calls the TDM correction | OpenRadar omission | only 29 % of simulated moving targets land at the right place |
 
-Every line changed in OpenRadar is listed in `radarbench.validation.point_cloud_chain.PATCHES`, and
-`tests/test_point_cloud_chain.py::test_live_openradar_defects` shows each defect against theory.
+The changed passages of OpenRadar are listed in `radarbench.validation.point_cloud_chain.PATCHES`, and
+`tests/test_point_cloud_chain.py::test_live_openradar_defects` shows each defect against theory. Two workarounds sit outside
+that list, in the code that calls OpenRadar:
+
+* **Odd number of loops.** The index-to-speed fault (last bug above) is corrected on the indices after peak grouping. *It was found
+  on held-out frames*: RadarBench's own TI-style chain and OpenRadar disagreed in 49 frames (72 scored samples), all
+  with a point in the last Doppler bin. Those frames were recomputed; no RadarBench output and no setting changed.
+* **Two transmitters.** OpenRadar's angle function insists on three, so the missing elevated row is filled with zeros, only its
+  \(x\) is used, and \(z = 0\) and \(y = \sqrt{R^2 - x^2}\) are set outside it.
 
 ### Results: do they find the same points? (part b)
 
@@ -3683,15 +3985,32 @@ RadarBench minus the TI-style chain, all objects, the same objects drawn for bot
 | found, points of percent | +4.6 [+2.5, +6.1] | +3.4 [+1.2, +6.8] | lower end ≥ −5 |
 
 
-**Part (c) passes for both chains, and RadarBench is no worse than the TI-style chain** on held-out and again on the
-exam. RadarBench finds people and cyclists in 100 % of held-out frames (chance 24 %) and 92 % of exam frames
-(interval [76, 100], chance 16 %; the 80 % limit was
-set for the value, and one recording pulls the interval's lower end below it). That recording is `pcms005`: both chains find its
-cyclist and car in 0–3 % of frames. Its labels place them 76° to 86° to the side, where this array measures angle very
-poorly; the radar's range agrees with them to 0.17 m, its angle does not. Whether the labels or the radar are wrong there was
-not settled; the frames were kept in the score.
-RadarBench is a little better in range and speed, by about 2 cm and 2 cm/s: real, since the intervals leave out
-zero, but far too small to matter beside a camera truth good to tenths of a metre.
+**Part (c), absolute limits: passes pooled; people and cyclists together also pass; cars alone do not.** The bar did not
+say whether the three error limits apply to all objects pooled or to each class. The limits are on the upper end of the 95 %
+interval (it must stay at or below 0.5 m, 3° and 0.5 m/s). RadarBench:
+
+| objects | range, m | azimuth, ° | radial velocity, m/s | all three within the limits? |
+|---|---|---|---|---|
+| all, held-out | 0.20 [0.16, 0.28] | 1.51 [1.14, 2.13] | 0.29 [0.23, 0.38] | yes |
+| all, exam | 0.23 [0.20, 0.27] | 1.49 [1.08, 2.12] | 0.35 [0.29, 0.42] | yes |
+| people and cyclists, held-out | 0.16 [0.14, 0.19] | 1.18 [0.95, 1.63] | 0.23 [0.20, 0.30] | yes |
+| people and cyclists, exam | 0.19 [0.16, 0.22] | 1.42 [1.00, 2.12] | 0.30 [0.24, 0.36] | yes |
+| cars, trucks, buses, held-out | 0.49 [0.43, **0.58**] | **3.68** [3.11, **4.40**] | **0.61** [0.52, **0.73**] | **no**, none of the three |
+| cars, trucks, buses, exam | 0.38 [0.29, **0.501**] | 1.86 [0.95, **3.24**] | 0.47 [0.36, **0.90**] | **no**, none of the three |
+
+For held-out cars the azimuth error is no better than chance (3.40°). The TI-style chain misses the same limits on cars. A car
+is metres long and its strongest echo moves between its corners and wheels, while the camera marks one point; that may be
+why, but it was not tested. (People on their own, 9 exam objects, also miss the azimuth limit there: 1.48° [0.73, 3.83].)
+
+**Found rate:** RadarBench finds people and cyclists in 100 % of held-out frames (chance 24 %) and 92 % of exam frames
+(interval [76, 100], chance 16 %), above the 80 % limit, which was set for the value itself. One recording, `pcms005`, pulls the
+interval's lower end down: both chains find its cyclist and car in 0–3 % of frames. Its labels place them 76° to 86° to the side,
+where this array measures angle very poorly; the radar's range agrees with them to 0.17 m, its angle does not. Whether the
+labels or the radar are wrong there was not settled; the frames were kept in the score.
+
+**Part (c), against the TI-style chain: RadarBench is no worse**, on held-out and again on the exam. It is a little better in
+range and speed, by about 2 cm and 2 cm/s: real, since the intervals leave out zero, but far too small to matter beside a
+camera truth good to tenths of a metre.
 
 **Points away from any labelled object** are an upper bound on false points, because parked cars, poles and
 unlabelled people count too. RadarBench has 29 per frame on held-out, the TI-style chain 4: the price of
@@ -3725,14 +4044,26 @@ the radar, then subtract that average from the nearest and farthest range bins. 
 overwrites its running sum. More to the point, it subtracts the *same* value from every chirp of a frame, and clutter removal
 already removes anything constant over a frame: with both, the result is identical to 4e-14.
 
-**Is it leakage?** Leakage alone does not explain it. Steady leakage has zero speed and is removed. If the points were the leak
-wobbling as a whole (its phase or strength jittering), their energy would lie along the leak's own pattern across the eight channels. Only 16 %
-does at 0.25–1.3 m/s, where independent noise would give 9 %. So most of it differs from channel to channel, as slow receiver noise
-would. That is evidence against leakage as the main cause, not proof of another one: a recording with the transmitter off would
-settle it.
+**What is it?** (More evidence: [section 16](#16-false-points-at-0-m-and-how-to-remove-them).) A near-zero-frequency level that changes from chirp to chirp, separately in each receiver, as slow (1/f-type)
+receiver noise would. A constant offset is ruled out. Leakage is not supported as the main cause, but not excluded without a
+transmitter-off recording. The evidence, on 60 tuning frames:
 
-**What a principled fix would look like** (nothing was changed): bin 0 cannot hold a target, so an FMCW radar's smallest reportable
-range should be half a range bin instead of 0. `PipelineSettings(min_range=...)` does this today: 5.5 bin-0 points per frame become 0 on the tuning frames
+| what was done to the raw samples | bin-0 points per frame |
+|---|---|
+| nothing (as recorded) | 5.50 |
+| the frame's average offset removed, per receiver | 5.50 |
+| each chirp's own mean removed | **0.37** |
+| replaced by a constant offset plus white noise (synthetic) | 0 |
+
+So the cause is a level that stays put *within* a chirp and differs *between* chirps. (After grouping with `cluster_detections`,
+3.53 points per frame are left as recorded.) *Coherence* tells which channels share it: 1 means two channels carry the same
+signal, and unrelated noise gives about 0.19 here. At 0.25–1.3 m/s the same receiver behind the two transmitters gives
+0.72, two different receivers 0.22. The two transmitters' chirps are only 60 µs apart, so a slowly drifting receiver looks nearly
+the same in both, while leakage that wobbled as a whole would show up in all receivers alike.
+
+**What a minimum range does, and does not do** (nothing was changed here): bin 0 cannot hold a target, so dropping everything closer than half a range
+bin removes these points. But it only hides them: the noise stays in the data, still masks slow targets nearby, and still gives false points in the
+last range bin. [section 16](#16-false-points-at-0-m-and-how-to-remove-them) compares it with removing the cause. `PipelineSettings(min_range=...)`: 5.5 bin-0 points per frame become 0 on the tuning frames
 (20.9 points in all become 15.4). `cfar_equalise=True`, which levels the noise between range bins, only brings them to 3.5, because this
 noise also depends on speed.
 
@@ -3740,15 +4071,16 @@ noise also depends on speed.
 
 - **The point lists differ on real data**, well outside the bar. Anyone comparing RadarBench's cloud with a TI board's own
   output should expect several times more points, or use `radarbench.ti_style.ti_style_points`.
-- **Not compared with TI itself.** OpenRadar is a third-party re-creation and needed seven changed passages. TI's guide does
+- **Not compared with TI itself.** OpenRadar is a third-party re-creation and needed seven changed passages and two workarounds. TI's guide does
   not say how its dB threshold scales with the number of summed channels; 15 dB *per channel* is an assumption, and the
   number of TI-style points depends directly on it. TI's web pages holding the exact \(x, y, z\) and elevation equations refused
   to download, so those two steps were checked against theory only.
 - **The camera is too coarse to judge azimuth here.** OpenRadar as shipped, *without* the TDM correction that theory and the
   phase measurement above both require, has an azimuth error against the camera no worse than RadarBench's, and on cars a
   smaller one on held-out (by 1.5°, interval 0.7° to 2.9°), though not on the exam (0.4° *larger*, interval −0.6° to 1.0°).
-  For held-out cars, RadarBench's azimuth error is no better than chance inside the ±8° gate. The reason was not found.
+  The reason was not found.
   So part (c) cannot confirm azimuth for cars, and cannot tell a right TDM correction from a missing one.
+- **Cars miss the accuracy limits** on their own, in range, azimuth and speed (part c).
 - **No untouched recordings.** All 20 were used in earlier sections. Nothing was tuned here.
 - **Only single, isolated, moving objects** are scored, one radar model, two transmitters.
 - **Height is not tested on real data at all.** These recordings have one horizontal line of antennas and labels without
@@ -3760,17 +4092,17 @@ noise also depends on speed.
 | box | status |
 |---|---|
 | 1. Bar before results | met: `tests/point_cloud_bar.json`, committed 21 December 2026 16:19:40 CST; first comparison afterwards |
-| 2. Real data, independent truth | met for range, azimuth and speed in the horizontal plane (camera); **not** for height |
+| 2. Real data, independent truth | met for people and cyclists: range, azimuth and speed in the horizontal plane (camera). Cars have the same truth but miss the limits; **not** met for height |
 | 3. Chance levels | met |
 | 4. Held-out scoring | met: nothing tuned; stage swaps on tuning recordings only |
 | 5. Untouched final exam, once | **not met**: the exam recordings were scored once here but had been used before |
 | 6. Counts and 95 % intervals | met: bootstrap over objects (points: over recordings) |
-| 7. Velocity against truth | met: radial speed against the labelled range rate |
+| 7. Velocity against truth | met: radial speed against the labelled range rate; within the 0.5 m/s limit pooled and for people and cyclists, not for cars alone |
 | 8. A test that re-runs the evidence | met: `tests/test_point_cloud_chain.py` (no data or OpenRadar needed), `tests/test_validation_point_cloud.py` (data; everything with `RADARBENCH_RUN_LONG=1`) |
 | 9. Independent review | **not met** |
 | 10. Stated scope | met: the maturity entry |
 
-Status: **beta**, as before. Part (b) of the bar is also not met on real data.
+Status: **beta**, as before. Part (b) of the bar is also not met on real data, and cars alone miss the limits of part (c).
 
 Reproduce: clone OpenRadar at commit 65bcd62, set `RADARBENCH_OPENRADAR_DIR` to it and `RADARBENCH_DATA_DIR` to the data, then
 `RADARBENCH_RUN_LONG=1 python -m pytest tests/test_validation_point_cloud.py` (about half an hour). In code:
@@ -3961,7 +4293,7 @@ The rule was: no new default if any stable evidence, golden file or documented o
 | CFAR detectors (stable): third-exam test | the noise-only region is chosen from the radar's own detections and shrinks from 575,420 to 375,764 cells; at 1e-4 the rates go from 1.11 / 1.06 / 1.06 times design to 1.20 / 1.17 / 1.14 (CA / OS / log; upper limits 1.57 to 1.65, bar 2) |
 | tutorial 1, printed output | a scene that shows "1 detection" shows 2: a ghost (below) |
 | a sidelobe-filter test and an Infineon BGT60 reader test | the same ghost |
-| the section on raw data to points | its bin-0 rows, the points per frame and the partner shares |
+| section 15 (raw data to points) | its bin-0 rows, the points per frame and the partner shares |
 
 **Stable parts that run the default chain on recordings:** the processing chain, peak grouping, CFAR, angle finding, channel calibration, the
 TDM-MIMO waveform and the GNN port (its TI recordings). Their evidence tests were run with the option as default, and only the third-exam CFAR test failed.
@@ -4044,9 +4376,10 @@ Reproduce: `tests/test_zero_range.py` (no data needed) and `tests/test_validatio
 | single-target filters ported from FilterPy vs FilterPy 2.0.0 (stable as a verified port) | simulation, TI AWR1843 77 GHz | 0 mismatches in 4,400 outputs (60,000 steps) and 28,098 real steps (fixed noise), worst 2.6e-10; RadarBench's own EKF, IMM and alpha-beta equal to FilterPy where the maths is the same |
 | per-detection error bars vs camera truth, held-out (RMS of error / error bar; 1 = honest) | TI AWR1843 77 GHz | range 1.00, Doppler 1.32 (was 180 and 2,406); 93 % and 97 % within two error bars; people over-, cars under-covered |
 | filter position / radial / 2-D velocity error vs camera, held-out single objects, fixed noise (reported, not claimed) | TI AWR1843 77 GHz | 0.38 m / 0.27 m/s / 0.60 m/s for every filter (raw detections 0.41 m / 0.28 m/s; chance 8.2 m / 2.7 m/s / 3.1 m/s); default unchanged (no evidence for a switch) |
+| track confirmation by track score + weak-part rule vs today's defaults, held-out (beta, opt-in: bar missed) | TI AWR1843 77 GHz | duplicates per object −43 %, off-object moving short-lived tracks −30 % (bar −40 % each; exam −30 % / −41 %); velocity 0.30 m/s radial, 0.60 m/s 2-D, unchanged; the weak-part rule loses real people beside a stronger echo (own track 434 → 283 of 516 close-pair object-frames, tuning) |
 | raw data to points, step by step, vs OpenRadar's re-creation of TI's chain (with its defects repaired) | simulation, TI AWR1843 77 GHz | FFTs, TDM correction, angle FFT and x, y, z agree within 1e-6 or better |
 | the same points as the TI-style chain, held-out (beta) | TI AWR1843 77 GHz | **no**: 17 % of RadarBench's points and 85 % of the TI-style ones have a partner (bar 90 %); in simulation 99.6–100 % |
-| point error vs camera, held-out: RadarBench / TI-style (beta) | TI AWR1843 77 GHz | range 0.20 / 0.22 m, azimuth 1.5 / 1.5°, radial velocity 0.29 / 0.31 m/s; height not tested |
+| point error vs camera, held-out: RadarBench / TI-style (beta) | TI AWR1843 77 GHz | range 0.20 / 0.22 m, azimuth 1.5 / 1.5°, radial velocity 0.29 / 0.31 m/s (all classes pooled; cars alone miss the limits); height not tested |
 | false points at 0 m, `chirp_offset="mean"` (opt-in) against the default | TI AWR1843 77 GHz | held-out 4.9 → 0 per frame, exam 5.9 → 0; object found, range, azimuth and radial velocity (0.29 and 0.35 m/s) unchanged. Last range bin 1.7 → 0.1 and 3.2 → 0.4, but most of those left are new ghosts of ordinary echoes. Misses the bar as first written |
 
 Reproduce: every number on this page comes from `radarbench.validation`.
@@ -4059,4 +4392,6 @@ tracked, multi-sensor; each with `odometry_lag_s=0` and `-0.12`),
 per scan) and 24 min (RadarScenes, all ego-motion modes, one lag) on one or two CPU cores.
 Sections 5 and 6: `raw_adc_awr1843` (about 2 min per sequence and method set).
 Section 7: `carrada` (about 10 min for eight sequences). Section 8: `cfar_noise`. Section 9:
-`two_target_angle`. Section 10: `carrada.track_quality` and `raw_adc_awr1843.run_chain`. Section 14: `point_cloud_chain`. Section 16: `zero_range`.
+`two_target_angle`. Section 10: `carrada.track_quality` and `raw_adc_awr1843.run_chain`. Section 14:
+`confirmation_retune` (about 2 min per TI recording for the detections, then seconds per tracker run).
+Section 15: `point_cloud_chain`. Section 16: `zero_range`.

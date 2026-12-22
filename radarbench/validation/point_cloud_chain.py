@@ -1,6 +1,6 @@
 """Raw samples to points: RadarBench's chain beside the mmWave chain TI documents.
 
-Docs: docs/validation.md, section 14. Bar: ``tests/point_cloud_bar.json`` (written first).
+Docs: docs/validation.md, section 15. Bar: ``tests/point_cloud_bar.json`` (written first).
 
 Three chains run on the same raw frames:
 
@@ -13,9 +13,11 @@ Three chains run on the same raw frames:
 :mod:`radarbench.ti_style` is RadarBench's own version of the documented chain, for people without OpenRadar;
 :func:`same_points` checks it against ``reference``.
 
-OpenRadar is only *called*, never copied. It dates from 2020 and does not run as it is: :data:`PATCHES` lists
-every line changed, and :func:`load_openradar` applies them in memory to a clone you point it at
-(``RADARBENCH_OPENRADAR_DIR``), checking each file's SHA-256 first.
+OpenRadar is *called*; none of its files are included, only the few modified lines in :data:`PATCHES`. It dates
+from 2020 and does not run as it is: :data:`PATCHES` lists the passages changed, and :func:`load_openradar` applies them in memory to a clone you point it at
+(``RADARBENCH_OPENRADAR_DIR``), checking each patched file's SHA-256 first. Two workarounds are outside that list:
+:func:`reference_points` corrects its signed Doppler index for an odd number of loops (found on held-out frames),
+and :func:`_angles` pads the elevated row that two transmitters do not have.
 
 Conventions undone before comparing (none is an error):
 
@@ -50,7 +52,7 @@ _SHA256 = {
     "compensation.py": "8a238014e01c97a0d865496aa2cda751bfcd0bd41b00e690bb2356d41c5be4b2",
     "angle_estimation.py": "9cd3c77f1b2bd4d629b27ed6c0941c73d9d1bcd7c0414b7f537b9d431b6113d4"}
 
-#: Every change made to OpenRadar: (file, first line, last line, replacement, kind, why). ``kind`` is "runs"
+#: The passages of OpenRadar that are changed: (file, first line, last line, replacement, kind, why). ``kind`` is "runs"
 #: (it raises an error as published) or "wrong" (it runs but contradicts theory). The old NumPy names
 #: ``np.complex_`` and ``np.complex`` are also replaced by ``complex`` everywhere (removed from NumPy).
 PATCHES = (

@@ -1,5 +1,5 @@
 {
- "what": "Results for tests/point_cloud_bar.json (docs/validation.md, section 14). Errors are medians of |error|; ci = 95 % cluster bootstrap over objects (partners: over recordings).",
+ "what": "Results for tests/point_cloud_bar.json (docs/validation.md, section 15). Errors are medians of |error|; ci = 95 % cluster bootstrap over objects (partners: over recordings).",
  "stages_real_worst": {
   "frames": 26,
   "virtual_order_identical": true,

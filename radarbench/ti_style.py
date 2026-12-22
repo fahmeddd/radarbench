@@ -1,7 +1,7 @@
 r"""The detection and angle steps TI documents for its mmWave demo, as an opt-in second chain.
 
 Why it exists: to compare :class:`radarbench.RadarPipeline` with the chain Texas Instruments describes
-for its own radars, on the same raw data (docs/validation.md, section 14). It is **not** TI's code and not
+for its own radars, on the same raw data (docs/validation.md, section 15). It is **not** TI's code and not
 RadarBench's default. It is written from TI's public documents:
 
 * *MIMO Radar*, SWRA554A: one 2D-FFT per virtual antenna, a non-coherent sum, detection, a Doppler

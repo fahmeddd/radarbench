@@ -189,8 +189,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-OpenRadar (compared with; no code included)
--------------------------------------------
+OpenRadar (compared with; no files included, a few modified lines)
+-----------------------------------------------------------------
 
 Project:  OpenRadar, https://github.com/PreSenseRadar/OpenRadar
 Version:  git commit 65bcd6287af31685acf8b0c32f4505e0f6faab94
@@ -199,4 +199,7 @@ Used in:  tests/point_cloud_golden.json (its numerical outputs on simulated inpu
           which loads it, changes the lines listed in PATCHES in memory, and calls it.
 Licence:  Apache License, Version 2.0, http://www.apache.org/licenses/LICENSE-2.0
           Copyright 2019 The OpenRadar Authors. All Rights Reserved.
-          RadarBench distributes none of its source code.
+          (The LICENSE file and every source header say Apache-2.0; the classifier in its
+          setup.py says MIT. RadarBench follows the LICENSE file.)
+          RadarBench distributes none of its files. PATCHES holds a few modified lines: the
+          replacements for the lines it changes, with the reason for each change.

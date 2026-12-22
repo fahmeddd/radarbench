@@ -14,7 +14,7 @@
   },
   "chains": {
     "radarbench": "RadarPipeline(wf) with default settings: weighted-mean notch, Hann windows, sum of |X|^2 over channels, 2-D CA-CFAR at 1e-6, 3x3 local maxima, sub-bin interpolation, range-Doppler coupling correction, continuous Bartlett angle search.",
-    "reference": "OpenRadar's functions, patched only where they cannot run or are proven wrong (every patch listed in docs/validation.md section 14), put together in TI's documented order: Hann range FFT, plain-mean clutter removal, Hann Doppler FFT, sum of log2 |X|, Doppler CA then range CASO CFAR with the values above, 3x3 peak grouping, TDM Doppler compensation, 64-point angle FFT, x = R w, y = sqrt(R^2 - x^2 - z^2).",
+    "reference": "OpenRadar's functions, patched only where they cannot run or are proven wrong (every patch listed in docs/validation.md section 15), put together in TI's documented order: Hann range FFT, plain-mean clutter removal, Hann Doppler FFT, sum of log2 |X|, Doppler CA then range CASO CFAR with the values above, 3x3 peak grouping, TDM Doppler compensation, 64-point angle FFT, x = R w, y = sqrt(R^2 - x^2 - z^2).",
     "openradar_as_shipped": "The settings of OpenRadar's demo/visualizer/main.py (no Doppler compensation, its own thresholds), reported beside the reference, no bar."
   },
   "a_deterministic_stages": {

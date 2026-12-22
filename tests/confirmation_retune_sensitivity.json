@@ -1,0 +1,1049 @@
+{
+ "what": "Sensitivity check, not a new scoring: the held-out scores of today's defaults and of the frozen candidate with a uniform random +-2e-5 deg added to every detection's angle before grouping (seeds 0-4; seed null = no jitter = the recorded scores). P1 = off-object moving short-lived tracks per frame, P2 = duplicates per object, *_change = candidate / today - 1, failed = failed checks of tests/confirmation_retune_bar.json on TI. The exam was not run.",
+ "runs": [
+  {
+   "seed": null,
+   "today": {
+    "P1": 1.5032,
+    "P2": 0.3332,
+    "gospa": 7.3609,
+    "coverage_person": 0.9795,
+    "coverage_cyclist": 0.8031,
+    "coverage_car": 0.5803,
+    "radial_velocity_bias": -0.0059,
+    "radial_velocity_abs_error": 0.3246,
+    "velocity_2d_error": 0.6122,
+    "per_recording": {
+     "2019_05_09_bm1s007": {
+      "P1": 0.7821,
+      "P2": 0.0371,
+      "gospa": 7.1316,
+      "coverage_cyclist": 0.9642,
+      "coverage_car": 0.1828,
+      "radial_velocity_bias": 0.0779,
+      "radial_velocity_abs_error": 0.3519,
+      "velocity_2d_error": 0.5698
+     },
+     "2019_04_30_mlms001": {
+      "P1": 1.7654,
+      "P2": 0.3311,
+      "gospa": 8.0254,
+      "coverage_person": 0.9947,
+      "coverage_cyclist": 0.5561,
+      "coverage_car": 0.93,
+      "radial_velocity_bias": 0.0479,
+      "radial_velocity_abs_error": 0.2843,
+      "velocity_2d_error": 0.6618
+     },
+     "2019_05_09_pbms004": {
+      "P1": 0.8626,
+      "P2": 0.0441,
+      "gospa": 4.4711,
+      "coverage_person": 0.878,
+      "coverage_cyclist": 0.9881,
+      "radial_velocity_bias": -0.1264,
+      "radial_velocity_abs_error": 0.4887,
+      "velocity_2d_error": 0.5379
+     },
+     "2019_04_30_mlms000": {
+      "P1": 1.5207,
+      "P2": 0.3591,
+      "gospa": 8.1797,
+      "coverage_person": 0.9989,
+      "coverage_cyclist": 0.6493,
+      "coverage_car": 0.944,
+      "radial_velocity_bias": -0.0285,
+      "radial_velocity_abs_error": 0.2493,
+      "velocity_2d_error": 0.6044
+     },
+     "2019_04_30_pcms001": {
+      "P1": 2.362,
+      "P2": 0.5957,
+      "gospa": 8.7515,
+      "coverage_person": 0.9989,
+      "coverage_car": 0.9634,
+      "radial_velocity_bias": -0.0075,
+      "radial_velocity_abs_error": 0.3446,
+      "velocity_2d_error": 0.6133
+     },
+     "2019_05_29_cm1s014": {
+      "P1": 1.2409,
+      "P2": 1.6807,
+      "gospa": 8.333,
+      "coverage_car": 0.9462,
+      "radial_velocity_bias": -0.44,
+      "radial_velocity_abs_error": 1.4002,
+      "velocity_2d_error": 2.4643
+     },
+     "2019_04_30_cm1s000": {
+      "P1": 4.1818,
+      "P2": 1.8,
+      "gospa": 8.3387,
+      "coverage_car": 0.6533,
+      "radial_velocity_bias": 0.9414,
+      "radial_velocity_abs_error": 2.6299,
+      "velocity_2d_error": 3.2306
+     }
+    }
+   },
+   "candidate": {
+    "P1": 1.046,
+    "P2": 0.1905,
+    "gospa": 6.5204,
+    "coverage_person": 0.9798,
+    "coverage_cyclist": 0.7956,
+    "coverage_car": 0.5789,
+    "radial_velocity_bias": 0.0037,
+    "radial_velocity_abs_error": 0.3031,
+    "velocity_2d_error": 0.6042,
+    "per_recording": {
+     "2019_05_09_bm1s007": {
+      "P1": 0.4145,
+      "P2": 0.0288,
+      "gospa": 6.6549,
+      "coverage_cyclist": 0.9335,
+      "coverage_car": 0.1933,
+      "radial_velocity_bias": 0.0653,
+      "radial_velocity_abs_error": 0.3552,
+      "velocity_2d_error": 0.5906
+     },
+     "2019_04_30_mlms001": {
+      "P1": 1.2212,
+      "P2": 0.1893,
+      "gospa": 7.2513,
+      "coverage_person": 0.9947,
+      "coverage_cyclist": 0.5633,
+      "coverage_car": 0.9015,
+      "radial_velocity_bias": 0.0593,
+      "radial_velocity_abs_error": 0.2681,
+      "velocity_2d_error": 0.6431
+     },
+     "2019_05_09_pbms004": {
+      "P1": 0.3553,
+      "P2": 0.0245,
+      "gospa": 3.8411,
+      "coverage_person": 0.8799,
+      "coverage_cyclist": 0.9881,
+      "radial_velocity_bias": -0.1186,
+      "radial_velocity_abs_error": 0.4849,
+      "velocity_2d_error": 0.5423
+     },
+     "2019_04_30_mlms000": {
+      "P1": 1.0257,
+      "P2": 0.1844,
+      "gospa": 7.102,
+      "coverage_person": 0.9989,
+      "coverage_cyclist": 0.6469,
+      "coverage_car": 0.94,
+      "radial_velocity_bias": -0.0446,
+      "radial_velocity_abs_error": 0.2211,
+      "velocity_2d_error": 0.5707
+     },
+     "2019_04_30_pcms001": {
+      "P1": 1.9698,
+      "P2": 0.364,
+      "gospa": 7.7344,
+      "coverage_person": 0.9989,
+      "coverage_car": 0.965,
+      "radial_velocity_bias": 0.0271,
+      "radial_velocity_abs_error": 0.3317,
+      "velocity_2d_error": 0.6058
+     },
+     "2019_05_29_cm1s014": {
+      "P1": 0.8905,
+      "P2": 0.8475,
+      "gospa": 6.1967,
+      "coverage_car": 0.9462,
+      "radial_velocity_bias": -0.1266,
+      "radial_velocity_abs_error": 0.8895,
+      "velocity_2d_error": 1.9071
+     },
+     "2019_04_30_cm1s000": {
+      "P1": 3.7614,
+      "P2": 1.25,
+      "gospa": 7.2111,
+      "coverage_car": 0.5867,
+      "radial_velocity_bias": 1.7251,
+      "radial_velocity_abs_error": 1.7251,
+      "velocity_2d_error": 3.4908
+     }
+    }
+   },
+   "P1_change": -0.3042,
+   "P2_change": -0.4285,
+   "failed": [
+    "P1_off_moving_short"
+   ]
+  },
+  {
+   "seed": 0,
+   "today": {
+    "P1": 1.4738,
+    "P2": 0.3374,
+    "gospa": 7.3358,
+    "coverage_person": 0.9795,
+    "coverage_cyclist": 0.8031,
+    "coverage_car": 0.5779,
+    "radial_velocity_bias": -0.005,
+    "radial_velocity_abs_error": 0.3252,
+    "velocity_2d_error": 0.6119,
+    "per_recording": {
+     "2019_05_09_bm1s007": {
+      "P1": 0.7821,
+      "P2": 0.0371,
+      "gospa": 7.1316,
+      "coverage_cyclist": 0.9642,
+      "coverage_car": 0.1828,
+      "radial_velocity_bias": 0.0779,
+      "radial_velocity_abs_error": 0.3519,
+      "velocity_2d_error": 0.5698
+     },
+     "2019_04_30_mlms001": {
+      "P1": 1.6827,
+      "P2": 0.3471,
+      "gospa": 7.9987,
+      "coverage_person": 0.9947,
+      "coverage_cyclist": 0.5561,
+      "coverage_car": 0.9147,
+      "radial_velocity_bias": 0.0483,
+      "radial_velocity_abs_error": 0.284,
+      "velocity_2d_error": 0.6587
+     },
+     "2019_05_09_pbms004": {
+      "P1": 0.9162,
+      "P2": 0.0441,
+      "gospa": 4.4709,
+      "coverage_person": 0.878,
+      "coverage_cyclist": 0.9881,
+      "radial_velocity_bias": -0.1264,
+      "radial_velocity_abs_error": 0.4887,
+      "velocity_2d_error": 0.5379
+     },
+     "2019_04_30_mlms000": {
+      "P1": 1.4101,
+      "P2": 0.3585,
+      "gospa": 8.0928,
+      "coverage_person": 0.9989,
+      "coverage_cyclist": 0.6493,
+      "coverage_car": 0.944,
+      "radial_velocity_bias": -0.0253,
+      "radial_velocity_abs_error": 0.2499,
+      "velocity_2d_error": 0.6037
+     },
+     "2019_04_30_pcms001": {
+      "P1": 2.3475,
+      "P2": 0.5957,
+      "gospa": 8.7336,
+      "coverage_person": 0.9989,
+      "coverage_car": 0.9634,
+      "radial_velocity_bias": -0.0075,
+      "radial_velocity_abs_error": 0.3446,
+      "velocity_2d_error": 0.6133
+     },
+     "2019_05_29_cm1s014": {
+      "P1": 1.2409,
+      "P2": 1.6807,
+      "gospa": 8.333,
+      "coverage_car": 0.9462,
+      "radial_velocity_bias": -0.4399,
+      "radial_velocity_abs_error": 1.4002,
+      "velocity_2d_error": 2.4643
+     },
+     "2019_04_30_cm1s000": {
+      "P1": 4.1818,
+      "P2": 1.8,
+      "gospa": 8.3387,
+      "coverage_car": 0.6533,
+      "radial_velocity_bias": 0.9414,
+      "radial_velocity_abs_error": 2.6299,
+      "velocity_2d_error": 3.2306
+     }
+    }
+   },
+   "candidate": {
+    "P1": 1.0426,
+    "P2": 0.1905,
+    "gospa": 6.524,
+    "coverage_person": 0.9798,
+    "coverage_cyclist": 0.7956,
+    "coverage_car": 0.5789,
+    "radial_velocity_bias": 0.0037,
+    "radial_velocity_abs_error": 0.3031,
+    "velocity_2d_error": 0.6042,
+    "per_recording": {
+     "2019_05_09_bm1s007": {
+      "P1": 0.4145,
+      "P2": 0.0288,
+      "gospa": 6.6549,
+      "coverage_cyclist": 0.9335,
+      "coverage_car": 0.1933,
+      "radial_velocity_bias": 0.0653,
+      "radial_velocity_abs_error": 0.3552,
+      "velocity_2d_error": 0.5906
+     },
+     "2019_04_30_mlms001": {
+      "P1": 1.2212,
+      "P2": 0.1893,
+      "gospa": 7.2513,
+      "coverage_person": 0.9947,
+      "coverage_cyclist": 0.5633,
+      "coverage_car": 0.9015,
+      "radial_velocity_bias": 0.0593,
+      "radial_velocity_abs_error": 0.2681,
+      "velocity_2d_error": 0.6431
+     },
+     "2019_05_09_pbms004": {
+      "P1": 0.3441,
+      "P2": 0.0245,
+      "gospa": 3.8076,
+      "coverage_person": 0.8799,
+      "coverage_cyclist": 0.9881,
+      "radial_velocity_bias": -0.1186,
+      "radial_velocity_abs_error": 0.4849,
+      "velocity_2d_error": 0.5423
+     },
+     "2019_04_30_mlms000": {
+      "P1": 1.019,
+      "P2": 0.1844,
+      "gospa": 7.1545,
+      "coverage_person": 0.9989,
+      "coverage_cyclist": 0.6469,
+      "coverage_car": 0.94,
+      "radial_velocity_bias": -0.0446,
+      "radial_velocity_abs_error": 0.2211,
+      "velocity_2d_error": 0.5707
+     },
+     "2019_04_30_pcms001": {
+      "P1": 1.9698,
+      "P2": 0.364,
+      "gospa": 7.7344,
+      "coverage_person": 0.9989,
+      "coverage_car": 0.965,
+      "radial_velocity_bias": 0.0271,
+      "radial_velocity_abs_error": 0.3317,
+      "velocity_2d_error": 0.6058
+     },
+     "2019_05_29_cm1s014": {
+      "P1": 0.8905,
+      "P2": 0.8475,
+      "gospa": 6.1967,
+      "coverage_car": 0.9462,
+      "radial_velocity_bias": -0.1266,
+      "radial_velocity_abs_error": 0.8895,
+      "velocity_2d_error": 1.9071
+     },
+     "2019_04_30_cm1s000": {
+      "P1": 3.7614,
+      "P2": 1.25,
+      "gospa": 7.2111,
+      "coverage_car": 0.5867,
+      "radial_velocity_bias": 1.7251,
+      "radial_velocity_abs_error": 1.7251,
+      "velocity_2d_error": 3.4908
+     }
+    }
+   },
+   "P1_change": -0.2926,
+   "P2_change": -0.4355,
+   "failed": [
+    "P1_off_moving_short"
+   ]
+  },
+  {
+   "seed": 1,
+   "today": {
+    "P1": 1.5104,
+    "P2": 0.3367,
+    "gospa": 7.3865,
+    "coverage_person": 0.9795,
+    "coverage_cyclist": 0.8031,
+    "coverage_car": 0.5772,
+    "radial_velocity_bias": -0.0041,
+    "radial_velocity_abs_error": 0.3246,
+    "velocity_2d_error": 0.6142,
+    "per_recording": {
+     "2019_05_09_bm1s007": {
+      "P1": 0.7821,
+      "P2": 0.0371,
+      "gospa": 7.1316,
+      "coverage_cyclist": 0.9642,
+      "coverage_car": 0.1828,
+      "radial_velocity_bias": 0.078,
+      "radial_velocity_abs_error": 0.3519,
+      "velocity_2d_error": 0.5698
+     },
+     "2019_04_30_mlms001": {
+      "P1": 1.7486,
+      "P2": 0.3392,
+      "gospa": 8.0745,
+      "coverage_person": 0.9947,
+      "coverage_cyclist": 0.5561,
+      "coverage_car": 0.9103,
+      "radial_velocity_bias": 0.0476,
+      "radial_velocity_abs_error": 0.2835,
+      "velocity_2d_error": 0.6581
+     },
+     "2019_05_09_pbms004": {
+      "P1": 0.9006,
+      "P2": 0.0441,
+      "gospa": 4.5194,
+      "coverage_person": 0.878,
+      "coverage_cyclist": 0.9881,
+      "radial_velocity_bias": -0.1211,
+      "radial_velocity_abs_error": 0.4887,
+      "velocity_2d_error": 0.5426
+     },
+     "2019_04_30_mlms000": {
+      "P1": 1.4849,
+      "P2": 0.3627,
+      "gospa": 8.183,
+      "coverage_person": 0.9989,
+      "coverage_cyclist": 0.6493,
+      "coverage_car": 0.944,
+      "radial_velocity_bias": -0.0229,
+      "radial_velocity_abs_error": 0.2504,
+      "velocity_2d_error": 0.6092
+     },
+     "2019_04_30_pcms001": {
+      "P1": 2.4145,
+      "P2": 0.5984,
+      "gospa": 8.7857,
+      "coverage_person": 0.9989,
+      "coverage_car": 0.9634,
+      "radial_velocity_bias": -0.0026,
+      "radial_velocity_abs_error": 0.3437,
+      "velocity_2d_error": 0.6141
+     },
+     "2019_05_29_cm1s014": {
+      "P1": 1.2409,
+      "P2": 1.6807,
+      "gospa": 8.333,
+      "coverage_car": 0.9462,
+      "radial_velocity_bias": -0.4399,
+      "radial_velocity_abs_error": 1.4002,
+      "velocity_2d_error": 2.4643
+     },
+     "2019_04_30_cm1s000": {
+      "P1": 4.1818,
+      "P2": 1.8,
+      "gospa": 8.3387,
+      "coverage_car": 0.6533,
+      "radial_velocity_bias": 0.9414,
+      "radial_velocity_abs_error": 2.6299,
+      "velocity_2d_error": 3.2306
+     }
+    }
+   },
+   "candidate": {
+    "P1": 1.0466,
+    "P2": 0.1899,
+    "gospa": 6.5245,
+    "coverage_person": 0.9798,
+    "coverage_cyclist": 0.7956,
+    "coverage_car": 0.5789,
+    "radial_velocity_bias": 0.0037,
+    "radial_velocity_abs_error": 0.3031,
+    "velocity_2d_error": 0.6042,
+    "per_recording": {
+     "2019_05_09_bm1s007": {
+      "P1": 0.4145,
+      "P2": 0.0288,
+      "gospa": 6.6605,
+      "coverage_cyclist": 0.9335,
+      "coverage_car": 0.1933,
+      "radial_velocity_bias": 0.0653,
+      "radial_velocity_abs_error": 0.3552,
+      "velocity_2d_error": 0.5906
+     },
+     "2019_04_30_mlms001": {
+      "P1": 1.2212,
+      "P2": 0.1893,
+      "gospa": 7.2513,
+      "coverage_person": 0.9947,
+      "coverage_cyclist": 0.5633,
+      "coverage_car": 0.9015,
+      "radial_velocity_bias": 0.0593,
+      "radial_velocity_abs_error": 0.2681,
+      "velocity_2d_error": 0.6431
+     },
+     "2019_05_09_pbms004": {
+      "P1": 0.3587,
+      "P2": 0.0212,
+      "gospa": 3.8478,
+      "coverage_person": 0.8799,
+      "coverage_cyclist": 0.9881,
+      "radial_velocity_bias": -0.1186,
+      "radial_velocity_abs_error": 0.4849,
+      "velocity_2d_error": 0.5423
+     },
+     "2019_04_30_mlms000": {
+      "P1": 1.0257,
+      "P2": 0.1844,
+      "gospa": 7.1064,
+      "coverage_person": 0.9989,
+      "coverage_cyclist": 0.6469,
+      "coverage_car": 0.94,
+      "radial_velocity_bias": -0.0446,
+      "radial_velocity_abs_error": 0.2211,
+      "velocity_2d_error": 0.5707
+     },
+     "2019_04_30_pcms001": {
+      "P1": 1.9698,
+      "P2": 0.364,
+      "gospa": 7.7389,
+      "coverage_person": 0.9989,
+      "coverage_car": 0.965,
+      "radial_velocity_bias": 0.0271,
+      "radial_velocity_abs_error": 0.3317,
+      "velocity_2d_error": 0.6058
+     },
+     "2019_05_29_cm1s014": {
+      "P1": 0.8905,
+      "P2": 0.8475,
+      "gospa": 6.1967,
+      "coverage_car": 0.9462,
+      "radial_velocity_bias": -0.1266,
+      "radial_velocity_abs_error": 0.8895,
+      "velocity_2d_error": 1.9071
+     },
+     "2019_04_30_cm1s000": {
+      "P1": 3.7614,
+      "P2": 1.25,
+      "gospa": 7.2111,
+      "coverage_car": 0.5867,
+      "radial_velocity_bias": 1.7251,
+      "radial_velocity_abs_error": 1.7251,
+      "velocity_2d_error": 3.4908
+     }
+    }
+   },
+   "P1_change": -0.3071,
+   "P2_change": -0.4359,
+   "failed": [
+    "P1_off_moving_short"
+   ]
+  },
+  {
+   "seed": 2,
+   "today": {
+    "P1": 1.4911,
+    "P2": 0.3362,
+    "gospa": 7.3614,
+    "coverage_person": 0.9795,
+    "coverage_cyclist": 0.8031,
+    "coverage_car": 0.5772,
+    "radial_velocity_bias": -0.0062,
+    "radial_velocity_abs_error": 0.3249,
+    "velocity_2d_error": 0.6138,
+    "per_recording": {
+     "2019_05_09_bm1s007": {
+      "P1": 0.7821,
+      "P2": 0.0371,
+      "gospa": 7.1316,
+      "coverage_cyclist": 0.9642,
+      "coverage_car": 0.1828,
+      "radial_velocity_bias": 0.0779,
+      "radial_velocity_abs_error": 0.3519,
+      "velocity_2d_error": 0.5698
+     },
+     "2019_04_30_mlms001": {
+      "P1": 1.638,
+      "P2": 0.3401,
+      "gospa": 8.0011,
+      "coverage_person": 0.9947,
+      "coverage_cyclist": 0.5561,
+      "coverage_car": 0.9103,
+      "radial_velocity_bias": 0.0466,
+      "radial_velocity_abs_error": 0.2887,
+      "velocity_2d_error": 0.6651
+     },
+     "2019_05_09_pbms004": {
+      "P1": 0.8927,
+      "P2": 0.0457,
+      "gospa": 4.4785,
+      "coverage_person": 0.878,
+      "coverage_cyclist": 0.9881,
+      "radial_velocity_bias": -0.1264,
+      "radial_velocity_abs_error": 0.4887,
+      "velocity_2d_error": 0.5379
+     },
+     "2019_04_30_mlms000": {
+      "P1": 1.5184,
+      "P2": 0.3603,
+      "gospa": 8.2046,
+      "coverage_person": 0.9989,
+      "coverage_cyclist": 0.6493,
+      "coverage_car": 0.944,
+      "radial_velocity_bias": -0.028,
+      "radial_velocity_abs_error": 0.2483,
+      "velocity_2d_error": 0.603
+     },
+     "2019_04_30_pcms001": {
+      "P1": 2.3978,
+      "P2": 0.5957,
+      "gospa": 8.7464,
+      "coverage_person": 0.9989,
+      "coverage_car": 0.9634,
+      "radial_velocity_bias": -0.0062,
+      "radial_velocity_abs_error": 0.3437,
+      "velocity_2d_error": 0.6133
+     },
+     "2019_05_29_cm1s014": {
+      "P1": 1.2409,
+      "P2": 1.6807,
+      "gospa": 8.333,
+      "coverage_car": 0.9462,
+      "radial_velocity_bias": -0.44,
+      "radial_velocity_abs_error": 1.4002,
+      "velocity_2d_error": 2.4643
+     },
+     "2019_04_30_cm1s000": {
+      "P1": 4.1818,
+      "P2": 1.8,
+      "gospa": 8.3387,
+      "coverage_car": 0.6533,
+      "radial_velocity_bias": 0.9414,
+      "radial_velocity_abs_error": 2.6299,
+      "velocity_2d_error": 3.2306
+     }
+    }
+   },
+   "candidate": {
+    "P1": 1.036,
+    "P2": 0.1905,
+    "gospa": 6.5287,
+    "coverage_person": 0.9798,
+    "coverage_cyclist": 0.7956,
+    "coverage_car": 0.5789,
+    "radial_velocity_bias": 0.0037,
+    "radial_velocity_abs_error": 0.3031,
+    "velocity_2d_error": 0.6042,
+    "per_recording": {
+     "2019_05_09_bm1s007": {
+      "P1": 0.4145,
+      "P2": 0.0288,
+      "gospa": 6.6549,
+      "coverage_cyclist": 0.9335,
+      "coverage_car": 0.1933,
+      "radial_velocity_bias": 0.0653,
+      "radial_velocity_abs_error": 0.3552,
+      "velocity_2d_error": 0.5906
+     },
+     "2019_04_30_mlms001": {
+      "P1": 1.2212,
+      "P2": 0.1893,
+      "gospa": 7.2513,
+      "coverage_person": 0.9947,
+      "coverage_cyclist": 0.5633,
+      "coverage_car": 0.9015,
+      "radial_velocity_bias": 0.0593,
+      "radial_velocity_abs_error": 0.2681,
+      "velocity_2d_error": 0.6431
+     },
+     "2019_05_09_pbms004": {
+      "P1": 0.3374,
+      "P2": 0.0245,
+      "gospa": 3.8042,
+      "coverage_person": 0.8799,
+      "coverage_cyclist": 0.9881,
+      "radial_velocity_bias": -0.1186,
+      "radial_velocity_abs_error": 0.4849,
+      "velocity_2d_error": 0.5423
+     },
+     "2019_04_30_mlms000": {
+      "P1": 0.9911,
+      "P2": 0.1844,
+      "gospa": 7.1645,
+      "coverage_person": 0.9989,
+      "coverage_cyclist": 0.6469,
+      "coverage_car": 0.94,
+      "radial_velocity_bias": -0.0446,
+      "radial_velocity_abs_error": 0.2211,
+      "velocity_2d_error": 0.5707
+     },
+     "2019_04_30_pcms001": {
+      "P1": 1.9698,
+      "P2": 0.364,
+      "gospa": 7.7523,
+      "coverage_person": 0.9989,
+      "coverage_car": 0.965,
+      "radial_velocity_bias": 0.0271,
+      "radial_velocity_abs_error": 0.3317,
+      "velocity_2d_error": 0.6058
+     },
+     "2019_05_29_cm1s014": {
+      "P1": 0.8905,
+      "P2": 0.8475,
+      "gospa": 6.1967,
+      "coverage_car": 0.9462,
+      "radial_velocity_bias": -0.1266,
+      "radial_velocity_abs_error": 0.8895,
+      "velocity_2d_error": 1.9071
+     },
+     "2019_04_30_cm1s000": {
+      "P1": 3.7614,
+      "P2": 1.25,
+      "gospa": 7.2111,
+      "coverage_car": 0.5867,
+      "radial_velocity_bias": 1.7251,
+      "radial_velocity_abs_error": 1.7251,
+      "velocity_2d_error": 3.4908
+     }
+    }
+   },
+   "P1_change": -0.3052,
+   "P2_change": -0.4335,
+   "failed": [
+    "P1_off_moving_short"
+   ]
+  },
+  {
+   "seed": 3,
+   "today": {
+    "P1": 1.5083,
+    "P2": 0.3339,
+    "gospa": 7.3792,
+    "coverage_person": 0.9795,
+    "coverage_cyclist": 0.8031,
+    "coverage_car": 0.5803,
+    "radial_velocity_bias": -0.0041,
+    "radial_velocity_abs_error": 0.3249,
+    "velocity_2d_error": 0.6138,
+    "per_recording": {
+     "2019_05_09_bm1s007": {
+      "P1": 0.7821,
+      "P2": 0.0371,
+      "gospa": 7.1316,
+      "coverage_cyclist": 0.9642,
+      "coverage_car": 0.1828,
+      "radial_velocity_bias": 0.0779,
+      "radial_velocity_abs_error": 0.3519,
+      "velocity_2d_error": 0.5698
+     },
+     "2019_04_30_mlms001": {
+      "P1": 1.7285,
+      "P2": 0.332,
+      "gospa": 8.0946,
+      "coverage_person": 0.9947,
+      "coverage_cyclist": 0.5561,
+      "coverage_car": 0.93,
+      "radial_velocity_bias": 0.0479,
+      "radial_velocity_abs_error": 0.2843,
+      "velocity_2d_error": 0.6618
+     },
+     "2019_05_09_pbms004": {
+      "P1": 0.9117,
+      "P2": 0.0441,
+      "gospa": 4.4767,
+      "coverage_person": 0.878,
+      "coverage_cyclist": 0.9881,
+      "radial_velocity_bias": -0.1264,
+      "radial_velocity_abs_error": 0.4887,
+      "velocity_2d_error": 0.5379
+     },
+     "2019_04_30_mlms000": {
+      "P1": 1.4983,
+      "P2": 0.3609,
+      "gospa": 8.2052,
+      "coverage_person": 0.9989,
+      "coverage_cyclist": 0.6493,
+      "coverage_car": 0.944,
+      "radial_velocity_bias": -0.0231,
+      "radial_velocity_abs_error": 0.2504,
+      "velocity_2d_error": 0.6092
+     },
+     "2019_04_30_pcms001": {
+      "P1": 2.3989,
+      "P2": 0.5957,
+      "gospa": 8.7475,
+      "coverage_person": 0.9989,
+      "coverage_car": 0.9634,
+      "radial_velocity_bias": -0.0062,
+      "radial_velocity_abs_error": 0.3437,
+      "velocity_2d_error": 0.6133
+     },
+     "2019_05_29_cm1s014": {
+      "P1": 1.2409,
+      "P2": 1.6807,
+      "gospa": 8.333,
+      "coverage_car": 0.9462,
+      "radial_velocity_bias": -0.44,
+      "radial_velocity_abs_error": 1.4002,
+      "velocity_2d_error": 2.4643
+     },
+     "2019_04_30_cm1s000": {
+      "P1": 4.1818,
+      "P2": 1.8,
+      "gospa": 8.3387,
+      "coverage_car": 0.6533,
+      "radial_velocity_bias": 0.9414,
+      "radial_velocity_abs_error": 2.6299,
+      "velocity_2d_error": 3.2306
+     }
+    }
+   },
+   "candidate": {
+    "P1": 1.0402,
+    "P2": 0.1905,
+    "gospa": 6.5237,
+    "coverage_person": 0.9798,
+    "coverage_cyclist": 0.7945,
+    "coverage_car": 0.5789,
+    "radial_velocity_bias": 0.0036,
+    "radial_velocity_abs_error": 0.303,
+    "velocity_2d_error": 0.6039,
+    "per_recording": {
+     "2019_05_09_bm1s007": {
+      "P1": 0.4145,
+      "P2": 0.0288,
+      "gospa": 6.6571,
+      "coverage_cyclist": 0.9335,
+      "coverage_car": 0.1933,
+      "radial_velocity_bias": 0.0653,
+      "radial_velocity_abs_error": 0.3552,
+      "velocity_2d_error": 0.5906
+     },
+     "2019_04_30_mlms001": {
+      "P1": 1.2212,
+      "P2": 0.1896,
+      "gospa": 7.2552,
+      "coverage_person": 0.9947,
+      "coverage_cyclist": 0.5579,
+      "coverage_car": 0.9015,
+      "radial_velocity_bias": 0.0586,
+      "radial_velocity_abs_error": 0.2681,
+      "velocity_2d_error": 0.6411
+     },
+     "2019_05_09_pbms004": {
+      "P1": 0.3318,
+      "P2": 0.0245,
+      "gospa": 3.8176,
+      "coverage_person": 0.8799,
+      "coverage_cyclist": 0.9881,
+      "radial_velocity_bias": -0.1186,
+      "radial_velocity_abs_error": 0.4849,
+      "velocity_2d_error": 0.5424
+     },
+     "2019_04_30_mlms000": {
+      "P1": 1.019,
+      "P2": 0.1844,
+      "gospa": 7.1366,
+      "coverage_person": 0.9989,
+      "coverage_cyclist": 0.6469,
+      "coverage_car": 0.94,
+      "radial_velocity_bias": -0.0446,
+      "radial_velocity_abs_error": 0.2211,
+      "velocity_2d_error": 0.5707
+     },
+     "2019_04_30_pcms001": {
+      "P1": 1.9698,
+      "P2": 0.364,
+      "gospa": 7.7344,
+      "coverage_person": 0.9989,
+      "coverage_car": 0.965,
+      "radial_velocity_bias": 0.0271,
+      "radial_velocity_abs_error": 0.3317,
+      "velocity_2d_error": 0.6058
+     },
+     "2019_05_29_cm1s014": {
+      "P1": 0.8905,
+      "P2": 0.8475,
+      "gospa": 6.1967,
+      "coverage_car": 0.9462,
+      "radial_velocity_bias": -0.1266,
+      "radial_velocity_abs_error": 0.8895,
+      "velocity_2d_error": 1.9071
+     },
+     "2019_04_30_cm1s000": {
+      "P1": 3.7614,
+      "P2": 1.25,
+      "gospa": 7.2111,
+      "coverage_car": 0.5867,
+      "radial_velocity_bias": 1.7251,
+      "radial_velocity_abs_error": 1.7251,
+      "velocity_2d_error": 3.4908
+     }
+    }
+   },
+   "P1_change": -0.3103,
+   "P2_change": -0.4294,
+   "failed": [
+    "P1_off_moving_short"
+   ]
+  },
+  {
+   "seed": 4,
+   "today": {
+    "P1": 1.5128,
+    "P2": 0.3369,
+    "gospa": 7.4135,
+    "coverage_person": 0.9798,
+    "coverage_cyclist": 0.8031,
+    "coverage_car": 0.5796,
+    "radial_velocity_bias": -0.0058,
+    "radial_velocity_abs_error": 0.3271,
+    "velocity_2d_error": 0.6149,
+    "per_recording": {
+     "2019_05_09_bm1s007": {
+      "P1": 0.7821,
+      "P2": 0.0371,
+      "gospa": 7.1316,
+      "coverage_cyclist": 0.9642,
+      "coverage_car": 0.1828,
+      "radial_velocity_bias": 0.0779,
+      "radial_velocity_abs_error": 0.3519,
+      "velocity_2d_error": 0.5698
+     },
+     "2019_04_30_mlms001": {
+      "P1": 1.8045,
+      "P2": 0.3421,
+      "gospa": 8.2289,
+      "coverage_person": 0.9947,
+      "coverage_cyclist": 0.5561,
+      "coverage_car": 0.9256,
+      "radial_velocity_bias": 0.0426,
+      "radial_velocity_abs_error": 0.287,
+      "velocity_2d_error": 0.6649
+     },
+     "2019_05_09_pbms004": {
+      "P1": 0.905,
+      "P2": 0.0424,
+      "gospa": 4.5119,
+      "coverage_person": 0.8799,
+      "coverage_cyclist": 0.9881,
+      "radial_velocity_bias": -0.127,
+      "radial_velocity_abs_error": 0.4841,
+      "velocity_2d_error": 0.538
+     },
+     "2019_04_30_mlms000": {
+      "P1": 1.4793,
+      "P2": 0.3615,
+      "gospa": 8.1986,
+      "coverage_person": 0.9989,
+      "coverage_cyclist": 0.6493,
+      "coverage_car": 0.944,
+      "radial_velocity_bias": -0.0229,
+      "radial_velocity_abs_error": 0.2504,
+      "velocity_2d_error": 0.6092
+     },
+     "2019_04_30_pcms001": {
+      "P1": 2.3721,
+      "P2": 0.5984,
+      "gospa": 8.7647,
+      "coverage_person": 0.9989,
+      "coverage_car": 0.9634,
+      "radial_velocity_bias": -0.0082,
+      "radial_velocity_abs_error": 0.3442,
+      "velocity_2d_error": 0.6133
+     },
+     "2019_05_29_cm1s014": {
+      "P1": 1.2409,
+      "P2": 1.6807,
+      "gospa": 8.333,
+      "coverage_car": 0.9462,
+      "radial_velocity_bias": -0.4399,
+      "radial_velocity_abs_error": 1.4002,
+      "velocity_2d_error": 2.4643
+     },
+     "2019_04_30_cm1s000": {
+      "P1": 4.1818,
+      "P2": 1.8,
+      "gospa": 8.3387,
+      "coverage_car": 0.6533,
+      "radial_velocity_bias": 0.9414,
+      "radial_velocity_abs_error": 2.6299,
+      "velocity_2d_error": 3.2306
+     }
+    }
+   },
+   "candidate": {
+    "P1": 1.0426,
+    "P2": 0.1905,
+    "gospa": 6.5331,
+    "coverage_person": 0.9798,
+    "coverage_cyclist": 0.7956,
+    "coverage_car": 0.5789,
+    "radial_velocity_bias": 0.0036,
+    "radial_velocity_abs_error": 0.3028,
+    "velocity_2d_error": 0.6042,
+    "per_recording": {
+     "2019_05_09_bm1s007": {
+      "P1": 0.4145,
+      "P2": 0.0288,
+      "gospa": 6.6772,
+      "coverage_cyclist": 0.9335,
+      "coverage_car": 0.1933,
+      "radial_velocity_bias": 0.0653,
+      "radial_velocity_abs_error": 0.3552,
+      "velocity_2d_error": 0.5906
+     },
+     "2019_04_30_mlms001": {
+      "P1": 1.2212,
+      "P2": 0.1893,
+      "gospa": 7.2513,
+      "coverage_person": 0.9947,
+      "coverage_cyclist": 0.5633,
+      "coverage_car": 0.9015,
+      "radial_velocity_bias": 0.0593,
+      "radial_velocity_abs_error": 0.2681,
+      "velocity_2d_error": 0.6431
+     },
+     "2019_05_09_pbms004": {
+      "P1": 0.3374,
+      "P2": 0.0245,
+      "gospa": 3.8042,
+      "coverage_person": 0.8799,
+      "coverage_cyclist": 0.9881,
+      "radial_velocity_bias": -0.1186,
+      "radial_velocity_abs_error": 0.4849,
+      "velocity_2d_error": 0.5423
+     },
+     "2019_04_30_mlms000": {
+      "P1": 1.0257,
+      "P2": 0.1844,
+      "gospa": 7.1802,
+      "coverage_person": 0.9989,
+      "coverage_cyclist": 0.6469,
+      "coverage_car": 0.94,
+      "radial_velocity_bias": -0.0446,
+      "radial_velocity_abs_error": 0.2211,
+      "velocity_2d_error": 0.5707
+     },
+     "2019_04_30_pcms001": {
+      "P1": 1.9698,
+      "P2": 0.364,
+      "gospa": 7.7344,
+      "coverage_person": 0.9989,
+      "coverage_car": 0.965,
+      "radial_velocity_bias": 0.0271,
+      "radial_velocity_abs_error": 0.3317,
+      "velocity_2d_error": 0.6058
+     },
+     "2019_05_29_cm1s014": {
+      "P1": 0.8905,
+      "P2": 0.8475,
+      "gospa": 6.2158,
+      "coverage_car": 0.9462,
+      "radial_velocity_bias": -0.1266,
+      "radial_velocity_abs_error": 0.7847,
+      "velocity_2d_error": 1.7863
+     },
+     "2019_04_30_cm1s000": {
+      "P1": 3.7614,
+      "P2": 1.25,
+      "gospa": 7.2111,
+      "coverage_car": 0.5867,
+      "radial_velocity_bias": 1.7251,
+      "radial_velocity_abs_error": 1.7251,
+      "velocity_2d_error": 3.4908
+     }
+    }
+   },
+   "P1_change": -0.3108,
+   "P2_change": -0.4347,
+   "failed": [
+    "P1_off_moving_short"
+   ]
+  }
+ ]
+}

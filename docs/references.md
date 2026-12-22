@@ -549,7 +549,7 @@ redistributed with RadarBench; download them from their owners under their own l
 ## TI's mmWave chain and OpenRadar (compared with, not copied)
 
 Used in: `radarbench.ti_style`, `radarbench.validation.point_cloud_chain` and
-[section 14 of the real-data page](validation.md).
+[section 15 of the real-data page](validation.md).
 
 - Texas Instruments, *MIMO Radar*, application report SWRA554A, 2017, revised July 2018,
   https://www.ti.com/lit/an/swra554a/swra554a.pdf: virtual array, TDM-MIMO, the order of the steps.
@@ -561,5 +561,5 @@ Used in: `radarbench.ti_style`, `radarbench.validation.point_cloud_chain` and
   configuration, the source of the CFAR values.
 - E. Pan, J. Tang, D. Kosaka, R. Yao and A. Gupta, *OpenRadar*, 2019,
   https://github.com/PreSenseRadar/OpenRadar (Apache License 2.0), commit 65bcd62: a third-party re-creation of
-  TI's chain in Python. RadarBench calls it for comparison and stores some of its outputs as test data; no code is
-  copied.
+  TI's chain in Python. RadarBench calls it for comparison and stores some of its outputs as test data; it includes
+  none of its files, only a few modified lines (the patches). Its LICENSE file says Apache-2.0, its `setup.py` MIT.
