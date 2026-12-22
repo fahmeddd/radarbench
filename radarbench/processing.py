@@ -188,7 +188,8 @@ def remove_chirp_offset(raw: np.ndarray, order: int = 0) -> np.ndarray:
     What it costs, exactly: the unwindowed DFT bin 0 becomes zero. A Hann window mixes bins -1, 0 and 1 with
     weights -1/4, 1/2, -1/4, so white noise drops to 1/3 (-4.8 dB) in range bin 0 and to 5/6 (-0.8 dB) in bins 1
     and N - 1; every other bin keeps the same number. An echo closer than about half a range bin is removed
-    with the offset. ``order=1`` also removes part of bins 1 and 2, so it costs more close to the radar.
+    with the offset. ``order=1`` also removes part of bins 1 and 2, so it costs more close to the radar; it missed the
+    bar on recordings (docs/validation.md section 16) and the pipeline does not offer it.
     """
     x = np.asarray(raw)
     if order not in (0, 1):

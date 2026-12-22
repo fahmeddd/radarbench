@@ -66,7 +66,7 @@ RANGE_STD_FLOOR = 0.35
 VELOCITY_STD_FLOOR = 0.8
 ANGLE_STD_FLOOR_DEG = 2.2
 UNCERTAINTY_MODELS = ("extended", "crb")
-CHIRP_OFFSETS = ("keep", "mean", "linear")
+CHIRP_OFFSETS = ("keep", "mean")
 """Values of :attr:`PipelineSettings.chirp_offset`."""
 
 
@@ -126,10 +126,14 @@ class PipelineSettings:
     range_std_floor: float = RANGE_STD_FLOOR  # m, used by "extended"
     velocity_std_floor: float = VELOCITY_STD_FLOOR  # m/s, used by "extended"
     angle_std_floor_deg: float = ANGLE_STD_FLOOR_DEG  # degrees, used by "extended"
-    # FMCW only (opt-in), against false points at 0 m: "mean" (or "linear") subtracts each chirp's mean (straight
-    # line) before the range FFT, which removes the receivers' offset and slow noise, keeps the noise level and the
-    # range of close echoes right, and reports nothing from bins closer than half a range resolution cell unless
-    # min_range says otherwise. "keep" = the samples as recorded. docs/validation.md section 16.
+    # FMCW only (opt-in), against false points at 0 m: "mean" subtracts each chirp's mean before the range FFT, which
+    # removes the receivers' offset and slow noise, keeps the noise level and the range of close echoes right (Hann
+    # window), and reports nothing from bins closer than half a range resolution cell unless min_range says
+    # otherwise. "keep" = the samples as recorded. Known costs (docs/validation.md section 16):
+    #  * ghosts: an echo of ordinary strength (about 40 dB SNR and up) that does not turn a whole number of times per
+    #    chirp has a mean of its own; subtracting it can add a false point in the LAST range bin at the echo's speed;
+    #  * points tracked one by one, without grouping: the median radial velocity error grew from -0.08 to -0.13 and
+    #    from -0.07 to -0.12 m/s on the two recordings checked. Tracks from grouped points did not change.
     chirp_offset: str = "keep"
 
     @property
@@ -402,7 +406,7 @@ class RadarPipeline:
             raise ValueError("cfar_signal_gate must be None or in (0, 1]")
 
     def _prepare_chirp_offset(self) -> None:
-        """What ``chirp_offset`` does to the noise and to echoes near 0 m, worked out once.
+        """What ``chirp_offset="mean"`` does to the noise and to echoes near 0 m, worked out once.
 
         Noise: the removal leaves less noise in range bins 0, 1 and the last (:func:`processing.chirp_offset_noise`).
         CFAR would take those quiet cells for the noise level around them and raise too many alarms in bins 2 to
@@ -413,19 +417,22 @@ class RadarPipeline:
         distortion is known exactly: :meth:`_range_near_zero` compares with tones put through the same steps.
         """
         wf, s = self.wf, self.settings
-        chirp, order = getattr(wf, "base", wf), CHIRP_OFFSETS.index(s.chirp_offset) - 1
+        chirp = getattr(wf, "base", wf)
         n = chirp.n_samples
         n_fft = int(s.range_fft_size or n)
-        left = chirp_offset_noise(self.range_window, n, n_fft, order)[: len(self.range_axis)]
-        self._offset_gain = np.where(left > 0.05, 1 / np.sqrt(np.maximum(left, 0.05)), 1.0)
         cell = n_fft / n                                   # FFT bins per range resolution cell
+        if int(5 * cell) >= len(self.range_axis):
+            raise ValueError(f"chirp_offset={s.chirp_offset!r}: too few samples per chirp ({n}). It compares echoes near "
+                             "0 m over 5 range bins, which takes about 6 I/Q or 12 real samples; use chirp_offset='keep'")
+        left = chirp_offset_noise(self.range_window, n, n_fft)[: len(self.range_axis)]
+        self._offset_gain = np.where(left > 0.05, 1 / np.sqrt(np.maximum(left, 0.05)), 1.0)
         pos = np.arange(0.1, 4.0, 0.02)                    # candidate ranges, in resolution cells
         bins = np.arange(-int(2 * cell) if chirp.complex_adc else 0, int(5 * cell) + 1)
         tones = np.exp(2j * np.pi * pos[:, None] * np.arange(n) / n)
         if not chirp.complex_adc:
             tones = np.stack([tones.real, tones.imag])     # a real tone's phase matters: keep both quadratures
         # the plain FMCW range FFT: a subclass's own may expect one row per chirp of a whole frame
-        g = FMCW.range_compress(chirp, remove_chirp_offset(tones, order), self.range_window, s.range_fft_size)
+        g = FMCW.range_compress(chirp, remove_chirp_offset(tones), self.range_window, s.range_fft_size)
         g = (g * self._offset_gain)[..., bins]
         self._near_zero = {"last": int(2.5 * cell) if n >= 16 else -1, "bins": bins, "cell": cell, "pos": pos,
                            "tones": g if chirp.complex_adc else None}
@@ -475,7 +482,7 @@ class RadarPipeline:
         if hasattr(wf, "to_virtual"):  # TDM-MIMO: regroup chirps into virtual channels
             raw = wf.to_virtual(raw)
         if s.chirp_offset != "keep":
-            raw = remove_chirp_offset(raw, CHIRP_OFFSETS.index(s.chirp_offset) - 1)
+            raw = remove_chirp_offset(raw)
         ctx = self._context()
 
         # ---- clutter stage (slow-time filtering of the raw cube) ----

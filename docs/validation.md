@@ -3825,15 +3825,15 @@ random jitter on the angles, because RadarBench's tracker can react strongly to 
 that does not oscillate during a chirp has frequency zero, so it reads as 0 m. If it is the same in every chirp, its speed is zero too,
 and the clutter notch removes it. If it changes slowly from chirp to chirp, it spreads over the slow speeds of range bin 0 and survives.
 
-**It is slow noise made in the receivers.** Three measurements on the six tuning recordings, using the mean of every chirp:
+**It is most likely slow noise made in the receivers.** Three measurements on the six tuning recordings, using the mean of every chirp:
 
 | question | measured | what it means |
 |---|---|---|
 | Two transmitters take turns. Does one receiver show the same fluctuation in both turns (0.15–0.7 m/s)? | correlation 0.71–0.87 in five recordings, 0.44 in the sixth; between *different* receivers 0.05–0.17 | it belongs to the receiver, not to the transmitted signal |
 | Is it stronger where the channel's steady offset is stronger? | no: the steady offset differs 4 to 8 times between channels, the fluctuation at most 1.23 times | it is added noise, not a wobble of the offset or of leakage |
-| How does its power depend on speed? | excess over bins 2–5: 13.5 dB at 0.13 m/s, 5 dB at 1 m/s, 1.9 dB at 6 m/s; power × speed stays at 2.2–2.8 m/s | it falls as one over frequency: *flicker* (1/f) noise, which amplifiers and mixers make |
+| How does its power depend on speed? | excess over bins 2–5: 13.5 dB at 0.13 m/s, 5 dB at 1 m/s, 1.9 dB at 6 m/s; power × speed stays at 2.2–2.8 m/s | it falls roughly as one over frequency, as *flicker* (1/f) noise from amplifiers and mixers does |
 
-This fits receiver flicker noise and does not support leakage as the main cause. Only a recording with the transmitter switched off
+So receiver flicker noise is the most likely cause. The measurements do not support leakage as the main cause. Only a recording with the transmitter switched off
 could exclude leakage. The transient at the start of each chirp is real (ten times the power in the first sample) but the same in every
 chirp, so the notch removes it.
 
@@ -3868,13 +3868,13 @@ $$
 These are the two refinements the bar allowed. The option `PipelineSettings(chirp_offset="mean")` does all of it and also reports nothing
 from bin 0.
 
-### Choosing (tuning recordings, 2,142 frames, 14 objects)
+### Choosing (tuning recordings, 2,142 object-frames in 1,818 frames, 14 objects)
 
 | | points per frame: bin 0 | bin 1 | bins 2–126 | last bin | bar |
 |---|---|---|---|---|---|
 | today | 5.31 | 0.01 | 14.71 | 3.54 | |
 | mean, unrefined | 0.53 | 0.00 | 14.78 | 0.45 | fails (bin 0; noise) |
-| straight line, unrefined | 0.38 | 0.25 | 14.78 | 0.77 | fails (bin 0; noise) |
+| straight line, unrefined (never refined, so not offered) | 0.38 | 0.25 | 14.78 | 0.77 | fails (bin 0; noise) |
 | mean, refined | 0.00 | 1.05 | 14.81 | 0.59 | fails (bin 1: what is left is given a range there) |
 | half a bin minimum range | 0.00 | 0.01 | 14.71 | 3.54 | passes |
 | **mean, refined, with the half bin** | **0.00** | **0.00** | **14.77** | **0.59** | **passes** |
@@ -3898,7 +3898,7 @@ set to the measured law and the test repeated. The choice was frozen (`tests/zer
 
 | | held-out, today | held-out, option | exam, today | exam, option |
 |---|---|---|---|---|
-| frames, objects | 4,663, 29 | | 2,846, 27 | |
+| object-frames (one object in one frame); unique frames; objects | 4,663; 2,774; 29 | | 2,846; 2,460; 27 | |
 | **bin 0, points per frame** | 4.86 [4.38, 5.29] | **0 [0, 0]** | 5.85 [5.35, 6.33] | **0 [0, 0]** |
 | bin 0, after grouping | 3.17 [2.91, 3.41] | **0 [0, 0]** | 3.71 [3.45, 3.97] | **0 [0, 0]** |
 | bin 1 | 0.001 | 0.001 | 0.009 | 0.015 |
@@ -3910,9 +3910,20 @@ set to the measured law and the test repeated. The choice was frozen (`tests/zer
 | azimuth, median error | 1.51° [1.14, 2.13] | 1.51° [1.14, 2.13] | 1.49° [1.09, 2.12] | 1.49° [1.09, 2.12] |
 | **radial velocity, median error** | 0.286 m/s [0.234, 0.379] | 0.286 m/s [0.234, 0.379] | 0.345 m/s [0.295, 0.415] | 0.345 m/s [0.295, 0.415] |
 
-**Every limit of the bar is met, on held-out and again on the exam.** Paired differences in range, azimuth and radial velocity are zero to three decimals, no object's
-found share changed, and none of the 248 labelled objects was lost. By the bar's original wording, which counted the last bin's false points as
-points to keep, the option fails: it keeps 95.6 % and 87.2 % of them, not 97 %.
+**Every limit of the bar *as amended* is met, on held-out and again on the exam.** Paired differences in range, azimuth and radial velocity are zero to three decimals, no object's
+found share changed, and none of the 248 labelled objects was lost. 
+
+**By the bar as first written, the option fails.** In full:
+
+| limit as first written | limit | held-out | exam |
+|---|---|---|---|
+| today's points from bin 2 outwards (last bin included) still there | at least 97 % | **95.6 %, fails** | **87.2 %, fails** |
+| points per frame from bin 2 outwards | at most 5 % more or fewer | 38.52 → 37.17 (−3.5 %) | 24.72 → 22.08 (**−10.7 %, fails**) |
+| "exactly the same points" in bins 12 to 116 | at least 99.9 % | **92.6 % equal to 1e-6, fails** | **92.0 %, fails** |
+
+The first two fail because the false points in the last bin go. The third fails because RadarBench's Hann window leaks a constant weakly into
+every bin, so removing it moves the other points by tiny amounts. Amendment 1 took the last bin out of the first two limits and **loosened "exactly the same" to equal
+within 1e-3** (1 mm, 1 mm/s); by that measure 100 % and 99.998 % are the same. (On tuning, equality at 1e-6 is 96.7 %.)
 
 **Both trackers** (all frames, grouped points; *off-object*: more than 2 m from every labelled object):
 
@@ -3948,7 +3959,7 @@ The rule was: no new default if any stable evidence, golden file or documented o
 | what changes | by how much |
 |---|---|
 | CFAR detectors (stable): third-exam test | the noise-only region is chosen from the radar's own detections and shrinks from 575,420 to 375,764 cells; at 1e-4 the rates go from 1.11 / 1.06 / 1.06 times design to 1.20 / 1.17 / 1.14 (CA / OS / log; upper limits 1.57 to 1.65, bar 2) |
-| tutorial 1, printed output | a scene that shows "1 detection" shows 2: a ghost (next heading) |
+| tutorial 1, printed output | a scene that shows "1 detection" shows 2: a ghost (below) |
 | a sidelobe-filter test and an Infineon BGT60 reader test | the same ghost |
 | the section on raw data to points | its bin-0 rows, the points per frame and the partner shares |
 
@@ -3964,17 +3975,32 @@ not "0 m". No golden file changes.
 
 ### Failures, honestly
 
-- **Strong echoes leave a ghost.** A strong echo that does not make a whole number of turns has a small mean of its own. Subtracting it puts a faint copy
-  into bins 0, 1 and 127 at the echo's speed. In simulation the worst case (halfway between bins) gives one false point in the last bin
-  from about 40 dB SNR at 1.5 m and 50 to 60 dB further out. On the recordings this explains most of the points left in the last bin: on tuning, 53 to 95 % of them share the
-  speed of a much stronger echo (chance 16 to 45 %). The bar did not ask about it; it was found by running the whole test suite with the option as default, after
-  the choice was frozen, so nothing was changed. A mean weighted by the range window, as the clutter notch uses along the other axis, should avoid it; that is untested.
+- **Ordinary echoes leave ghosts in the last range bin.** An echo that does not make a whole number of turns per chirp has a small mean of its own.
+  Subtracting it puts a copy into bins 0, 1 and 127, at the echo's speed. So the option removes the old false points in the last bin and *adds new ones*:
+
+    | last range bin | tuning | held-out | exam |
+    |---|---|---|---|
+    | points per frame, today → option | 3.54 → 0.59 | 1.69 → 0.09 | 3.16 → 0.44 |
+    | points left with the option | 1,065 | 255 | 1,086 |
+    | of these new (today's output has none there within half a speed bin) | 895 | 239 | 923 |
+    | new ones at the speed of an echo at least 15 dB stronger | 812 | 218 | 827 |
+    | median SNR of those echoes | 44 dB | 44 dB | 46 dB |
+
+    (With a wider match of 1.5 speed bins, 229 and 826 are new on held-out and exam.) The echoes are not unusual ones, and the ghosts are not always weak: up to 26 dB SNR on
+  held-out and 31 dB on the exam. **The averages hide recordings that hardly gain:** exam pms3000 3.40 → 2.51 per frame and pcms002 1.86 → 1.18, held-out
+  bm1s007 2.33 → 1.74. In simulation the worst case (an echo halfway between two bins) starts at about 40 dB SNR at 1.5 m and 50 to 60 dB further out.
+  The bar did not ask about ghosts; they were found after the choice was frozen, so nothing was changed. A mean weighted by the range window, as the
+  clutter notch uses along the other axis, should avoid them; that is untested.
+- **Only the Hann window is kept honest.** With a rectangular range window (`range_window="rect"`) nothing is left in bin 0, so its noise level cannot be restored, and
+  false alarms in bins 2–11 rise 2.0 times at a design rate of 1e-4 (1.8 at 1e-3, 1.6 at 1e-2). The bar's limit is 1.5.
+- **A point near 0 m is still possible.** The minimum range acts on the *bin*. An echo at 28.44 to 28.54 m, just short of the maximum range (28.55 m), wraps around, can peak in
+  bin 1 and is then reported at about 0.02 m. Today's default reports such echoes at 0 m too.
 - **Tracks from ungrouped points may lose a little speed accuracy.** Section 5 also feeds every single point to RadarBench's tracker, without grouping. There
   the median radial velocity error goes from −0.08 to −0.13 m/s (pedestrian) and −0.07 to −0.12 m/s (cyclist); its limit is 0.15. Six jitter runs of
   today's default span −0.08 to +0.03 m/s, so this may be a real cost; two recordings cannot settle it. With grouping, the normal use, nothing changes (table above).
-- **The bar was amended twice**, both times before held-out, once knowing which candidate the old wording would fail.
+- **The bar was amended twice**, both times before held-out, once knowing which candidate the old wording would fail. As first written, it is missed (table above).
 - **No recording was fresh**, one radar model, two transmitters.
-- **Leakage is not excluded** as a small part of the cause.
+- **The cause is inferred, not proven.** Leakage is not excluded as a part of it.
 - **Nothing closer than 1.49 m was tested on real data.** The close-range results are simulated point targets.
 - **One target near 0 m is assumed** by the range fit. Two echoes within the first two bins at the same speed would be read as one.
 
@@ -4021,7 +4047,7 @@ Reproduce: `tests/test_zero_range.py` (no data needed) and `tests/test_validatio
 | raw data to points, step by step, vs OpenRadar's re-creation of TI's chain (with its defects repaired) | simulation, TI AWR1843 77 GHz | FFTs, TDM correction, angle FFT and x, y, z agree within 1e-6 or better |
 | the same points as the TI-style chain, held-out (beta) | TI AWR1843 77 GHz | **no**: 17 % of RadarBench's points and 85 % of the TI-style ones have a partner (bar 90 %); in simulation 99.6–100 % |
 | point error vs camera, held-out: RadarBench / TI-style (beta) | TI AWR1843 77 GHz | range 0.20 / 0.22 m, azimuth 1.5 / 1.5°, radial velocity 0.29 / 0.31 m/s; height not tested |
-| false points at 0 m, `chirp_offset="mean"` (opt-in) against the default | TI AWR1843 77 GHz | held-out 4.9 → 0 per frame, exam 5.9 → 0; last range bin 1.7 → 0.1 and 3.2 → 0.4; object found, range, azimuth and radial velocity (0.29 and 0.35 m/s) unchanged |
+| false points at 0 m, `chirp_offset="mean"` (opt-in) against the default | TI AWR1843 77 GHz | held-out 4.9 → 0 per frame, exam 5.9 → 0; object found, range, azimuth and radial velocity (0.29 and 0.35 m/s) unchanged. Last range bin 1.7 → 0.1 and 3.2 → 0.4, but most of those left are new ghosts of ordinary echoes. Misses the bar as first written |
 
 Reproduce: every number on this page comes from `radarbench.validation`.
 `kth_saab.recording_table` + `cross_validate`;

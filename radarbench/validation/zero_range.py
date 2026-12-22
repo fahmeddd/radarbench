@@ -9,9 +9,11 @@ In an FMCW radar range is the frequency of a tone, so anything that does *not* o
 over the whole frame has zero speed and the clutter notch removes it. One that wanders from chirp to chirp does not: it
 spreads over the slow speeds of range bin 0 and stands above the quieter bins next to it, so the detector reports it.
 
-Two ways to deal with it are compared (:data:`CANDIDATES`): subtract every chirp's own mean (or straight line)
+Two ways to deal with it are compared (:data:`CANDIDATES`): subtract every chirp's own mean
 before the range FFT, which takes the offset out of the data, and report nothing closer than half a range bin,
 which leaves it there and drops its points. ``mean+half_bin`` is ``PipelineSettings(chirp_offset="mean")``.
+A third, each chirp's straight line, missed the bar and is not offered; its scores are kept in
+``tests/zero_range_results.json``.
 
 Recordings: :func:`run` (points and tracks per frame), :func:`point_scores`, :func:`kept`, :func:`objects_lost`,
 :func:`track_scores`. Simulation: :func:`close_targets`, :func:`noise_rates`. Cause: :func:`receiver_correlation`.
@@ -29,7 +31,7 @@ from . import point_cloud_chain as pc
 from . import raw_adc_awr1843 as gao
 from .tracking_scores import bootstrap_median, bootstrap_ratio
 
-CANDIDATES = ("base", "mean", "linear", "half_bin", "mean+half_bin")
+CANDIDATES = ("base", "mean", "half_bin", "mean+half_bin")
 TRACK_NOISE = {"sigma_a": 2.0, "range_std": 0.1, "angle_std_deg": 1.0, "velocity_std": 0.1}
 
 
@@ -39,7 +41,7 @@ def settings(name: str, wf=None, **kw):
 
     wf = gao.waveform() if wf is None else wf
     for part in name.split("+"):
-        if part in ("mean", "linear"):
+        if part == "mean":
             kw["chirp_offset"] = part
             kw.setdefault("min_range", 0.0)            # on its own: without the half-bin limit that comes with it
         elif part == "half_bin":
@@ -300,7 +302,7 @@ def _cell_gain_db(wf) -> float:
 
 
 #: Excess noise power in range bin 0 over bins 2 to 5, times the speed (m/s), on the tuning recordings: 2.2 to 2.8 from
-#: 0.13 to 5 m/s. Power that falls as one over the frequency is flicker noise, as amplifiers and mixers make.
+#: 0.13 to 5 m/s. Power that falls roughly as one over the frequency is what flicker noise in amplifiers and mixers looks like.
 FLICKER_MPS = 2.3
 
 

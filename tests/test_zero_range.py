@@ -49,11 +49,24 @@ def test_noise_left_in_every_bin_matches_the_formula_and_a_measurement(order, n_
 def test_default_is_unchanged_and_other_radars_refuse_the_option():
     assert rb.PipelineSettings().chirp_offset == "keep"
     with pytest.raises(ValueError, match="chirp_offset"):
-        rb.RadarPipeline(gao.waveform(), rb.PipelineSettings(chirp_offset="median"))
+        rb.RadarPipeline(gao.waveform(), rb.PipelineSettings(chirp_offset="linear"))   # missed the bar: not offered
     for wf in (rb.CWDoppler(fc=24e9, sample_rate=1000.0, n_samples=256),):
         rb.RadarPipeline(wf)
         with pytest.raises(ValueError, match="FMCW"):
             rb.RadarPipeline(wf, rb.PipelineSettings(chirp_offset="mean"))
+
+
+@pytest.mark.parametrize("complex_adc,pad,least", ((True, 1, 6), (True, 4, 6), (False, 1, 12), (False, 4, 11)))
+def test_too_few_samples_per_chirp_is_a_clear_error(complex_adc, pad, least):
+    for n in range(2, least + 1):
+        wf = rb.FMCW(fc=77e9, bandwidth=1e9, chirp_duration=40e-6, sample_rate=2e6, n_samples=n, n_chirps=32, n_rx=2,
+                     complex_adc=complex_adc)
+        s = rb.PipelineSettings(chirp_offset="mean", range_fft_size=pad * n)
+        if n < least:
+            with pytest.raises(ValueError, match="too few samples per chirp"):
+                rb.RadarPipeline(wf, s)
+        else:
+            rb.RadarPipeline(wf, s).process(rb.simulate_frame(wf, [rb.Target(0.5, 1.0, snr_db=10)], rng=0))
 
 
 def test_slow_receiver_noise_fills_bin_0_and_the_last_bin():
@@ -154,3 +167,14 @@ def test_recorded_results_meet_the_bar():
     for g in ("bins 2-11", "bins 12+"):
         assert noise[name]["rate"][g] <= sim["noise_ratio_max"] * noise["base"]["rate"][g]
     assert noise[name]["points_per_frame"] <= sim["noise_points_per_frame_max"]
+
+
+def test_known_cost_an_ordinary_echo_can_leave_a_ghost_in_the_last_bin():
+    """Not wanted, but documented: an echo halfway between bins has a mean of its own, and subtracting it leaves a copy
+    in the last range bin at the echo's speed. A change that removes this ghost should also update the docs."""
+    wf = gao.waveform()
+    raw = rb.simulate_frame(wf, [rb.Target(7.5 * wf.range_resolution, 1.5, 5.0, snr_db=50 - zr._cell_gain_db(wf))], rng=0)
+    for n, ghosts in (("base", 0), ("mean+half_bin", 1)):
+        last = [d for d in rb.RadarPipeline(wf, zr.settings(n)).process(raw).detections if d.range_bin == 127]
+        assert len(last) == ghosts
+        assert all(abs(d.velocity - 1.5) < wf.velocity_resolution for d in last)
