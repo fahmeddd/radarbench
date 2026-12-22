@@ -8,22 +8,23 @@ only fix bugs.
 
 ## [Unreleased]
 
-### Added (raw data to points, beside TI's documented chain, 21 Dec 2026; docs/validation.md section 14)
+### Added (raw data to points, beside TI's documented chain, 21 Dec 2026; docs/validation.md section 15)
 - `radarbench.ti_style.ti_style_points`: the detection and angle steps TI documents for its mmWave demo (sum of
   logs, CFAR in dB along Doppler then range, 64-point angle FFT, two-row height), as an opt-in second chain. The
   default chain is unchanged.
 - `radarbench.validation.point_cloud_chain`: RadarBench's chain beside OpenRadar, a third-party re-creation of TI's
   chain. The FFTs, TDM correction, angle FFT and x, y, z agree; the detected points agree in simulation but **not** on
-  real recordings (different detector and clutter removal); against the camera RadarBench is no worse. Height was not
-  tested on real data, and the point-cloud entry stays beta.
+  real recordings (different detector and clutter removal); against the camera RadarBench is no worse. The accuracy
+  limits pass for people and cyclists but not for cars alone. Height was not tested on real data, and the point-cloud entry stays beta.
 
 ### Fixed
 - `angle.fft_angle` and `estimate_angle(..., method="fft")` mirrored every angle for arrays whose elements are numbered
   right to left, as TI boards are (−20° for a target at +20°), and were wrong for other orders. The channels are now put in
-  order of position first. Arrays numbered left to right give exactly the same numbers; the pipeline never used this
-  function.
+  order of position first. Arrays numbered left to right give the same numbers; the pipeline never used this function.
+- The same two functions now raise a `ValueError` for unevenly spaced and 2-D arrays, where an FFT across the channels
+  returned a wrong angle without saying so (12.8° for a target at 20° on an array with a gap). Use `"bartlett"` there.
 - Documentation: the TI recordings' label x axis is positive to the *right*. The real-data page said left; the mirror is in
-  that check's own antenna order. No error or score changes.
+  that check's own antenna order, as the board is mounted in these recordings. The existing scores are unaffected.
 
 ## [0.4.0] - 2026-12-18
 

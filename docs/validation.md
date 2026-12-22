@@ -742,11 +742,19 @@ this check computes.
 "the label x axis is positive to the left". The camera pictures show the
 opposite: a label of x = −1.7 m is a person on the left, +4.8 m a car on the
 right. The labels are fine; the mirror is in this check's waveform, which lists
-the antennas from left to right, while the board numbers them from right to left.
-So a *positive* azimuth in sections 5, 6 and 9 to 13 means *left*. Every error, spread
-and score is unaffected, because the truth is mirrored the same way (only the
+the antennas from left to right, while the board, as mounted in these recordings,
+has them from right to left (a board mounted upside down would be the other way
+round). So a *positive* azimuth in sections 5, 6 and 9 to 13 means *left*. The
+existing scores are unaffected, because the truth is mirrored the same way (only the
 sign of a stated bias flips). RadarBench's reader for TI boards already uses TI's
-right-to-left numbering ([section 14](#14-from-raw-data-to-points-radarbenchs-chain-beside-tis-documented-one)).
+right-to-left numbering ([section 15](#15-from-raw-data-to-points-radarbenchs-chain-beside-tis-documented-one)).
+
+*If the order is corrected later*, detections mirror exactly and the default GNN tracker's
+scores stay the same, but the scores of RadarBench's own Tracker move. On the first 300 frames of the cyclist
+recording `bms1000` (grouped detections, tracks): median azimuth error 0.66° → 1.85°, median radial velocity
+error +0.07 → −0.12 m/s. That is not the mirror making it worse. Adding random jitter of only
+2e-5° to every detection, three times, gives 0.64° to 1.42° and +0.09 to −0.02 m/s: tiny rounding differences decide which
+detection a track takes, so this tracker's score on a single recording depends on them.
 
 ### Scoring, and the chance level
 
@@ -3503,7 +3511,7 @@ Soup GNN 0.98 instead of 0.34: Stone Soup's poor TI record was mostly its gate c
 
 ---
 
-## 14. From raw data to points: RadarBench's chain beside TI's documented one
+## 15. From raw data to points: RadarBench's chain beside TI's documented one
 
 ### Why this test
 
@@ -3514,7 +3522,7 @@ documents for its own radars, on the same raw data? If two independently written
 a mistake must have been made twice to go unseen. If they differ, each difference needs a reason.
 
 **What the reference is, and is not.** TI's own source code has a restrictive licence and was not used. The
-reference is [OpenRadar](https://github.com/PreSenseRadar/OpenRadar) (Apache-2.0), a third-party re-creation
+reference is [OpenRadar](https://github.com/PreSenseRadar/OpenRadar) (Apache-2.0 by its LICENSE file and source headers; its `setup.py` says MIT), a third-party re-creation
 of TI's chain in Python. *Agreeing with OpenRadar is not agreeing with TI.* The key steps are therefore also
 checked against theory and against the TI documents that could be read: *MIMO Radar*
 ([SWRA554A](https://www.ti.com/lit/an/swra554a/swra554a.pdf)), the *mmWave SDK User Guide* 3.6 and the SDK
@@ -3603,8 +3611,8 @@ antennas predicts the step *between* the two transmitters' groups; whatever is l
 | clutter removal: TI subtracts the plain mean chirp; RadarBench a mean weighted by the Doppler window, which empties the zero-speed bin exactly | algorithm | changes about 1 in 5 of RadarBench's points on real frames, mostly slow ones |
 | detection map: sum of \(\log_2 \lvert X\rvert\) (TI style) against sum of \(\lvert X\rvert^2\) (RadarBench) | algorithm | small beside the next line |
 | threshold: 15 dB above the neighbourhood in Doppler and again in range, against one 2-D ring set for one false alarm in a million cells | algorithm | **the main one**: 5 points per frame against 24 (tuning recordings) |
-| `fft_angle` mirrored arrays numbered right to left (TI's numbering): −20° for a target at +20° | **RadarBench bug, fixed** | `fft_angle` and `estimate_angle(method="fft")` only; the pipeline never used them |
-| the TI recordings' check lists the antennas left to right, so its azimuths are mirrored; section 5 blamed the labels | **RadarBench documentation error, corrected** | errors and scores unchanged |
+| `fft_angle` mirrored arrays numbered right to left (TI's numbering): −20° for a target at +20° | **RadarBench bug, fixed** | `fft_angle` and `estimate_angle(method="fft")` only; the pipeline never used them. Unevenly spaced and 2-D arrays, where an FFT gives a wrong angle, now raise an error |
+| the TI recordings' check lists the antennas left to right, which is mirrored as the board is mounted in these recordings; section 5 blamed the labels | **RadarBench documentation error, corrected** (the antenna order itself is left as it was) | existing scores unchanged; see section 5 for what a later correction would move |
 | TDM product computes \(j\,c\,v^*\) instead of \(c\,v\); every object overwritten by the last; transmitters 2 and 3 get the same phase; needs a power-of-two size; raises an error on Python 3 | OpenRadar bug | wrong angles for moving targets |
 | `naive_xyz` compares the two antenna rows at two different FFT peaks | OpenRadar bug | a target at height 0 is reported at \(z = -0.375 R\) |
 | `beamforming_naive_mixed_xyz` uses \(z = R\tan(el)\), \(y = R\cos(az)\) | OpenRadar bug | a point 10 m away is placed 11.5 m away at 30° elevation |
@@ -3612,8 +3620,15 @@ antennas predicts the step *between* the two transmitters' groups; whatever is l
 | the index-to-speed rule assumes an even number of loops | OpenRadar bug | bin +127 of 255 read as −128: −8.1 instead of +8.0 m/s |
 | its demo program never calls the TDM correction | OpenRadar omission | only 29 % of simulated moving targets land at the right place |
 
-Every line changed in OpenRadar is listed in `radarbench.validation.point_cloud_chain.PATCHES`, and
-`tests/test_point_cloud_chain.py::test_live_openradar_defects` shows each defect against theory.
+The changed passages of OpenRadar are listed in `radarbench.validation.point_cloud_chain.PATCHES`, and
+`tests/test_point_cloud_chain.py::test_live_openradar_defects` shows each defect against theory. Two workarounds sit outside
+that list, in the code that calls OpenRadar:
+
+* **Odd number of loops.** The index-to-speed fault (last bug above) is corrected on the indices after peak grouping. *It was found
+  on held-out frames*: RadarBench's own TI-style chain and OpenRadar disagreed in 49 frames (72 scored samples), all
+  with a point in the last Doppler bin. Those frames were recomputed; no RadarBench output and no setting changed.
+* **Two transmitters.** OpenRadar's angle function insists on three, so the missing elevated row is filled with zeros, only its
+  \(x\) is used, and \(z = 0\) and \(y = \sqrt{R^2 - x^2}\) are set outside it.
 
 ### Results: do they find the same points? (part b)
 
@@ -3683,15 +3698,32 @@ RadarBench minus the TI-style chain, all objects, the same objects drawn for bot
 | found, points of percent | +4.6 [+2.5, +6.1] | +3.4 [+1.2, +6.8] | lower end ≥ −5 |
 
 
-**Part (c) passes for both chains, and RadarBench is no worse than the TI-style chain** on held-out and again on the
-exam. RadarBench finds people and cyclists in 100 % of held-out frames (chance 24 %) and 92 % of exam frames
-(interval [76, 100], chance 16 %; the 80 % limit was
-set for the value, and one recording pulls the interval's lower end below it). That recording is `pcms005`: both chains find its
-cyclist and car in 0–3 % of frames. Its labels place them 76° to 86° to the side, where this array measures angle very
-poorly; the radar's range agrees with them to 0.17 m, its angle does not. Whether the labels or the radar are wrong there was
-not settled; the frames were kept in the score.
-RadarBench is a little better in range and speed, by about 2 cm and 2 cm/s: real, since the intervals leave out
-zero, but far too small to matter beside a camera truth good to tenths of a metre.
+**Part (c), absolute limits: passes pooled; people and cyclists together also pass; cars alone do not.** The bar did not
+say whether the three error limits apply to all objects pooled or to each class. The limits are on the upper end of the 95 %
+interval (it must stay at or below 0.5 m, 3° and 0.5 m/s). RadarBench:
+
+| objects | range, m | azimuth, ° | radial velocity, m/s | all three within the limits? |
+|---|---|---|---|---|
+| all, held-out | 0.20 [0.16, 0.28] | 1.51 [1.14, 2.13] | 0.29 [0.23, 0.38] | yes |
+| all, exam | 0.23 [0.20, 0.27] | 1.49 [1.08, 2.12] | 0.35 [0.29, 0.42] | yes |
+| people and cyclists, held-out | 0.16 [0.14, 0.19] | 1.18 [0.95, 1.63] | 0.23 [0.20, 0.30] | yes |
+| people and cyclists, exam | 0.19 [0.16, 0.22] | 1.42 [1.00, 2.12] | 0.30 [0.24, 0.36] | yes |
+| cars, trucks, buses, held-out | 0.49 [0.43, **0.58**] | **3.68** [3.11, **4.40**] | **0.61** [0.52, **0.73**] | **no**, none of the three |
+| cars, trucks, buses, exam | 0.38 [0.29, **0.501**] | 1.86 [0.95, **3.24**] | 0.47 [0.36, **0.90**] | **no**, none of the three |
+
+For held-out cars the azimuth error is no better than chance (3.40°). The TI-style chain misses the same limits on cars. A car
+is metres long and its strongest echo moves between its corners and wheels, while the camera marks one point; that may be
+why, but it was not tested. (People on their own, 9 exam objects, also miss the azimuth limit there: 1.48° [0.73, 3.83].)
+
+**Found rate:** RadarBench finds people and cyclists in 100 % of held-out frames (chance 24 %) and 92 % of exam frames
+(interval [76, 100], chance 16 %), above the 80 % limit, which was set for the value itself. One recording, `pcms005`, pulls the
+interval's lower end down: both chains find its cyclist and car in 0–3 % of frames. Its labels place them 76° to 86° to the side,
+where this array measures angle very poorly; the radar's range agrees with them to 0.17 m, its angle does not. Whether the
+labels or the radar are wrong there was not settled; the frames were kept in the score.
+
+**Part (c), against the TI-style chain: RadarBench is no worse**, on held-out and again on the exam. It is a little better in
+range and speed, by about 2 cm and 2 cm/s: real, since the intervals leave out zero, but far too small to matter beside a
+camera truth good to tenths of a metre.
 
 **Points away from any labelled object** are an upper bound on false points, because parked cars, poles and
 unlabelled people count too. RadarBench has 29 per frame on held-out, the TI-style chain 4: the price of
@@ -3725,11 +3757,22 @@ the radar, then subtract that average from the nearest and farthest range bins. 
 overwrites its running sum. More to the point, it subtracts the *same* value from every chirp of a frame, and clutter removal
 already removes anything constant over a frame: with both, the result is identical to 4e-14.
 
-**Is it leakage?** Leakage alone does not explain it. Steady leakage has zero speed and is removed. If the points were the leak
-wobbling as a whole (its phase or strength jittering), their energy would lie along the leak's own pattern across the eight channels. Only 16 %
-does at 0.25–1.3 m/s, where independent noise would give 9 %. So most of it differs from channel to channel, as slow receiver noise
-would. That is evidence against leakage as the main cause, not proof of another one: a recording with the transmitter off would
-settle it.
+**What is it?** A near-zero-frequency level that changes from chirp to chirp, separately in each receiver, as slow (1/f-type)
+receiver noise would. A constant offset is ruled out. Leakage is not supported as the main cause, but not excluded without a
+transmitter-off recording. The evidence, on 60 tuning frames:
+
+| what was done to the raw samples | bin-0 points per frame |
+|---|---|
+| nothing (as recorded) | 5.50 |
+| the frame's average offset removed, per receiver | 5.50 |
+| each chirp's own mean removed | **0.37** |
+| replaced by a constant offset plus white noise (synthetic) | 0 |
+
+So the cause is a level that stays put *within* a chirp and differs *between* chirps. (After grouping with `cluster_detections`,
+3.53 points per frame are left as recorded.) *Coherence* tells which channels share it: 1 means two channels carry the same
+signal, and unrelated noise gives about 0.19 here. At 0.25–1.3 m/s the same receiver behind the two transmitters gives
+0.72, two different receivers 0.22. The two transmitters' chirps are only 60 µs apart, so a slowly drifting receiver looks nearly
+the same in both, while leakage that wobbled as a whole would show up in all receivers alike.
 
 **What a principled fix would look like** (nothing was changed): bin 0 cannot hold a target, so an FMCW radar's smallest reportable
 range should be half a range bin instead of 0. `PipelineSettings(min_range=...)` does this today: 5.5 bin-0 points per frame become 0 on the tuning frames
@@ -3740,15 +3783,16 @@ noise also depends on speed.
 
 - **The point lists differ on real data**, well outside the bar. Anyone comparing RadarBench's cloud with a TI board's own
   output should expect several times more points, or use `radarbench.ti_style.ti_style_points`.
-- **Not compared with TI itself.** OpenRadar is a third-party re-creation and needed seven changed passages. TI's guide does
+- **Not compared with TI itself.** OpenRadar is a third-party re-creation and needed seven changed passages and two workarounds. TI's guide does
   not say how its dB threshold scales with the number of summed channels; 15 dB *per channel* is an assumption, and the
   number of TI-style points depends directly on it. TI's web pages holding the exact \(x, y, z\) and elevation equations refused
   to download, so those two steps were checked against theory only.
 - **The camera is too coarse to judge azimuth here.** OpenRadar as shipped, *without* the TDM correction that theory and the
   phase measurement above both require, has an azimuth error against the camera no worse than RadarBench's, and on cars a
   smaller one on held-out (by 1.5°, interval 0.7° to 2.9°), though not on the exam (0.4° *larger*, interval −0.6° to 1.0°).
-  For held-out cars, RadarBench's azimuth error is no better than chance inside the ±8° gate. The reason was not found.
+  The reason was not found.
   So part (c) cannot confirm azimuth for cars, and cannot tell a right TDM correction from a missing one.
+- **Cars miss the accuracy limits** on their own, in range, azimuth and speed (part c).
 - **No untouched recordings.** All 20 were used in earlier sections. Nothing was tuned here.
 - **Only single, isolated, moving objects** are scored, one radar model, two transmitters.
 - **Height is not tested on real data at all.** These recordings have one horizontal line of antennas and labels without
@@ -3760,17 +3804,17 @@ noise also depends on speed.
 | box | status |
 |---|---|
 | 1. Bar before results | met: `tests/point_cloud_bar.json`, committed 21 December 2026 16:19:40 CST; first comparison afterwards |
-| 2. Real data, independent truth | met for range, azimuth and speed in the horizontal plane (camera); **not** for height |
+| 2. Real data, independent truth | met for people and cyclists: range, azimuth and speed in the horizontal plane (camera). Cars have the same truth but miss the limits; **not** met for height |
 | 3. Chance levels | met |
 | 4. Held-out scoring | met: nothing tuned; stage swaps on tuning recordings only |
 | 5. Untouched final exam, once | **not met**: the exam recordings were scored once here but had been used before |
 | 6. Counts and 95 % intervals | met: bootstrap over objects (points: over recordings) |
-| 7. Velocity against truth | met: radial speed against the labelled range rate |
+| 7. Velocity against truth | met: radial speed against the labelled range rate; within the 0.5 m/s limit pooled and for people and cyclists, not for cars alone |
 | 8. A test that re-runs the evidence | met: `tests/test_point_cloud_chain.py` (no data or OpenRadar needed), `tests/test_validation_point_cloud.py` (data; everything with `RADARBENCH_RUN_LONG=1`) |
 | 9. Independent review | **not met** |
 | 10. Stated scope | met: the maturity entry |
 
-Status: **beta**, as before. Part (b) of the bar is also not met on real data.
+Status: **beta**, as before. Part (b) of the bar is also not met on real data, and cars alone miss the limits of part (c).
 
 Reproduce: clone OpenRadar at commit 65bcd62, set `RADARBENCH_OPENRADAR_DIR` to it and `RADARBENCH_DATA_DIR` to the data, then
 `RADARBENCH_RUN_LONG=1 python -m pytest tests/test_validation_point_cloud.py` (about half an hour). In code:
@@ -3828,4 +3872,4 @@ tracked, multi-sensor; each with `odometry_lag_s=0` and `-0.12`),
 per scan) and 24 min (RadarScenes, all ego-motion modes, one lag) on one or two CPU cores.
 Sections 5 and 6: `raw_adc_awr1843` (about 2 min per sequence and method set).
 Section 7: `carrada` (about 10 min for eight sequences). Section 8: `cfar_noise`. Section 9:
-`two_target_angle`. Section 10: `carrada.track_quality` and `raw_adc_awr1843.run_chain`. Section 14: `point_cloud_chain`.
+`two_target_angle`. Section 10: `carrada.track_quality` and `raw_adc_awr1843.run_chain`. Section 15: `point_cloud_chain`.

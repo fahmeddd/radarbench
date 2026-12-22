@@ -442,25 +442,29 @@ _ENTRIES = [
         evidence_test="tests/test_beamforming.py", evidence_type=SIMULATION),
     Maturity(
         "Point clouds from raw data", "radarbench.pointcloud / radarbench.ti_style", BETA,
-        "Bar committed 21 Dec 2026 before any comparison (tests/point_cloud_bar.json; docs/validation.md section 14). "
+        "Bar committed 21 Dec 2026 before any comparison (tests/point_cloud_bar.json; docs/validation.md section 15). "
         "Step by step beside OpenRadar, a third-party re-creation of TI's documented mmWave chain (its defects "
         "repaired and listed): antenna order, range, Doppler and angle FFTs, TDM correction and x, y, z agree within "
         "1e-6 or better, and match exact truth in simulation. The detected points do not agree on real data: "
         "17 % of RadarBench's points and 85 % of the TI-style ones have a partner (bar 90 %), because the detectors "
         "and clutter removal differ. Against the camera on held-out TI AWR1843 recordings (29 objects): range "
         "0.20 m, azimuth 1.5 deg, radial velocity 0.29 m/s (medians), no worse than the TI-style chain "
-        "(0.22 m, 1.5 deg, 0.31 m/s). Points in the horizontal plane only: height was never tested on real data.",
+        "(0.22 m, 1.5 deg, 0.31 m/s). The accuracy limits (0.5 m, 3 deg, 0.5 m/s, upper interval end) pass pooled; people "
+        "and cyclists together also pass; cars alone do not: 0.49 m [0.43, 0.58], 3.7 deg [3.1, 4.4] (chance 3.4), "
+        "0.61 m/s [0.52, 0.73]. Points in the horizontal plane only: height was never tested on real data.",
         to_prove="Height: a recording from an array with an elevated row and targets at measured heights. An untouched "
                  "recording for the final exam. Targets at measured positions (a corner reflector), since the camera is "
                  "good only to tenths of a metre and cannot settle azimuth on cars. A comparison with a TI board's own "
                  "point output on the same raw data. An independent review.",
-        scope="Range, azimuth and radial velocity of single moving people, cyclists and cars, 77 GHz TDM-MIMO FMCW, "
-              "two transmitters and a horizontal line of virtual antennas.",
+        scope="Range, azimuth and radial velocity of single moving people and cyclists, 77 GHz TDM-MIMO FMCW, two "
+              "transmitters and a horizontal line of virtual antennas. Cars, trucks and buses are reported, not claimed.",
         bar="tests/point_cloud_bar.json: (a) every deterministic step within its tolerance (met); (b) 95 % of points "
-            "partnered in simulation (met) and 90 % on real data (not met); (c) accuracy against the camera, no worse "
-            "than the TI-style chain (met).",
+            "partnered in simulation (met) and 90 % on real data (not met); (c) accuracy against the camera: no worse than "
+            "the TI-style chain (met), and within 0.5 m, 3 deg and 0.5 m/s (passes pooled; people and cyclists together also "
+            "pass; cars alone do not; the bar did not specify pooled or per class).",
         datasets=("Gao et al. TI AWR1843 raw ADC (20 recordings, all used before)", "OpenRadar commit 65bcd62"),
-        not_covered="Height on real data (3-D points are checked in simulation only). TI's own implementation. Range "
+        not_covered="Cars, trucks and buses, which miss the accuracy limits. Height on real data (3-D points are checked in "
+                    "simulation only). TI's own implementation. Range "
                     "bin 0: on the TI recordings the default chain reports about 5 points per frame at 0 m that cannot be "
                     "targets (set min_range to half a range bin to drop them). False "
                     "points on real scenes (only an upper bound: unlabelled objects count). Per-point error bars: a "
