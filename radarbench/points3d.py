@@ -78,6 +78,21 @@ class Points3DResult:
     noise: np.ndarray  # noise power per channel in every range bin
 
 
+def _check_enough_antennas(wf, max_sources: int) -> None:
+    """Step 4 needs numbers left over after the fit. M antennas give 2 M real numbers; each wave uses up 2 for its complex
+    amplitude and 1 per measured angle. At least as many must be left as were used, i.e. ``M >= max_sources (2 + angles)``.
+    With fewer the fit explains almost anything: with 2 antennas, 58 % (one wave) and 94 % (two waves) of cells filled with
+    random values, which come from no direction at all, still reach Q = 42 dB (30 dB of signal per antenna)."""
+    p = np.unique(np.round(np.asarray(wf.positions, float) / wf.wavelength, 6), axis=0)
+    angles = int(np.ptp(p[:, 0]) > 1e-6) + int(np.ptp(p[:, 1]) > 1e-6)
+    need = max(3, max_sources * (2 + angles))
+    if len(p) < need:
+        hint = "; max_sources=1 needs fewer" if max_sources > 1 and len(p) >= max(3, 2 + angles) else ""
+        raise ValueError(f"points_3d with max_sources={max_sources} needs at least {need} (virtual) antennas at different "
+                         f"places, got {len(p)}: with fewer it cannot check whether the antennas agree on a "
+                         f"direction{hint}. RadarPipeline works with any number")
+
+
 class _Array:
     """Plane-wave model of a planar array in direction cosines (u to the right, w up)."""
 
@@ -202,7 +217,8 @@ def points_3d(raw: np.ndarray, wf, settings: Points3DSettings | None = None, t: 
     """Raw samples of one frame ``(n_rx, n_chirps, n_samples)`` -> a 3-D point cloud (see the module's notes).
 
     ``wf`` is an :class:`~radarbench.FMCW` or :class:`~radarbench.TDMMIMO` waveform. Without a raised antenna every
-    point has z = 0. ``snr_db`` is a point's power over the noise after both FFTs and the sum over antennas.
+    point has z = 0. Samples that are not finite, or too few antennas for step 4 (12 are plenty; a horizontal line needs 6,
+    or 3 with ``max_sources=1``), raise a ``ValueError``. ``snr_db`` is a point's power over the noise after both FFTs and the sum over antennas.
     """
     s = settings or Points3DSettings()
     raw = np.asarray(raw)
@@ -210,6 +226,10 @@ def points_3d(raw: np.ndarray, wf, settings: Points3DSettings | None = None, t: 
         raise ValueError(f"raw shape {raw.shape} != (n_rx, n_chirps, n_samples) {wf.raw_shape}")
     if s.max_sources < 1:
         raise ValueError("max_sources must be at least 1")
+    _check_enough_antennas(wf, s.max_sources)
+    bad = raw.size - int(np.count_nonzero(np.isfinite(raw)))
+    if bad:  # one NaN spreads over a whole range row or Doppler column in the FFTs and empties the cloud
+        raise ValueError(f"raw has {bad} sample(s) that are NaN or infinite; repair or drop the frame first")
     x = wf.to_virtual(raw) if hasattr(wf, "to_virtual") else raw
     rc = wf.range_compress(x, s.range_window, None)
     if s.clutter_removal:

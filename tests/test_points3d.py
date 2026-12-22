@@ -120,6 +120,46 @@ def test_bad_input():
     assert len(points_3d(np.zeros(wf.raw_shape, complex), wf).cloud) == 0
 
 
+@pytest.mark.parametrize("value", [np.nan, np.inf, complex(0, np.nan)])
+def test_one_bad_sample_is_an_error_not_an_empty_cloud(value):
+    wf = cr.waveform()
+    raw = rb.simulate_frame(wf, _targets([(5.0, 0.5, 10.0, 5.0, 30.0)]), rng=np.random.default_rng(0))
+    assert len(points_3d(raw, wf).cloud)
+    raw[1, 7, 3] = value
+    with pytest.raises(ValueError, match="1 sample.* NaN or infinite"):
+        points_3d(raw, wf)
+
+
+def _line(n):
+    return rb.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, sample_rate=4e6, n_samples=128, n_chirps=64, n_rx=n)
+
+
+@pytest.mark.parametrize("n, sources, ok", [(1, 1, False), (2, 1, False), (2, 2, False), (3, 1, True), (4, 2, False),
+                                            (4, 1, True), (6, 2, True)])
+def test_too_few_antennas_to_check_a_direction(n, sources, ok):
+    wf = _line(n)
+    raw = rb.simulate_frame(wf, [], rng=np.random.default_rng(0))
+    s = Points3DSettings(max_sources=sources)
+    if ok:
+        points_3d(raw, wf, s)
+    else:
+        with pytest.raises(ValueError, match="antennas"):
+            points_3d(raw, wf, s)
+
+
+def test_the_antenna_limit_is_where_the_check_stops_working():
+    """Random antenna values have no direction. With enough antennas Q >= 42 dB rejects them; with 2 it does not."""
+    rng = np.random.default_rng(0)
+    passed = {}
+    for n in (2, 12):
+        x = (rng.normal(size=(300, n)) + 1j * rng.normal(size=(300, n))) * math.sqrt(500)
+        _, _, a, on, left = relax_directions(x, _line(n), 1.0, 2)
+        p = np.maximum(n * np.abs(a) ** 2, 1e-300)
+        q = 10 * np.log10(p) + 10 * np.log10(p / np.maximum(left, 1e-12)[:, None])
+        passed[n] = np.mean((on & (q >= 42)).any(axis=1))
+    assert passed[2] > 0.8 and passed[12] < 0.05
+
+
 def test_second_direction_bin():
     p = np.full((3, 64), 0.01)
     p[:, 10] = 1.0
