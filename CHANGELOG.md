@@ -8,6 +8,11 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Fixed (project checks)
+- GitHub sometimes has no free macOS machine and cancels the job after 15 minutes, which showed the whole run as failed
+  although no test had failed. `.github/workflows/retry-no-runner.yml` now starts those jobs again (up to 3 times). It
+  leaves the run alone if any job really failed.
+
 ### Added (track confirmation under realistic error bars, 21 Dec 2026; docs/validation.md section 14)
 - `Tracker(confirm_score=..., delete_score=...)`: Wald's sequential probability ratio test on the existing track
   score (Blackman and Popoli). A tentative track is confirmed only once it has its M-of-N hits **and** a score of

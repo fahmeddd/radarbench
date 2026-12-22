@@ -1,0 +1,55 @@
+# GitHub sometimes has no free macOS machine. A job that waits 15 minutes without getting one is
+# cancelled by GitHub before its first step, and the whole run then looks failed although no test
+# failed. This workflow starts those jobs again.
+#
+# It never hides a real failure. It re-runs only when
+#   * no job in the run failed, timed out or was stopped for any other reason, and
+#   * GitHub's own message on every cancelled job says that no runner picked it up.
+# A run cancelled by a newer push has no such message, so it stays cancelled. At most 3 retries.
+name: Retry jobs that got no runner
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write   # re-run jobs
+  checks: read     # read GitHub's message on a cancelled job
+
+jobs:
+  retry:
+    name: retry if no runner was available
+    if: >-
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Re-run the jobs that never started
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.id) \(.conclusion)"' > jobs.txt
+          cat jobs.txt
+          if [ ! -s jobs.txt ]; then echo "Nothing to re-run."; exit 0; fi
+          while read -r id conclusion; do
+            if [ "$conclusion" != "cancelled" ]; then
+              echo "Job $id ended as '$conclusion': a real result, leaving the run alone."
+              exit 0
+            fi
+            if ! gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message' > message.txt; then
+              echo "Could not read the message for job $id; leaving the run alone."
+              exit 0
+            fi
+            if ! grep -q "not acquired by Runner" message.txt; then
+              echo "Job $id was cancelled for another reason; leaving the run alone."
+              exit 0
+            fi
+          done < jobs.txt
+          echo "Every unfinished job was waiting for a machine. Starting them again."
+          gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
