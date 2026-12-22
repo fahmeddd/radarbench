@@ -1,6 +1,6 @@
 {
  "what": "Pass marks for 3-D point clouds from raw data on ColoRadar (docs/validation.md section 17). Written after the two tuning recordings were studied and before any held-out or exam recording was downloaded. The commit time is the record.",
- "set": "2026-12-22 (CST)",
+ "set": "2026-12-21 (CST); the commit time is the record",
  "split": "tests/point_cloud_coloradar_split.json",
  "candidate": "radarbench.points3d.points_3d with its default settings, on the raw layout of point_cloud_coloradar.Recording.raw. One setting of everything for all recordings.",
  "truth": {
