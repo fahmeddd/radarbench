@@ -1,0 +1,61 @@
+{
+  "what": "The bar for removing the false points in range bin 0 (0 m) that the default chain reports on the TI AWR1843 recordings (docs/validation.md section 14, 'Points at 0 m'). Written and committed before any candidate was scored.",
+  "set": "2026-12-21 (CST); the commit time is the record",
+  "known_before": "Published in section 14: 4.9 (held-out) and 5.9 (exam) bin-0 points per frame before grouping, and that min_range = half a bin brings the tuning frames from 5.5 to 0. A quick test on tuning frames had also shown that subtracting each chirp's mean removes most of them. So the bin-0 limit was not set blind; the limits on harm were set without having seen any number for them.",
+  "candidates": {
+    "base": "PipelineSettings() as today",
+    "mean": "subtract each chirp's mean (each channel, each chirp) from the raw samples before the range window and FFT",
+    "linear": "subtract each chirp's least-squares straight line (offset and slope) instead",
+    "half_bin": "report nothing closer than half a range resolution cell (min_range)",
+    "mean+half_bin": "both",
+    "refinements": "At most two refinements of a candidate, on tuning recordings and simulation only, each listed with its result."
+  },
+  "data": {
+    "recordings": "TI AWR1843 raw samples with camera truth (Gao et al.), the split of sections 12 to 14: filters_real.DEVELOPMENT (tuning, 6), HELD_OUT (7), FINAL_EXAM (7).",
+    "not_untouched": "Every one of these recordings has been used in earlier sections. No fresh data exists for this question.",
+    "order": "All candidates on tuning. One is frozen and committed. Then held-out once, then the exam once, frozen candidate against base only.",
+    "nearest_labelled_object_m": 1.49,
+    "consequence": "The recordings cannot show harm to targets closer than about 1.5 m. Only the simulation can."
+  },
+  "scoring": {
+    "points": "Section 14's: frames of single-object segments; found = a point within 1.0 m and 8 deg of the camera; the strongest is scored; radial velocity against the labelled range rate where 0.5 m/s < |range rate| < 95 % of the unambiguous speed. 95 % cluster bootstrap over objects.",
+    "bin_0": "Points per frame with |range| under half a bin and on no labelled object, before grouping and after cluster_detections(uncertainty='spread').",
+    "every_labelled_object": "All labelled objects of a scored frame, isolated or not, same gate.",
+    "trackers": "RadarBench's tracker (TI noise settings with raw_adc_awr1843.ROBUST_TRACKER) and the GNN (tracking_scores.gnn_factory('ti')) on all frames, grouped detections: coverage (object-frames the detector saw that have a confirmed track within 1.5 m and 10 deg), confirmed tracks more than 2 m from every labelled object per frame, those within 1 m of the radar, median |radial velocity error|. Reported; the limit below guards coverage only."
+  },
+  "pass_real": {
+    "bin_0_points_per_frame_upper": 0.1,
+    "bin_1_points_per_frame_increase_max": 0.1,
+    "why_bin_1": "The points must be gone, not pushed into the next bin.",
+    "no_labelled_object_lost": "No isolated object's found share falls by more than 0.02, no labelled object found in at least 10 frames by base is never found, and the found share over all labelled object-frames falls by at most 0.005.",
+    "object_found_drop_max": 0.02,
+    "all_objects_found_drop_max": 0.005,
+    "accuracy": "Median |error| in range, azimuth and radial velocity: the candidate's 95 % interval overlaps base's or lies below it, and the paired difference (same objects drawn for both) has its upper end at most at the limits here.",
+    "paired_upper": {"range_m": 0.02, "azimuth_deg": 0.2, "velocity_mps": 0.02},
+    "points_elsewhere": "Range bins 2 and up: at least 0.97 of base's points still there (within half a bin in range and speed, 1/32 in u), and points per frame change by at most 5 %. Expected from theory, stated beforehand: removing the mean changes the noise only in bins 0, 1 and the last one, and CFAR rings reach 10 bins, so bins 12 to 116 should keep exactly the same points on frames under the 64-detection cap; min_range should change nothing beyond bin 1.",
+    "kept_share_min": 0.97,
+    "count_change_max": 0.05,
+    "far_bins_identical_share_min": 0.999,
+    "tracker_coverage_drop_max": 0.02
+  },
+  "pass_simulation": {
+    "radar": "raw_adc_awr1843.waveform() with white receiver noise, point target, 200 runs per case with random phase and noise.",
+    "ranges_m": [0.3, 0.5, 1.0, 1.5],
+    "speeds_mps": [0.0, 0.3, 1.0, 4.0, -1.0],
+    "snr_db": [15, 20, 30],
+    "snr_meaning": "Per channel after both FFTs, windows included: what the detector sees far from zero range.",
+    "still_targets": "The default clutter notch deletes a still target at every range, by design: with it, 0 found is expected for base and candidate alike. Still targets are therefore scored with static_clutter_removal=False.",
+    "hit": "A detection within 1 range bin and 1 Doppler bin of the truth at mid-frame.",
+    "found_drop_max": 0.02,
+    "range_error_increase_max_bins": 0.1,
+    "velocity_error_increase_max_bins": 0.1,
+    "where_physics_allows": "Cases that base itself finds in under 0.5 of the runs are reported without a limit.",
+    "below_the_cases": "Also reported, no limit: a sweep from 0 to 0.5 m, to show where each candidate goes blind, and the same cases for a real-ADC version of the radar.",
+    "noise": "Receiver noise alone: false-alarm rate at a design rate of 1e-4 in each group of range bins (0, 1, 2-11, 12 and up) at most 1.5 times base's, bins 2-11 and 12 and up; and at default settings at most 0.06 points per frame.",
+    "noise_ratio_max": 1.5,
+    "noise_points_per_frame_max": 0.06
+  },
+  "choice": "Among candidates that pass everything on tuning and in simulation, prefer the one that detects a weak close target (bins 1 to 8) at the lowest SNR when a residue like the measured one is added to the simulation, if it is at least 1 dB better; otherwise the one that changes least elsewhere.",
+  "default_rule": "The winner is added as an option. It becomes the default only if no stable evidence test, golden file or documented output changes. Otherwise it stays opt-in and the changes are listed.",
+  "if_it_fails": "If no candidate passes, say so and change no default."
+}

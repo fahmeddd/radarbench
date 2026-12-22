@@ -3736,6 +3736,33 @@ range should be half a range bin instead of 0. `PipelineSettings(min_range=...)`
 (20.9 points in all become 15.4). `cfar_equalise=True`, which levels the noise between range bins, only brings them to 3.5, because this
 noise also depends on speed.
 
+### Removing the points at 0 m: the bar (set 21 December 2026, committed before any candidate was scored)
+
+Machine-readable copy: `tests/zero_range_bar.json`. Two ideas are compared, alone and together:
+
+* **Subtract each chirp's mean** (or its straight-line trend) from the raw samples before the range FFT. An echo from
+  range \(R\) is a tone that turns through \(R/\Delta R\) full circles during the chirp (\(\Delta R\): one range bin). A
+  tone averages to nearly zero over whole circles; an offset does not. So the mean holds the offset and little of the echo.
+* **Report nothing closer than half a range bin** (`min_range`). The false signal stays in the data; its points are dropped.
+
+What must hold on the recordings (tuning for the choice, then held-out once, then the exam once):
+
+* at most 0.1 points per frame in bin 0 (upper end of the interval), before and after grouping, and at most 0.1 more in bin 1,
+  so that they are gone and not just moved;
+* no labelled object lost: no object's found share down by more than 0.02;
+* range, azimuth and **radial velocity** errors against the camera no worse: overlapping intervals, and a paired difference of at
+  most 0.02 m, 0.2° and 0.02 m/s (upper end);
+* from bin 2 outwards at least 97 % of today's points kept, and at most 5 % more or fewer;
+* both trackers' coverage at most 0.02 lower; their tracks away from labelled objects are reported.
+
+**What the recordings cannot show.** The nearest labelled object is 1.49 m away, so harm to closer targets is invisible there.
+Simulated targets at 0.3, 0.5, 1 and 1.5 m, still and moving, must be found as often as today (at most 0.02 less), with range and
+speed at most a tenth of a bin worse. The noise must stay noise: at most 1.5 times today's false-alarm rate in every group of
+range bins from bin 2.
+
+**No recording here is fresh**: all 20 were used in earlier sections. It was also known beforehand that both ideas lower the count in bin 0.
+A new default is allowed only if no stable evidence, golden file or documented output changes.
+
 ### Failures, honestly
 
 - **The point lists differ on real data**, well outside the bar. Anyone comparing RadarBench's cloud with a TI board's own
