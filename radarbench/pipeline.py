@@ -377,11 +377,8 @@ class RadarPipeline:
                              f"offset '0 m'), got {type(waveform).__name__}")
         self.range_window = waveform.default_range_window if s.range_window == "default" else s.range_window
         self.range_axis = waveform.range_axis(s.range_fft_size)
-        self._min_range = waveform.min_range if s.min_range is None else s.min_range
         if s.chirp_offset != "keep":
             self._prepare_chirp_offset()
-            if s.min_range is None:  # what is left in bin 0 is residue: no echo can peak there any more
-                self._min_range = max(self._min_range, 0.5 * waveform.range_resolution)
         self.velocity_axis = waveform.velocity_axis(s.doppler_fft_size)
         # Look the stages up once (a hot-reloaded plugin takes effect in the next pipeline).
         self.clutter_fn = registry.resolve("clutter", s.clutter_stage)
@@ -531,7 +528,9 @@ class RadarPipeline:
         res = self._run_cfar(power, ctx)
 
         mask = res.mask.copy()
-        min_range = self._min_range
+        min_range = wf.min_range if s.min_range is None else s.min_range
+        if s.min_range is None and s.chirp_offset != "keep":  # what is left in bin 0 is residue: no echo peaks there
+            min_range = max(min_range, 0.5 * wf.range_resolution)
         if min_range > 0 and wf.measures_range:
             mask[:, self.range_axis < min_range] = False
         if s.min_abs_velocity > 0:
