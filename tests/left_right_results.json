@@ -4884,6 +4884,64 @@
     "old": 0.8576,
     "new": 0.8535
    }
+  },
+  "beyond_the_rule": {
+   "held_out, partners, reference->radarbench": {
+    "old": 0.8541,
+    "new": 0.8578
+   },
+   "held_out, partners, radarbench->shipped": {
+    "old": 0.2822,
+    "new": 0.2845
+   },
+   "held_out, partners, shipped->radarbench": {
+    "old": 0.2567,
+    "new": 0.2593
+   },
+   "held_out, partners_without_bin_0, reference->radarbench": {
+    "old": 0.8543,
+    "new": 0.858
+   },
+   "final_exam, all, reference, points_elsewhere": {
+    "old": 4.0408,
+    "new": 4.0432
+   },
+   "final_exam, all, reference, points_elsewhere_beyond_bin_0": {
+    "old": 4.0383,
+    "new": 4.0408
+   },
+   "final_exam, cyclist, reference, found": {
+    "old": 0.8576,
+    "new": 0.8535
+   },
+   "final_exam, cyclist, reference, azimuth": {
+    "old": 1.345,
+    "new": 1.3379
+   },
+   "final_exam, cyclist, reference, velocity": {
+    "old": 0.3781,
+    "new": 0.3742
+   },
+   "final_exam, cyclist, reference, points_elsewhere": {
+    "old": 2.2724,
+    "new": 2.2781
+   },
+   "final_exam, cyclist, reference, points_elsewhere_beyond_bin_0": {
+    "old": 2.2699,
+    "new": 2.2757
+   },
+   "final_exam, person+cyclist, reference, found": {
+    "old": 0.8765,
+    "new": 0.874
+   },
+   "final_exam, person+cyclist, reference, points_elsewhere": {
+    "old": 2.415,
+    "new": 2.4185
+   },
+   "final_exam, person+cyclist, reference, points_elsewhere_beyond_bin_0": {
+    "old": 2.4126,
+    "new": 2.416
+   }
   }
  },
  "section_16": {

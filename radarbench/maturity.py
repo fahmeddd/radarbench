@@ -362,7 +362,7 @@ _ENTRIES = [
         "Angle finding (beamscan, MVDR, MUSIC, ESPRIT, ...)", "radarbench.angle",
         "All nine methods (Bartlett, FFT, beamscan, MVDR, MUSIC, IAA, root-MUSIC, ESPRIT, unitary ESPRIT) run on "
         "the same real detections from raw TI AWR1843 data (8-element array) agree with camera-derived angles: "
-        "100 % of pedestrian frames within 8 deg with median error -1.8 to -2.9 deg, cyclist 77-78 % "
+        "100 % of pedestrian frames within 8 deg with median error +1.8 to +2.9 deg, cyclist 77-78 % "
         "(chance 16 % and 2 %). ESPRIT's extra ~1 deg came from the board's uncalibrated receivers and goes "
         "away with channel calibration. Each scene holds one object: separating close objects is a separate "
         "(beta) entry.",
@@ -378,7 +378,7 @@ _ENTRIES = [
         "(theory 12.0); RMSE within 1.38x the Cramer-Rao bound wherever resolved. Real raw TI AWR1843 recordings "
         "with several people and cyclists (camera truth): 246 pairs in 234 frames from 18 object pairs (a29ca90 "
         "set), median 5.5 deg apart (beam 14.3 deg). Both angles within 3 deg: the default (root-MUSIC, no "
-        "smoothing) 0.76 (95 % CI over object pairs 0.49-0.91; chance 0.09), ESPRIT 0.79, IAA + ML 0.64, every "
+        "smoothing) 0.76 (95 % CI over object pairs 0.49-0.91; chance 0.09), ESPRIT 0.78, IAA + ML 0.64, every "
         "ported method 0.01-0.76 (none better than the default). Per-object speed from the separated beams: "
         "median |error| 0.24 m/s against the labelled range rate, worse than the pair's labelled mean speed (an oracle) "
         "(0.03 m/s). Needs the channel phase calibration (uncalibrated: 0.52) and 27-cell snapshots.",
@@ -407,7 +407,9 @@ _ENTRIES = [
         "camera): no port beats the default on held-out single objects (default 1.42 deg median error [1.15, "
         "2.20], 72 objects, chance 15.8 deg) or on the pairs, so the default is unchanged (the pre-registered "
         "rule). Final exam (7 untouched recordings, scored once): default 1.41 deg [1.18, 1.69], 64 objects; "
-        "speed against the labelled range rate +0.03 m/s [-0.01, 0.07].",
+        "speed against the labelled range rate +0.03 m/s [-0.01, 0.07]. The real-data scores were computed again on 22 "
+        "Dec 2026 with the corrected antenna order: the default is unchanged, some ports moved, and the stored numbers "
+        "were replaced after that pass rule was missed (docs/validation.md section 18).",
         scope="Stable as verified ports of doatools.py (commit 9469db2), Acoular 26.08 CLEAN-SC and pyroomacoustics 0.11.0 "
               "SRP-PHAT, narrowband, uniform linear arrays; at the CRB in simulation; real-data accuracy on the "
               "TI AWR1843 reported, not claimed.",
@@ -638,7 +640,8 @@ _ENTRIES = [
         "no mismatch at all, to the last bit: 21 CARRADA sequences (tuning, held-out, round-3 tuning and exam; "
         "8,304 frames), 3 TI AWR1843 recordings with two groupings (5,386 frames) and RadarScenes sequences 1, "
         "10 and 100 as in the parity runs (42,002 scans); 964,546 track states compared in all; every score "
-        "therefore equals Stone Soup's exactly. Real-data "
+        "therefore equals Stone Soup's exactly (the TI part was compared with the old, mirrored antenna order; docs/validation.md "
+        "section 18). Real-data "
         "results (nothing tuned; Stone Soup comparison settings): CARRADA held-out coverage pedestrians 0.887 "
         "[0.880, 0.901], cyclists 0.935 [0.828, 1.000], cars 0.930 [0.901, 0.958] (chance 0.02-0.19), "
         "0.278 [0.183, 0.394] false tracks per frame, 1.57 tracks per car; round-3 exam 0.877 / 0.894 / 0.944, "

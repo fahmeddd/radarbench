@@ -4680,7 +4680,7 @@ Six runs with each order (one plain, five with 0.00002° of random jitter). The 
 **In 312 of 313 compared scores the two ranges overlap** (at four decimals), azimuth errors compared by size. The exception is in section 13: tracks per object on the held-out recording mlms000, 1.0850 in all six old runs and 1.0861
 in all six new ones. By the rule that one counts as changed; its stored value was not replaced.
 
-The only stored tracker number that had to change is the cyclist's coverage in section 10 (0.958 → 0.957).
+Two stored tracker numbers had to change, both coverages of section 10: the cyclist's (0.958 → 0.957) and, with the priority settings, the car's (0.383 → 0.384).
 
 ### Sections 13 to 16
 
@@ -4689,11 +4689,12 @@ The only stored tracker number that had to change is the cyclist's coverage in s
   the candidate's P1 change was −41 % (a pass) with the old order and is −39 % (a miss) with the new. Six runs of each order give −39 to −42 % and −39 to −41 %, around the limit of −40 %: rounding decides it, as section 14 warned. The exam's
   overall result, a miss because of P2, is the same in all twelve runs. The stored exam scores were left as they were.
 * **Section 15 (raw data to points):** RadarBench's own points give the same scores (held-out: found 98.8 %, range 0.20 m, azimuth 1.51°, radial velocity 0.29 m/s). The steps still agree with the reference
-  within tolerance. **Two scores moved more than the 0.002 the pass rule allows**: the held-out share of TI-style points with a partner, 0.854 → 0.858, and the
-  TI-style chain's found share for exam cyclists, 0.858 → 0.853. The cause is known. That chain's last angle bin means +90° and −90° at once and is always reported as −90°, whichever way the antennas
-  are listed; 265 of its 43,797 points sit there, and they are the only ones not mirrored. In five frames a cyclist at 83° on the right had been "found" by such a point only because the picture was mirrored. No verdict
-  changes (bar 90 %, still missed). These two were **not** accepted and the stored scores were left as they were, so the full held-out re-run in `tests/test_validation_point_cloud.py`
-  (`RADARBENCH_RUN_LONG=1`) fails on the partner share.
+  within tolerance. **Some scores of the other two chains moved more than the 0.002 the pass rule allows, so it is missed here.** Held-out: the share of TI-style points
+  with a partner, 0.854 → 0.858 (the same without points at 0 m, 0.854 → 0.858), and both shares against OpenRadar as shipped, 0.282 → 0.284 and 0.257 → 0.259. Exam, TI-style chain on cyclists: found 0.858 → 0.853, azimuth 1.35° → 1.34°, radial velocity
+  0.378 → 0.374 m/s, points elsewhere 2.272 → 2.278 per frame, and with them the pooled exam numbers (points elsewhere 4.041 → 4.043). The cause is known. That chain's last angle bin means +90° and −90° at once and is always reported as −90°, whichever way the antennas
+  are listed; 265 of its 43,797 points sit there, and they are the only ones not mirrored. In five exam frames a cyclist at 83° had been "found" by such a point only because the picture was mirrored. No verdict
+  changes (bar 90 %, still missed; the entry stays beta). These changes were **not** accepted by anyone and the stored scores were left as they were, so both full re-runs in `tests/test_validation_point_cloud.py`
+  (`RADARBENCH_RUN_LONG=1`) fail until that is decided. The full list is in `tests/left_right_results.json`.
 * **Section 16 (points at 0 m):** the same scores before the tracker (points at 0 m, found, range, azimuth, radial velocity), the same verdicts.
 
 In the stored results of sections 15 and 16 only the signs of the signed azimuth medians were turned round.
