@@ -3571,14 +3571,19 @@ What this says:
 
 1. **On these recordings, most short-lived junk sits at the radar itself.** 3.5 detections per frame (after
    grouping) come out of the chain in the first range bin, within about 1 cm of 0 m: 3.49 on tuning, 3.19 on
-   held-out, 3.81 on the exam. This is a fixed near-zero-range residue of the radar itself, most likely
-   transmitter leakage and/or a DC offset; the two are not separated here. "Most" holds on tuning only: on
-   held-out 24 % of the moving and 34 % of the static short-lived tracks sit within 1 m of the radar. A track
+   held-out, 3.81 on the exam. The cause is
+   a near-zero-frequency level that changes from chirp to chirp, separately in each receiver, as slow (1/f-type)
+   receiver noise would. A constant offset is ruled out. Leakage is not supported as the main cause, but not
+   excluded without a transmitter-off recording.
+   Measured on 60 tuning frames: this energy is coherent between the two transmitters in the same receiver (0.72)
+   and independent between receivers (0.22, where chance gives about 0.19). Removing the frame-average offset leaves
+   5.50 points per frame in the first bin (before grouping); removing each chirp's own mean leaves 0.37. "Most"
+   holds on tuning only: on held-out 24 % of the moving and 34 % of the static short-lived tracks sit within 1 m of the radar. A track
    started there is degenerate: at zero range a few centimetres of position error is any bearing at all, so
    every gate is huge and every hit is weak evidence. Its track score shows it: −5 and −2 at confirmation,
    against 25 to 49 (10th to 90th percentile) for the tracks on labelled objects. M-of-N cannot tell.
 2. **"Static, so plausibly real scenery" (section 13's reading) is only partly right.** For the GNN, half of the static
-   persistent tracks and two thirds of the moving persistent ones are this residue, within 1 m of the radar; for
+   persistent tracks and two thirds of the moving persistent ones are these near-zero-range points, within 1 m of the radar; for
    RadarBench's tracker, 63 % of the static persistent ones sit at the last range bin (28.3 m), where echoes
    from beyond the maximum range may fold in. Both are reported, not counted against the bar.
 3. **Most duplicates look like limbs, not halves of a car.** 1,662 object-frames had an extra track on the object; 30 % of
@@ -3694,6 +3699,33 @@ These checks were made after the scoring and are not part of the bar; the record
 delete an object many metres away across the beam (simulated: a pedestrian 15 m from a car at the same range lost
 their track in every frame). It is now skipped for tracks without angle, in both trackers.
 
+### Sensitivity check: do the scores depend on rounding?
+
+A tracker makes yes/no choices (which track takes this detection? is it inside the gate?), so a change far below any
+measurement error can tip one choice and send a track down another path. To see how much that matters here, a random
+±0.00002° was added to every detection's angle before grouping, with five random seeds, and the held-out recordings
+were run again with today's defaults and with the frozen candidate. This is a check on the scoring above, not a new
+scoring; the recorded numbers and the decision stand.
+
+| held-out | recorded | range over the 5 jittered runs | bar |
+|---|---|---|---|
+| P1, moving short-lived per frame: today | 1.503 | 1.474 to 1.513 | |
+| P1: frozen candidate | 1.046 | 1.036 to 1.047 | |
+| **P1 change** | **−30.4 %** | **−29.3 % to −31.1 %** | −40 %: fails in all 5 |
+| P2, duplicates per object: today | 0.333 | 0.334 to 0.337 | |
+| P2: frozen candidate | 0.191 | 0.190 to 0.191 | |
+| **P2 change** | **−42.8 %** | **−42.9 % to −43.6 %** | −40 %: passes in all 5 |
+| radial velocity bias: today / candidate | −0.006 / +0.004 m/s | −0.006 to −0.004 / +0.004 m/s | |
+| 2-D velocity error: today / candidate | 0.612 / 0.604 m/s | 0.612 to 0.615 / 0.604 m/s | |
+
+**The pass/fail outcomes are robust to it**: all five runs fail P1 and pass every other TI check. Single recordings
+move more: the P1 change of mlms001 ranges from −25 % to −32 % and that of mlms000 from −28 % to −35 %, so do not
+read a few points' difference in one recording as real. Two limits. The jitter tests rounding only; the wider
+uncertainty from having just seven recordings is in the intervals above. And the exam was not jittered: its P1
+change (−41 %) is within about one point of the bar, so that "would pass" could flip.
+
+All runs: `tests/confirmation_retune_sensitivity.json`.
+
 ### Why P1 fell short, and the GNN
 
 On held-out only a quarter of the moving short-lived tracks sit within 1 m of the radar (half on tuning); the
@@ -3726,15 +3758,15 @@ All numbers: `tests/confirmation_retune_results.json`; harness `radarbench.valid
   begin when an object comes back into the camera's labels while its track is still alive. A first-appearance
   time would be more telling; it was not in the bar.
 - **More persistent static tracks** with the candidate (+11 % held-out, +27 % exam). Part of the rise is the
-  residue at the radar (held-out 0.09 → 0.27 per frame within 1 m); the reason was not traced.
+  near-zero-range points (held-out 0.09 → 0.27 per frame within 1 m); the reason was not traced.
 - **The weak-part rule removes real people beside a stronger echo**, and the bar's coverage could not see it (above).
 - **$\alpha$ and $\beta$ are design inputs, not measured error rates.** Nothing here shows that one false track in
   a million is confirmed or one real track in ten is dropped; that would need the density below to be right.
 - **The score's scale rests on `clutter_density` (1e-3) and `pd` (0.9)**, left at their defaults. They are not the
   TI radar's true values (about 9 detections per frame over the measurement space suggests a density several times
   higher), so 13.7 is a textbook threshold on a score whose zero point is only roughly right.
-- **The near-zero-range residue itself is not removed.** 3.2 to 3.8 detections per frame reach both trackers;
-  a minimum-range cut in the processing chain would remove them at the source. That is a change to the chain,
+- **The near-zero-range points themselves are not removed.** 3.2 to 3.8 detections per frame reach both trackers;
+  removing each chirp's mean, or a minimum-range cut, in the processing chain would remove most of them at the source. That is a change to the chain,
   outside this study.
 - **The range-edge tracks** (last range bin, 28.3 m) are counted as scenery; they may be real objects beyond the
   maximum range, folded in.

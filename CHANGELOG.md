@@ -38,11 +38,15 @@ only fix bugs.
 - All of the above are **off by default**. On the held-out TI recordings `confirm_score=13.7, delete_score=-2.3,
   part_range=1.0` cut duplicates per object by 43 % and short-lived moving tracks away from labelled objects by
   30 %; the bar asked for 40 % on both (exam: 30 % and 41 %). The bar's coverage, delay and velocity checks passed,
-  but its coverage counts any nearby track and so could not see the loss of close neighbours above. RadarBench's tracker and the GNN keep their defaults.
-- Found on the way: a fixed near-zero-range residue of the TI radar itself (most likely transmitter leakage and/or a
-  DC offset, not separated) gives 3.2 to 3.8 detections per frame in the first range bin. Most short-lived
+  but its coverage counts any nearby track and so could not see the loss of close neighbours above. RadarBench's tracker and the GNN keep their defaults. The outcome does not hang on rounding: with ±0.00002°
+  of random angle jitter (5 seeds) the two cuts stay at 29-31 % and 43-44 %.
+- Found on the way: the TI recordings give 3.2 to 3.8 detections per frame in the first range bin. The cause is
+  a near-zero-frequency level that changes from chirp to chirp, separately in each receiver, as slow (1/f-type)
+  receiver noise would. A constant offset is ruled out. Leakage is not supported as the main cause, but not
+  excluded without a transmitter-off recording.
+  Most short-lived
   off-object tracks sit there on the tuning recordings (24 % of the moving and 34 % of the static ones on held-out),
-  and so do half of the GNN's persistent "static" tracks on tuning. Removing it belongs in the processing chain
+  and so do half of the GNN's persistent "static" tracks on tuning. Removing them belongs in the processing chain
   (ROADMAP).
 
 ## [0.4.0] - 2026-12-18

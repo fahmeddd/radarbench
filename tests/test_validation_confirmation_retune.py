@@ -101,6 +101,19 @@ def test_stored_close_pairs_show_the_part_rule_loss_and_not_the_score_test():
         RES["ti"]["held_out"]["radarbench_candidate"]["off_moving_short"][0], abs=1e-3)
 
 
+def test_the_decision_does_not_hang_on_rounding():
+    """Stored runs with +-2e-5 deg of angle jitter: P1 fails and everything else passes, for every seed."""
+    runs = json.loads((HERE / "confirmation_retune_sensitivity.json").read_text())["runs"]
+    assert [r["seed"] for r in runs] == [None, 0, 1, 2, 3, 4]
+    recorded = RES["ti"]["held_out"]
+    for name, key in (("today", "radarbench_today"), ("candidate", "radarbench_candidate")):
+        assert runs[0][name]["P1"] == pytest.approx(recorded[key]["off_moving_short"][0], abs=1e-3)
+        assert runs[0][name]["P2"] == pytest.approx(recorded[key]["all"]["duplicates_per_object"][0], abs=1e-3)
+    for r in runs:
+        assert r["failed"] == ["P1_off_moving_short"]
+        assert -0.32 < r["P1_change"] < -0.28 and -0.45 < r["P2_change"] < -0.42
+
+
 @pytest.mark.realdata
 @pytest.mark.slow
 def test_close_pairs_reproduce_on_the_recording_with_the_loss():

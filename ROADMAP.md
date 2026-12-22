@@ -26,8 +26,11 @@ approach, then see [CONTRIBUTING.md](CONTRIBUTING.md).
       short-lived tracks from 1.503 to 1.074 per frame on held-out, without that loss;
     - use **one-to-one coverage** (a track may serve one object only) and a **close-pairs guard** (objects
       with a neighbour under 1 m away must keep their own tracks) in the next bar;
-    - remove the radar's fixed near-zero-range residue in the processing chain (3.2 to 3.8 detections per
-      frame in the first range bin, most likely transmitter leakage and/or a DC offset);
+    - remove the near-zero-range points in the processing chain (3.2 to 3.8 detections per frame in the
+      first range bin). Their cause is
+      a near-zero-frequency level that changes from chirp to chirp, separately in each receiver, as
+      slow (1/f-type) receiver noise would. A constant offset is ruled out. Leakage is not supported
+      as the main cause, but not excluded without a transmitter-off recording;
     - estimate the clutter density from the data instead of a fixed default, and score on labelled
       recordings that have not been seen, with more people walking close together.
 - **Synthetic target injection.** Add a simulated target with exactly known range, speed and
