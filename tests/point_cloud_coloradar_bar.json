@@ -1,0 +1,71 @@
+{
+ "what": "Pass marks for 3-D point clouds from raw data on ColoRadar (docs/validation.md section 17). Written after the two tuning recordings were studied and before any held-out or exam recording was downloaded. The commit time is the record.",
+ "set": "2026-12-21 (CST); the commit time is the record",
+ "split": "tests/point_cloud_coloradar_split.json",
+ "candidate": "radarbench.points3d.points_3d with its default settings, on the raw layout of point_cloud_coloradar.Recording.raw. One setting of everything for all recordings.",
+ "truth": {
+  "lidar": "Ouster OS1-64, the scan nearest in time. A point is 'supported' if a lidar return lies within 0.20 m in range AND 3 deg in azimuth AND 6 deg in elevation of it. Only points inside the lidar's view (elevation within 15 deg of the lidar's level) are judged this way.",
+  "why_these_gates": "Range: one 0.125 m bin, plus 3 cm lidar noise and up to 0.05 s x 1.3 m/s of motion between scan and frame. Azimuth: a quarter of the 12.8 deg beamwidth of 8 antennas half a wavelength apart, which also covers the 1 deg uncertainty of the mount. Elevation: two rows half a wavelength apart have a beamwidth of 1 rad = 57 deg; at the quality limit of 42 dB (about 21 dB of signal to noise over 12 antennas, 10 dB per antenna) the phase between the rows of 8 and 4 antennas has a standard deviation sqrt((1/8 + 1/4) / (2 x 10.5)) = 0.13 rad, or 2.4 deg of elevation; with 2 deg of mount uncertainty, 6 deg is about two standard deviations, or a tenth of the beamwidth.",
+  "nearest_surface_bias": "In a room something is always near: the nearest surface flatters every score. So every score has its chance level, made by changing only the thing under test, and pass rules are on the difference.",
+  "chance": "Support: the same points against the lidar scan of the frame a third of the recording away. Speed: the same points with that other frame's rig velocity. Height: the same point with its elevation mirrored about level, and with its elevation set to level (what a flat, 2-D cloud says). Side: the same point with its azimuth mirrored left-right.",
+  "invisible_to_lidar": "Glass, what lies outside the lidar's view, and radar ghosts (two-bounce echoes) all count as unsupported. The share is therefore an upper bound on false points; the board's own points are scored the same way for comparison. Height claims use a map of all the chosen scans of the recording (5 cm grid), because a single scan does not see the ceiling.",
+  "speed": "The scene is static and the rig moves, so a fixed point must show v_r = -u . v_radar, u = the point's own measured direction, v_radar from the ground-truth poses, lever arm and rotation included. This tests speed and direction together. People moving in the scene count against the score.",
+  "alignment": "Delay 0.11 s, yaw -7.5 deg, pitch 9.0 deg (point_cloud_coloradar.ALIGNMENT), found on the tuning recordings from the lidar and, separately, from Doppler speeds: eight fits (two recordings, two truths, two chains) gave yaw -6.5 to -8.2 and pitch 5.5 to 10.5 deg. For every other recording yaw and pitch are fitted again from the TI BOARD's points against the lidar (never from RadarBench's). If both are within 3 deg of the values above, those values are used; if not, the fitted ones are, and the report says so. Hence the absolute zero of azimuth and elevation is not tested.",
+  "board_frame": "The board's cloud belonging to a raw frame must be found again: board_lag must be highest at 2 frames and at least 0.9 there. If not, stop and report."
+ },
+ "independent_samples": "Blocks of 3 consecutive frames (0.3 s), 40 per recording, evenly spaced over it. Intervals: 95 % bootstrap, 1000 resamples, blocks drawn with replacement within each recording; two chains are always compared on the same draws. Frames and points are never counted as independent. The intervals say nothing about recordings not sampled: there are only two (held-out) and four (exam).",
+ "scored_points": "Range 1 to 12 m. Below 1 m lie the rig and the transmit-receive leakage.",
+ "low": "lower end of the 95 % interval", "high": "upper end of the 95 % interval",
+ "rules": {
+  "pooled": {
+   "support_low": 0.60,
+   "support_minus_chance_low": 0.20,
+   "velocity_median_abs_high": 0.10,
+   "velocity_ok_minus_chance_low": 0.30,
+   "range_bias_abs": 0.10,
+   "range_median_abs_high": 0.15,
+   "range_within_minus_chance_low": 0.10,
+   "height_measured_low": 0.60,
+   "height_minus_mirrored_low": 0.05,
+   "height_minus_level_low": 0.0,
+   "height_speed_minus_mirrored_low": 0.0,
+   "side_minus_mirrored_low": 0.10,
+   "side_speed_minus_mirrored_low": 0.20
+  },
+  "each_recording": {
+   "support": 0.55,
+   "support_minus_chance_low": 0.10,
+   "velocity_median_abs_high": 0.15,
+   "velocity_ok_minus_chance_low": 0.10,
+   "height_minus_mirrored_low": 0.0,
+   "side_minus_mirrored_low": 0.0
+  },
+  "each_band": {
+   "bands": "range 1-4, 4-8, 8-12 m; elevation below -10, -10 to 10, above 10 deg from level; pooled over recordings",
+   "support_minus_chance_low": 0.10,
+   "velocity_median_abs_high": 0.15,
+   "velocity_ok_minus_chance_low": 0.10,
+   "min_points": 200,
+   "too_few": "not judged, and left out of the claim"
+  },
+  "against_the_board": {
+   "why_not_only_matching_lists": "On the tuning recordings the board's settings could be worked out from its output (both CFAR thresholds are 8.0 dB; no clutter removal; the list stops at 160 points), and the TI-style chain then gives 99.5 % of the board's range-Doppler cells and 91 % of its points. That shows that raw samples and board points are understood. It cannot show that points are right, because a chain that is better than the board must differ from it. So there are two parts: the TI-style chain must reproduce the board, and the candidate must be no less accurate and no less complete than the board, against the lidar.",
+   "ti_style_cells_low": 0.95,
+   "ti_style_points_low": 0.80,
+   "ti_style_reverse_low": 0.80,
+   "unsupported_share_difference_high": 0.02,
+   "supported_cells_ratio_low": 0.90,
+   "velocity_median_difference_high": 0.01,
+   "applies": "pooled: the interval ends; each recording: the values themselves",
+   "completeness": "Distinct cells (0.25 m, 1/8 in sin(azimuth), 1/4 in sin(elevation)) per frame that hold a supported point, so that reporting one reflector several times earns nothing.",
+   "buffer": "The board stops at 160 points, which makes it easier to beat. So the same comparison is made with the TI-style chain without that limit, after lowering the candidate's quality limit until both have the same number of unsupported points.",
+   "equal_false_cells_ratio_low": 0.95
+  }
+ },
+ "verdict": "Held-out passes only if every rule passes, pooled, in each recording, and in each judged band. The exam is then scored once with the same rules. A missed rule is reported as missed.",
+ "tuning_scores_for_reference": {
+  "support": "0.772 [0.744, 0.799], chance 0.351; the board 0.686 [0.656, 0.715]",
+  "velocity_median_abs": "0.046 [0.039, 0.056] m/s, chance 0.431; the board 0.065 [0.056, 0.077]",
+  "supported_cells_ratio": "1.14 [1.08, 1.20] against the board; at equal unsupported points 1.04 [1.02, 1.06] against the TI-style chain without the 160-point limit"
+ }
+}

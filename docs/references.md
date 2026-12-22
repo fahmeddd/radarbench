@@ -546,6 +546,16 @@ redistributed with RadarBench; download them from their owners under their own l
 - Ouaknine, Newson, Rebut, Tupin, Pérez (2021). CARRADA dataset: camera and automotive radar with range-angle-Doppler annotations. ICPR 2020 (IEEE, 2021). Data under CC BY-NC-SA 4.0 (github.com/valeoai/carrada_dataset). Used in `radarbench.validation.carrada`.
 - Schellenberger, Shi, Steigleder, Malessa, Michler, Hameyer, Neumann, Lurz, Weigel, Ostgathe, Koelpin (2020). A dataset of clinically recorded radar vital signs with synchronised reference sensor signals. Scientific Data 7, 291. doi:10.1038/s41597-020-00629-5; data doi:10.6084/m9.figshare.12186516 (CC BY 4.0).
 
+## 3-D points from a moving radar
+
+Used in: `radarbench.points3d`, `radarbench.validation.point_cloud_coloradar` and [section 17 of the real-data page](validation.md).
+
+- J. Li and P. Stoica, "Efficient mixed-spectrum estimation with applications to target feature extraction", IEEE Trans.
+  Signal Processing 44(2), 281-295, 1996: the RELAX method (find a wave, subtract it, re-fit the others).
+- A. Kramer, K. Harlow, C. Williams and C. Heckman, "ColoRadar: The direct 3D millimeter wave radar dataset",
+  Int. J. Robotics Research, 2022, arXiv:2103.04510; data at https://arpg.colorado.edu/coloradar/ (Apache-2.0). The authors'
+  reader scripts were read for the file formats; none of their code is included.
+
 ## TI's mmWave chain and OpenRadar (compared with, not copied)
 
 Used in: `radarbench.ti_style`, `radarbench.validation.point_cloud_chain` and
