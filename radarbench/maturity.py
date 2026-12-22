@@ -525,7 +525,8 @@ _ENTRIES = [
         "track score (confirm_score=13.7, delete_score=-2.3) plus a weak-part rule (part_range=1.0): TI held-out "
         "duplicates per object 0.333 to 0.191 (-43 %), off-object moving short-lived tracks 1.50 to 1.05 per frame "
         "(-30 %; the bar asked for -40 %: failed, so they stay opt-in), any-track coverage 0.805 to 0.802, "
-        "radial velocity |error| 0.325 to 0.303 m/s and 2-D 0.612 to 0.604 m/s; exam -30 % / -41 %. "
+        "radial velocity |error| 0.325 to 0.303 m/s and 2-D 0.612 to 0.604 m/s; exam -30 % / -41 % (-39 % with the "
+        "corrected antenna order, a miss). "
         "The weak-part rule removes real people beside a stronger echo, which that coverage cannot see: objects with a "
         "labelled neighbour under 1 m away had their own track in 434 of 516 object-frames on tuning, 283 with the rule "
         "(433 with the score test alone; some lost tracks may have been limbs).",

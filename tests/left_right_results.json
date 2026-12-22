@@ -4941,6 +4941,10 @@
    "final_exam, person+cyclist, reference, points_elsewhere_beyond_bin_0": {
     "old": 2.4126,
     "new": 2.416
+   },
+   "final_exam, person+cyclist, reference, azimuth, signed": {
+    "old_with_sign_turned": -0.3393,
+    "new": -0.3476
    }
   }
  },

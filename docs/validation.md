@@ -3656,7 +3656,7 @@ passes otherwise.
 
 | exam (scored once, after the decision) | today's defaults | frozen candidate | change |
 |---|---|---|---|
-| off-object, moving, short-lived (P1) | 1.30 [1.14, 1.49] | 0.77 [0.62, 0.93] | −41 % (would pass) |
+| off-object, moving, short-lived (P1) | 1.30 [1.14, 1.49] | 0.77 [0.62, 0.93] | −41 % (would pass; −39 %, a miss, with the [corrected antenna order](#sections-13-to-16)) |
 | duplicates per object (P2) | 0.233 [0.155, 0.320] | 0.162 [0.100, 0.234] | −30 % (would fail) |
 | off-object, static, persistent | 1.09 [0.96, 1.22] | 1.37 [1.25, 1.51] | +27 % |
 | coverage: people / cyclists / cars | 0.787 / 0.968 / 0.731 | 0.798 / 0.975 / 0.735 | |
@@ -3742,8 +3742,8 @@ scoring; the recorded numbers and the decision stand.
 **The pass/fail outcomes are robust to it**: all five runs fail P1 and pass every other TI check. Single recordings
 move more: the P1 change of mlms001 ranges from −25 % to −32 % and that of mlms000 from −28 % to −35 %, so do not
 read a few points' difference in one recording as real. Two limits. The jitter tests rounding only; the wider
-uncertainty from having just seven recordings is in the intervals above. And the exam was not jittered: its P1
-change (−41 %) is within about one point of the bar, so that "would pass" could flip.
+uncertainty from having just seven recordings is in the intervals above. The exam's P1 change (−41 %) is within about
+one point of the bar. Jittered later, [it does flip](#sections-13-to-16): −39 % to −42 %, on both sides of the limit.
 
 All runs: `tests/confirmation_retune_sensitivity.json`.
 
@@ -4604,7 +4604,8 @@ The default, root-MUSIC, did not move, but some of the others did:
 The work stopped there. **The project owner then accepted the new numbers, after seeing them.** That is a decision made after the result, not a pass of the original rule. The reasons:
 this entry *reports* real-data scores and does not claim them; what it does claim, that the ports give their libraries' answers, still holds on the same 246 pair frames
 (8,364 of 8,364 comparisons); and by the bar's own rule still no ported method becomes the default. `tests/angle_ports_results.json` now holds the new numbers with the old ones beside
-them, and the test compares with the new ones at the same 1e-4. No other entry was changed this way.
+them, and the test compares with the new ones at the same 1e-4. One figure in another entry moves with them, because it comes from the same scores:
+in "separating objects closer than a beamwidth" (beta), ESPRIT goes from 0.79 to 0.78. No other entry was changed this way.
 
 ### Why reading a line of antennas from the other end changes some methods
 
@@ -4680,7 +4681,8 @@ Six runs with each order (one plain, five with 0.00002° of random jitter). The 
 **In 312 of 313 compared scores the two ranges overlap** (at four decimals), azimuth errors compared by size. The exception is in section 13: tracks per object on the held-out recording mlms000, 1.0850 in all six old runs and 1.0861
 in all six new ones. By the rule that one counts as changed; its stored value was not replaced.
 
-Two stored tracker numbers had to change, both coverages of section 10: the cyclist's (0.958 → 0.957) and, with the priority settings, the car's (0.383 → 0.384).
+Two stored tracker scores had to change beyond the track rows of section 5, both coverages of section 10: the cyclist's (0.958 → 0.957) and, with the priority settings, the car's
+(0.383 → 0.384). The pedestrian and cyclist track rows of section 5, and the cyclist's interval and track count in section 10, were replaced as the pass rule allows.
 
 ### Sections 13 to 16
 
@@ -4697,7 +4699,8 @@ Two stored tracker numbers had to change, both coverages of section 10: the cycl
   (`RADARBENCH_RUN_LONG=1`) fail until that is decided. The full list is in `tests/left_right_results.json`.
 * **Section 16 (points at 0 m):** the same scores before the tracker (points at 0 m, found, range, azimuth, radial velocity), the same verdicts.
 
-In the stored results of sections 15 and 16 only the signs of the signed azimuth medians were turned round.
+In the stored results of sections 15 and 16 only the signs of the signed azimuth medians were turned round. A real run gives the same values within the pass rule's 0.001°, except one, which misses it for the reason
+given under section 15: the TI-style chain on the exam's people and cyclists together, stored as −0.339°, comes out as −0.348°. It was left as stored, like the other scores beyond the rule.
 
 ### The 3-hour GNN comparison was not run again
 
@@ -4749,7 +4752,7 @@ order only.
 | single-target filters ported from FilterPy vs FilterPy 2.0.0 (stable as a verified port) | simulation, TI AWR1843 77 GHz | 0 mismatches in 4,400 outputs (60,000 steps) and 28,098 real steps (fixed noise), worst 2.6e-10; RadarBench's own EKF, IMM and alpha-beta equal to FilterPy where the maths is the same |
 | per-detection error bars vs camera truth, held-out (RMS of error / error bar; 1 = honest) | TI AWR1843 77 GHz | range 1.00, Doppler 1.32 (was 180 and 2,406); 93 % and 97 % within two error bars; people over-, cars under-covered |
 | filter position / radial / 2-D velocity error vs camera, held-out single objects, fixed noise (reported, not claimed) | TI AWR1843 77 GHz | 0.38 m / 0.27 m/s / 0.60 m/s for every filter (raw detections 0.41 m / 0.28 m/s; chance 8.2 m / 2.7 m/s / 3.1 m/s); default unchanged (no evidence for a switch) |
-| track confirmation by track score + weak-part rule vs today's defaults, held-out (beta, opt-in: bar missed) | TI AWR1843 77 GHz | duplicates per object −43 %, off-object moving short-lived tracks −30 % (bar −40 % each; exam −30 % / −41 %); velocity 0.30 m/s radial, 0.60 m/s 2-D, unchanged; the weak-part rule loses real people beside a stronger echo (own track 434 → 283 of 516 close-pair object-frames, tuning) |
+| track confirmation by track score + weak-part rule vs today's defaults, held-out (beta, opt-in: bar missed) | TI AWR1843 77 GHz | duplicates per object −43 %, off-object moving short-lived tracks −30 % (bar −40 % each; exam −30 % / −41 %, or −39 % with the corrected antenna order); velocity 0.30 m/s radial, 0.60 m/s 2-D, unchanged; the weak-part rule loses real people beside a stronger echo (own track 434 → 283 of 516 close-pair object-frames, tuning) |
 | raw data to points, step by step, vs OpenRadar's re-creation of TI's chain (with its defects repaired) | simulation, TI AWR1843 77 GHz | FFTs, TDM correction, angle FFT and x, y, z agree within 1e-6 or better |
 | the same points as the TI-style chain, held-out (beta) | TI AWR1843 77 GHz | **no**: 17 % of RadarBench's points and 85 % of the TI-style ones have a partner (bar 90 %); in simulation 99.6–100 % |
 | point error vs camera, held-out: RadarBench / TI-style (beta) | TI AWR1843 77 GHz | range 0.20 / 0.22 m, azimuth 1.5 / 1.5°, radial velocity 0.29 / 0.31 m/s (all classes pooled; cars alone miss the limits); height not tested |
