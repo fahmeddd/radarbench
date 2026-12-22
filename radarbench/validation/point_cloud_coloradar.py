@@ -736,21 +736,6 @@ def agreement(collected: list, n_boot: int = N_BOOT) -> dict:
 
 # ------------------------------------------------------------------------------------- why the speed check is weak
 
-def mirrored_speed_power(rec: Recording, collected: dict) -> dict:
-    """How much the predicted speed of a height claim changes when its elevation is mirrored about level (m/s, median), and
-    the share of claims where it changes by more than twice :data:`V_OK`. If the rig is carried level the change is near
-    zero, and the bar's "speed minus mirrored" rule cannot tell a right height from a wrong one."""
-    p = Table([collected], "radarbench", candidate_quality_db())
-    v = np.array([rec.radar_velocity(k) for _, k in rec.frames])[p["frame"].astype(int)]
-    gap = np.abs(np.sum((direction(p["az"], p["el"]) - direction(p["az"], 2 * LEVEL_DEG - p["el"])) * v, axis=1))
-    out = {}
-    for name, side in (("up", 1), ("down", -1)):
-        k = p["claim_el"] == side
-        out[name] = {"claims": int(k.sum()), "median_change_mps": float(np.median(gap[k])),
-                     "share_above_0.2": float(np.mean(gap[k] > 2 * V_OK))}
-    return out
-
-
 def self_fitted_speed(rec: Recording, collected: dict) -> dict:
     """The speed errors again, with the rig's velocity fitted per frame to the radar's **own** points (robust least
     squares, frames with at least 20 points) instead of taken from the poses. Not a truth: it shows how much of the error
@@ -772,6 +757,85 @@ def self_fitted_speed(rec: Recording, collected: dict) -> dict:
     ok = np.isfinite(fit)
     return {"median_abs_pose_mps": float(np.median(np.abs(p["ev"][ok]))),
             "median_abs_self_fitted_mps": float(np.median(np.abs(fit[ok])))}
+
+
+def _speeds(rec: Recording, collected: dict, chain: str):
+    """The table of one recording, its unit directions, their mirror images about level, and the measured speeds."""
+    p = Table([collected], chain, candidate_quality_db() if chain == "radarbench" else None)
+    u = direction(p["az"], p["el"])
+    m = direction(p["az"], 2 * LEVEL_DEG - p["el"])
+    pose = np.array([rec.radar_velocity(k) for _, k in rec.frames])[p["frame"].astype(int)]
+    return p, u, m, p["ev"] - np.sum(u * pose, axis=1), pose
+
+
+def prechecks(paths) -> dict:
+    """The bar's checks of the truth, per recording: board frames matched at each lag, and the mount fitted again from the
+    board's own points."""
+    out = {}
+    for path in paths:
+        rec = Recording(path)
+        lag = board_lag(rec, step=1)
+        a, _ = fit_alignment(rec)
+        near = max(abs(a.yaw_deg - ALIGNMENT.yaw_deg), abs(a.pitch_deg - ALIGNMENT.pitch_deg)) <= 3
+        out[rec.seq] = {"board_lag_share": {str(k): v for k, v in lag.items()}, "fitted_yaw_deg": a.yaw_deg,
+                        "fitted_pitch_deg": a.pitch_deg, "tuning_alignment_kept": near,
+                        "passed": max(lag, key=lag.get) == BOARD_LAG and lag[BOARD_LAG] >= 0.9}
+    return out
+
+
+def range_error_medians(collected: list, n_boot: int = N_BOOT) -> dict:
+    """Median |range error| along the line of sight per chain, over all judged points and over those within 0.4 m, with the
+    same two medians against another moment's scan (chance). The bar's rule was scored on the 0.4 m version."""
+    out = {}
+    for chain, q in (("radarbench", candidate_quality_db()), ("board", None)):
+        t = Table(collected, chain, q)
+        w = draws(t, n_boot)
+        fov = t["in_fov"] > 0
+        res = {}
+        for name, col in (("", "los"), ("chance_", "los_chance")):
+            res[f"{name}all"] = median_abs(t, t[col], fov, w)
+            res[f"{name}within_0.4m"] = median_abs(t, t[col], fov & (np.abs(t[col]) < 0.4), w)
+        out[chain] = res
+    return out
+
+
+def speed_check_of_heights(recs: list, collected: list, n_boot: int = N_BOOT) -> dict:
+    """The bar's two "speed minus mirrored" rules taken apart: how far mirroring moves the predicted speed, the gain on the
+    claims where it moves by more than twice :data:`V_OK`, and the gain with a slightly different truth alignment."""
+    data = [_speeds(r, c, "radarbench") for r, c in zip(recs, collected)]
+    t = Table(collected, "radarbench", candidate_quality_db())
+    w = draws(t, n_boot)
+    u, m, vr, pose = (np.concatenate([d[i] for d in data]) for i in (1, 2, 3, 4))
+    gap = np.abs(np.sum((u - m) * pose, axis=1))
+
+    def gain(v, mask):
+        a, b = (np.abs(vr + np.sum(x * v, axis=1)) < V_OK for x in (u, m))
+        return ratio(t.sums(a.astype(float) - b, mask), t.sums(1.0, mask), w)
+
+    def velocity(**change):
+        from dataclasses import replace
+
+        out = []
+        for r, d in zip(recs, data):
+            old = r.alignment
+            r.alignment = replace(old, **{k: getattr(old, k) + v for k, v in change.items()})
+            r.__dict__.pop("radar_mount", None)
+            out.append(np.array([r.radar_velocity(k) for _, k in r.frames])[d[0]["frame"].astype(int)])
+            r.alignment = old
+            r.__dict__.pop("radar_mount", None)
+        return np.concatenate(out)
+
+    shifted = {f"{k} {v:+g}": velocity(**{k: v}) for k, v in (
+        ("yaw_deg", -3.0), ("yaw_deg", 3.0), ("pitch_deg", -3.0), ("pitch_deg", 3.0), ("delay_s", -0.05), ("delay_s", 0.05))}
+    out = {}
+    for name, side in (("up", 1), ("down", -1)):
+        k = t["claim_el"] == side
+        strong = k & (gap > 2 * V_OK)
+        out[name] = {"claims": int(k.sum()), "median_change_mps": float(np.median(gap[k])), "gain": gain(pose, k),
+                     "claims_change_above_0.2": int(strong.sum()), "blocks_change_above_0.2": len(np.unique(t.group[strong])),
+                     "gain_change_above_0.2": gain(pose, strong),
+                     "gain_if_alignment_changes": {n: gain(v, k) for n, v in shifted.items()}}
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ the verdict

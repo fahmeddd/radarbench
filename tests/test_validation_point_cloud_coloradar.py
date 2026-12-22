@@ -52,25 +52,26 @@ def test_one_held_out_recording():
     assert a["board_cells_found"]["value"] > 0.98 and a["board_points_found"]["value"] > 0.85 > 0.2 > a["chance"]
 
 
+def same(a, b, where):
+    if isinstance(b, dict):
+        assert set(a) == set(b), where
+        for k in b:
+            same(a[k], b[k], f"{where}/{k}")
+    elif isinstance(b, list):
+        for i, (x, y) in enumerate(zip(a, b)):
+            same(x, y, f"{where}[{i}]")
+    elif isinstance(b, (int, float)) and not isinstance(b, bool):
+        assert a == pytest.approx(b, abs=max(2e-3, 2e-3 * abs(b)), nan_ok=True), where
+    else:
+        assert a == b, where
+
+
 @pytest.mark.realdata
 @pytest.mark.skipif(not LONG, reason="set RADARBENCH_RUN_LONG=1 (about 13 minutes)")
 @pytest.mark.parametrize("role", ["tuning", "held_out"])
 def test_every_stored_number(role):
     paths = _need(cr.split()["roles"][role])
     got = cr.evaluate([cr.collect(p, rec_index=i) for i, p in enumerate(paths)])
-
-    def same(a, b, where):
-        if isinstance(b, dict):
-            assert set(a) == set(b), where
-            for k in b:
-                same(a[k], b[k], f"{where}/{k}")
-        elif isinstance(b, list):
-            for i, (x, y) in enumerate(zip(a, b)):
-                same(x, y, f"{where}[{i}]")
-        elif isinstance(b, (int, float)) and not isinstance(b, bool):
-            assert a == pytest.approx(b, abs=max(2e-3, 2e-3 * abs(b)), nan_ok=True), where
-        else:
-            assert a == b, where
 
     same(got, RESULTS[role]["scores"], role)
     failed = [v[0] for v in cr.judge(got) if not v[1]]
@@ -79,12 +80,16 @@ def test_every_stored_number(role):
 
 @pytest.mark.realdata
 @pytest.mark.skipif(not LONG, reason="set RADARBENCH_RUN_LONG=1 (about a minute per recording)")
-def test_why_the_speed_check_of_heights_missed():
-    """Held-out: mirroring a height changes the predicted speed by less than the check's own 0.1 m/s tolerance, and most of
-    the speed error is common to all points of a frame."""
-    for p in _need(cr.split()["roles"]["held_out"]):
-        rec, c = cr.Recording(p), cr.collect(p)
-        for side in cr.mirrored_speed_power(rec, c).values():
-            assert side["median_change_mps"] < cr.V_OK
-        s = cr.self_fitted_speed(rec, c)
+def test_the_speed_check_of_heights_and_the_other_after_the_fact_numbers():
+    """Held-out: the bar's checks of the truth, the range error with and without the 0.4 m cut, and the two speed rules taken
+    apart, as stored; and most of the speed error is common to all points of a frame."""
+    paths = _need(cr.split()["roles"]["held_out"])
+    recs = [cr.Recording(p) for p in paths]
+    c = [cr.collect(p, rec_index=i) for i, p in enumerate(paths)]
+    want = RESULTS["held_out_after_scoring"]
+    same(cr.prechecks(paths), want["prechecks"], "prechecks")
+    same(cr.range_error_medians(c), want["range_error_medians"], "range")
+    same(cr.speed_check_of_heights(recs, c), want["speed_check_of_heights"], "speed")
+    for rec, one in zip(recs, c):
+        s = cr.self_fitted_speed(rec, one)
         assert s["median_abs_self_fitted_mps"] < 0.03 < 0.05 < s["median_abs_pose_mps"]

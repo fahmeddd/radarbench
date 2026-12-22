@@ -164,7 +164,8 @@ def test_committed_results_match_the_verdict():
 
     r = json.loads((Path(__file__).parent / "point_cloud_coloradar_results.json").read_text())["rounds"]
     assert list(r) == ["1"]
-    assert set(r["1"]) == {"candidate_commit", "tuning", "held_out"}
+    assert set(r["1"]) == {"candidate_commit", "tuning", "held_out", "held_out_after_scoring"}
+    assert all(v["passed"] for v in r["1"]["held_out_after_scoring"]["prechecks"].values())
     for name, n_failed in (("tuning", 0), ("held_out", 1)):
         verdict = cr.judge(r["1"][name]["scores"])
         failed = [v[0] for v in verdict if not v[1]]

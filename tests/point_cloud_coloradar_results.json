@@ -4056,6 +4056,229 @@
       }
      }
     }
+   },
+   "held_out_after_scoring": {
+    "note": "Computed after the held-out scores were known. No rule, limit or score uses them. The prechecks are asked for by the bar; the scoring run made them too, but they were not stored then.",
+    "prechecks": {
+     "2_23_2021_edgar_classroom_run0": {
+      "board_lag_share": {
+       "0": 0.2735,
+       "1": 0.2727,
+       "2": 0.9984,
+       "3": 0.2742,
+       "4": 0.2656
+      },
+      "fitted_yaw_deg": -7.6102,
+      "fitted_pitch_deg": 9.1469,
+      "tuning_alignment_kept": true,
+      "passed": true
+     },
+     "2_23_2021_edgar_army_run5": {
+      "board_lag_share": {
+       "0": 0.2536,
+       "1": 0.2826,
+       "2": 0.9978,
+       "3": 0.2782,
+       "4": 0.2525
+      },
+      "fitted_yaw_deg": -7.3594,
+      "fitted_pitch_deg": 7.0819,
+      "tuning_alignment_kept": true,
+      "passed": true
+     }
+    },
+    "range_error_medians": {
+     "radarbench": {
+      "all": {
+       "value": 0.1756,
+       "ci": [
+        0.1444,
+        0.2267
+       ]
+      },
+      "within_0.4m": {
+       "value": 0.0994,
+       "ci": [
+        0.0943,
+        0.1046
+       ]
+      },
+      "chance_all": {
+       "value": 1.6912,
+       "ci": [
+        1.4501,
+        1.8913
+       ]
+      },
+      "chance_within_0.4m": {
+       "value": 0.1824,
+       "ci": [
+        0.1718,
+        0.1948
+       ]
+      }
+     },
+     "board": {
+      "all": {
+       "value": 0.2497,
+       "ci": [
+        0.2125,
+        0.3167
+       ]
+      },
+      "within_0.4m": {
+       "value": 0.1215,
+       "ci": [
+        0.1167,
+        0.1264
+       ]
+      },
+      "chance_all": {
+       "value": 1.8597,
+       "ci": [
+        1.6212,
+        2.1182
+       ]
+      },
+      "chance_within_0.4m": {
+       "value": 0.1932,
+       "ci": [
+        0.1854,
+        0.2033
+       ]
+      }
+     }
+    },
+    "speed_check_of_heights": {
+     "up": {
+      "claims": 3393,
+      "median_change_mps": 0.0612,
+      "gain": {
+       "value": 0.0533,
+       "ci": [
+        -0.0105,
+        0.1106
+       ]
+      },
+      "claims_change_above_0.2": 364,
+      "blocks_change_above_0.2": 35,
+      "gain_change_above_0.2": {
+       "value": -0.0714,
+       "ci": [
+        -0.2879,
+        0.2174
+       ]
+      },
+      "gain_if_alignment_changes": {
+       "yaw_deg -3": {
+        "value": 0.0584,
+        "ci": [
+         -0.0116,
+         0.1175
+        ]
+       },
+       "yaw_deg +3": {
+        "value": 0.038,
+        "ci": [
+         -0.0153,
+         0.0909
+        ]
+       },
+       "pitch_deg -3": {
+        "value": 0.028,
+        "ci": [
+         -0.0334,
+         0.0857
+        ]
+       },
+       "pitch_deg +3": {
+        "value": 0.0637,
+        "ci": [
+         0.0008,
+         0.124
+        ]
+       },
+       "delay_s -0.05": {
+        "value": 0.0091,
+        "ci": [
+         -0.051,
+         0.0634
+        ]
+       },
+       "delay_s +0.05": {
+        "value": 0.0781,
+        "ci": [
+         0.0198,
+         0.1346
+        ]
+       }
+      }
+     },
+     "down": {
+      "claims": 1750,
+      "median_change_mps": 0.0582,
+      "gain": {
+       "value": 0.0651,
+       "ci": [
+        0.009,
+        0.1244
+       ]
+      },
+      "claims_change_above_0.2": 157,
+      "blocks_change_above_0.2": 28,
+      "gain_change_above_0.2": {
+       "value": 0.2357,
+       "ci": [
+        0.0814,
+        0.3667
+       ]
+      },
+      "gain_if_alignment_changes": {
+       "yaw_deg -3": {
+        "value": 0.072,
+        "ci": [
+         0.0029,
+         0.1387
+        ]
+       },
+       "yaw_deg +3": {
+        "value": 0.0429,
+        "ci": [
+         -0.0128,
+         0.1008
+        ]
+       },
+       "pitch_deg -3": {
+        "value": 0.0629,
+        "ci": [
+         -0.0025,
+         0.1311
+        ]
+       },
+       "pitch_deg +3": {
+        "value": 0.064,
+        "ci": [
+         0.0036,
+         0.125
+        ]
+       },
+       "delay_s -0.05": {
+        "value": 0.0897,
+        "ci": [
+         0.034,
+         0.1506
+        ]
+       },
+       "delay_s +0.05": {
+        "value": 0.0171,
+        "ci": [
+         -0.0333,
+         0.0729
+        ]
+       }
+      }
+     }
+    }
    }
   }
  }

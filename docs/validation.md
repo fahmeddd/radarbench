@@ -4123,7 +4123,9 @@ This is a different job from section 15's. There the radar stood still and looke
 moves and everything else stands still, so nothing may be removed for "not moving".
 
 **Outcome: beta stays.** The held-out recordings passed 61 of the 62 rules written beforehand and missed one. By those same
-rules the final exam was therefore not opened.
+rules the final exam was therefore not opened. The count alone is not strong evidence: all 62 rules had passed on the tuning
+recordings, and most limits are loose (a surface at 60 % of points, for example, where tuning gave 77 %). Read the numbers and their
+chance levels, not the count.
 
 ### What had to be learnt about the files (two tuning recordings only)
 
@@ -4197,14 +4199,26 @@ reflector per cell were also tried; neither helped enough to keep.
 |---|---|---|---|
 | points with a lidar surface there | **0.82** [0.77, 0.87] | 0.74 [0.70, 0.78] | 0.29 |
 | speed error, median | **0.061 m/s** [0.051, 0.074] | 0.081 [0.071, 0.094] | 0.39 |
-| range error along the line of sight, median | 0.10 m [0.09, 0.10] | 0.12 [0.12, 0.13] | see below |
+| range error along the line of sight, median, **all** judged points | 0.18 m [0.14, 0.23] | 0.25 [0.21, 0.32] | 1.69 |
+| the same, only points within 0.4 m of the surface (the version the rule was scored on) | 0.10 m [0.09, 0.10] | 0.12 [0.12, 0.13] | 0.18 |
 | unsupported points per frame | 12.4 [8.7, 16.9] | 17.9 [14.8, 21.5] | |
 | distinct surface cells found per frame | 39.5 [35.9, 42.6] | 39.9 [36.5, 43.2] | |
 | points claiming to be 12° or more **above** level: surface there | **0.79** [0.74, 0.85] | 0.68 [0.64, 0.72] | 0.60 mirrored, 0.61 level |
 | points claiming to be 12° or more **below** level: surface there | **0.80** [0.74, 0.85] | 0.62 [0.57, 0.66] | 0.50 mirrored, 0.72 level |
 
-The range error uses only points within 0.4 m of the surface seen in that direction; 53 % [47, 59] of points are within 0.2 m of it
-(chance 9 %). The rest mostly see something else than the first surface, or are wrong.
+**The range error needs care.** The rule asked for a median whose interval ends below 0.15 m. It was scored only on points within
+0.4 m of the surface seen in that direction, and then it passes. **Over all judged points it would miss** (upper end 0.23 m). The 0.4 m
+cut was in the scoring code committed before any held-out recording was opened, but the bar's text does not mention it. The cut
+also makes chance look good: points beside another moment's scan give 0.18 m with the cut and 1.69 m without. A number with no cut:
+53 % [47, 59] of points are within 0.2 m of the surface (chance 9 %). The rest mostly see something else than the first surface,
+or are wrong.
+
+**The bar's checks of the truth.** Computed and stored after scoring; no score depends on the values below, only on whether they pass.
+
+| recording | board points on a Doppler peak, two frames later (other lags) | mount fitted again from the board's points | kept the tuning values? |
+|---|---|---|---|
+| `edgar_classroom_run0` | 99.8 % (27 %) | yaw −7.6°, pitch 9.1° | yes, within 3° of −7.5° and 9.0° |
+| `edgar_army_run5` | 99.8 % (25 to 28 %) | yaw −7.4°, pitch 7.1° | yes |
 
 * **Against the board** (same blocks): the unsupported share is 8.2 points lower [6.1, 10.3]; surface cells found 0.99 times the board's
   [0.96, 1.02]; median speed error 0.020 m/s lower [0.014, 0.026]. Without the board's 160-point limit and at equal numbers
@@ -4225,13 +4239,19 @@ Looking for the reason afterwards:
 
 * Doppler sees height only through the rig's **vertical** motion. If the rig is carried level, a point and its mirror image predict
   the same speed. On the held-out recordings mirroring changed the predicted speed by 0.06 m/s (median), less than the 0.1 m/s
-  the check allows; on the tuning recordings by 0.11 to 0.15 m/s. So the rule could hardly have told right from wrong here.
+  the check allows; on the tuning recordings by 0.11 to 0.15 m/s. So the rule could probably not tell right from wrong here.
+* That is not the whole story. The same rule **passed** for points below level (0.065 [0.009, 0.124]), on the same recordings and
+  with an equally small change of speed (0.058 m/s, against 0.061 above).
 * The truth is no better than that. When the rig's velocity is fitted to the radar's own points instead of taken from the poses, the
   median speed error falls from about 0.06 to 0.016 m/s. Most of the error is common to all points of a frame, as an error of the
   pose-derived velocity would be. (This is a diagnosis, not a score: the fit uses the points it judges.)
-* In the few held-out points where mirroring does change the speed by more than 0.2 m/s (3 to 17 %), heights above level did
-  **not** fit better than mirrored ones. Those are moments of abrupt motion, where the pose-derived velocity is probably
-  worst, but this was not shown.
+* Where mirroring does change the speed by more than 0.2 m/s, the check has power, and heights above level still did **not** fit
+  better than mirrored ones: −0.07 [−0.29, 0.22] on 364 points in 35 blocks. Below level they did: +0.24 [0.08, 0.37] on 157 points in 28
+  blocks. Those are moments of abrupt motion, where the pose-derived velocity may be worst, but this was not shown.
+* **Neither speed rule settles height.** Both hang on small details of the truth. The rule for points below level, which passed, has its
+  lower end close to 0 and fails if the mount's yaw is changed by +3° (−0.013) or its pitch by −3° (−0.003), or the delay by +0.05 s
+  (−0.033); with −3° of yaw it only just holds (0.003). The rule for points above level, which missed, would pass with +3° of pitch
+  (0.001) or +0.05 s (0.020). The evidence for height is the comparison with the lidar.
 
 The rule was badly designed. It was still the rule, so the result is a miss, and the rule was not rewritten afterwards. The
 second held-out set and the exam (outdoors and a motion-capture hall) are **still unopened** for a better-designed bar.

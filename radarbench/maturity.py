@@ -455,17 +455,21 @@ _ENTRIES = [
         "Second test (21 Dec 2026, docs/validation.md section 17, bar tests/point_cloud_coloradar_bar.json): the opt-in chain "
         "points3d.points_3d on ColoRadar, a TI AWR1843 carried through static surroundings, against a lidar, the rig's motion "
         "and the board's own points. Held-out (2 recordings): 61 of 62 rules met, one missed, so the final exam was not "
-        "opened. A lidar surface within 0.2 m, 3 deg and 6 deg at 0.82 [0.77, 0.87] of points (the board 0.74, chance 0.29); "
+        "opened (all 62 passed on tuning and most limits are loose, so the count alone is not strong evidence). A lidar surface within 0.2 m, 3 deg and 6 deg at 0.82 [0.77, 0.87] of points (the board 0.74, chance 0.29); "
         "median speed error 0.061 m/s [0.051, 0.074] (the board 0.081, chance 0.39); a surface at the stated height for 0.79 of points "
         "above and 0.80 below level (mirrored 0.60 and 0.50, flat 0.61 and 0.72). ti_style_points with the board's settings gives back 92 % of the "
         "board's own points (chance 7 %).",
         to_prove="A bar whose check of heights by Doppler speed can tell right from wrong: the missed rule (heights above level must fit "
-                 "the speed better than mirrored ones) gained 0.05 [-0.01, 0.11], on recordings where the rig was carried too level to "
-                 "decide it. Then the second held-out set and the final exam (outdoors, motion-capture hall), both still "
+                 "the speed better than mirrored ones) gained 0.05 [-0.01, 0.11]. The rig was probably carried too level to decide it (mirroring changes the speed by 0.06 m/s), "
+                 "but where mirroring changes it by more than 0.2 m/s, heights above level still did not fit better (-0.07 [-0.29, 0.22]; "
+                 "below level +0.24 [0.08, 0.37]), and the same rule passed below level, narrowly, with an equally small change (0.058 "
+                 "m/s). Then the second held-out set and the final exam (outdoors, motion-capture hall), both still "
                  "unopened. The absolute zero of azimuth and elevation (a corner reflector at a measured place). An independent "
                  "review.",
         scope="Range, azimuth and radial velocity of single moving people and cyclists, 77 GHz TDM-MIMO FMCW, two "
-              "transmitters and a horizontal line of virtual antennas. Cars, trucks and buses are reported, not claimed.",
+              "transmitters and a horizontal line of virtual antennas. Cars, trucks and buses are reported, not claimed. "
+              "points_3d (opt-in): 3-D points of static surroundings, 1 to 12 m away, from a radar carried at walking pace; one TI "
+              "AWR1843 board (3 x 4 antennas) on one rig.",
         bar="tests/point_cloud_bar.json: (a) every deterministic step within its tolerance (met); (b) 95 % of points "
             "partnered in simulation (met) and 90 % on real data (not met); (c) accuracy against the camera: no worse than "
             "the TI-style chain (met), and within 0.5 m, 3 deg and 0.5 m/s (passes pooled; people and cyclists together also "
