@@ -427,7 +427,8 @@ class RadarPipeline:
         tones = np.exp(2j * np.pi * pos[:, None] * np.arange(n) / n)
         if not chirp.complex_adc:
             tones = np.stack([tones.real, tones.imag])     # a real tone's phase matters: keep both quadratures
-        g = wf.range_compress(remove_chirp_offset(tones, order), self.range_window, s.range_fft_size)
+        # the plain FMCW range FFT: a subclass's own may expect one row per chirp of a whole frame
+        g = FMCW.range_compress(chirp, remove_chirp_offset(tones, order), self.range_window, s.range_fft_size)
         g = (g * self._offset_gain)[..., bins]
         self._near_zero = {"last": int(2.5 * cell) if n >= 16 else -1, "bins": bins, "cell": cell, "pos": pos,
                            "tones": g if chirp.complex_adc else None}
