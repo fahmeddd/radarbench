@@ -62,5 +62,19 @@
  },
  "reported_always": ["range", "azimuth", "radial velocity"],
  "stop_and_report": ["a stable claim misses its original limit", "a public default changes for users outside this helper", "the computing time looks like more than 6 hours"],
- "not_run": "The 3-hour comparison of the GNN port with Stone Soup (test_port_equals_stonesoup_everywhere)."
+ "not_run": "The 3-hour comparison of the GNN port with Stone Soup (test_port_equals_stonesoup_everywhere).",
+ "amendment_1": {
+  "set": "2026-12-22, after the miss below was known; the rule above is left as it was written",
+  "missed": "The bar as first written was missed on one point: the angle ports' stored held-out and pair numbers did not come back within 1e-4 (test_full_held_out_and_pairs_reproduce_the_headline_numbers).",
+  "accepted_afterwards": "The project owner accepted the new numbers after seeing them. This is a change made after the result, not a pass of the original rule.",
+  "why": "The entry reports real-data scores and does not claim them. What it claims, equality with the reference libraries, still holds on the same 246 pair frames: 8,364 of 8,364 comparisons. The samples are bit-identical; some methods read the line of antennas from one end.",
+  "change": "tests/angle_ports_results.json takes the corrected-order real-data numbers; the reproduction tolerance stays 1e-4, against the new values. The old numbers are kept beside them there and in section 18.",
+  "scope": "Only the Angle ports entry. Every other stable claim keeps the original rule."
+ },
+ "simulation_of_the_read_order": {
+  "set": "2026-12-22, before the simulation was run",
+  "question": "Is either read order better on average, or is the change on the recordings (Min-Norm 0.130 to 0.443 of pairs) particular to them?",
+  "design": "8 antennas half a wavelength apart, 27 snapshots, two sources of independent random complex signals, separation uniform 3 to 9 deg, centre uniform -30 to 30 deg, SNR 10 and 20 dB, 2000 trials each. Each method answers the same samples with the array listed left to right and right to left. Score: both angles within 3 deg and at least half the true separation apart. Cases: equal ideal channels; the channel phases left on the board (the zigzag of section 6); and random channel phases of 10 deg, drawn anew in every trial.",
+  "decision": "An order is called better only if the 95 % interval of the paired difference of resolved shares leaves out 0 in the ideal and in the random-phase case, at both SNRs, with the same sign. Otherwise the change is described as particular to the recordings."
+ }
 }
