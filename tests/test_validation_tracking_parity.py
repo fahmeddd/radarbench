@@ -56,8 +56,9 @@ def test_carrada_parity_fails_on_people_coverage():
 @pytest.mark.skipif(not all(n in GSEQ for n in ("2019_04_09_pms1000", "2019_04_09_bms1000", "2019_04_09_cms1000")),
                     reason="Gao et al. raw ADC recordings not present")
 def test_ti_parity_and_ground_plane_grouping():
-    want_cov = {"2019_04_09_pms1000": (0.987, 0.607, 0.987, 0.998), "2019_04_09_bms1000": (0.958, 0.343, 0.964, 0.979),
+    want_cov = {"2019_04_09_pms1000": (0.987, 0.607, 0.987, 0.998), "2019_04_09_bms1000": (0.957, 0.343, 0.964, 0.979),
                 "2019_04_09_cms1000": (0.297, 0.049, 0.670, 0.809)}
+    # bms1000: 0.958 before the antenna order was corrected; rounding alone gives either (section 18)
     for rec, (c_ours, c_ss, c_ours_xy, c_ss_xy) in want_cov.items():
         sd = GSEQ[rec]
         ours = TS.ti_scores(sd, G.ROBUST_TRACKER)

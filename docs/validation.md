@@ -740,9 +740,8 @@ needs no sign flip; and the label x axis must be negated to match the azimuth
 this check computes.
 
 *Correction (22 December 2026).* The last point is not a property of the labels, which are positive to the right. This check's waveform listed the
-antennas from left to right, while the board has them from right to left. The code is corrected ([section 18](#18-left-and-right-a-mirror-in-our-own-antenna-list-corrected));
-**the tables in sections 5, 6 and 9 to 16 are still from the old order**, in which a positive azimuth means *left*. Range and radial velocity of
-detections do not depend on it.
+antennas from left to right, while the board has them from right to left. The code is corrected ([section 18](#18-left-and-right-a-mirror-in-our-own-antenna-list-corrected)), and on this
+page a positive azimuth means *right*. Range and radial velocity of detections do not depend on it.
 
 ### Scoring, and the chance level
 
@@ -762,15 +761,20 @@ removes most of the object).
 
 | sequence | what | found | chance | range error | angle error | velocity error (moving frames) | velocity sign right |
 |---|---|---|---|---|---|---|---|
-| pedestrian *(conventions fitted here)* | detections | 100 % | 22 % | −0.19 m | −1.9° | −0.03 m/s (spread 0.36), 521 frames | 94 % |
-| | tracks | 100 % | 20 % | −0.17 m | −1.9° | +0.02 m/s (spread 0.40) | 93 % |
-| cyclist *(held out)* | detections | 79 % | 0.4 % | +0.40 m | −1.3° | +0.04 m/s (spread 0.36), 569 frames | 97 % |
-| | tracks | 77 % | 0.2 % | +0.34 m | −0.7° | +0.00 m/s (spread 0.51) | 97 % |
-| car *(held out)* | detections | 91 % | **46 %** | +0.43 m | +3.5° | not meaningful (55 frames) | 71 % |
+| pedestrian *(conventions fitted here)* | detections | 100 % | 22 % | −0.19 m | +1.9° | −0.03 m/s (spread 0.36), 521 frames | 94 % |
+| | tracks | 99 % | 20 % | −0.16 m | +1.9° | +0.02 m/s (spread 0.41) | 94 % |
+| cyclist *(held out)* | detections | 79 % | 0.4 % | +0.40 m | +1.3° | +0.04 m/s (spread 0.36), 569 frames | 97 % |
+| | tracks | 77 % | 0.1 % | +0.36 m | +0.6° | +0.07 m/s (spread 0.54) | 98 % |
+| car *(held out)* | detections | 91 % | **46 %** | +0.43 m | −3.5° | not meaningful (55 frames) | 71 % |
 
 *Error = radar minus camera truth, median; "spread" = median absolute
 deviation. With a tighter gate (±0.75 m, ±5°) the pedestrian's chance level
-drops to 10 % and it is still found in 100 % of frames.*
+drops to 10 % and it is still found in 100 % of frames. The tracks rows were run again with the corrected antenna order, at the
+settings they were recorded with (per-peak error bars, no iteration guard).*
+
+**A narrow pass at today's default settings.** The evidence test asks for the right velocity sign in at least 90 % of moving frames. For the walker's
+ungrouped tracks the share is **0.906**. With the old antenna order it was 0.923, but that is not a real drop: with 0.00002° of random jitter on the azimuths the
+old order gives 0.902 to 0.923 and the new one 0.904 to 0.912. Either order passes by less than one point in some runs. The detections themselves stand at 0.944 in both.
 
 What this shows:
 
@@ -823,14 +827,14 @@ frame with the label 7 s away.
 
 | method | pedestrian found | median error | spread (MAD) | cyclist found | median error |
 |---|---|---|---|---|---|
-| Bartlett (the default), FFT, beamscan | 100 % | −1.9° | 0.8° | 77–78 % | −1.3° |
-| MVDR | 100 % | −1.8° | 0.9° | 77 % | −1.1° |
-| MUSIC, root-MUSIC | 100 % | −1.9° | 0.8° | 78 % | −1.3° |
-| IAA | 100 % | −1.9° | 0.8° | 78 % | −1.2° |
-| ESPRIT, unitary ESPRIT | 100 % | **−2.9°** | 0.6–0.7° | 77–78 % | **−2.0°** |
+| Bartlett (the default), FFT, beamscan | 100 % | +1.9° | 0.8° | 77–78 % | +1.3° |
+| MVDR | 100 % | +1.8° | 0.9° | 77 % | +1.1° |
+| MUSIC, root-MUSIC | 100 % | +1.9° | 0.8° | 78 % | +1.3° |
+| IAA | 100 % | +1.9° | 0.8° | 78 % | +1.2° |
+| ESPRIT, unitary ESPRIT | 100 % | **+2.9°** | 0.6–0.7° | 77–78 % | **+2.0°** |
 | *chance* | *16 %* | | | *2 %* | |
 
-All nine agree with the camera. The shared −1.3 to −1.9° is the camera and radar
+All nine agree with the camera. The shared +1.3 to +1.9° is the camera and radar
 not pointing exactly the same way. **This proves accuracy, not resolution:** each
 scene holds one object, so separating two objects closer than a beamwidth (the
 selling point of MUSIC and ESPRIT) is still checked only in simulation.
@@ -850,11 +854,11 @@ to the cyclist recording:
 
 | cyclist, held out | Bartlett median | ESPRIT median | gap |
 |---|---|---|---|
-| uncalibrated | −1.31° | −2.04° | 0.73° |
-| calibrated on the pedestrian | +0.76° | +0.86° | **0.10°** |
+| uncalibrated | +1.31° | +2.04° | 0.73° |
+| calibrated on the pedestrian | −0.76° | −0.86° | **0.10°** |
 
 (The calibration also absorbs the pedestrian recording's camera-to-radar offset,
-so the cyclist's own small offset is left over as a shared +0.8°.)
+so the cyclist's own small offset is left over as a shared −0.8°.)
 
 While building this we also fixed the estimator itself: it averaged
 `steering / snapshot`, which lets the *weakest* snapshots (small denominators)
@@ -891,6 +895,8 @@ tracker ignored their range, which happened to hide the problem above. With the
 bug fixed, the default `"member"` grouping tells the tracker "a few cm" and it
 drops the person in 1 frame in 5 and the cyclist in 2 of 3. That is why
 `"spread"` became the default.*
+
+*The track tables of this section are from the old antenna order. Run again with the corrected one they give the same picture (section 18).*
 
 **Everything at its defaults** (default pipeline, `cluster_detections()` defaults, the
 tracker settings `run_chain` uses), scored where the detector saw the object. *Tracks off
@@ -2488,6 +2494,9 @@ bit for bit (better than the 1e-6 the bar allowed), so there was nothing to inve
 | RadarScenes 10 + 100, ground-plane grouping | 2 (4 radars each) | 18,672 scans | 300,615 | 0 / 0 / 0 / 0 / 0 | 0 | 0 |
 | **total** | | **55,692** | **964,546** | **0 / 0 / 0 / 0 / 0** | **0** | **0** |
 
+*The three TI recordings in this table were compared with the old, mirrored antenna order. [Section 18](#the-3-hour-gnn-comparison-was-not-run-again) says
+what was checked with the corrected one.*
+
 So every score (coverage, chance level, tracks per object, false tracks, GOSPA, velocity error, and their
 intervals) came out identical to Stone Soup's, not just to within rounding: the score dictionaries are
 equal key by key.
@@ -2516,7 +2525,7 @@ recording, intervals over 1-s blocks; default grouping, then ground-plane groupi
 | pedestrian (pms1000) | GNN port | 0.607 [0.467, 0.730] (0.12) | 1.08 | 5.23 | 0.998 [0.993, 1.000] (0.31) | 3.46 | −0.05 [−0.14, 0.07] |
 | pedestrian (pms1000) | RadarBench | 0.987 [0.964, 0.999] (0.30) | 1.06 | 1.60 | 0.987 [0.964, 0.999] (0.30) | 0.80 | −0.03 [−0.13, 0.09] |
 | cyclist (bms1000) | GNN port | 0.343 [0.223, 0.472] (0.01) | 1.13 | 5.80 | 0.979 [0.956, 0.994] (0.01) | 4.20 | +0.04 [−0.13, 0.21] |
-| cyclist (bms1000) | RadarBench | 0.958 [0.915, 0.986] (0.00) | 1.08 | 2.15 | 0.964 [0.925, 0.990] (0.01) | 1.40 | +0.02 [−0.15, 0.22] |
+| cyclist (bms1000) | RadarBench | 0.957 [0.914, 0.985] (0.00) | 1.07 | 2.14 | 0.964 [0.925, 0.990] (0.01) | 1.40 | +0.02 [−0.15, 0.22] |
 | car (cms1000) | GNN port | 0.049 [0.000, 0.114] (0.04) | 1.00 | 5.39 | 0.809 [0.697, 0.902] (0.33) | 4.24 | +0.44 [−0.69, 0.68] (38 frames) |
 | car (cms1000) | RadarBench | 0.297 [0.209, 0.400] (0.14) | 1.04 | 1.98 | 0.670 [0.572, 0.764] (0.19) | 1.10 | +0.45 [−0.64, 0.59] (38 frames) |
 
@@ -3657,7 +3666,7 @@ passes otherwise.
 **Decision: failed.** On held-out every check passed except P1: the moving short-lived tracks fell by 30 %, not
 40 %. The options stay **opt-in**; RadarBench's tracker keeps its defaults (`Tracker()` and
 `raw_adc_awr1843.ROBUST_TRACKER` unchanged), and so does the GNN. The exam shows the same picture the other way
-round (P1 −41 %, P2 −30 %). The coverage, time-to-confirm and velocity checks passed, but they could not see a
+round (P1 −41 %, P2 −30 %; with the corrected antenna order P1 is −39 %, a miss, and [rounding decides which](#sections-13-to-16)). The coverage, time-to-confirm and velocity checks passed, but they could not see a
 real cost of the weak-part rule, described next. One recording did lose coverage even by the bar's own measure:
 the short car recording cm1s000 fell from 0.653 to 0.587 (88 frames, too few to move the pooled figure).
 
@@ -4290,7 +4299,7 @@ The rule was: no new default if any stable evidence, golden file or documented o
 TDM-MIMO waveform and the GNN port (its TI recordings). Their evidence tests were run with the option as default, and only the third-exam CFAR test failed.
 **Not run that way:** the six full-data CFAR re-runs (the second exam among them) and the longest GNN comparison, so their numbers may change too.
 The detections themselves change in every frame: on the pedestrian recording of section 5 from 17.2 to 7.8 per frame, on the cyclist's from 20.1 to 10.5.
-The scores on the labelled person and cyclist do not: found 100 % and 79 %, range −0.19 and +0.40 m, azimuth −1.9° and −1.3°, radial velocity −0.03 and
+The scores on the labelled person and cyclist do not: found 100 % and 79 %, range −0.19 and +0.40 m, azimuth +1.9° and +1.3°, radial velocity −0.03 and
 +0.04 m/s, identical to three decimals. The GNN's coverage there is also identical, and its GOSPA (a single error for missed, false and misplaced tracks) falls from 5.2 to 0.8 and 5.8 to 1.2 m.
 
 So the option is **off by default**: `PipelineSettings(chirp_offset="mean")` turns it on. Pulsed and CW radars refuse it, because there a constant is
@@ -4556,43 +4565,151 @@ Machine-readable copy: `tests/left_right_bar.json`.
 
 The TI file and serial-port readers and `ti_style` read positions from the waveform or from TI's list, and needed no change.
 
-### What came out, and why the work stopped
+### What came out
 
 **The mirror itself behaves as it should.** On the 20 recordings of section 12, with two chains (32,776 frames, 782,412 detections): the same detections in every
 frame, range, radial velocity and SNR equal to the last bit, azimuth mirrored within 0.00006°. Twelve detections are exceptions, all within
 0.4° of ±90°, where the two ends of the search are the same direction for this array (equal power within 1e-7 dB). CFAR never sees an antenna position: the range-Doppler
 cubes and the false-alarm counts of a sample of frames are identical.
 
-**One stable claim missed its limit.** For the angle ports the rule asks the stored held-out and pair numbers to come back within 1e-4. They do for the
-default, root-MUSIC (0.7642 of pairs separated, 1.4178° median error, unchanged), but not for some others:
+| stable entry | what the evidence test asks | old order | new order | met |
+|---|---|---|---|---|
+| processing chain, cyclist's detections | found ≥ 75 %; medians: range < 1 m, azimuth < 3°, radial velocity < 0.15 m/s | 79 %, +0.40 m, −1.3°, +0.04 m/s | 79 %, +0.40 m, +1.3°, +0.04 m/s | yes |
+| the same, cyclist's tracks | the same | 82 %, +0.38 m, −2.1°, −0.07 m/s | 81 %, +0.37 m, +2.5°, −0.02 m/s | yes |
+| peak grouping, TDM-MIMO model: walker's detections | the same, found ≥ 95 % | 100 %, −0.19 m, −1.9°, −0.03 m/s | 100 %, −0.19 m, +1.9°, −0.03 m/s | yes |
+| the same, walker's tracks | the same; right velocity sign ≥ 90 % | 100 %, −0.12 m, −1.7°, −0.08 m/s; 0.923 | 100 %, −0.18 m, +1.6°, −0.07 m/s; **0.906** | yes, **narrowly** ([section 5](#5-the-full-chain-on-raw-adc-data-ti-awr1843-77-ghz-car-radar)) |
+| angle finding, nine methods | < 3° (ESPRIT 3.5°) | −1.8 to −2.9° | +1.8 to +2.9° | yes |
+| channel calibration | ESPRIT's gap above 0.4° before, below 0.25° after | 0.73° → 0.10° | 0.73° → 0.10° | yes |
+| angle ports | stored real-data numbers within 1e-4 | | | **missed**, see below |
+| GNN port, TI coverage (three recordings, two groupings) | to three decimals | 0.607, 0.343, 0.049; 0.998, 0.979, 0.809 | the same | yes |
+| GNN port against Stone Soup, walker | equal to the last bit | equal | equal | yes |
+| single-target filters, held-out | stored medians within 0.1 %, same decision | | position 0.38 m, radial velocity 0.27 m/s, as before | yes |
 
-| both angles of a pair within 3° | old order | new order |
+### The point where the pass rule was missed, and what was decided afterwards
+
+The rule asked the angle ports' stored held-out and pair numbers to come back within 1e-4. **They did not, so the bar as first written was missed on this point.**
+The default, root-MUSIC, did not move, but some of the others did:
+
+| ported or own method | single: median \|error\|, old → new | pairs: both within 3°, old → new | pairs: median error of the speed, old → new |
+|---|---|---|---|
+| root-MUSIC (default) | 1.42° → 1.42° | 0.764 → 0.764 | +0.03 → +0.03 m/s |
+| ESPRIT, total least squares | 1.49° → 1.49° | 0.659 → 0.659 | +0.03 → +0.03 m/s |
+| ESPRIT, least squares (doatools) | 1.49° → 1.49° | 0.728 → **0.618** | +0.03 → +0.03 m/s |
+| ESPRIT, least squares (RadarBench) | 1.48° → 1.48° | 0.789 → 0.785 | +0.02 → +0.03 m/s |
+| Min-Norm | 1.49° → 1.54° | 0.130 → **0.443** | +0.03 → +0.03 m/s |
+| CML | 1.53° → 1.55° | 0.655 → 0.655 | +0.03 → +0.03 m/s |
+| AML | 1.45° → 1.46° | 0.655 → 0.650 | +0.03 → +0.03 m/s |
+| WSF | 1.58° → 1.58° | 0.655 → 0.655 | +0.03 → +0.03 m/s |
+
+The work stopped there. **The project owner then accepted the new numbers, after seeing them.** That is a decision made after the result, not a pass of the original rule. The reasons:
+this entry *reports* real-data scores and does not claim them; what it does claim, that the ports give their libraries' answers, still holds on the same 246 pair frames
+(8,364 of 8,364 comparisons); and by the bar's own rule still no ported method becomes the default. `tests/angle_ports_results.json` now holds the new numbers with the old ones beside
+them, and the test compares with the new ones at the same 1e-4. No other entry was changed this way.
+
+### Why reading a line of antennas from the other end changes some methods
+
+Nothing about the echoes changed: the samples are identical. Listing the antennas from the other end reverses the order in which a method sees them. A method that treats both ends alike
+must give the same directions. One that leans on one end need not.
+
+**Methods that treat both ends alike.** A beam scan adds up all eight antennas; a sum does not care about order. MVDR and MUSIC use the
+whole covariance matrix or the whole noise subspace. Total-least-squares and unitary ESPRIT share the error between both halves of the array. These gave the same answers, to rounding.
+
+**Min-Norm leans on one antenna.** Of all weight vectors \(\mathbf w\) that ignore the targets (that lie in the noise subspace), it takes the shortest one whose *first* weight is 1:
+
+$$
+\min_{\mathbf w}\ \lVert\mathbf w\rVert^2 \quad\text{with}\quad w_1 = 1, \qquad \mathbf w \perp \text{signal subspace} .
+$$
+
+Read from the other end, a different antenna is number 1, and the weights are different.
+
+**Least-squares ESPRIT leans on one half.** It splits the array into antennas 1 to 7 and 2 to 8. An echo reaches the second part with a fixed extra phase, so
+their signal subspaces \(\mathbf E_1, \mathbf E_2\) are tied by a small matrix \(\boldsymbol\Psi\) whose eigenvalues give the angles:
+
+$$
+\mathbf E_1 \boldsymbol\Psi \approx \mathbf E_2 .
+$$
+
+Least squares treats \(\mathbf E_1\) as exact and puts all the error on \(\mathbf E_2\). From the other end the two swap. With one target the angle is the
+same both ways; with two and noise it is not.
+
+**Smaller causes.** The doatools grid includes −90° but not +90°, which moves its grid answers by up to 0.0008°. AML, CML and WSF search numerically from a starting point and end in
+another local optimum in a few frames.
+
+### Is one order better? A simulation
+
+The design was fixed before it was run (`tests/left_right_bar.json`): two equal targets 3 to 9° apart, 8 antennas, 27 snapshots, 2,000 trials per case, both orders
+on the *same* samples (`benchmarks/read_order_study.py`). Share of pairs with both angles within 3°, left to right / right to left, and the difference with its 95 % interval:
+
+| channels | SNR | Min-Norm | ESPRIT, least squares (doatools) | root-MUSIC, TLS ESPRIT |
+|---|---|---|---|---|
+| ideal | 10 dB | 0.895 / 0.903, +0.008 [−0.007, 0.023] | 0.964 / 0.968, +0.004 [−0.006, 0.014] | identical |
+| ideal | 20 dB | 0.997 / 0.999, +0.002 [−0.001, 0.004] | 1.000 / 1.000 | identical |
+| random phase errors, 10° | 10 dB | 0.811 / 0.810, −0.001 [−0.020, 0.019] | 0.929 / 0.929, 0.000 [−0.014, 0.014] | identical |
+| random phase errors, 10° | 20 dB | 0.939 / 0.931, −0.007 [−0.021, 0.007] | 0.969 / 0.970, +0.001 [−0.008, 0.010] | identical |
+| the board's own phase pattern | 10 dB | 0.800 / 0.780, −0.020 [−0.039, −0.002] | 0.928 / 0.921, −0.007 [−0.022, 0.008] | identical |
+| the board's own phase pattern | 20 dB | 0.972 / 0.971, −0.001 [−0.011, 0.009] | 0.993 / 0.993, 0.000 [−0.005, 0.005] | identical |
+| *added afterwards:* the board's unequal channel strengths | 10 dB | **0.295 / 0.733** | 0.861 / 0.889 | identical |
+| *added afterwards:* the board's unequal channel strengths | 20 dB | **0.264 / 0.925** | 0.958 / 0.944 | identical |
+
+**Neither order is better on average.** With ideal channels or random errors the two orders tie, for every method tried. They have to: if nothing favours one end, neither end can win. (One of
+AML's differences, +0.005 [0.001, 0.009] with random phases at 20 dB, just leaves out zero; it does not at 10 dB or with ideal channels, so it does not count by the rule set beforehand.) Single answers do
+differ, in up to 20 % of the trials for Min-Norm; they differ both ways equally often.
+
+**Min-Norm's jump is particular to this board.** Its channels are not equally strong: the blind fit of section 11 needs gains of 1.68 and 1.61 for channels 4 and 8 and 0.96 to 1.23 for the rest. Put those strengths into
+the simulation, and Min-Norm goes from 0.26 to 0.93 when the list is turned round. Turn the *strengths* round as well, and the advantage changes sides (0.94 to 0.26). So the jump on the recordings
+says something about which channels of one board are weak. **It is not an improvement of the method**, and a board with other weak channels could lose as much. This case was
+added after the first results, to look for the cause; it is an explanation, not a test set beforehand.
+
+**ESPRIT's drop is not explained.** 0.728 to 0.618 on 246 frames of 18 object pairs (intervals 0.50 to 0.85 and 0.43 to 0.74) is more than any simulated case shows (at most 0.03 either way). It may come from these particular pairs.
+
+### RadarBench's own Tracker: no effect beyond rounding
+
+Six runs with each order (one plain, five with 0.00002° of random jitter). The full list is in `tests/left_right_results.json`. Examples, plain run and [range of the six]:
+
+| score | old order | new order |
 |---|---|---|
-| root-MUSIC (default) | 0.764 | 0.764 |
-| ESPRIT, total least squares | 0.659 | 0.659 |
-| ESPRIT, least squares (doatools) | 0.728 | **0.618** |
-| Min-Norm | 0.130 | **0.443** |
-| AML | 0.655 | 0.650 |
+| walker, ungrouped: right velocity sign | 0.923 [0.902, 0.923] | 0.906 [0.904, 0.912] |
+| walker, ungrouped: radial velocity error | −0.08 [−0.08, +0.01] m/s | −0.07 [−0.07, +0.07] m/s |
+| cyclist, ungrouped: size of the azimuth error | 2.07° [1.46, 2.75] | 2.49° [1.96, 2.50] |
+| cyclist, section 10: coverage | 0.958 [0.957, 0.958] | 0.957 [0.957, 0.958] |
+| section 14, held-out: moving short-lived tracks per frame, today | 1.503 [1.474, 1.513] | 1.533 [1.481, 1.533] |
+| section 14, held-out: change with the candidate (bar −40 %) | −30 % [−31, −29] | −32 % [−32, −30] |
+| section 14, held-out: radial velocity, median \|error\| | 0.325 [0.325, 0.327] m/s | 0.324 [0.324, 0.326] m/s |
+| section 16, held-out: tracks off every object per frame | 5.05 [5.03, 5.07] | 5.09 [5.05, 5.09] |
 
-*Why.* The samples are identical; only the end from which the array is read has changed. Some methods treat the two ends differently. Least-squares ESPRIT
-splits the array into two overlapping parts \(\mathbf E_1, \mathbf E_2\) and solves
+**In 312 of 313 compared scores the two ranges overlap** (at four decimals), azimuth errors compared by size. The exception is in section 13: tracks per object on the held-out recording mlms000, 1.0850 in all six old runs and 1.0861
+in all six new ones. By the rule that one counts as changed; its stored value was not replaced.
 
-$$
-\mathbf E_1 \boldsymbol\Psi \approx \mathbf E_2 ,
-$$
+The only stored tracker number that had to change is the cyclist's coverage in section 10 (0.958 → 0.957).
 
-which puts all the error on \(\mathbf E_2\). Read from the other end, the parts swap and the error is put on the other one. With perfect data nothing
-changes; with real data the answer does. Total least squares shares the error between both and stays the same. Min-Norm fixes the weight of the *first* antenna to 1, so it depends on
-which antenna is first. The doatools search grid includes −90° but not +90°, which moves its answers by up to 0.0008°.
+### Sections 13 to 16
 
-So this is not a fault of the correction, and the ports still equal their libraries (8,364 comparisons on the 246 real pair frames, 0 mismatches). By the bar's
-own rule no ported method would become the default. But the limit was written down beforehand and it is missed, so **the work stopped here**: no stored number was replaced and no limit
-changed. `test_full_held_out_and_pairs_reproduce_the_headline_numbers` fails until this is decided.
+* **Section 13 (error bars), held-out:** range and radial velocity numbers identical (RMS of error over error bar 1.00 and 1.32), azimuth 1.19 as before; still passes its bar.
+* **Section 14 (track confirmation):** the decision is the same: the candidate fails P1 on held-out and passes the rest, in all six runs. On the exam, scored for information,
+  the candidate's P1 change was −41 % (a pass) with the old order and is −39 % (a miss) with the new. Six runs of each order give −39 to −42 % and −39 to −41 %, around the limit of −40 %: rounding decides it, as section 14 warned. The exam's
+  overall result, a miss because of P2, is the same in all twelve runs. The stored exam scores were left as they were.
+* **Section 15 (raw data to points):** RadarBench's own points give the same scores (held-out: found 98.8 %, range 0.20 m, azimuth 1.51°, radial velocity 0.29 m/s). The steps still agree with the reference
+  within tolerance. **Two scores moved more than the 0.002 the pass rule allows**: the held-out share of TI-style points with a partner, 0.854 → 0.858, and the
+  TI-style chain's found share for exam cyclists, 0.858 → 0.853. The cause is known. That chain's last angle bin means +90° and −90° at once and is always reported as −90°, whichever way the antennas
+  are listed; 265 of its 43,797 points sit there, and they are the only ones not mirrored. In five frames a cyclist at 83° on the right had been "found" by such a point only because the picture was mirrored. No verdict
+  changes (bar 90 %, still missed). These two were **not** accepted and the stored scores were left as they were, so the full held-out re-run in `tests/test_validation_point_cloud.py`
+  (`RADARBENCH_RUN_LONG=1`) fails on the partner share.
+* **Section 16 (points at 0 m):** the same scores before the tracker (points at 0 m, found, range, azimuth, radial velocity), the same verdicts.
 
-**Met before the stop** (limits as they were): the processing chain, peak grouping, the TDM-MIMO model, angle finding and channel calibration. **Not yet checked with the new
-order:** the filters' real-data part, the GNN port's TI scores, and sections 10 and 13 to 16. RadarBench's own Tracker was run six times with the new order on
-the walker and the cyclist (ungrouped detections), and met the processing chain's limits every time; the six runs with the old order are missing, so the rule for it is not decided. A trial made before the correction shows why six runs are needed: on 300 frames of the cyclist its median azimuth error went from
-0.66° to 1.85° and its median radial velocity error from +0.07 to −0.12 m/s, and jitter of 0.00002° alone gave 0.64° to 1.42° and −0.02 to +0.09 m/s. Their numbers above, and the signs of the azimuth errors in sections 5, 6, 11, 15 and 16, are still from the old order.
+In the stored results of sections 15 and 16 only the signs of the signed azimuth medians were turned round.
+
+### The 3-hour GNN comparison was not run again
+
+Section 10's comparison of the GNN port with Stone Soup covers CARRADA, RadarScenes and three TI recordings. CARRADA and RadarScenes do not use this antenna list. **Its TI part (5,386 of 55,692 frames) was scored with the
+old order.** Does that matter? What was checked with the new order:
+
+* the port against live Stone Soup on the walker, frame by frame: equal to the last bit;
+* the coverage of both trackers on all three TI recordings with both groupings: the same three decimals as before, for each;
+* 30 frames of real detections and their mirror image through the port: the same tracks, positions mirrored within 0.00001 m, radial velocity within 0.00001 m/s. Not exactly, because Stone Soup and the port both take slopes with a
+  small step in one direction (+x).
+
+So any change is of the size of rounding in the scores. This does **not** bound the bit-for-bit claim for the other five TI runs: on those, equality with Stone Soup is shown for the old
+order only.
 
 ---
 
@@ -4613,11 +4730,11 @@ the walker and the cyclist (ungrouped detections), and met the processing chain'
 | heart rate at rest, 20 s windows vs ECG | clinical 24 GHz CW | 91 % within ±5 /min, MAE 1.8 /min, no 2x errors |
 | beat-to-beat intervals at rest vs ECG | clinical 24 GHz CW | RMSE 60 ms (13–105 ms per person), 92 % within 50 ms |
 | breathing rate vs a thoracic-impedance reference (no firm truth) | clinical 24 GHz CW | agrees within ±2 /min in 93 % of windows |
-| full chain on raw ADC: pedestrian found vs camera truth | TI AWR1843 77 GHz | 100 % (chance 22 %), range −0.19 m, angle −1.9° |
-| full chain on raw ADC: cyclist found (held out) | TI AWR1843 77 GHz | 79 % (chance 0.4 %), range +0.40 m, angle −1.3° |
+| full chain on raw ADC: pedestrian found vs camera truth | TI AWR1843 77 GHz | 100 % (chance 22 %), range −0.19 m, angle +1.9° |
+| full chain on raw ADC: cyclist found (held out) | TI AWR1843 77 GHz | 79 % (chance 0.4 %), range +0.40 m, angle +1.3° |
 | Doppler vs labelled range rate, moving frames | TI AWR1843 77 GHz | median +0.04 / −0.03 m/s, sign right 94–97 % |
 | tracker radial velocity vs labelled range rate | TI AWR1843 77 GHz | median +0.02 / +0.00 m/s; 5–6 tracks per object without grouping |
-| nine angle methods vs camera azimuth (same detections) | TI AWR1843 77 GHz | all within −1.1 to −2.9°; pedestrian 100 % found (chance 16 %) |
+| nine angle methods vs camera azimuth (same detections) | TI AWR1843 77 GHz | all within +1.1 to +2.9°; pedestrian 100 % found (chance 16 %) |
 | ESPRIT vs Bartlett, held-out calibration | TI AWR1843 77 GHz | gap 0.73° uncalibrated, 0.10° calibrated |
 | tracks per walking person, all defaults (grouped first) | TI AWR1843 77 GHz | 1.2 (5.5 ungrouped), tracked 100 %, 5.6 tracks off the object per frame, velocity −0.03 m/s |
 | noise averaging measured from the maps | CARRADA 77 GHz | 23–24 looks on all 8 sequences |

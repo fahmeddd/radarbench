@@ -174,3 +174,25 @@ def test_coloradar_the_same_board_numbered_from_right_to_left():
     assert n > 1000 and share < 0.35
     x = cr.waveform().base.positions[:, 0]
     assert np.all(np.diff(x) > 0)      # left to right for conjugated phases
+
+
+def test_stored_comparison_of_both_orders():
+    """``left_right_results.json``: detections keep range, speed and found share and flip azimuth; the walker's narrow pass is
+    a pass; of the tracker scores one does not overlap, as section 18 says."""
+    res = json.loads((HERE / "left_right_results.json").read_text())
+    for name, v in res["sections_5_and_6"].items():
+        if name.endswith("/detections"):
+            assert all(v[q]["old"] == v[q]["new"] for q in ("found", "range_error_median", "velocity_error_median"))
+            assert v["angle_error_median"]["old"] == -v["angle_error_median"]["new"]
+    walker = res["sections_5_and_6"]["pms1000/raw/tracks, today's defaults"]["velocity_sign_agrees"]
+    assert 0.90 <= walker["new_range"][0] <= walker["new"] < 0.91
+
+    def flags(d):
+        if isinstance(d, dict):
+            if "ranges_overlap" in d:
+                yield d["ranges_overlap"]
+            for v in d.values():
+                yield from flags(v)
+    assert list(flags(res)).count(False) == 1
+    held = res["section_14"]["held_out"]["failed_checks"]
+    assert held["old"] == held["new"] == [["P1_off_moving_short"]] * 6

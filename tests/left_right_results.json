@@ -1,0 +1,5485 @@
+{
+ "what": "Scores with the old (left to right) and the corrected (right to left) antenna order; docs/validation.md section 18, rule in tests/left_right_bar.json. A range spans one run as it is and five with 0.00002 deg of random azimuth jitter. Ranges are compared at the four decimals shown. Azimuth errors are given as computed: old ones have the opposite sign.",
+ "sections_5_and_6": {
+  "pms1000/raw/detections": {
+   "found": {
+    "old": 1.0,
+    "new": 1.0
+   },
+   "range_error_median": {
+    "old": -0.1925,
+    "new": -0.1925
+   },
+   "angle_error_median": {
+    "old": -1.9159,
+    "new": 1.9159
+   },
+   "velocity_error_median": {
+    "old": -0.026,
+    "new": -0.026
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9443,
+    "new": 0.9443
+   }
+  },
+  "pms1000/raw/tracks, today's defaults": {
+   "found": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0
+    ],
+    "new_range": [
+     1.0,
+     1.0
+    ],
+    "ranges_overlap": true
+   },
+   "range_error_median": {
+    "old": -0.1155,
+    "new": -0.182,
+    "old_range": [
+     -0.1776,
+     -0.1084
+    ],
+    "new_range": [
+     -0.182,
+     -0.1079
+    ],
+    "ranges_overlap": true
+   },
+   "angle_error_median": {
+    "old": -1.6673,
+    "new": 1.6111,
+    "old_range": [
+     -1.9073,
+     -1.6269
+    ],
+    "new_range": [
+     1.5662,
+     1.6901
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.0754,
+    "new": -0.07,
+    "old_range": [
+     -0.0766,
+     0.0062
+    ],
+    "new_range": [
+     -0.07,
+     0.0722
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9232,
+    "new": 0.906,
+    "old_range": [
+     0.9021,
+     0.9232
+    ],
+    "new_range": [
+     0.904,
+     0.9117
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_on_object_mean": {
+    "old": 7.2363,
+    "new": 7.2553,
+    "old_range": [
+     7.1669,
+     7.2744
+    ],
+    "new_range": [
+     7.1848,
+     7.2654
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_frame": {
+    "old": 18.0795,
+    "new": 18.1489,
+    "old_range": [
+     18.028,
+     18.2228
+    ],
+    "new_range": [
+     17.9955,
+     18.3796
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "pms1000/raw/tracks, recorded settings": {
+   "found": {
+    "old": 0.9966,
+    "new": 0.9933,
+    "old_range": [
+     0.9955,
+     0.9966
+    ],
+    "new_range": [
+     0.9922,
+     0.9966
+    ],
+    "ranges_overlap": true
+   },
+   "range_error_median": {
+    "old": -0.1724,
+    "new": -0.1644,
+    "old_range": [
+     -0.1792,
+     -0.1567
+    ],
+    "new_range": [
+     -0.1732,
+     -0.1644
+    ],
+    "ranges_overlap": true
+   },
+   "angle_error_median": {
+    "old": -1.879,
+    "new": 1.9311,
+    "old_range": [
+     -1.9893,
+     -1.8147
+    ],
+    "new_range": [
+     1.8077,
+     1.9785
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.0217,
+    "new": 0.0221,
+    "old_range": [
+     0.0008,
+     0.0867
+    ],
+    "new_range": [
+     0.0221,
+     0.0591
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9268,
+    "new": 0.9382,
+    "old_range": [
+     0.9247,
+     0.9421
+    ],
+    "new_range": [
+     0.9306,
+     0.9399
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_on_object_mean": {
+    "old": 5.5431,
+    "new": 5.4513,
+    "old_range": [
+     5.4121,
+     5.5431
+    ],
+    "new_range": [
+     5.3785,
+     5.5454
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_frame": {
+    "old": 13.327,
+    "new": 13.2688,
+    "old_range": [
+     13.1904,
+     13.3841
+    ],
+    "new_range": [
+     13.2632,
+     13.4457
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "pms1000/grouped/detections": {
+   "found": {
+    "old": 1.0,
+    "new": 1.0
+   },
+   "range_error_median": {
+    "old": -0.1872,
+    "new": -0.1872
+   },
+   "angle_error_median": {
+    "old": -1.9258,
+    "new": 1.9258
+   },
+   "velocity_error_median": {
+    "old": -0.0501,
+    "new": -0.0501
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9463,
+    "new": 0.9463
+   }
+  },
+  "pms1000/grouped/tracks, today's defaults": {
+   "found": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0
+    ],
+    "new_range": [
+     1.0,
+     1.0
+    ],
+    "ranges_overlap": true
+   },
+   "range_error_median": {
+    "old": -0.1982,
+    "new": -0.1993,
+    "old_range": [
+     -0.2015,
+     -0.1982
+    ],
+    "new_range": [
+     -0.2005,
+     -0.1992
+    ],
+    "ranges_overlap": true
+   },
+   "angle_error_median": {
+    "old": -1.8971,
+    "new": 1.9039,
+    "old_range": [
+     -1.9097,
+     -1.8962
+    ],
+    "new_range": [
+     1.8792,
+     1.9083
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.0118,
+    "new": -0.0118,
+    "old_range": [
+     -0.0118,
+     -0.0095
+    ],
+    "new_range": [
+     -0.0118,
+     -0.0095
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9251,
+    "new": 0.9232,
+    "old_range": [
+     0.9232,
+     0.9251
+    ],
+    "new_range": [
+     0.9232,
+     0.9251
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_on_object_mean": {
+    "old": 1.1825,
+    "new": 1.1892,
+    "old_range": [
+     1.1825,
+     1.2049
+    ],
+    "new_range": [
+     1.1814,
+     1.1971
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_frame": {
+    "old": 8.3852,
+    "new": 8.4681,
+    "old_range": [
+     8.3035,
+     8.4267
+    ],
+    "new_range": [
+     8.2744,
+     8.4681
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "pms1000/grouped/tracks, recorded settings": {
+   "found": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0
+    ],
+    "new_range": [
+     1.0,
+     1.0
+    ],
+    "ranges_overlap": true
+   },
+   "range_error_median": {
+    "old": -0.1957,
+    "new": -0.1957,
+    "old_range": [
+     -0.1959,
+     -0.1957
+    ],
+    "new_range": [
+     -0.1957,
+     -0.1957
+    ],
+    "ranges_overlap": true
+   },
+   "angle_error_median": {
+    "old": -1.91,
+    "new": 1.9093,
+    "old_range": [
+     -1.9148,
+     -1.91
+    ],
+    "new_range": [
+     1.9093,
+     1.9148
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.0247,
+    "new": -0.0238,
+    "old_range": [
+     -0.0247,
+     -0.0238
+    ],
+    "new_range": [
+     -0.0238,
+     -0.0238
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9501,
+    "new": 0.9501,
+    "old_range": [
+     0.9501,
+     0.9501
+    ],
+    "new_range": [
+     0.9501,
+     0.9501
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_on_object_mean": {
+    "old": 1.2251,
+    "new": 1.2206,
+    "old_range": [
+     1.2038,
+     1.2273
+    ],
+    "new_range": [
+     1.2128,
+     1.2329
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_frame": {
+    "old": 6.8634,
+    "new": 6.8186,
+    "old_range": [
+     6.7402,
+     6.9283
+    ],
+    "new_range": [
+     6.7391,
+     6.8746
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "bms1000/raw/detections": {
+   "found": {
+    "old": 0.7897,
+    "new": 0.7897
+   },
+   "range_error_median": {
+    "old": 0.3975,
+    "new": 0.3975
+   },
+   "angle_error_median": {
+    "old": -1.3139,
+    "new": 1.3139
+   },
+   "velocity_error_median": {
+    "old": 0.0444,
+    "new": 0.0444
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9736,
+    "new": 0.9736
+   }
+  },
+  "bms1000/raw/tracks, today's defaults": {
+   "found": {
+    "old": 0.8166,
+    "new": 0.8121,
+    "old_range": [
+     0.811,
+     0.8166
+    ],
+    "new_range": [
+     0.8087,
+     0.8188
+    ],
+    "ranges_overlap": true
+   },
+   "range_error_median": {
+    "old": 0.3847,
+    "new": 0.3746,
+    "old_range": [
+     0.364,
+     0.5647
+    ],
+    "new_range": [
+     0.3746,
+     0.4573
+    ],
+    "ranges_overlap": true
+   },
+   "angle_error_median": {
+    "old": -2.0689,
+    "new": 2.4945,
+    "old_range": [
+     -2.7485,
+     -1.463
+    ],
+    "new_range": [
+     1.9581,
+     2.4966
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.0733,
+    "new": -0.0175,
+    "old_range": [
+     -0.0733,
+     0.0304
+    ],
+    "new_range": [
+     -0.0963,
+     0.0043
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.961,
+    "new": 0.9592,
+    "old_range": [
+     0.9422,
+     0.9643
+    ],
+    "new_range": [
+     0.9309,
+     0.9709
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_on_object_mean": {
+    "old": 8.547,
+    "new": 8.5157,
+    "old_range": [
+     8.4575,
+     8.557
+    ],
+    "new_range": [
+     8.4899,
+     8.5973
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_frame": {
+    "old": 22.198,
+    "new": 22.1242,
+    "old_range": [
+     22.0559,
+     22.2103
+    ],
+    "new_range": [
+     22.1085,
+     22.2069
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "bms1000/raw/tracks, recorded settings": {
+   "found": {
+    "old": 0.7707,
+    "new": 0.7707,
+    "old_range": [
+     0.7673,
+     0.783
+    ],
+    "new_range": [
+     0.7685,
+     0.7785
+    ],
+    "ranges_overlap": true
+   },
+   "range_error_median": {
+    "old": 0.3437,
+    "new": 0.3586,
+    "old_range": [
+     0.321,
+     0.3649
+    ],
+    "new_range": [
+     0.3175,
+     0.3655
+    ],
+    "ranges_overlap": true
+   },
+   "angle_error_median": {
+    "old": -0.6499,
+    "new": 0.5549,
+    "old_range": [
+     -0.8449,
+     -0.52
+    ],
+    "new_range": [
+     0.437,
+     0.7047
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.003,
+    "new": 0.0679,
+    "old_range": [
+     -0.025,
+     0.0953
+    ],
+    "new_range": [
+     -0.0471,
+     0.0679
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9694,
+    "new": 0.9766,
+    "old_range": [
+     0.9601,
+     0.9786
+    ],
+    "new_range": [
+     0.9676,
+     0.9768
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_on_object_mean": {
+    "old": 5.4922,
+    "new": 5.4217,
+    "old_range": [
+     5.4922,
+     5.5761
+    ],
+    "new_range": [
+     5.4217,
+     5.5682
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_frame": {
+    "old": 15.2897,
+    "new": 15.179,
+    "old_range": [
+     15.2528,
+     15.4832
+    ],
+    "new_range": [
+     15.0213,
+     15.387
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "bms1000/grouped/detections": {
+   "found": {
+    "old": 0.7092,
+    "new": 0.7092
+   },
+   "range_error_median": {
+    "old": 0.3771,
+    "new": 0.3771
+   },
+   "angle_error_median": {
+    "old": -1.3549,
+    "new": 1.3549
+   },
+   "velocity_error_median": {
+    "old": 0.0234,
+    "new": 0.0234
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9647,
+    "new": 0.9647
+   }
+  },
+  "bms1000/grouped/tracks, today's defaults": {
+   "found": {
+    "old": 0.7025,
+    "new": 0.7125,
+    "old_range": [
+     0.7025,
+     0.7159
+    ],
+    "new_range": [
+     0.7036,
+     0.717
+    ],
+    "ranges_overlap": true
+   },
+   "range_error_median": {
+    "old": 0.43,
+    "new": 0.4225,
+    "old_range": [
+     0.3329,
+     0.491
+    ],
+    "new_range": [
+     0.3699,
+     0.5014
+    ],
+    "ranges_overlap": true
+   },
+   "angle_error_median": {
+    "old": -1.4092,
+    "new": 1.5948,
+    "old_range": [
+     -1.7947,
+     -1.3378
+    ],
+    "new_range": [
+     1.3703,
+     1.713
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.0949,
+    "new": 0.0395,
+    "old_range": [
+     -0.0112,
+     0.185
+    ],
+    "new_range": [
+     0.005,
+     0.1179
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9469,
+    "new": 0.9477,
+    "old_range": [
+     0.9469,
+     0.9478
+    ],
+    "new_range": [
+     0.947,
+     0.9478
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_on_object_mean": {
+    "old": 1.4295,
+    "new": 1.4128,
+    "old_range": [
+     1.4038,
+     1.4553
+    ],
+    "new_range": [
+     1.387,
+     1.4385
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_frame": {
+    "old": 9.2606,
+    "new": 9.3993,
+    "old_range": [
+     9.2606,
+     9.4687
+    ],
+    "new_range": [
+     9.2651,
+     9.3993
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "bms1000/grouped/tracks, recorded settings": {
+   "found": {
+    "old": 0.7181,
+    "new": 0.7148,
+    "old_range": [
+     0.7148,
+     0.7181
+    ],
+    "new_range": [
+     0.7148,
+     0.7181
+    ],
+    "ranges_overlap": true
+   },
+   "range_error_median": {
+    "old": 0.3734,
+    "new": 0.3824,
+    "old_range": [
+     0.3734,
+     0.3824
+    ],
+    "new_range": [
+     0.3734,
+     0.3824
+    ],
+    "ranges_overlap": true
+   },
+   "angle_error_median": {
+    "old": -1.574,
+    "new": 1.5713,
+    "old_range": [
+     -1.574,
+     -1.5713
+    ],
+    "new_range": [
+     1.5713,
+     1.574
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.0552,
+    "new": 0.0507,
+    "old_range": [
+     0.0484,
+     0.0552
+    ],
+    "new_range": [
+     0.0507,
+     0.0552
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9611,
+    "new": 0.9609,
+    "old_range": [
+     0.9609,
+     0.9611
+    ],
+    "new_range": [
+     0.9609,
+     0.9611
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_on_object_mean": {
+    "old": 1.2539,
+    "new": 1.2584,
+    "old_range": [
+     1.2438,
+     1.2539
+    ],
+    "new_range": [
+     1.2494,
+     1.2617
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_frame": {
+    "old": 7.2192,
+    "new": 7.3949,
+    "old_range": [
+     7.2192,
+     7.387
+    ],
+    "new_range": [
+     7.2763,
+     7.3949
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "cms1000/raw/detections": {
+   "found": {
+    "old": 0.9074,
+    "new": 0.9074
+   },
+   "range_error_median": {
+    "old": 0.4266,
+    "new": 0.4266
+   },
+   "angle_error_median": {
+    "old": 3.5321,
+    "new": -3.5321
+   },
+   "velocity_error_median": {
+    "old": 0.511,
+    "new": 0.511
+   },
+   "velocity_sign_agrees": {
+    "old": 0.7091,
+    "new": 0.7091
+   }
+  },
+  "cms1000/raw/tracks, today's defaults": {
+   "found": {
+    "old": 0.904,
+    "new": 0.9062,
+    "old_range": [
+     0.8828,
+     0.9085
+    ],
+    "new_range": [
+     0.8638,
+     0.9297
+    ],
+    "ranges_overlap": true
+   },
+   "range_error_median": {
+    "old": 0.434,
+    "new": 0.452,
+    "old_range": [
+     0.4238,
+     0.4781
+    ],
+    "new_range": [
+     0.4209,
+     0.4637
+    ],
+    "ranges_overlap": true
+   },
+   "angle_error_median": {
+    "old": 3.7689,
+    "new": -3.9213,
+    "old_range": [
+     3.7689,
+     4.1608
+    ],
+    "new_range": [
+     -3.9834,
+     -3.8562
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.5663,
+    "new": 0.4465,
+    "old_range": [
+     0.4248,
+     0.6762
+    ],
+    "new_range": [
+     0.4214,
+     0.5855
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.5,
+    "new": 0.6042,
+    "old_range": [
+     0.2292,
+     0.7692
+    ],
+    "new_range": [
+     0.5686,
+     0.7551
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_on_object_mean": {
+    "old": 1.7254,
+    "new": 1.702,
+    "old_range": [
+     1.6942,
+     1.8705
+    ],
+    "new_range": [
+     1.606,
+     1.7444
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_frame": {
+    "old": 14.567,
+    "new": 14.5357,
+    "old_range": [
+     14.2679,
+     14.7634
+    ],
+    "new_range": [
+     14.3426,
+     14.5357
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "cms1000/raw/tracks, recorded settings": {
+   "found": {
+    "old": 0.4408,
+    "new": 0.4308,
+    "old_range": [
+     0.433,
+     0.4487
+    ],
+    "new_range": [
+     0.4163,
+     0.4431
+    ],
+    "ranges_overlap": true
+   },
+   "range_error_median": {
+    "old": 0.4498,
+    "new": 0.4564,
+    "old_range": [
+     0.4438,
+     0.4511
+    ],
+    "new_range": [
+     0.4407,
+     0.4564
+    ],
+    "ranges_overlap": true
+   },
+   "angle_error_median": {
+    "old": 3.7759,
+    "new": -3.7733,
+    "old_range": [
+     3.7733,
+     3.8691
+    ],
+    "new_range": [
+     -3.8813,
+     -3.7223
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.4522,
+    "new": -0.4683,
+    "old_range": [
+     -0.4683,
+     -0.4522
+    ],
+    "new_range": [
+     -0.4683,
+     -0.4522
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.5556,
+    "new": 0.6667,
+    "old_range": [
+     0.5,
+     0.9167
+    ],
+    "new_range": [
+     0.5,
+     0.7143
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_on_object_mean": {
+    "old": 0.7254,
+    "new": 0.7087,
+    "old_range": [
+     0.7098,
+     0.7411
+    ],
+    "new_range": [
+     0.6942,
+     0.7199
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_frame": {
+    "old": 9.2031,
+    "new": 9.1161,
+    "old_range": [
+     9.077,
+     9.2199
+    ],
+    "new_range": [
+     9.0982,
+     9.2734
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "cms1000/grouped/detections": {
+   "found": {
+    "old": 0.8862,
+    "new": 0.8862
+   },
+   "range_error_median": {
+    "old": 0.4402,
+    "new": 0.4402
+   },
+   "angle_error_median": {
+    "old": 3.6564,
+    "new": -3.6564
+   },
+   "velocity_error_median": {
+    "old": 0.511,
+    "new": 0.511
+   },
+   "velocity_sign_agrees": {
+    "old": 0.7358,
+    "new": 0.7358
+   }
+  },
+  "cms1000/grouped/tracks, today's defaults": {
+   "found": {
+    "old": 0.904,
+    "new": 0.9062,
+    "old_range": [
+     0.8795,
+     0.923
+    ],
+    "new_range": [
+     0.8594,
+     0.9085
+    ],
+    "ranges_overlap": true
+   },
+   "range_error_median": {
+    "old": 0.4725,
+    "new": 0.4924,
+    "old_range": [
+     0.4666,
+     0.4975
+    ],
+    "new_range": [
+     0.4594,
+     0.4979
+    ],
+    "ranges_overlap": true
+   },
+   "angle_error_median": {
+    "old": 4.0398,
+    "new": -3.9777,
+    "old_range": [
+     3.9213,
+     4.1425
+    ],
+    "new_range": [
+     -4.1722,
+     -3.9777
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.5522,
+    "new": 0.5339,
+    "old_range": [
+     0.3771,
+     0.5735
+    ],
+    "new_range": [
+     0.3961,
+     0.5732
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.6415,
+    "new": 0.7037,
+    "old_range": [
+     0.62,
+     0.7273
+    ],
+    "new_range": [
+     0.6415,
+     0.7037
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_on_object_mean": {
+    "old": 1.2891,
+    "new": 1.4029,
+    "old_range": [
+     1.2891,
+     1.3717
+    ],
+    "new_range": [
+     1.3136,
+     1.4029
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_frame": {
+    "old": 9.8527,
+    "new": 9.9431,
+    "old_range": [
+     9.8527,
+     10.0268
+    ],
+    "new_range": [
+     9.7768,
+     9.9676
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "cms1000/grouped/tracks, recorded settings": {
+   "found": {
+    "old": 0.7042,
+    "new": 0.7243,
+    "old_range": [
+     0.7042,
+     0.7232
+    ],
+    "new_range": [
+     0.7087,
+     0.7333
+    ],
+    "ranges_overlap": true
+   },
+   "range_error_median": {
+    "old": 0.4597,
+    "new": 0.4574,
+    "old_range": [
+     0.4573,
+     0.4603
+    ],
+    "new_range": [
+     0.4549,
+     0.4608
+    ],
+    "ranges_overlap": true
+   },
+   "angle_error_median": {
+    "old": 3.7392,
+    "new": -3.665,
+    "old_range": [
+     3.6316,
+     3.7991
+    ],
+    "new_range": [
+     -3.7952,
+     -3.6316
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.542,
+    "new": 0.5058,
+    "old_range": [
+     0.4609,
+     0.542
+    ],
+    "new_range": [
+     0.5058,
+     0.5111
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.7436,
+    "new": 0.6744,
+    "old_range": [
+     0.6744,
+     0.7436
+    ],
+    "new_range": [
+     0.6744,
+     0.7073
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_on_object_mean": {
+    "old": 1.1429,
+    "new": 1.1696,
+    "old_range": [
+     1.1429,
+     1.1752
+    ],
+    "new_range": [
+     1.1473,
+     1.1864
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_frame": {
+    "old": 7.7132,
+    "new": 7.6429,
+    "old_range": [
+     7.6529,
+     7.7712
+    ],
+    "new_range": [
+     7.5826,
+     7.7277
+    ],
+    "ranges_overlap": true
+   }
+  }
+ },
+ "angle_methods": {
+  "angle/pms1000": {
+   "bartlett": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -1.913,
+     "new": 1.913
+    },
+    "mad": {
+     "old": 0.7559,
+     "new": 0.7559
+    }
+   },
+   "fft": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -1.913,
+     "new": 1.913
+    },
+    "mad": {
+     "old": 0.7559,
+     "new": 0.7559
+    }
+   },
+   "beamscan": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -1.9042,
+     "new": 1.9042
+    },
+    "mad": {
+     "old": 0.7657,
+     "new": 0.7657
+    }
+   },
+   "mvdr": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -1.809,
+     "new": 1.809
+    },
+    "mad": {
+     "old": 0.8741,
+     "new": 0.8741
+    }
+   },
+   "music": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -1.9068,
+     "new": 1.9068
+    },
+    "mad": {
+     "old": 0.7653,
+     "new": 0.7653
+    }
+   },
+   "iaa": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -1.8505,
+     "new": 1.8505
+    },
+    "mad": {
+     "old": 0.7727,
+     "new": 0.7718
+    }
+   },
+   "root_music": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -1.9131,
+     "new": 1.9131
+    },
+    "mad": {
+     "old": 0.767,
+     "new": 0.767
+    }
+   },
+   "esprit": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -2.8576,
+     "new": 2.8576
+    },
+    "mad": {
+     "old": 0.716,
+     "new": 0.716
+    }
+   },
+   "unitary_esprit": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -2.8627,
+     "new": 2.8627
+    },
+    "mad": {
+     "old": 0.6185,
+     "new": 0.6185
+    }
+   }
+  },
+  "angle/bms1000": {
+   "bartlett": {
+    "found": {
+     "old": 0.774,
+     "new": 0.774
+    },
+    "median": {
+     "old": -1.315,
+     "new": 1.315
+    },
+    "mad": {
+     "old": 1.6697,
+     "new": 1.6697
+    }
+   },
+   "fft": {
+    "found": {
+     "old": 0.774,
+     "new": 0.774
+    },
+    "median": {
+     "old": -1.315,
+     "new": 1.315
+    },
+    "mad": {
+     "old": 1.6697,
+     "new": 1.6697
+    }
+   },
+   "beamscan": {
+    "found": {
+     "old": 0.7774,
+     "new": 0.7774
+    },
+    "median": {
+     "old": -1.2567,
+     "new": 1.2567
+    },
+    "mad": {
+     "old": 1.6543,
+     "new": 1.6543
+    }
+   },
+   "mvdr": {
+    "found": {
+     "old": 0.7729,
+     "new": 0.7729
+    },
+    "median": {
+     "old": -1.1373,
+     "new": 1.1373
+    },
+    "mad": {
+     "old": 1.7085,
+     "new": 1.7085
+    }
+   },
+   "music": {
+    "found": {
+     "old": 0.7774,
+     "new": 0.7774
+    },
+    "median": {
+     "old": -1.2616,
+     "new": 1.2617
+    },
+    "mad": {
+     "old": 1.6467,
+     "new": 1.6467
+    }
+   },
+   "iaa": {
+    "found": {
+     "old": 0.7763,
+     "new": 0.7763
+    },
+    "median": {
+     "old": -1.2256,
+     "new": 1.2256
+    },
+    "mad": {
+     "old": 1.6597,
+     "new": 1.6597
+    }
+   },
+   "root_music": {
+    "found": {
+     "old": 0.7785,
+     "new": 0.7785
+    },
+    "median": {
+     "old": -1.2702,
+     "new": 1.2702
+    },
+    "mad": {
+     "old": 1.644,
+     "new": 1.644
+    }
+   },
+   "esprit": {
+    "found": {
+     "old": 0.7718,
+     "new": 0.7718
+    },
+    "median": {
+     "old": -2.0403,
+     "new": 2.0403
+    },
+    "mad": {
+     "old": 1.5353,
+     "new": 1.5353
+    }
+   },
+   "unitary_esprit": {
+    "found": {
+     "old": 0.7785,
+     "new": 0.7785
+    },
+    "median": {
+     "old": -2.0148,
+     "new": 2.0148
+    },
+    "mad": {
+     "old": 1.1629,
+     "new": 1.1629
+    }
+   }
+  },
+  "bms_cal": {
+   "bartlett": {
+    "found": {
+     "old": 0.7808,
+     "new": 0.7808
+    },
+    "median": {
+     "old": 0.7608,
+     "new": -0.7608
+    },
+    "mad": {
+     "old": 1.6767,
+     "new": 1.6767
+    }
+   },
+   "esprit": {
+    "found": {
+     "old": 0.7808,
+     "new": 0.7808
+    },
+    "median": {
+     "old": 0.8578,
+     "new": -0.8578
+    },
+    "mad": {
+     "old": 1.5886,
+     "new": 1.5886
+    }
+   }
+  },
+  "bms_before450": {
+   "bartlett": {
+    "found": {
+     "old": 0.8281,
+     "new": 0.8281
+    },
+    "median": {
+     "old": -0.588,
+     "new": 0.588
+    },
+    "mad": {
+     "old": 1.6096,
+     "new": 1.6096
+    }
+   },
+   "esprit": {
+    "found": {
+     "old": 0.8259,
+     "new": 0.8259
+    },
+    "median": {
+     "old": -1.4355,
+     "new": 1.4355
+    },
+    "mad": {
+     "old": 1.5345,
+     "new": 1.5345
+    }
+   }
+  },
+  "bms_after450": {
+   "bartlett": {
+    "found": {
+     "old": 0.8348,
+     "new": 0.8348
+    },
+    "median": {
+     "old": 1.6339,
+     "new": -1.6339
+    },
+    "mad": {
+     "old": 1.6453,
+     "new": 1.6453
+    }
+   },
+   "esprit": {
+    "found": {
+     "old": 0.8348,
+     "new": 0.8348
+    },
+    "median": {
+     "old": 1.6439,
+     "new": -1.6439
+    },
+    "mad": {
+     "old": 1.5784,
+     "new": 1.5784
+    }
+   }
+  },
+  "pms450": {
+   "bartlett": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -2.1601,
+     "new": 2.1601
+    },
+    "mad": {
+     "old": 0.7676,
+     "new": 0.7676
+    }
+   },
+   "fft": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -2.1601,
+     "new": 2.1601
+    },
+    "mad": {
+     "old": 0.7676,
+     "new": 0.7676
+    }
+   },
+   "beamscan": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -2.1538,
+     "new": 2.1538
+    },
+    "mad": {
+     "old": 0.7875,
+     "new": 0.7875
+    }
+   },
+   "mvdr": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -2.1181,
+     "new": 2.1181
+    },
+    "mad": {
+     "old": 0.8961,
+     "new": 0.8961
+    }
+   },
+   "music": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -2.1535,
+     "new": 2.1535
+    },
+    "mad": {
+     "old": 0.7875,
+     "new": 0.7875
+    }
+   },
+   "iaa": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -2.0901,
+     "new": 2.091
+    },
+    "mad": {
+     "old": 0.8159,
+     "new": 0.8159
+    }
+   },
+   "root_music": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -2.1625,
+     "new": 2.1625
+    },
+    "mad": {
+     "old": 0.7837,
+     "new": 0.7837
+    }
+   },
+   "esprit": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -3.1107,
+     "new": 3.1107
+    },
+    "mad": {
+     "old": 0.7396,
+     "new": 0.7396
+    }
+   },
+   "unitary_esprit": {
+    "found": {
+     "old": 1.0,
+     "new": 1.0
+    },
+    "median": {
+     "old": -3.0652,
+     "new": 3.0652
+    },
+    "mad": {
+     "old": 0.5559,
+     "new": 0.5559
+    }
+   }
+  }
+ },
+ "sections_10_and_13_tracks": {
+  "2019_04_09_pms1000/robust": {
+   "coverage": {
+    "old": 0.9866,
+    "new": 0.9866,
+    "old_range": [
+     0.9866,
+     0.9866
+    ],
+    "new_range": [
+     0.9866,
+     0.9866
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0613,
+    "new": 1.0613,
+    "old_range": [
+     1.0568,
+     1.0613
+    ],
+    "new_range": [
+     1.0568,
+     1.0658
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 1.6011,
+    "new": 1.5493,
+    "old_range": [
+     1.5238,
+     1.6053
+    ],
+    "new_range": [
+     1.5234,
+     1.599
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.0226,
+    "new": -0.0238,
+    "old_range": [
+     -0.0247,
+     -0.0226
+    ],
+    "new_range": [
+     -0.0247,
+     -0.0226
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9518,
+    "new": 0.9518,
+    "old_range": [
+     0.9518,
+     0.9518
+    ],
+    "new_range": [
+     0.9518,
+     0.9518
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_pms1000/priority": {
+   "coverage": {
+    "old": 0.9854,
+    "new": 0.9854,
+    "old_range": [
+     0.9843,
+     0.9854
+    ],
+    "new_range": [
+     0.9854,
+     0.9854
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0705,
+    "new": 1.0648,
+    "old_range": [
+     1.067,
+     1.0705
+    ],
+    "new_range": [
+     1.0648,
+     1.0693
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 1.7251,
+    "new": 1.7269,
+    "old_range": [
+     1.7207,
+     1.825
+    ],
+    "new_range": [
+     1.7107,
+     1.7688
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.0252,
+    "new": -0.0252,
+    "old_range": [
+     -0.0252,
+     -0.0247
+    ],
+    "new_range": [
+     -0.0252,
+     -0.0252
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9498,
+    "new": 0.9498,
+    "old_range": [
+     0.9497,
+     0.9498
+    ],
+    "new_range": [
+     0.9498,
+     0.9498
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_pms1000/robust_xy": {
+   "coverage": {
+    "old": 0.9866,
+    "new": 0.9866,
+    "old_range": [
+     0.9866,
+     0.9866
+    ],
+    "new_range": [
+     0.9866,
+     0.9866
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.059,
+    "new": 1.059,
+    "old_range": [
+     1.059,
+     1.0636
+    ],
+    "new_range": [
+     1.059,
+     1.0636
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 0.7991,
+    "new": 0.8058,
+    "old_range": [
+     0.7867,
+     0.8036
+    ],
+    "new_range": [
+     0.7677,
+     0.8462
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.0272,
+    "new": -0.0272,
+    "old_range": [
+     -0.0272,
+     -0.0272
+    ],
+    "new_range": [
+     -0.0272,
+     -0.0212
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9518,
+    "new": 0.9518,
+    "old_range": [
+     0.9518,
+     0.9518
+    ],
+    "new_range": [
+     0.9518,
+     0.9518
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_pms1000/parity": {
+   "coverage": {
+    "old": 0.991,
+    "new": 0.991,
+    "old_range": [
+     0.991,
+     0.9922
+    ],
+    "new_range": [
+     0.991,
+     0.9922
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.1107,
+    "new": 1.1107,
+    "old_range": [
+     1.1085,
+     1.113
+    ],
+    "new_range": [
+     1.1095,
+     1.113
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 2.4242,
+    "new": 2.4221,
+    "old_range": [
+     2.3813,
+     2.4276
+    ],
+    "new_range": [
+     2.4096,
+     2.5223
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.0247,
+    "new": -0.0247,
+    "old_range": [
+     -0.0247,
+     -0.0242
+    ],
+    "new_range": [
+     -0.0247,
+     -0.0242
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9499,
+    "new": 0.9499,
+    "old_range": [
+     0.9499,
+     0.95
+    ],
+    "new_range": [
+     0.9499,
+     0.95
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_pms1000/anywindow": {
+   "coverage": {
+    "old": 0.9966,
+    "new": 0.9966,
+    "old_range": [
+     0.9966,
+     0.9966
+    ],
+    "new_range": [
+     0.9966,
+     0.9966
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.118,
+    "new": 1.1079,
+    "old_range": [
+     1.1146,
+     1.1202
+    ],
+    "new_range": [
+     1.1079,
+     1.1202
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 2.2982,
+    "new": 2.3262,
+    "old_range": [
+     2.2918,
+     2.3926
+    ],
+    "new_range": [
+     2.2528,
+     2.3458
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.0273,
+    "new": -0.0273,
+    "old_range": [
+     -0.0273,
+     -0.0273
+    ],
+    "new_range": [
+     -0.0273,
+     -0.0273
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9501,
+    "new": 0.9501,
+    "old_range": [
+     0.9501,
+     0.9501
+    ],
+    "new_range": [
+     0.9501,
+     0.9501
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_pms1000/gnn": {
+   "coverage": {
+    "old": 0.6069,
+    "new": 0.6069
+   },
+   "tracks_per_object": {
+    "old": 1.0756,
+    "new": 1.0756
+   },
+   "gospa": {
+    "old": 5.2285,
+    "new": 5.2285
+   },
+   "velocity_error_median": {
+    "old": -0.0255,
+    "new": -0.0255
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9657,
+    "new": 0.9657
+   }
+  },
+  "2019_04_09_pms1000/gnn_xy": {
+   "coverage": {
+    "old": 0.9978,
+    "new": 0.9978
+   },
+   "tracks_per_object": {
+    "old": 1.064,
+    "new": 1.064
+   },
+   "gospa": {
+    "old": 3.457,
+    "new": 3.457
+   },
+   "velocity_error_median": {
+    "old": -0.0451,
+    "new": -0.0451
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9424,
+    "new": 0.9424
+   }
+  },
+  "2019_04_09_bms1000/robust": {
+   "coverage": {
+    "old": 0.9578,
+    "new": 0.9565,
+    "old_range": [
+     0.9565,
+     0.9578
+    ],
+    "new_range": [
+     0.9565,
+     0.9578
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0795,
+    "new": 1.0742,
+    "old_range": [
+     1.0687,
+     1.0795
+    ],
+    "new_range": [
+     1.0687,
+     1.0769
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 2.1453,
+    "new": 2.1435,
+    "old_range": [
+     2.1284,
+     2.1994
+    ],
+    "new_range": [
+     2.1423,
+     2.2117
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.045,
+    "new": 0.0444,
+    "old_range": [
+     0.0444,
+     0.0474
+    ],
+    "new_range": [
+     0.0444,
+     0.0474
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9661,
+    "new": 0.966,
+    "old_range": [
+     0.9659,
+     0.9661
+    ],
+    "new_range": [
+     0.9659,
+     0.966
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_bms1000/priority": {
+   "coverage": {
+    "old": 0.9671,
+    "new": 0.9671,
+    "old_range": [
+     0.9671,
+     0.9671
+    ],
+    "new_range": [
+     0.9671,
+     0.9671
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.107,
+    "new": 1.115,
+    "old_range": [
+     1.107,
+     1.1123
+    ],
+    "new_range": [
+     1.107,
+     1.115
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 2.5144,
+    "new": 2.4672,
+    "old_range": [
+     2.4783,
+     2.5322
+    ],
+    "new_range": [
+     2.4585,
+     2.5252
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.0531,
+    "new": 0.0588,
+    "old_range": [
+     0.0531,
+     0.0588
+    ],
+    "new_range": [
+     0.0531,
+     0.0588
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9659,
+    "new": 0.9659,
+    "old_range": [
+     0.9659,
+     0.9659
+    ],
+    "new_range": [
+     0.9659,
+     0.9659
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_bms1000/robust_xy": {
+   "coverage": {
+    "old": 0.9641,
+    "new": 0.9641,
+    "old_range": [
+     0.9641,
+     0.9641
+    ],
+    "new_range": [
+     0.9641,
+     0.9641
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0013
+    ],
+    "new_range": [
+     1.0,
+     1.0054
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 1.3981,
+    "new": 1.4026,
+    "old_range": [
+     1.363,
+     1.4224
+    ],
+    "new_range": [
+     1.3925,
+     1.4059
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.0177,
+    "new": 0.0177,
+    "old_range": [
+     0.0177,
+     0.0177
+    ],
+    "new_range": [
+     0.0177,
+     0.0177
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9684,
+    "new": 0.9684,
+    "old_range": [
+     0.9684,
+     0.9684
+    ],
+    "new_range": [
+     0.9684,
+     0.9684
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_bms1000/parity": {
+   "coverage": {
+    "old": 0.9697,
+    "new": 0.971,
+    "old_range": [
+     0.9697,
+     0.971
+    ],
+    "new_range": [
+     0.9697,
+     0.971
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.2147,
+    "new": 1.2104,
+    "old_range": [
+     1.2064,
+     1.2147
+    ],
+    "new_range": [
+     1.208,
+     1.2133
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 3.4276,
+    "new": 3.4099,
+    "old_range": [
+     3.3973,
+     3.4536
+    ],
+    "new_range": [
+     3.4099,
+     3.4544
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.0531,
+    "new": 0.0474,
+    "old_range": [
+     0.0474,
+     0.0531
+    ],
+    "new_range": [
+     0.0473,
+     0.0474
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9641,
+    "new": 0.9641,
+    "old_range": [
+     0.9641,
+     0.9641
+    ],
+    "new_range": [
+     0.9641,
+     0.9641
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_bms1000/anywindow": {
+   "coverage": {
+    "old": 0.9736,
+    "new": 0.9736,
+    "old_range": [
+     0.9736,
+     0.9736
+    ],
+    "new_range": [
+     0.9736,
+     0.9736
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.1819,
+    "new": 1.1793,
+    "old_range": [
+     1.1793,
+     1.1819
+    ],
+    "new_range": [
+     1.1753,
+     1.1819
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 3.4259,
+    "new": 3.4305,
+    "old_range": [
+     3.4058,
+     3.4863
+    ],
+    "new_range": [
+     3.4012,
+     3.4852
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.0588,
+    "new": 0.0588,
+    "old_range": [
+     0.0588,
+     0.0588
+    ],
+    "new_range": [
+     0.0588,
+     0.0588
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9642,
+    "new": 0.9642,
+    "old_range": [
+     0.9642,
+     0.9642
+    ],
+    "new_range": [
+     0.9642,
+     0.9642
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_bms1000/gnn": {
+   "coverage": {
+    "old": 0.3426,
+    "new": 0.3426
+   },
+   "tracks_per_object": {
+    "old": 1.1288,
+    "new": 1.1288
+   },
+   "gospa": {
+    "old": 5.7966,
+    "new": 5.8033
+   },
+   "velocity_error_median": {
+    "old": 0.0801,
+    "new": 0.0801
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9716,
+    "new": 0.9716
+   }
+  },
+  "2019_04_09_bms1000/gnn_xy": {
+   "coverage": {
+    "old": 0.9787,
+    "new": 0.9787
+   },
+   "tracks_per_object": {
+    "old": 1.0,
+    "new": 1.0
+   },
+   "gospa": {
+    "old": 4.2036,
+    "new": 4.2036
+   },
+   "velocity_error_median": {
+    "old": 0.041,
+    "new": 0.041
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9727,
+    "new": 0.9727
+   }
+  },
+  "2019_04_09_cms1000/robust": {
+   "coverage": {
+    "old": 0.2967,
+    "new": 0.2967,
+    "old_range": [
+     0.2967,
+     0.2967
+    ],
+    "new_range": [
+     0.2967,
+     0.2967
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0421,
+    "new": 1.0421,
+    "old_range": [
+     1.0421,
+     1.0421
+    ],
+    "new_range": [
+     1.0421,
+     1.0421
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 1.9802,
+    "new": 1.9835,
+    "old_range": [
+     1.9601,
+     1.9924
+    ],
+    "new_range": [
+     1.911,
+     2.0538
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.4526,
+    "new": -0.4526,
+    "old_range": [
+     -0.4526,
+     -0.4526
+    ],
+    "new_range": [
+     -0.4526,
+     -0.4526
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0
+    ],
+    "new_range": [
+     1.0,
+     1.0
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_cms1000/priority": {
+   "coverage": {
+    "old": 0.3832,
+    "new": 0.3843,
+    "old_range": [
+     0.3832,
+     0.3843
+    ],
+    "new_range": [
+     0.3832,
+     0.3843
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0537,
+    "new": 1.0565,
+    "old_range": [
+     1.0537,
+     1.0565
+    ],
+    "new_range": [
+     1.0537,
+     1.0565
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 2.1992,
+    "new": 2.1231,
+    "old_range": [
+     2.1155,
+     2.217
+    ],
+    "new_range": [
+     2.1231,
+     2.2338
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.5878,
+    "new": 0.5878,
+    "old_range": [
+     0.5878,
+     0.5878
+    ],
+    "new_range": [
+     0.5878,
+     0.5878
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0
+    ],
+    "new_range": [
+     1.0,
+     1.0
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_cms1000/robust_xy": {
+   "coverage": {
+    "old": 0.6698,
+    "new": 0.6698,
+    "old_range": [
+     0.6698,
+     0.6757
+    ],
+    "new_range": [
+     0.6698,
+     0.6698
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0
+    ],
+    "new_range": [
+     1.0,
+     1.0
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 1.0949,
+    "new": 1.0949,
+    "old_range": [
+     1.0871,
+     1.1305
+    ],
+    "new_range": [
+     1.0927,
+     1.1183
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.445,
+    "new": 0.445,
+    "old_range": [
+     0.445,
+     0.445
+    ],
+    "new_range": [
+     0.445,
+     0.445
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.7632,
+    "new": 0.7632,
+    "old_range": [
+     0.7632,
+     0.7632
+    ],
+    "new_range": [
+     0.7632,
+     0.7632
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_cms1000/parity": {
+   "coverage": {
+    "old": 0.5888,
+    "new": 0.5935,
+    "old_range": [
+     0.5876,
+     0.5935
+    ],
+    "new_range": [
+     0.5888,
+     0.5935
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.1393,
+    "new": 1.142,
+    "old_range": [
+     1.1393,
+     1.142
+    ],
+    "new_range": [
+     1.1393,
+     1.142
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 2.8343,
+    "new": 2.8407,
+    "old_range": [
+     2.7361,
+     2.8364
+    ],
+    "new_range": [
+     2.7763,
+     2.8407
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.5478,
+    "new": 0.5478,
+    "old_range": [
+     0.5478,
+     0.5478
+    ],
+    "new_range": [
+     0.5478,
+     0.5478
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.7778,
+    "new": 0.7778,
+    "old_range": [
+     0.7778,
+     0.7778
+    ],
+    "new_range": [
+     0.7778,
+     0.7778
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_cms1000/anywindow": {
+   "coverage": {
+    "old": 0.535,
+    "new": 0.535,
+    "old_range": [
+     0.535,
+     0.535
+    ],
+    "new_range": [
+     0.535,
+     0.535
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0786,
+    "new": 1.0828,
+    "old_range": [
+     1.0786,
+     1.0828
+    ],
+    "new_range": [
+     1.0786,
+     1.0828
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 2.662,
+    "new": 2.5805,
+    "old_range": [
+     2.537,
+     2.6665
+    ],
+    "new_range": [
+     2.5805,
+     2.7022
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.4059,
+    "new": -0.4059,
+    "old_range": [
+     -0.4059,
+     -0.4059
+    ],
+    "new_range": [
+     -0.4059,
+     -0.4059
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.8462,
+    "new": 0.8462,
+    "old_range": [
+     0.8462,
+     0.8462
+    ],
+    "new_range": [
+     0.8462,
+     0.8462
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_09_cms1000/gnn": {
+   "coverage": {
+    "old": 0.0491,
+    "new": 0.0491
+   },
+   "tracks_per_object": {
+    "old": 1.0,
+    "new": 1.0
+   },
+   "gospa": {
+    "old": 5.3927,
+    "new": 5.3927
+   },
+   "velocity_error_median": null,
+   "velocity_sign_agrees": null
+  },
+  "2019_04_09_cms1000/gnn_xy": {
+   "coverage": {
+    "old": 0.809,
+    "new": 0.809
+   },
+   "tracks_per_object": {
+    "old": 1.0,
+    "new": 1.0
+   },
+   "gospa": {
+    "old": 4.2396,
+    "new": 4.2396
+   },
+   "velocity_error_median": {
+    "old": 0.4398,
+    "new": 0.4398
+   },
+   "velocity_sign_agrees": {
+    "old": 0.7368,
+    "new": 0.7368
+   }
+  },
+  "2019_05_09_bm1s007/s13_new": {
+   "coverage": {
+    "old": 0.209,
+    "new": 0.209,
+    "old_range": [
+     0.209,
+     0.209
+    ],
+    "new_range": [
+     0.209,
+     0.209
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0
+    ],
+    "new_range": [
+     1.0,
+     1.0
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 4.9836,
+    "new": 4.9836,
+    "old_range": [
+     4.9836,
+     4.987
+    ],
+    "new_range": [
+     4.9825,
+     4.987
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.2195,
+    "new": -0.2195,
+    "old_range": [
+     -0.2195,
+     -0.2195
+    ],
+    "new_range": [
+     -0.2195,
+     -0.2195
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0
+    ],
+    "new_range": [
+     1.0,
+     1.0
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_05_09_bm1s007/s13_old": {
+   "coverage": {
+    "old": 0.1692,
+    "new": 0.1692,
+    "old_range": [
+     0.1692,
+     0.1692
+    ],
+    "new_range": [
+     0.1692,
+     0.1692
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0
+    ],
+    "new_range": [
+     1.0,
+     1.0
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 3.0844,
+    "new": 3.0666,
+    "old_range": [
+     3.0543,
+     3.0844
+    ],
+    "new_range": [
+     3.0554,
+     3.08
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.2791,
+    "new": -0.2791,
+    "old_range": [
+     -0.2791,
+     -0.2791
+    ],
+    "new_range": [
+     -0.2791,
+     -0.2791
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0
+    ],
+    "new_range": [
+     1.0,
+     1.0
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_30_mlms001/s13_new": {
+   "coverage": {
+    "old": 0.9922,
+    "new": 0.9922,
+    "old_range": [
+     0.9922,
+     0.9922
+    ],
+    "new_range": [
+     0.9922,
+     0.9922
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.1014,
+    "new": 1.1014,
+    "old_range": [
+     1.1014,
+     1.1025
+    ],
+    "new_range": [
+     1.1014,
+     1.1025
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 8.1465,
+    "new": 8.2895,
+    "old_range": [
+     8.1241,
+     8.3275
+    ],
+    "new_range": [
+     8.1342,
+     8.2895
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.0228,
+    "new": 0.0228,
+    "old_range": [
+     0.0228,
+     0.0228
+    ],
+    "new_range": [
+     0.0228,
+     0.0228
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9938,
+    "new": 0.9938,
+    "old_range": [
+     0.9938,
+     0.9938
+    ],
+    "new_range": [
+     0.9938,
+     0.9938
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_30_mlms001/s13_old": {
+   "coverage": {
+    "old": 0.9955,
+    "new": 0.9955,
+    "old_range": [
+     0.9955,
+     0.9955
+    ],
+    "new_range": [
+     0.9955,
+     0.9955
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.073,
+    "new": 1.073,
+    "old_range": [
+     1.073,
+     1.0752
+    ],
+    "new_range": [
+     1.073,
+     1.073
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 4.4166,
+    "new": 4.421,
+    "old_range": [
+     4.3518,
+     4.4277
+    ],
+    "new_range": [
+     4.3574,
+     4.421
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.0459,
+    "new": 0.0459,
+    "old_range": [
+     0.0459,
+     0.0459
+    ],
+    "new_range": [
+     0.0459,
+     0.0459
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9988,
+    "new": 0.9988,
+    "old_range": [
+     0.9988,
+     0.9988
+    ],
+    "new_range": [
+     0.9988,
+     0.9988
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_05_09_pbms004/s13_new": {
+   "coverage": {
+    "old": 0.9627,
+    "new": 0.9627,
+    "old_range": [
+     0.9627,
+     0.9638
+    ],
+    "new_range": [
+     0.9627,
+     0.9638
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0444,
+    "new": 1.0444,
+    "old_range": [
+     1.0421,
+     1.0444
+    ],
+    "new_range": [
+     1.0385,
+     1.0456
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 4.6004,
+    "new": 4.6534,
+    "old_range": [
+     4.6004,
+     4.6845
+    ],
+    "new_range": [
+     4.596,
+     4.6646
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.1136,
+    "new": -0.1136,
+    "old_range": [
+     -0.1136,
+     -0.1119
+    ],
+    "new_range": [
+     -0.1136,
+     -0.1119
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.8065,
+    "new": 0.8065,
+    "old_range": [
+     0.8065,
+     0.8065
+    ],
+    "new_range": [
+     0.8065,
+     0.8065
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_05_09_pbms004/s13_old": {
+   "coverage": {
+    "old": 0.9401,
+    "new": 0.9401,
+    "old_range": [
+     0.9401,
+     0.9401
+    ],
+    "new_range": [
+     0.9401,
+     0.9401
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0096,
+    "new": 1.0096,
+    "old_range": [
+     1.0096,
+     1.0096
+    ],
+    "new_range": [
+     1.0096,
+     1.0096
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 2.2112,
+    "new": 2.2436,
+    "old_range": [
+     2.2112,
+     2.2749
+    ],
+    "new_range": [
+     2.2402,
+     2.2827
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.0627,
+    "new": -0.0627,
+    "old_range": [
+     -0.0627,
+     -0.0627
+    ],
+    "new_range": [
+     -0.0627,
+     -0.0627
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.8368,
+    "new": 0.8368,
+    "old_range": [
+     0.8368,
+     0.8368
+    ],
+    "new_range": [
+     0.8368,
+     0.8368
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_30_mlms000/s13_new": {
+   "coverage": {
+    "old": 0.9989,
+    "new": 0.9989,
+    "old_range": [
+     0.9989,
+     0.9989
+    ],
+    "new_range": [
+     0.9989,
+     0.9989
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.085,
+    "new": 1.0861,
+    "old_range": [
+     1.085,
+     1.085
+    ],
+    "new_range": [
+     1.0861,
+     1.0861
+    ],
+    "ranges_overlap": false
+   },
+   "gospa": {
+    "old": 7.653,
+    "new": 7.6876,
+    "old_range": [
+     7.5971,
+     7.6932
+    ],
+    "new_range": [
+     7.5892,
+     7.6876
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.0283,
+    "new": -0.0283,
+    "old_range": [
+     -0.0283,
+     -0.0283
+    ],
+    "new_range": [
+     -0.0283,
+     -0.0283
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9853,
+    "new": 0.9853,
+    "old_range": [
+     0.9853,
+     0.9853
+    ],
+    "new_range": [
+     0.9853,
+     0.9853
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_30_mlms000/s13_old": {
+   "coverage": {
+    "old": 0.9911,
+    "new": 0.9911,
+    "old_range": [
+     0.9911,
+     0.9911
+    ],
+    "new_range": [
+     0.9911,
+     0.9911
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0395,
+    "new": 1.0395,
+    "old_range": [
+     1.0395,
+     1.0395
+    ],
+    "new_range": [
+     1.0395,
+     1.0395
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 4.095,
+    "new": 4.124,
+    "old_range": [
+     4.019,
+     4.095
+    ],
+    "new_range": [
+     4.0268,
+     4.124
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.008,
+    "new": -0.008,
+    "old_range": [
+     -0.008,
+     -0.0079
+    ],
+    "new_range": [
+     -0.008,
+     -0.0079
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9919,
+    "new": 0.9919,
+    "old_range": [
+     0.9919,
+     0.9919
+    ],
+    "new_range": [
+     0.9919,
+     0.9919
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_30_pcms001/s13_new": {
+   "coverage": {
+    "old": 0.9989,
+    "new": 0.9989,
+    "old_range": [
+     0.9989,
+     0.9989
+    ],
+    "new_range": [
+     0.9989,
+     0.9989
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.1007,
+    "new": 1.1007,
+    "old_range": [
+     1.1007,
+     1.1007
+    ],
+    "new_range": [
+     1.1007,
+     1.1007
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 8.7489,
+    "new": 8.7848,
+    "old_range": [
+     8.7467,
+     8.7725
+    ],
+    "new_range": [
+     8.7467,
+     8.7848
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.013,
+    "new": 0.0134,
+    "old_range": [
+     0.013,
+     0.0134
+    ],
+    "new_range": [
+     0.013,
+     0.0134
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9847,
+    "new": 0.9847,
+    "old_range": [
+     0.9847,
+     0.9847
+    ],
+    "new_range": [
+     0.9847,
+     0.9847
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_30_pcms001/s13_old": {
+   "coverage": {
+    "old": 0.9978,
+    "new": 0.9978,
+    "old_range": [
+     0.9978,
+     0.9978
+    ],
+    "new_range": [
+     0.9978,
+     0.9978
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.0594,
+    "new": 1.0594,
+    "old_range": [
+     1.0571,
+     1.0594
+    ],
+    "new_range": [
+     1.0594,
+     1.0594
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 4.3155,
+    "new": 4.3557,
+    "old_range": [
+     4.2931,
+     4.3859
+    ],
+    "new_range": [
+     4.2853,
+     4.3557
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.0279,
+    "new": 0.0279,
+    "old_range": [
+     0.0279,
+     0.0279
+    ],
+    "new_range": [
+     0.0279,
+     0.0279
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9875,
+    "new": 0.9875,
+    "old_range": [
+     0.9875,
+     0.9875
+    ],
+    "new_range": [
+     0.9875,
+     0.9875
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_05_29_cm1s014/s13_new": {
+   "coverage": {
+    "old": 0.952,
+    "new": 0.952,
+    "old_range": [
+     0.952,
+     0.952
+    ],
+    "new_range": [
+     0.952,
+     0.952
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 2.6807,
+    "new": 2.6807,
+    "old_range": [
+     2.6807,
+     2.7479
+    ],
+    "new_range": [
+     2.6807,
+     2.7479
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 8.333,
+    "new": 8.333,
+    "old_range": [
+     8.333,
+     8.3866
+    ],
+    "new_range": [
+     8.333,
+     8.3866
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.5108,
+    "new": -0.5108,
+    "old_range": [
+     -0.5567,
+     -0.5108
+    ],
+    "new_range": [
+     -0.5567,
+     -0.5108
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9626,
+    "new": 0.9626,
+    "old_range": [
+     0.9346,
+     0.9626
+    ],
+    "new_range": [
+     0.9346,
+     0.9626
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_05_29_cm1s014/s13_old": {
+   "coverage": {
+    "old": 0.936,
+    "new": 0.936,
+    "old_range": [
+     0.936,
+     0.936
+    ],
+    "new_range": [
+     0.928,
+     0.936
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.822,
+    "new": 1.7712,
+    "old_range": [
+     1.6949,
+     1.8475
+    ],
+    "new_range": [
+     1.7179,
+     1.822
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 4.895,
+    "new": 4.8453,
+    "old_range": [
+     4.8234,
+     4.9581
+    ],
+    "new_range": [
+     4.7742,
+     5.0333
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": -0.7282,
+    "new": -0.6709,
+    "old_range": [
+     -0.8096,
+     -0.5875
+    ],
+    "new_range": [
+     -0.8096,
+     -0.6709
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 0.9626,
+    "new": 0.9439,
+    "old_range": [
+     0.9439,
+     0.9626
+    ],
+    "new_range": [
+     0.9346,
+     0.9626
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_30_cm1s000/s13_new": {
+   "coverage": {
+    "old": 0.6533,
+    "new": 0.6533,
+    "old_range": [
+     0.6533,
+     0.6533
+    ],
+    "new_range": [
+     0.6533,
+     0.6533
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 2.8,
+    "new": 2.8,
+    "old_range": [
+     2.8,
+     2.8
+    ],
+    "new_range": [
+     2.8,
+     2.8
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 8.3387,
+    "new": 8.3387,
+    "old_range": [
+     8.3387,
+     8.3387
+    ],
+    "new_range": [
+     8.3387,
+     8.3387
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.2619,
+    "new": 0.2619,
+    "old_range": [
+     0.2619,
+     0.2619
+    ],
+    "new_range": [
+     0.2619,
+     0.2619
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0
+    ],
+    "new_range": [
+     1.0,
+     1.0
+    ],
+    "ranges_overlap": true
+   }
+  },
+  "2019_04_30_cm1s000/s13_old": {
+   "coverage": {
+    "old": 0.56,
+    "new": 0.56,
+    "old_range": [
+     0.56,
+     0.56
+    ],
+    "new_range": [
+     0.56,
+     0.56
+    ],
+    "ranges_overlap": true
+   },
+   "tracks_per_object": {
+    "old": 1.7143,
+    "new": 1.7143,
+    "old_range": [
+     1.7143,
+     1.7143
+    ],
+    "new_range": [
+     1.7143,
+     1.7143
+    ],
+    "ranges_overlap": true
+   },
+   "gospa": {
+    "old": 3.9976,
+    "new": 3.9181,
+    "old_range": [
+     3.8385,
+     4.0544
+    ],
+    "new_range": [
+     3.8385,
+     4.0203
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_error_median": {
+    "old": 0.3136,
+    "new": 0.3136,
+    "old_range": [
+     0.3136,
+     0.3136
+    ],
+    "new_range": [
+     0.3136,
+     0.3136
+    ],
+    "ranges_overlap": true
+   },
+   "velocity_sign_agrees": {
+    "old": 1.0,
+    "new": 1.0,
+    "old_range": [
+     1.0,
+     1.0
+    ],
+    "new_range": [
+     1.0,
+     1.0
+    ],
+    "ranges_overlap": true
+   }
+  }
+ },
+ "section_14": {
+  "held_out": {
+   "today": {
+    "P1": {
+     "old": 1.5032,
+     "new": 1.5328,
+     "old_range": [
+      1.4738,
+      1.5128
+     ],
+     "new_range": [
+      1.4815,
+      1.5328
+     ],
+     "ranges_overlap": true
+    },
+    "P2": {
+     "old": 0.3332,
+     "new": 0.3371,
+     "old_range": [
+      0.3332,
+      0.3374
+     ],
+     "new_range": [
+      0.3337,
+      0.3371
+     ],
+     "ranges_overlap": true
+    },
+    "gospa": {
+     "old": 7.3609,
+     "new": 7.4114,
+     "old_range": [
+      7.3358,
+      7.4135
+     ],
+     "new_range": [
+      7.3606,
+      7.4114
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_person": {
+     "old": 0.9795,
+     "new": 0.9795,
+     "old_range": [
+      0.9795,
+      0.9798
+     ],
+     "new_range": [
+      0.9795,
+      0.9795
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_cyclist": {
+     "old": 0.8031,
+     "new": 0.8031,
+     "old_range": [
+      0.8031,
+      0.8031
+     ],
+     "new_range": [
+      0.8031,
+      0.8031
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_car": {
+     "old": 0.5803,
+     "new": 0.5796,
+     "old_range": [
+      0.5772,
+      0.5803
+     ],
+     "new_range": [
+      0.5793,
+      0.5803
+     ],
+     "ranges_overlap": true
+    },
+    "radial_velocity_bias": {
+     "old": -0.0059,
+     "new": -0.0071,
+     "old_range": [
+      -0.0062,
+      -0.0041
+     ],
+     "new_range": [
+      -0.0071,
+      -0.0044
+     ],
+     "ranges_overlap": true
+    },
+    "radial_velocity_abs_error": {
+     "old": 0.3246,
+     "new": 0.3235,
+     "old_range": [
+      0.3246,
+      0.3271
+     ],
+     "new_range": [
+      0.3235,
+      0.3262
+     ],
+     "ranges_overlap": true
+    },
+    "velocity_2d_error": {
+     "old": 0.6122,
+     "new": 0.6139,
+     "old_range": [
+      0.6119,
+      0.6149
+     ],
+     "new_range": [
+      0.612,
+      0.6152
+     ],
+     "ranges_overlap": true
+    }
+   },
+   "candidate": {
+    "P1": {
+     "old": 1.046,
+     "new": 1.0445,
+     "old_range": [
+      1.036,
+      1.0466
+     ],
+     "new_range": [
+      1.0404,
+      1.0457
+     ],
+     "ranges_overlap": true
+    },
+    "P2": {
+     "old": 0.1905,
+     "new": 0.1891,
+     "old_range": [
+      0.1899,
+      0.1905
+     ],
+     "new_range": [
+      0.1885,
+      0.1905
+     ],
+     "ranges_overlap": true
+    },
+    "gospa": {
+     "old": 6.5204,
+     "new": 6.519,
+     "old_range": [
+      6.5204,
+      6.5331
+     ],
+     "new_range": [
+      6.5115,
+      6.5366
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_person": {
+     "old": 0.9798,
+     "new": 0.9798,
+     "old_range": [
+      0.9798,
+      0.9798
+     ],
+     "new_range": [
+      0.9798,
+      0.9798
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_cyclist": {
+     "old": 0.7956,
+     "new": 0.7956,
+     "old_range": [
+      0.7945,
+      0.7956
+     ],
+     "new_range": [
+      0.7956,
+      0.7962
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_car": {
+     "old": 0.5789,
+     "new": 0.5789,
+     "old_range": [
+      0.5789,
+      0.5789
+     ],
+     "new_range": [
+      0.5789,
+      0.5789
+     ],
+     "ranges_overlap": true
+    },
+    "radial_velocity_bias": {
+     "old": 0.0037,
+     "new": 0.0036,
+     "old_range": [
+      0.0036,
+      0.0037
+     ],
+     "new_range": [
+      0.0036,
+      0.0037
+     ],
+     "ranges_overlap": true
+    },
+    "radial_velocity_abs_error": {
+     "old": 0.3031,
+     "new": 0.3032,
+     "old_range": [
+      0.3028,
+      0.3031
+     ],
+     "new_range": [
+      0.3025,
+      0.3032
+     ],
+     "ranges_overlap": true
+    },
+    "velocity_2d_error": {
+     "old": 0.6042,
+     "new": 0.6044,
+     "old_range": [
+      0.6039,
+      0.6042
+     ],
+     "new_range": [
+      0.6031,
+      0.6044
+     ],
+     "ranges_overlap": true
+    }
+   },
+   "P1_change": {
+    "old": -0.3042,
+    "new": -0.3186,
+    "old_range": [
+     -0.3108,
+     -0.2926
+    ],
+    "new_range": [
+     -0.3186,
+     -0.2956
+    ],
+    "ranges_overlap": true
+   },
+   "P2_change": {
+    "old": -0.4285,
+    "new": -0.4391,
+    "old_range": [
+     -0.4359,
+     -0.4285
+    ],
+    "new_range": [
+     -0.4391,
+     -0.4292
+    ],
+    "ranges_overlap": true
+   },
+   "failed_checks": {
+    "old": [
+     [
+      "P1_off_moving_short"
+     ],
+     [
+      "P1_off_moving_short"
+     ],
+     [
+      "P1_off_moving_short"
+     ],
+     [
+      "P1_off_moving_short"
+     ],
+     [
+      "P1_off_moving_short"
+     ],
+     [
+      "P1_off_moving_short"
+     ]
+    ],
+    "new": [
+     [
+      "P1_off_moving_short"
+     ],
+     [
+      "P1_off_moving_short"
+     ],
+     [
+      "P1_off_moving_short"
+     ],
+     [
+      "P1_off_moving_short"
+     ],
+     [
+      "P1_off_moving_short"
+     ],
+     [
+      "P1_off_moving_short"
+     ]
+    ]
+   }
+  },
+  "exam": {
+   "today": {
+    "P1": {
+     "old": 1.3029,
+     "new": 1.2649,
+     "old_range": [
+      1.2659,
+      1.3202
+     ],
+     "new_range": [
+      1.2582,
+      1.2959
+     ],
+     "ranges_overlap": true
+    },
+    "P2": {
+     "old": 0.2332,
+     "new": 0.234,
+     "old_range": [
+      0.2324,
+      0.2369
+     ],
+     "new_range": [
+      0.2332,
+      0.2386
+     ],
+     "ranges_overlap": true
+    },
+    "gospa": {
+     "old": 5.576,
+     "new": 5.545,
+     "old_range": [
+      5.5406,
+      5.5814
+     ],
+     "new_range": [
+      5.5096,
+      5.5597
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_person": {
+     "old": 0.7869,
+     "new": 0.7836,
+     "old_range": [
+      0.7848,
+      0.7886
+     ],
+     "new_range": [
+      0.7831,
+      0.7883
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_cyclist": {
+     "old": 0.9679,
+     "new": 0.9679,
+     "old_range": [
+      0.9679,
+      0.9679
+     ],
+     "new_range": [
+      0.9679,
+      0.9695
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_car": {
+     "old": 0.7308,
+     "new": 0.7352,
+     "old_range": [
+      0.7286,
+      0.7345
+     ],
+     "new_range": [
+      0.7293,
+      0.7359
+     ],
+     "ranges_overlap": true
+    },
+    "radial_velocity_bias": {
+     "old": 0.0466,
+     "new": 0.0466,
+     "old_range": [
+      0.0466,
+      0.052
+     ],
+     "new_range": [
+      0.0466,
+      0.0524
+     ],
+     "ranges_overlap": true
+    },
+    "radial_velocity_abs_error": {
+     "old": 0.4056,
+     "new": 0.4057,
+     "old_range": [
+      0.4007,
+      0.4071
+     ],
+     "new_range": [
+      0.4,
+      0.4057
+     ],
+     "ranges_overlap": true
+    },
+    "velocity_2d_error": {
+     "old": 0.7736,
+     "new": 0.7721,
+     "old_range": [
+      0.7732,
+      0.776
+     ],
+     "new_range": [
+      0.7662,
+      0.776
+     ],
+     "ranges_overlap": true
+    }
+   },
+   "candidate": {
+    "P1": {
+     "old": 0.7665,
+     "new": 0.7668,
+     "old_range": [
+      0.7663,
+      0.7688
+     ],
+     "new_range": [
+      0.7609,
+      0.7712
+     ],
+     "ranges_overlap": true
+    },
+    "P2": {
+     "old": 0.1618,
+     "new": 0.1618,
+     "old_range": [
+      0.1616,
+      0.1629
+     ],
+     "new_range": [
+      0.161,
+      0.1625
+     ],
+     "ranges_overlap": true
+    },
+    "gospa": {
+     "old": 4.8182,
+     "new": 4.7928,
+     "old_range": [
+      4.7947,
+      4.8425
+     ],
+     "new_range": [
+      4.7928,
+      4.8342
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_person": {
+     "old": 0.7981,
+     "new": 0.7981,
+     "old_range": [
+      0.7981,
+      0.7981
+     ],
+     "new_range": [
+      0.7971,
+      0.7981
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_cyclist": {
+     "old": 0.9747,
+     "new": 0.9747,
+     "old_range": [
+      0.9747,
+      0.9747
+     ],
+     "new_range": [
+      0.9747,
+      0.9747
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_car": {
+     "old": 0.7345,
+     "new": 0.7345,
+     "old_range": [
+      0.7345,
+      0.7345
+     ],
+     "new_range": [
+      0.7315,
+      0.7352
+     ],
+     "ranges_overlap": true
+    },
+    "radial_velocity_bias": {
+     "old": 0.0527,
+     "new": 0.0527,
+     "old_range": [
+      0.0524,
+      0.0546
+     ],
+     "new_range": [
+      0.0521,
+      0.055
+     ],
+     "ranges_overlap": true
+    },
+    "radial_velocity_abs_error": {
+     "old": 0.3959,
+     "new": 0.3959,
+     "old_range": [
+      0.3959,
+      0.4038
+     ],
+     "new_range": [
+      0.3956,
+      0.4003
+     ],
+     "ranges_overlap": true
+    },
+    "velocity_2d_error": {
+     "old": 0.7638,
+     "new": 0.7638,
+     "old_range": [
+      0.7622,
+      0.7652
+     ],
+     "new_range": [
+      0.7614,
+      0.7651
+     ],
+     "ranges_overlap": true
+    }
+   },
+   "P1_change": {
+    "old": -0.4117,
+    "new": -0.3937,
+    "old_range": [
+     -0.4176,
+     -0.3947
+    ],
+    "new_range": [
+     -0.4074,
+     -0.3904
+    ],
+    "ranges_overlap": true
+   },
+   "P2_change": {
+    "old": -0.306,
+    "new": -0.3083,
+    "old_range": [
+     -0.3154,
+     -0.2993
+    ],
+    "new_range": [
+     -0.3209,
+     -0.3054
+    ],
+    "ranges_overlap": true
+   },
+   "failed_checks": {
+    "old": [
+     [
+      "P2_duplicates"
+     ],
+     [
+      "P2_duplicates"
+     ],
+     [
+      "P1_off_moving_short",
+      "P2_duplicates"
+     ],
+     [
+      "P2_duplicates"
+     ],
+     [
+      "P2_duplicates"
+     ],
+     [
+      "P2_duplicates"
+     ]
+    ],
+    "new": [
+     [
+      "P1_off_moving_short",
+      "P2_duplicates"
+     ],
+     [
+      "P1_off_moving_short",
+      "P2_duplicates"
+     ],
+     [
+      "P1_off_moving_short",
+      "P2_duplicates"
+     ],
+     [
+      "P2_duplicates"
+     ],
+     [
+      "P2_duplicates"
+     ],
+     [
+      "P1_off_moving_short",
+      "P2_duplicates"
+     ]
+    ]
+   }
+  },
+  "tuning": {
+   "today": {
+    "P1": {
+     "old": 0.5844,
+     "new": 0.582,
+     "old_range": [
+      0.5756,
+      0.6
+     ],
+     "new_range": [
+      0.5816,
+      0.5956
+     ],
+     "ranges_overlap": true
+    },
+    "P2": {
+     "old": 0.2124,
+     "new": 0.2092,
+     "old_range": [
+      0.2082,
+      0.2141
+     ],
+     "new_range": [
+      0.2074,
+      0.2137
+     ],
+     "ranges_overlap": true
+    },
+    "gospa": {
+     "old": 3.9208,
+     "new": 3.904,
+     "old_range": [
+      3.9171,
+      3.9521
+     ],
+     "new_range": [
+      3.8947,
+      3.9248
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_person": {
+     "old": 0.8028,
+     "new": 0.8028,
+     "old_range": [
+      0.8025,
+      0.803
+     ],
+     "new_range": [
+      0.8025,
+      0.8051
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_cyclist": {
+     "old": 0.8322,
+     "new": 0.8315,
+     "old_range": [
+      0.83,
+      0.8352
+     ],
+     "new_range": [
+      0.8315,
+      0.8344
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_car": {
+     "old": 0.7284,
+     "new": 0.7284,
+     "old_range": [
+      0.7263,
+      0.7298
+     ],
+     "new_range": [
+      0.7263,
+      0.7284
+     ],
+     "ranges_overlap": true
+    },
+    "radial_velocity_bias": {
+     "old": -0.0251,
+     "new": -0.0274,
+     "old_range": [
+      -0.0296,
+      -0.0237
+     ],
+     "new_range": [
+      -0.0297,
+      -0.0237
+     ],
+     "ranges_overlap": true
+    },
+    "radial_velocity_abs_error": {
+     "old": 0.3055,
+     "new": 0.3084,
+     "old_range": [
+      0.301,
+      0.3084
+     ],
+     "new_range": [
+      0.3019,
+      0.3084
+     ],
+     "ranges_overlap": true
+    },
+    "velocity_2d_error": {
+     "old": 0.5602,
+     "new": 0.5593,
+     "old_range": [
+      0.5494,
+      0.5602
+     ],
+     "new_range": [
+      0.5481,
+      0.5593
+     ],
+     "ranges_overlap": true
+    }
+   },
+   "candidate": {
+    "P1": {
+     "old": 0.1949,
+     "new": 0.1934,
+     "old_range": [
+      0.193,
+      0.1954
+     ],
+     "new_range": [
+      0.193,
+      0.1962
+     ],
+     "ranges_overlap": true
+    },
+    "P2": {
+     "old": 0.0549,
+     "new": 0.0549,
+     "old_range": [
+      0.0549,
+      0.055
+     ],
+     "new_range": [
+      0.0548,
+      0.0549
+     ],
+     "ranges_overlap": true
+    },
+    "gospa": {
+     "old": 3.0304,
+     "new": 3.0349,
+     "old_range": [
+      3.0264,
+      3.0817
+     ],
+     "new_range": [
+      3.0228,
+      3.0463
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_person": {
+     "old": 0.8067,
+     "new": 0.8067,
+     "old_range": [
+      0.8067,
+      0.8069
+     ],
+     "new_range": [
+      0.8053,
+      0.8069
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_cyclist": {
+     "old": 0.8315,
+     "new": 0.8315,
+     "old_range": [
+      0.8315,
+      0.8315
+     ],
+     "new_range": [
+      0.8315,
+      0.8315
+     ],
+     "ranges_overlap": true
+    },
+    "coverage_car": {
+     "old": 0.7298,
+     "new": 0.7298,
+     "old_range": [
+      0.7298,
+      0.7298
+     ],
+     "new_range": [
+      0.7298,
+      0.7298
+     ],
+     "ranges_overlap": true
+    },
+    "radial_velocity_bias": {
+     "old": -0.0102,
+     "new": -0.0102,
+     "old_range": [
+      -0.0102,
+      -0.0101
+     ],
+     "new_range": [
+      -0.0134,
+      -0.0101
+     ],
+     "ranges_overlap": true
+    },
+    "radial_velocity_abs_error": {
+     "old": 0.2893,
+     "new": 0.2893,
+     "old_range": [
+      0.2891,
+      0.2894
+     ],
+     "new_range": [
+      0.2893,
+      0.2928
+     ],
+     "ranges_overlap": true
+    },
+    "velocity_2d_error": {
+     "old": 0.5443,
+     "new": 0.5443,
+     "old_range": [
+      0.5434,
+      0.5445
+     ],
+     "new_range": [
+      0.5434,
+      0.5474
+     ],
+     "ranges_overlap": true
+    }
+   },
+   "P1_change": {
+    "old": -0.6666,
+    "new": -0.6677,
+    "old_range": [
+     -0.6784,
+     -0.6644
+    ],
+    "new_range": [
+     -0.6744,
+     -0.663
+    ],
+    "ranges_overlap": true
+   },
+   "P2_change": {
+    "old": -0.7417,
+    "new": -0.7377,
+    "old_range": [
+     -0.7437,
+     -0.7365
+    ],
+    "new_range": [
+     -0.7432,
+     -0.7359
+    ],
+    "ranges_overlap": true
+   },
+   "failed_checks": {
+    "old": [
+     [],
+     [],
+     [],
+     [],
+     [],
+     []
+    ],
+    "new": [
+     [],
+     [],
+     [],
+     [],
+     [],
+     []
+    ]
+   }
+  }
+ },
+ "section_15": {
+  "held_out": {
+   "radarbench": {
+    "found": {
+     "old": 0.988,
+     "new": 0.988
+    },
+    "range": {
+     "old": 0.1957,
+     "new": 0.1957
+    },
+    "azimuth": {
+     "old": 1.5061,
+     "new": 1.5061
+    },
+    "velocity": {
+     "old": 0.2862,
+     "new": 0.2862
+    },
+    "signed_azimuth": {
+     "old": 0.3618,
+     "new": -0.3618
+    }
+   },
+   "reference": {
+    "found": {
+     "old": 0.9421,
+     "new": 0.9421
+    },
+    "range": {
+     "old": 0.2175,
+     "new": 0.2175
+    },
+    "azimuth": {
+     "old": 1.4593,
+     "new": 1.4593
+    },
+    "velocity": {
+     "old": 0.306,
+     "new": 0.306
+    },
+    "signed_azimuth": {
+     "old": 0.4871,
+     "new": -0.4871
+    }
+   },
+   "shipped": {
+    "found": {
+     "old": 0.9923,
+     "new": 0.9923
+    },
+    "range": {
+     "old": 0.2251,
+     "new": 0.2251
+    },
+    "azimuth": {
+     "old": 1.2788,
+     "new": 1.2788
+    },
+    "velocity": {
+     "old": 0.2858,
+     "new": 0.2858
+    },
+    "signed_azimuth": {
+     "old": 0.4905,
+     "new": -0.4905
+    }
+   },
+   "partners": {
+    "radarbench->reference": {
+     "old": 0.1732,
+     "new": 0.1739
+    },
+    "reference->radarbench": {
+     "old": 0.8541,
+     "new": 0.8578
+    },
+    "radarbench->shipped": {
+     "old": 0.2822,
+     "new": 0.2845
+    },
+    "shipped->radarbench": {
+     "old": 0.2567,
+     "new": 0.2593
+    }
+   },
+   "cyclist found, reference": {
+    "old": 0.9831,
+    "new": 0.9831
+   }
+  },
+  "final_exam": {
+   "radarbench": {
+    "found": {
+     "old": 0.9195,
+     "new": 0.9195
+    },
+    "range": {
+     "old": 0.2254,
+     "new": 0.2254
+    },
+    "azimuth": {
+     "old": 1.4861,
+     "new": 1.4861
+    },
+    "velocity": {
+     "old": 0.3452,
+     "new": 0.3452
+    },
+    "signed_azimuth": {
+     "old": 0.2174,
+     "new": -0.2174
+    }
+   },
+   "reference": {
+    "found": {
+     "old": 0.8851,
+     "new": 0.8833
+    },
+    "range": {
+     "old": 0.2521,
+     "new": 0.2521
+    },
+    "azimuth": {
+     "old": 1.462,
+     "new": 1.4605
+    },
+    "velocity": {
+     "old": 0.3649,
+     "new": 0.3646
+    },
+    "signed_azimuth": {
+     "old": 0.2847,
+     "new": -0.2847
+    }
+   },
+   "shipped": {
+    "found": {
+     "old": 0.8992,
+     "new": 0.8992
+    },
+    "range": {
+     "old": 0.2461,
+     "new": 0.2461
+    },
+    "azimuth": {
+     "old": 1.3159,
+     "new": 1.3159
+    },
+    "velocity": {
+     "old": 0.3514,
+     "new": 0.3514
+    },
+    "signed_azimuth": {
+     "old": 0.3288,
+     "new": -0.3288
+    }
+   },
+   "partners": {
+    "radarbench->reference": {
+     "old": 0.2172,
+     "new": 0.2176
+    },
+    "reference->radarbench": {
+     "old": 0.8289,
+     "new": 0.8308
+    },
+    "radarbench->shipped": {
+     "old": 0.3433,
+     "new": 0.3434
+    },
+    "shipped->radarbench": {
+     "old": 0.318,
+     "new": 0.3181
+    }
+   },
+   "cyclist found, reference": {
+    "old": 0.8576,
+    "new": 0.8535
+   }
+  }
+ },
+ "section_16": {
+  "held_out": {
+   "base": {
+    "found": {
+     "old": 0.988,
+     "new": 0.988
+    },
+    "range": {
+     "old": 0.1957,
+     "new": 0.1957
+    },
+    "azimuth": {
+     "old": 1.5061,
+     "new": 1.5061
+    },
+    "velocity": {
+     "old": 0.2863,
+     "new": 0.2862
+    },
+    "signed_azimuth": {
+     "old": 0.3618,
+     "new": -0.3618
+    },
+    "bin_0_points": {
+     "old": 4.9211,
+     "new": 4.9211
+    },
+    "radarbench_tracker": {
+     "coverage": {
+      "old": 0.8039,
+      "new": 0.8037,
+      "old_range": [
+       0.8039,
+       0.804
+      ],
+      "new_range": [
+       0.8032,
+       0.8041
+      ],
+      "ranges_overlap": true
+     },
+     "off_object": {
+      "old": 5.0466,
+      "new": 5.0885,
+      "old_range": [
+       5.0345,
+       5.0681
+      ],
+      "new_range": [
+       5.0485,
+       5.0885
+      ],
+      "ranges_overlap": true
+     },
+     "off_object_within_1m": {
+      "old": 0.9638,
+      "new": 1.0011,
+      "old_range": [
+       0.9551,
+       0.9791
+      ],
+      "new_range": [
+       0.9685,
+       1.0011
+      ],
+      "ranges_overlap": true
+     },
+     "velocity_error": {
+      "old": 0.3241,
+      "new": 0.3234,
+      "old_range": [
+       0.3236,
+       0.3273
+      ],
+      "new_range": [
+       0.3234,
+       0.3256
+      ],
+      "ranges_overlap": true
+     }
+    },
+    "gnn": {
+     "coverage": {
+      "old": 0.9556,
+      "new": 0.9556
+     },
+     "off_object": {
+      "old": 13.513,
+      "new": 13.5215
+     },
+     "off_object_within_1m": {
+      "old": 3.7023,
+      "new": 3.7109
+     },
+     "velocity_error": {
+      "old": 0.3164,
+      "new": 0.3164
+     }
+    }
+   },
+   "mean+half_bin": {
+    "found": {
+     "old": 0.988,
+     "new": 0.988
+    },
+    "range": {
+     "old": 0.1957,
+     "new": 0.1957
+    },
+    "azimuth": {
+     "old": 1.5061,
+     "new": 1.5061
+    },
+    "velocity": {
+     "old": 0.2863,
+     "new": 0.2862
+    },
+    "signed_azimuth": {
+     "old": 0.3618,
+     "new": -0.3618
+    },
+    "bin_0_points": {
+     "old": 0.0,
+     "new": 0.0
+    },
+    "radarbench_tracker": {
+     "coverage": {
+      "old": 0.803,
+      "new": 0.803,
+      "old_range": [
+       0.803,
+       0.803
+      ],
+      "new_range": [
+       0.803,
+       0.803
+      ],
+      "ranges_overlap": true
+     },
+     "off_object": {
+      "old": 4.0155,
+      "new": 4.0155,
+      "old_range": [
+       4.0155,
+       4.0162
+      ],
+      "new_range": [
+       4.0155,
+       4.0162
+      ],
+      "ranges_overlap": true
+     },
+     "off_object_within_1m": {
+      "old": 0.0517,
+      "new": 0.0517,
+      "old_range": [
+       0.0517,
+       0.0517
+      ],
+      "new_range": [
+       0.0517,
+       0.0517
+      ],
+      "ranges_overlap": true
+     },
+     "velocity_error": {
+      "old": 0.3275,
+      "new": 0.3275,
+      "old_range": [
+       0.3275,
+       0.3275
+      ],
+      "new_range": [
+       0.3275,
+       0.3275
+      ],
+      "ranges_overlap": true
+     }
+    },
+    "gnn": {
+     "coverage": {
+      "old": 0.9554,
+      "new": 0.9554
+     },
+     "off_object": {
+      "old": 9.2447,
+      "new": 9.2443
+     },
+     "off_object_within_1m": {
+      "old": 0.1257,
+      "new": 0.124
+     },
+     "velocity_error": {
+      "old": 0.3174,
+      "new": 0.3174
+     }
+    }
+   }
+  },
+  "exam": {
+   "base": {
+    "found": {
+     "old": 0.9195,
+     "new": 0.9195
+    },
+    "range": {
+     "old": 0.2254,
+     "new": 0.2254
+    },
+    "azimuth": {
+     "old": 1.4861,
+     "new": 1.4861
+    },
+    "velocity": {
+     "old": 0.3453,
+     "new": 0.3452
+    },
+    "signed_azimuth": {
+     "old": 0.2174,
+     "new": -0.2174
+    },
+    "bin_0_points": {
+     "old": 5.9126,
+     "new": 5.9126
+    },
+    "radarbench_tracker": {
+     "coverage": {
+      "old": 0.8296,
+      "new": 0.829,
+      "old_range": [
+       0.8282,
+       0.8313
+      ],
+      "new_range": [
+       0.8264,
+       0.8321
+      ],
+      "ranges_overlap": true
+     },
+     "off_object": {
+      "old": 4.0546,
+      "new": 4.0243,
+      "old_range": [
+       4.0121,
+       4.0546
+      ],
+      "new_range": [
+       4.0031,
+       4.0314
+      ],
+      "ranges_overlap": true
+     },
+     "off_object_within_1m": {
+      "old": 1.0337,
+      "new": 1.0515,
+      "old_range": [
+       1.0124,
+       1.0456
+      ],
+      "new_range": [
+       1.0225,
+       1.0515
+      ],
+      "ranges_overlap": true
+     },
+     "velocity_error": {
+      "old": 0.4056,
+      "new": 0.4057,
+      "old_range": [
+       0.3954,
+       0.4071
+      ],
+      "new_range": [
+       0.3983,
+       0.4075
+      ],
+      "ranges_overlap": true
+     }
+    },
+    "gnn": {
+     "coverage": {
+      "old": 0.9622,
+      "new": 0.9622
+     },
+     "off_object": {
+      "old": 11.437,
+      "new": 11.4362
+     },
+     "off_object_within_1m": {
+      "old": 4.1787,
+      "new": 4.1787
+     },
+     "velocity_error": {
+      "old": 0.3897,
+      "new": 0.3897
+     }
+    }
+   },
+   "mean+half_bin": {
+    "found": {
+     "old": 0.9195,
+     "new": 0.9195
+    },
+    "range": {
+     "old": 0.2254,
+     "new": 0.2254
+    },
+    "azimuth": {
+     "old": 1.4861,
+     "new": 1.4861
+    },
+    "velocity": {
+     "old": 0.3453,
+     "new": 0.3452
+    },
+    "signed_azimuth": {
+     "old": 0.2174,
+     "new": -0.2174
+    },
+    "bin_0_points": {
+     "old": 0.0,
+     "new": 0.0
+    },
+    "radarbench_tracker": {
+     "coverage": {
+      "old": 0.8374,
+      "new": 0.8374,
+      "old_range": [
+       0.8374,
+       0.8374
+      ],
+      "new_range": [
+       0.8374,
+       0.8374
+      ],
+      "ranges_overlap": true
+     },
+     "off_object": {
+      "old": 2.5841,
+      "new": 2.5841,
+      "old_range": [
+       2.5841,
+       2.5841
+      ],
+      "new_range": [
+       2.5841,
+       2.5841
+      ],
+      "ranges_overlap": true
+     },
+     "off_object_within_1m": {
+      "old": 0.0059,
+      "new": 0.0059,
+      "old_range": [
+       0.0059,
+       0.0059
+      ],
+      "new_range": [
+       0.0059,
+       0.0059
+      ],
+      "ranges_overlap": true
+     },
+     "velocity_error": {
+      "old": 0.4072,
+      "new": 0.4072,
+      "old_range": [
+       0.4072,
+       0.4072
+      ],
+      "new_range": [
+       0.4072,
+       0.4072
+      ],
+      "ranges_overlap": true
+     }
+    },
+    "gnn": {
+     "coverage": {
+      "old": 0.9629,
+      "new": 0.9629
+     },
+     "off_object": {
+      "old": 5.2209,
+      "new": 5.2209
+     },
+     "off_object_within_1m": {
+      "old": 0.0267,
+      "new": 0.0267
+     },
+     "velocity_error": {
+      "old": 0.3902,
+      "new": 0.3902
+     }
+    }
+   }
+  },
+  "tuning": {
+   "base": {
+    "found": {
+     "old": 0.979,
+     "new": 0.979
+    },
+    "range": {
+     "old": 0.172,
+     "new": 0.172
+    },
+    "azimuth": {
+     "old": 1.339,
+     "new": 1.339
+    },
+    "velocity": {
+     "old": 0.2467,
+     "new": 0.2467
+    },
+    "signed_azimuth": {
+     "old": -0.5608,
+     "new": 0.5608
+    },
+    "bin_0_points": {
+     "old": 5.3108,
+     "new": 5.3108
+    },
+    "radarbench_tracker": {
+     "coverage": {
+      "old": 0.7802,
+      "new": 0.78,
+      "old_range": [
+       0.7796,
+       0.7819
+      ],
+      "new_range": [
+       0.78,
+       0.7821
+      ],
+      "ranges_overlap": true
+     },
+     "off_object": {
+      "old": 2.3219,
+      "new": 2.3077,
+      "old_range": [
+       2.3061,
+       2.3381
+      ],
+      "new_range": [
+       2.3077,
+       2.3318
+      ],
+      "ranges_overlap": true
+     },
+     "off_object_within_1m": {
+      "old": 1.0281,
+      "new": 1.0112,
+      "old_range": [
+       1.0097,
+       1.0324
+      ],
+      "new_range": [
+       1.006,
+       1.022
+      ],
+      "ranges_overlap": true
+     },
+     "velocity_error": {
+      "old": 0.3063,
+      "new": 0.3089,
+      "old_range": [
+       0.3032,
+       0.3084
+      ],
+      "new_range": [
+       0.3023,
+       0.3104
+      ],
+      "ranges_overlap": true
+     }
+    },
+    "gnn": {
+     "coverage": {
+      "old": 0.9588,
+      "new": 0.9588
+     },
+     "off_object": {
+      "old": 7.905,
+      "new": 7.9227
+     },
+     "off_object_within_1m": {
+      "old": 4.0354,
+      "new": 4.0531
+     },
+     "velocity_error": {
+      "old": 0.2774,
+      "new": 0.2774
+     }
+    }
+   },
+   "mean+half_bin": {
+    "found": {
+     "old": 0.979,
+     "new": 0.979
+    },
+    "range": {
+     "old": 0.172,
+     "new": 0.172
+    },
+    "azimuth": {
+     "old": 1.339,
+     "new": 1.339
+    },
+    "velocity": {
+     "old": 0.2467,
+     "new": 0.2467
+    },
+    "signed_azimuth": {
+     "old": -0.5608,
+     "new": 0.5608
+    },
+    "bin_0_points": {
+     "old": 0.0,
+     "new": 0.0
+    },
+    "radarbench_tracker": {
+     "coverage": {
+      "old": 0.7858,
+      "new": 0.7858,
+      "old_range": [
+       0.7858,
+       0.7858
+      ],
+      "new_range": [
+       0.7858,
+       0.7858
+      ],
+      "ranges_overlap": true
+     },
+     "off_object": {
+      "old": 0.4994,
+      "new": 0.4994,
+      "old_range": [
+       0.4994,
+       0.4994
+      ],
+      "new_range": [
+       0.4994,
+       0.4994
+      ],
+      "ranges_overlap": true
+     },
+     "off_object_within_1m": {
+      "old": 0.0596,
+      "new": 0.0596,
+      "old_range": [
+       0.0596,
+       0.0596
+      ],
+      "new_range": [
+       0.0596,
+       0.0596
+      ],
+      "ranges_overlap": true
+     },
+     "velocity_error": {
+      "old": 0.3115,
+      "new": 0.3115,
+      "old_range": [
+       0.3115,
+       0.3115
+      ],
+      "new_range": [
+       0.3115,
+       0.3115
+      ],
+      "ranges_overlap": true
+     }
+    },
+    "gnn": {
+     "coverage": {
+      "old": 0.9588,
+      "new": 0.9588
+     },
+     "off_object": {
+      "old": 1.4681,
+      "new": 1.4681
+     },
+     "off_object_within_1m": {
+      "old": 0.1146,
+      "new": 0.1146
+     },
+     "velocity_error": {
+      "old": 0.2774,
+      "new": 0.2774
+     }
+    }
+   }
+  }
+ }
+}

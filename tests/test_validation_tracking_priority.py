@@ -91,8 +91,9 @@ def test_radarscenes_tuning_priority():
 @pytest.mark.slow
 @pytest.mark.skipif(not all(n in GSEQ for n in TI), reason="Gao et al. raw ADC recordings not present")
 def test_ti_priority_vs_robust_camera_velocity():
-    want = {"2019_04_09_pms1000": (0.987, 0.985), "2019_04_09_bms1000": (0.958, 0.967),
+    want = {"2019_04_09_pms1000": (0.987, 0.985), "2019_04_09_bms1000": (0.957, 0.967),
             "2019_04_09_cms1000": (0.297, 0.383)}
+    # bms1000: 0.958 before the antenna order was corrected; rounding alone gives either (section 18)
     for rec, (c_old, c_new) in want.items():
         old = TS.ti_scores(GSEQ[rec], G.ROBUST_TRACKER)
         new = TS.ti_scores(GSEQ[rec], CA.PRIORITY_TRACKING["tracker"])

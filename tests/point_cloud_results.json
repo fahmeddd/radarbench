@@ -135,7 +135,7 @@
        2.1325
       ],
       "chance": 3.252,
-      "signed": 0.3618,
+      "signed": -0.3618,
       "n": 4607
      },
      "velocity": {
@@ -196,7 +196,7 @@
        2.2703
       ],
       "chance": 3.1838,
-      "signed": 0.4871,
+      "signed": -0.4871,
       "n": 4393
      },
      "velocity": {
@@ -257,7 +257,7 @@
        1.4047
       ],
       "chance": 3.1252,
-      "signed": 0.4905,
+      "signed": -0.4905,
       "n": 4627
      },
      "velocity": {
@@ -322,7 +322,7 @@
        1.1362
       ],
       "chance": 3.0939,
-      "signed": 0.3371,
+      "signed": -0.3371,
       "n": 2355
      },
      "velocity": {
@@ -383,7 +383,7 @@
        1.412
       ],
       "chance": 2.9938,
-      "signed": 0.5028,
+      "signed": -0.5028,
       "n": 2172
      },
      "velocity": {
@@ -444,7 +444,7 @@
        1.2825
       ],
       "chance": 2.3209,
-      "signed": 0.4871,
+      "signed": -0.4871,
       "n": 2355
      },
      "velocity": {
@@ -509,7 +509,7 @@
        2.1452
       ],
       "chance": 3.4436,
-      "signed": 1.0296,
+      "signed": -1.0296,
       "n": 1125
      },
      "velocity": {
@@ -570,7 +570,7 @@
        2.3862
       ],
       "chance": 3.1931,
-      "signed": 0.6305,
+      "signed": -0.6305,
       "n": 1108
      },
      "velocity": {
@@ -631,7 +631,7 @@
        2.1949
       ],
       "chance": 3.1885,
-      "signed": 0.4849,
+      "signed": -0.4849,
       "n": 1107
      },
      "velocity": {
@@ -696,7 +696,7 @@
        1.625
       ],
       "chance": 3.252,
-      "signed": 0.4578,
+      "signed": -0.4578,
       "n": 3480
      },
      "velocity": {
@@ -757,7 +757,7 @@
        1.4756
       ],
       "chance": 3.1838,
-      "signed": 0.5213,
+      "signed": -0.5213,
       "n": 3280
      },
      "velocity": {
@@ -818,7 +818,7 @@
        1.3018
       ],
       "chance": 2.8246,
-      "signed": 0.4849,
+      "signed": -0.4849,
       "n": 3462
      },
      "velocity": {
@@ -883,7 +883,7 @@
        4.398
       ],
       "chance": 3.4034,
-      "signed": -1.4203,
+      "signed": 1.4203,
       "n": 1127
      },
      "velocity": {
@@ -944,7 +944,7 @@
        4.2032
       ],
       "chance": 2.4247,
-      "signed": -1.017,
+      "signed": 1.017,
       "n": 1113
      },
      "velocity": {
@@ -1005,7 +1005,7 @@
        2.5324
       ],
       "chance": 3.1625,
-      "signed": 1.1581,
+      "signed": -1.1581,
       "n": 1165
      },
      "velocity": {
@@ -1395,7 +1395,7 @@
        2.117
       ],
       "chance": 3.5384,
-      "signed": 0.2174,
+      "signed": -0.2174,
       "n": 2617
      },
      "velocity": {
@@ -1456,7 +1456,7 @@
        2.2203
       ],
       "chance": 3.026,
-      "signed": 0.2847,
+      "signed": -0.2847,
       "n": 2519
      },
      "velocity": {
@@ -1517,7 +1517,7 @@
        1.7093
       ],
       "chance": 3.6279,
-      "signed": 0.3288,
+      "signed": -0.3288,
       "n": 2559
      },
      "velocity": {
@@ -1582,7 +1582,7 @@
        3.8313
       ],
       "chance": 3.6846,
-      "signed": 0.1748,
+      "signed": -0.1748,
       "n": 828
      },
      "velocity": {
@@ -1643,7 +1643,7 @@
        3.4775
       ],
       "chance": 3.3536,
-      "signed": 0.2873,
+      "signed": -0.2873,
       "n": 759
      },
      "velocity": {
@@ -1704,7 +1704,7 @@
        2.7148
       ],
       "chance": 4.1487,
-      "signed": 0.2847,
+      "signed": -0.2847,
       "n": 761
      },
      "velocity": {
@@ -1769,7 +1769,7 @@
        1.7943
       ],
       "chance": 3.3047,
-      "signed": 0.7068,
+      "signed": -0.7068,
       "n": 1061
      },
      "velocity": {
@@ -1830,7 +1830,7 @@
        1.5825
       ],
       "chance": 2.7573,
-      "signed": 0.3756,
+      "signed": -0.3756,
       "n": 1036
      },
      "velocity": {
@@ -1891,7 +1891,7 @@
        1.2775
       ],
       "chance": 2.6861,
-      "signed": 0.3489,
+      "signed": -0.3489,
       "n": 1057
      },
      "velocity": {
@@ -1956,7 +1956,7 @@
        2.1247
       ],
       "chance": 3.4205,
-      "signed": 0.472,
+      "signed": -0.472,
       "n": 1889
      },
      "velocity": {
@@ -2017,7 +2017,7 @@
        2.2644
       ],
       "chance": 3.2285,
-      "signed": 0.3393,
+      "signed": -0.3393,
       "n": 1795
      },
      "velocity": {
@@ -2078,7 +2078,7 @@
        1.462
       ],
       "chance": 4.0095,
-      "signed": 0.3276,
+      "signed": -0.3276,
       "n": 1818
      },
      "velocity": {
@@ -2143,7 +2143,7 @@
        3.2404
       ],
       "chance": 3.773,
-      "signed": -0.6906,
+      "signed": 0.6906,
       "n": 695
      },
      "velocity": {
@@ -2204,7 +2204,7 @@
        3.1724
       ],
       "chance": 2.8121,
-      "signed": -0.4255,
+      "signed": 0.4255,
       "n": 691
      },
      "velocity": {
@@ -2265,7 +2265,7 @@
        3.1696
       ],
       "chance": 4.0119,
-      "signed": 0.3837,
+      "signed": -0.3837,
       "n": 708
      },
      "velocity": {
@@ -2644,5 +2644,6 @@
    "2019_05_29_pcms005",
    "2019_05_09_cm1s003"
   ]
- }
+ },
+ "azimuth_sign": "Positive azimuth is to the right. The signed azimuth medians were turned round on 22 December 2026, when the antenna order was corrected; every other number is from the runs of 21 December. New runs beside them: tests/left_right_results.json (docs/validation.md section 18)."
 }

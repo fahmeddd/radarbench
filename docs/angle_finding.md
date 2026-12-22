@@ -349,6 +349,11 @@ checked against its library's own output (to 1e-9 on spectra and 1e-6° on angle
 | `"clean_sc"` | Acoular (BSD-3) | CLEAN-SC: peel off the strongest source and everything coherent with it, repeat |
 | `"srp_phat"` | pyroomacoustics (MIT) | beamscan after keeping only each antenna's phase |
 
+**Two of them lean on one end of the array.** `"min_norm"` fixes the weight of the *first* antenna to 1, and least-squares ESPRIT (`"doatools_esprit"`, `"esprit"`)
+puts all the error on one of its two halves. So with two or more objects their answers can change when the same antennas are listed from the other end.
+Neither order is better on average, but on one board, with unequal channel strengths, the difference for Min-Norm can be large
+([section 18 of the real-data page](validation.md#why-reading-a-line-of-antennas-from-the-other-end-changes-some-methods)).
+
 `radarbench.angle_doatools` also holds doatools' Cramér–Rao bounds; RadarBench's own
 `crb_angle_deg` (an independent derivation) agrees with them to 1e-9.
 
