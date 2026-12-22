@@ -246,7 +246,7 @@ SWEEP_FROM_DB = 25.0
 def chains(wf=None) -> dict:
     """``{name: raw -> rows}``: the candidate (its last column is the quality Q; it is run with a low limit so that the
     limit can be applied, or swept, afterwards) and the TI-style chain with the board's settings, without its
-    160-point buffer."""
+    160-point limit."""
     from dataclasses import replace
 
     from ..points3d import Points3DSettings, points_3d
@@ -277,6 +277,25 @@ COLUMNS = ("rec", "block", "frame", "r", "az", "el", "q", "in_fov", "support", "
            "claim_el", "el_map", "el_map_mirror", "el_map_level", "el_v", "el_v_mirror",
            "claim_az", "az_scan", "az_scan_mirror", "az_v", "az_v_mirror", "los", "los_chance", "cell")
 _I = {c: i for i, c in enumerate(COLUMNS)}
+
+
+def cut_copy(source, folder, rule: dict | None = None) -> Path:
+    """Write the chosen frames of a downloaded sequence (4 to 18 GB) to ``<folder>/<seq>.zip`` (about 150 MB). ``source`` is
+    the dataset's own zip; the copy has the same file names, so :class:`Recording` reads either."""
+    rec = Recording(source, calib=Path(source).parent, rule=rule)
+    keep = {f"single_chip/adc_samples/data/frame_{k}.bin" for _, k in rec.frames}
+    keep |= {f"single_chip/pointclouds/data/radar_pointcloud_{rec.board_index(k, lag)}.bin"
+             for _, k in rec.frames for lag in range(5)}
+    keep |= {f"lidar/pointclouds/lidar_pointcloud_{rec.scan_index(k)}.bin" for _, k in rec.frames}
+    keep |= {n[len(rec.seq) + 1:] for n in rec._names if n.endswith(".txt") and "cascade" not in n}
+    out = Path(folder) / f"{rec.seq}.zip"
+    if out.resolve() == Path(source).resolve():
+        raise ValueError("the copy would overwrite the original")
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for name in sorted(keep):
+            if f"{rec.seq}/{name}" in rec._names:
+                z.writestr(f"{rec.seq}/{name}", rec._read(name))
+    return out
 
 
 def polar(p: np.ndarray) -> np.ndarray:
@@ -402,15 +421,16 @@ def score_points(x: np.ndarray, truth: FrameTruth, other: FrameTruth, rec: int, 
     return out
 
 
-def collect(path, make=None, alignment: Alignment = ALIGNMENT, rec_index: int = 0, rule=None) -> dict:
-    """Run every chain on every chosen frame of one recording and score it.
+def collect(path, make=None, alignment: Alignment = ALIGNMENT, rec_index: int = 0, rule=None,
+            every: int = 1) -> dict:
+    """Run every chain on every chosen frame of one recording (or on every ``every``-th block) and score it.
 
     Returns ``{"seq", "frames", "points": {chain: rows of COLUMNS}, "board": agreement per frame}``. The chain
     ``"board"`` is the TI board's own cloud.
     """
     rec = Recording(path, alignment=alignment, rule=rule)
     make = make or chains()
-    frames = rec.frames
+    frames = [f for f in rec.frames if f[0] % every == 0]
     truths = [frame_truth(rec, k) for _, k in frames]
     points: dict = {"board": []}
     agree = []
@@ -712,6 +732,46 @@ def agreement(collected: list, n_boot: int = N_BOOT) -> dict:
             "board_cells_found": ratio(s(4), s(3), w), "board_points_found": ratio(s(5), s(3), w),
             "chance": ratio(s(6), s(3), w)["value"],
             "ours_found_on_uncapped_frames": ratio(s(8, free), s(7, free), w)}
+
+
+# ------------------------------------------------------------------------------------- why the speed check is weak
+
+def mirrored_speed_power(rec: Recording, collected: dict) -> dict:
+    """How much the predicted speed of a height claim changes when its elevation is mirrored about level (m/s, median), and
+    the share of claims where it changes by more than twice :data:`V_OK`. If the rig is carried level the change is near
+    zero, and the bar's "speed minus mirrored" rule cannot tell a right height from a wrong one."""
+    p = Table([collected], "radarbench", candidate_quality_db())
+    v = np.array([rec.radar_velocity(k) for _, k in rec.frames])[p["frame"].astype(int)]
+    gap = np.abs(np.sum((direction(p["az"], p["el"]) - direction(p["az"], 2 * LEVEL_DEG - p["el"])) * v, axis=1))
+    out = {}
+    for name, side in (("up", 1), ("down", -1)):
+        k = p["claim_el"] == side
+        out[name] = {"claims": int(k.sum()), "median_change_mps": float(np.median(gap[k])),
+                     "share_above_0.2": float(np.mean(gap[k] > 2 * V_OK))}
+    return out
+
+
+def self_fitted_speed(rec: Recording, collected: dict) -> dict:
+    """The speed errors again, with the rig's velocity fitted per frame to the radar's **own** points (robust least
+    squares, frames with at least 20 points) instead of taken from the poses. Not a truth: it shows how much of the error
+    is shared by all the points of a frame, which is what an error of the pose-derived velocity looks like."""
+    p = Table([collected], "radarbench", candidate_quality_db())
+    u, f = direction(p["az"], p["el"]), p["frame"].astype(int)
+    pose = np.array([rec.radar_velocity(k) for _, k in rec.frames])
+    vr = p["ev"] - np.sum(u * pose[f], axis=1)
+    fit = np.full(len(f), np.nan)
+    for i in np.unique(f):
+        k = f == i
+        if k.sum() < 20:
+            continue
+        a, b, w = u[k], vr[k], pose[i].copy()
+        for width in (0.3, 0.2, 0.1, 0.06, 0.06, 0.06):
+            g = np.exp(-0.5 * ((b + a @ w) / width) ** 2) + 1e-9
+            w = np.linalg.solve((a * g[:, None]).T @ a + 1e-3 * np.eye(3), -(a * g[:, None]).T @ b + 1e-3 * w)
+        fit[k] = b + a @ w
+    ok = np.isfinite(fit)
+    return {"median_abs_pose_mps": float(np.median(np.abs(p["ev"][ok]))),
+            "median_abs_self_fitted_mps": float(np.median(np.abs(fit[ok])))}
 
 
 # ------------------------------------------------------------------------------------------------ the verdict

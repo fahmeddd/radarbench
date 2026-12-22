@@ -8,6 +8,22 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added (3-D points from a moving radar, 21 Dec 2026; docs/validation.md section 17)
+- `radarbench.points3d.points_3d` (opt-in): raw MIMO-FMCW samples to a 3-D point cloud for a radar that itself moves. Nothing is removed
+  for standing still; each range-Doppler cell is split into up to two reflectors (RELAX), and a reflector is kept only if it stands
+  out from the noise *and* from what the fit leaves unexplained. `RadarPipeline` is unchanged.
+- `ti_style.TIStyleSettings` gains `grouping`, `second_peak`, `max_points` and `first_range_bin` (all off by default, output
+  unchanged), and `ti_style.COLORADAR_BOARD`, the settings of a real TI board worked out from its output. With them
+  `ti_style_points` reproduces 99.6 % of that board's range-Doppler cells and 92 % of its points on held-out recordings.
+- `radarbench.validation.point_cloud_coloradar`: scoring against a lidar, the rig's motion and the board's own points on ColoRadar.
+  Split, bar and results: `tests/point_cloud_coloradar_{split,bar,results}.json`.
+
+### Not changed (the bar was missed)
+- "Point clouds from raw data" stays **beta**. On held-out ColoRadar recordings `points_3d` met 61 of 62 rules: a lidar surface at
+  82 % of points (the TI board 74 %, chance 29 %), median speed error 0.061 m/s (board 0.081), heights right more often than
+  mirrored or flat ones. The missed rule asked heights above level to fit the Doppler speed better than mirrored heights; the
+  rig was carried too level for that check to tell. The final exam was not opened.
+
 ### Added (track confirmation under realistic error bars, 21 Dec 2026; docs/validation.md section 14)
 - `Tracker(confirm_score=..., delete_score=...)`: Wald's sequential probability ratio test on the existing track
   score (Blackman and Popoli). A tentative track is confirmed only once it has its M-of-N hits **and** a score of
