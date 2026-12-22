@@ -1,7 +1,7 @@
 {
-  "what": "The bar for removing the false points in range bin 0 (0 m) that the default chain reports on the TI AWR1843 recordings (docs/validation.md section 14, 'Points at 0 m'). Written and committed before any candidate was scored.",
+  "what": "The bar for removing the false points in range bin 0 (0 m) that the default chain reports on the TI AWR1843 recordings (docs/validation.md section 16). Written and committed before any candidate was scored.",
   "set": "2026-12-21 (CST); the commit time is the record",
-  "known_before": "Published in section 14: 4.9 (held-out) and 5.9 (exam) bin-0 points per frame before grouping, and that min_range = half a bin brings the tuning frames from 5.5 to 0. A quick test on tuning frames had also shown that subtracting each chirp's mean removes most of them. So the bin-0 limit was not set blind; the limits on harm were set without having seen any number for them.",
+  "known_before": "Published in the section on raw data to points: 4.9 (held-out) and 5.9 (exam) bin-0 points per frame before grouping, and that min_range = half a bin brings the tuning frames from 5.5 to 0. A quick test on tuning frames had also shown that subtracting each chirp's mean removes most of them. So the bin-0 limit was not set blind; the limits on harm were set without having seen any number for them.",
   "candidates": {
     "base": "PipelineSettings() as today",
     "mean": "subtract each chirp's mean (each channel, each chirp) from the raw samples before the range window and FFT",
@@ -18,7 +18,7 @@
     "consequence": "The recordings cannot show harm to targets closer than about 1.5 m. Only the simulation can."
   },
   "scoring": {
-    "points": "Section 14's: frames of single-object segments; found = a point within 1.0 m and 8 deg of the camera; the strongest is scored; radial velocity against the labelled range rate where 0.5 m/s < |range rate| < 95 % of the unambiguous speed. 95 % cluster bootstrap over objects.",
+    "points": "Those of the section on raw data to points: frames of single-object segments; found = a point within 1.0 m and 8 deg of the camera; the strongest is scored; radial velocity against the labelled range rate where 0.5 m/s < |range rate| < 95 % of the unambiguous speed. 95 % cluster bootstrap over objects.",
     "bin_0": "Points per frame with |range| under half a bin and on no labelled object, before grouping and after cluster_detections(uncertainty='spread').",
     "every_labelled_object": "All labelled objects of a scored frame, isolated or not, same gate.",
     "trackers": "RadarBench's tracker (TI noise settings with raw_adc_awr1843.ROBUST_TRACKER) and the GNN (tracking_scores.gnn_factory('ti')) on all frames, grouped detections: coverage (object-frames the detector saw that have a confirmed track within 1.5 m and 10 deg), confirmed tracks more than 2 m from every labelled object per frame, those within 1 m of the radar, median |radial velocity error|. Reported; the limit below guards coverage only."
@@ -65,5 +65,9 @@
     "change": "kept_share_min and count_change_max apply to bins 2 to 126. The last bin is reported on its own, base and candidate. Both readings (with and without the last bin) are reported.",
     "added_guard": "Simulated targets in the last bin (126.7, 127.0, 127.3 bins; 1 m/s; 15, 20, 30 dB) must be found as often as with base (at most 0.02 less).",
     "identity_clause": "'Exactly the same points' in bins 12 to 116 was wrong too: RadarBench's Hann window is the symmetric one, which leaks a constant into bins 2 and up at -51 dB and below. The same points are expected, moved by far less than a bin. The share equal to 1e-6 and the share equal to 1e-3 (m, m/s) are both reported; the limit applies to 1e-3."
+  },
+  "amendment_2": {
+    "when": "2026-12-21, before any tracker score was read, and before any held-out or exam frame.",
+    "change": "RadarBench's tracker can react strongly to rounding-size changes of its input. Every tracker score is therefore also computed with 2e-5 deg of random jitter on the grouped detections' angles (5 seeds), for base and candidate. A difference between them inside the spread of those runs is not called an effect. tracker_coverage_drop_max is applied to the mean over the 5 seeds."
   }
 }
