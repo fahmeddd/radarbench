@@ -11,7 +11,7 @@ only fix bugs.
 ### Changed (classification is beta, 22 Dec 2026)
 - `radarbench.microdoppler` and `radarbench.ml` move from stable to **beta**. Their re-audit reproduced the stored scores, but the evidence does not fill
   the ten boxes: no pass rule was written before the scores, no untouched test was kept back, and no intervals were given. No code changed.
-- Corrections in docs/validation.md: a few people and birds were on both sides of a split under two numbers (scores move by at most 0.005 without them);
+- Corrections in docs/validation.md: a few people and birds were on both sides of a split under two numbers (scores move by less than 0.01 without them);
   RadarScenes has 448 objects, not 458; the RadarScenes classifier's plain accuracy (74 %) is below "always car" (80 %).
 - Tutorial 5 and the theory page: a rotor with an odd number of blades flashes at `2 × n_blades × f_r`, not `n_blades × f_r`.
 
@@ -28,7 +28,7 @@ only fix bugs.
   scores and does not claim them (the ports still equal their libraries: 8,364 of 8,364 comparisons). `tests/angle_ports_results.json` holds old and new side by side. The default, root-MUSIC, did not
   move. In simulation neither order is better; Min-Norm's rise on pairs (0.130 to 0.443) comes from this board's unequal channels and is not an improvement.
 - The right velocity sign of the walker's ungrouped tracks is a narrow pass: 0.906 against a limit of 0.90 (old order 0.923; rounding alone moves it between 0.90 and 0.92).
-- In the beta point-cloud entry, scores of the TI-style chains moved by up to 0.007, more than the pass rule's 0.002 (cause known, section 18); RadarBench's own did not. The project owner accepted the 15
+- In the beta point-cloud entry, scores of the TI-style chains moved by up to 0.008, more than the pass rule's 0.002 (cause known, section 18); RadarBench's own did not. The project owner accepted the 15
   new values afterwards; old and new are side by side in `tests/left_right_results.json`.
 - **Who is not affected:** everyone else. Waveforms you build with `FMCW` or `TDMMIMO` still number antennas from left to right unless you
   pass positions. The TI file and serial-port readers (`radarbench.devices.ti_mmwave`) and the ColoRadar check (section 17) already had the right side.

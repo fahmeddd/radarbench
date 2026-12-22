@@ -214,8 +214,8 @@ repeat z.
   label is unknown (`3P03A02R1`, `2P34A03R1`, `6P01A05R3`). Person numbers
   restart in most sub-datasets, so a person is identified as (sub-dataset,
   number). Correction (22 December 2026): this can give one person two numbers.
-  P08 has the same age, height and sex in sub-datasets 5 and 6, and P57 probably
-  occurs in 1 and 4, so a few test people were also in training. Leaving both
+  P08 has the same age, height and sex in sub-datasets 5 and 6, and P57 may be
+  one person in 1 and 4, so a few test people were also in training. Leaving both
   out gives 0.62, as before. `2P03A02R1` and `2P03A02R2` are also identical
   files; both were used.
 
@@ -258,7 +258,7 @@ Each take gives the same 11 RadarBench micro-Doppler features, fed to the
 softmax classifier with class-balanced training. Two honest splits are used:
 
 * **Person-disjoint 5-fold cross-validation** on sub-datasets 1–6 (1,460
-  takes, 86 people). Every person is in exactly one fold.
+  takes, 86 person numbers). Every number is in exactly one fold.
 * **Cross-location test.** Train on sub-datasets 1–6, then test on sub-dataset
   7 (Age UK West Cumbria: a new place and 20 new, older people, 289 takes,
   no falls recorded).
@@ -3935,7 +3935,7 @@ that list, in the code that calls OpenRadar:
 
 **Part (b) passes in simulation and fails on real data.** On clean separate targets the chains agree. On real frames
 RadarBench reports four to five times as many points, so most of its points have no partner, and about one TI-style point in
-six has none in RadarBench.
+seven has none in RadarBench.
 
 **Why.** On tuning recordings only (190 frames), RadarBench's chain was turned into the TI-style one, one stage at a time:
 
@@ -3975,11 +3975,13 @@ Median error, with a 95 % interval over objects. *Chance* pairs each frame with 
 | people (9 objects, 840 frames) | RadarBench | 99 % [96, 100] (20 %) | 0.16 [0.13, 0.19] | 1.5 [0.7, 3.8] | 0.22 [0.18, 0.31] (1.5) | 16.5 [11.5, 23.4] |
 | people (9 objects, 840 frames) | TI-style | 90 % [83, 98] (15 %) | 0.19 [0.13, 0.24] | 1.7 [0.8, 3.5] | 0.25 [0.21, 0.33] (1.3) | 2.6 [0.6, 5.6] |
 | cyclists (9 objects, 1,208 frames) | RadarBench | 88 % [59, 100] (14 %) | 0.23 [0.21, 0.25] | 1.4 [1.0, 1.8] | 0.37 [0.34, 0.44] (2.0) | 18.8 [12.6, 30.3] |
-| cyclists (9 objects, 1,208 frames) | TI-style | 86 % [58, 99] (11 %) | 0.25 [0.23, 0.28] | 1.3 [1.3, 1.6] | 0.38 [0.35, 0.46] (2.0) | 2.3 [0.4, 6.2] |
+| cyclists (9 objects, 1,208 frames) | TI-style | 85 % [56, 99] (11 %) | 0.25 [0.23, 0.28] | 1.3 [1.3, 1.6] | 0.37 [0.35, 0.45] (2.0) | 2.3 [0.4, 6.2] |
 | cars, trucks, buses (8 objects, 765 frames) | RadarBench | 91 % [70, 100] (21 %) | 0.38 [0.29, 0.50] | 1.9 [1.0, 3.2] | 0.47 [0.36, 0.90] (1.4) | 29.8 [24.2, 36.1] |
 | cars, trucks, buses (8 objects, 765 frames) | TI-style | 90 % [70, 100] (17 %) | 0.37 [0.29, 0.52] | 1.6 [1.3, 3.2] | 0.48 [0.38, 0.90] (1.0) | 8.5 [5.4, 12.3] |
 | all (27 objects, 2,846 frames) | RadarBench | 92 % [80, 100] (18 %) | 0.23 [0.20, 0.27] | 1.5 [1.1, 2.1] | 0.35 [0.29, 0.42] (1.6) | 21.1 [16.5, 26.6] |
 | all (27 objects, 2,846 frames) | TI-style | 89 % [77, 97] (14 %) | 0.25 [0.23, 0.28] | 1.5 [1.3, 2.2] | 0.36 [0.32, 0.43] (1.4) | 4.0 [2.2, 6.4] |
+
+The TI-style cyclist row was updated on 22 December 2026 (before: found 86 % [58, 99], 0.38 [0.35, 0.46] m/s; [section 18](#sections-13-to-16)).
 
 Chance for the two angle and range columns, held-out: about 0.54 m and 3.3°, the median distance to a random point inside the gate.
 

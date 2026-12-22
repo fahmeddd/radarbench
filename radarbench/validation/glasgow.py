@@ -68,7 +68,7 @@ def list_files(root) -> list[dict]:
 
     Each entry: ``path``, ``subset`` (folder name), ``subset_index`` (1..7, from the
     folder's leading digit), ``activity``, ``person`` (string ``"<subset>:P<xx>"``:
-    person numbers restart in each sub-dataset), ``repeat``. Files with
+    person numbers restart in most sub-datasets), ``repeat``. Files with
     inconsistent names or exact-copy names are skipped (see :func:`parse_name`).
     """
     out = []
