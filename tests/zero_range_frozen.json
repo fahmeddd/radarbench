@@ -1,0 +1,47 @@
+{
+ "what": "The candidate frozen for held-out and exam scoring of tests/zero_range_bar.json; written and committed before either was scored.",
+ "candidate": "mean+half_bin",
+ "settings": {
+  "chirp_offset": "mean"
+ },
+ "refinements_used": [
+  "1: after the mean is removed, range bins 0, 1 and the last are scaled back to the common noise level (without it: 2.25 times base's false alarms in bins 2-11, limit 1.5); the scaling is undone when deciding which bin holds a peak, so that a close echo of a real-ADC radar does not end up in bin 0",
+  "2: range of peaks within 2.5 cells of 0 m from a least-squares fit of tones put through the same removal (without it: range error at 0.3 m up by 0.1 bin)"
+ ],
+ "passes_on_tuning": {
+  "mean": "no: 0.61 bin-0 points per frame unrefined; refined, 1.05 per frame reported in bin 1 instead",
+  "linear": "no: 0.43 bin-0 points per frame",
+  "half_bin": "yes, but leaves 3.5 points per frame of the same residue in the last bin",
+  "mean+half_bin": "yes"
+ },
+ "choice_rule": {
+  "snr_db_for_90_percent_found_at_0.3_mps": {
+   "0.3": {
+    "base": 13.3,
+    "half_bin": 13.3,
+    "mean+half_bin": 5.6
+   },
+   "0.5": {
+    "base": 8.9,
+    "half_bin": 8.9,
+    "mean+half_bin": 6.8
+   },
+   "0.75": {
+    "base": 9.8,
+    "half_bin": 9.8,
+    "mean+half_bin": 7.4
+   },
+   "1.0": {
+    "base": 10.5,
+    "half_bin": 10.5,
+    "mean+half_bin": 7.8
+   },
+   "1.5": {
+    "base": 9.4,
+    "half_bin": 9.4,
+    "mean+half_bin": 6.9
+   }
+  },
+  "note": "The first simulated residue was half as strong as the recordings' and its SNR grid started too high to tell the candidates apart (under 1 dB). The residue was then set to the tuning recordings' measured 1/f law (zero_range.FLICKER_MPS) and the test repeated on a lower grid; these are its numbers."
+ }
+}
