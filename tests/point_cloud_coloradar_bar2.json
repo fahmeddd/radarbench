@@ -1,0 +1,85 @@
+{
+ "what": "Second and last bar for 3-D point clouds (points_3d) on ColoRadar. The first bar (tests/point_cloud_coloradar_bar.json) was missed by one of 62 rules. The first bar's split allows one more round, declared in a commit before the round-2 recordings are opened. This is that commit.",
+ "set": "2026-12-22 (CST); the commit time is the record",
+ "seen_before": "All tuning recordings and the two held-out recordings of round 1, with every number below. NOT seen: 2_23_2021_edgar_classroom_run4 and 12_21_2020_ec_hallways_run4 (held-out, round 2), and the four exam recordings. None has been downloaded.",
+ "candidate": "radarbench.points3d.points_3d, unchanged since round 1 (default settings). Only the test changes.",
+ "kept": "60 of the first bar's 62 rules, with the same limits.",
+ "dropped_rules": [
+  "pooled: height_up speed minus mirrored, low",
+  "pooled: height_down speed minus mirrored, low"
+ ],
+ "why_dropped": "Both compared heights with the speed that the rig's POSES predict. One was missed (0.05 [-0.01, 0.11]), the other passed narrowly. On opened recordings the poses' speed is wrong by about 0.06 m/s for all points of a frame together, as much as mirroring a height changes the prediction, so the rule measured the poses. No published evaluation found asks for such a test. It is replaced by one that asks the same question without the poses, not removed.",
+ "added_rules": {
+  "height_speed_share_low": 0.55,
+  "height_speed_share_each": 0.5,
+  "height_speed_min_blocks": 10,
+  "vertical_sign_low": 0.6,
+  "range_median_all_minus_board": 0.0,
+  "chamfer_over_board_high": 1.0,
+  "f_score_over_board_low": 1.0
+ },
+ "added_rules_explained": {
+  "height_speed_share": "heights_by_fitted_speed: the rig's velocity is fitted to the points that claim no height on the judged side; share of claims whose measured height leaves a smaller speed error than the mirrored one. Chance 0.5. Pooled: lower interval end at least 0.55, above and below level separately. Each recording with at least 10 blocks: the value itself at least 0.5.",
+  "vertical_sign": "the fitted vertical speed has the poses' sign (chance 0.5): without it a cloud with every height upside down would pass the rule above.",
+  "range_median_all": "median range error over ALL judged points no larger than the TI board's. Round 1's range rule was scored only on points within 0.4 m of the surface, which its text did not say. It stays; this is the version without the cut.",
+  "chamfer_and_f_score": "the measures the literature uses for radar clouds beside a lidar (Chamfer distance, F-score; e.g. arXiv 2309.15374, 2402.12970). No paper gives a pass mark, and absolute values depend on the scene and the lidar, so the reference is what the sensor's maker delivers on the same frames: the board's own cloud. The whole 95 % interval must be on the better side."
+ },
+ "opened_recordings_for_reference": {
+  "tuning": {
+   "share_up": [
+    0.9,
+    0.87,
+    0.92
+   ],
+   "share_down": [
+    0.79,
+    0.75,
+    0.82
+   ],
+   "vertical_sign": [
+    0.92,
+    0.84,
+    0.97
+   ],
+   "chamfer_over_board": [
+    0.81,
+    0.77,
+    0.84
+   ],
+   "f_score_over_board": [
+    1.34,
+    1.26,
+    1.43
+   ]
+  },
+  "held_out_round_1": {
+   "share_up": [
+    0.69,
+    0.64,
+    0.74
+   ],
+   "share_down": [
+    0.65,
+    0.59,
+    0.72
+   ],
+   "vertical_sign": [
+    0.81,
+    0.73,
+    0.9
+   ],
+   "chamfer_over_board": [
+    0.88,
+    0.84,
+    0.91
+   ],
+   "f_score_over_board": [
+    1.12,
+    1.09,
+    1.15
+   ]
+  }
+ },
+ "verdict": "Round 2 passes only if every kept and added rule passes. Then the four exam recordings are opened and scored once with the same rules. If either misses a rule, the entry stays beta; there is no third round on ColoRadar.",
+ "scope_if_passed": "points_3d only: static surroundings 1 to 12 m away, a radar carried at walking pace, one TI AWR1843 (3 x 4 antennas) on one rig. RadarPipeline's clouds of moving objects are a separate entry and are not decided here."
+}

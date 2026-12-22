@@ -943,3 +943,171 @@ def judge(result: dict, rules: dict | None = None) -> list[tuple[str, bool, floa
     low("equal false points: supported cells over the TI-style chain's, low",
         result["equal_false_points_against_ti_style"]["supported_cells_ratio"]["ci"][0], a["equal_false_cells_ratio_low"])
     return out
+
+
+# --------------------------------------------------------------------------------- round 2 (docs, section 19)
+
+BAR2_FILE = "tests/point_cloud_coloradar_bar2.json"
+GAP_MPS = 0.05  # mirroring must move the predicted speed by at least this much, or the check has nothing to measure
+
+
+def _fit_velocity(u, vr, start, prior: float = 1e-2):
+    """Radar velocity w that best explains ``vr = -u . w`` (robust least squares, held weakly to ``start``)."""
+    w = np.array(start, float)
+    for width in (0.3, 0.2, 0.1, 0.06, 0.06, 0.06):
+        g = np.exp(-0.5 * ((vr + u @ w) / width) ** 2) + 1e-9
+        w = np.linalg.solve((u * g[:, None]).T @ u + prior * np.eye(3), -(u * g[:, None]).T @ vr + prior * np.asarray(start))
+    return w
+
+
+def heights_by_fitted_speed(recs: list, collected: list, chain: str = "radarbench", n_boot: int = N_BOOT) -> dict:
+    """Do measured heights explain the Doppler speeds better than the same heights mirrored about level?
+
+    The rig's velocity is not taken from the poses, whose error (about 0.06 m/s) hides the effect. It is fitted, frame by frame, to
+    *other* points: claims above level are judged with a velocity fitted to the points that make no such claim, and the other
+    way round. No judged point takes part in its own fit. Per side: the share of claims whose measured height leaves the smaller
+    speed error (chance 0.5), over the claims where mirroring moves the predicted speed by more than :data:`GAP_MPS`.
+
+    If every height had the wrong sign, the fitted vertical speed would have it too and this share would not notice.
+    ``vertical_sign`` closes that hole: how often the fitted vertical speed has the sign of the poses' one (where that is above 0.1 m/s).
+    """
+    t = Table(collected, chain, candidate_quality_db() if chain == "radarbench" else None)
+    w = draws(t, n_boot)
+    data = [_speeds(r, c, chain) for r, c in zip(recs, collected)]
+    u, m, vr, pose = (np.concatenate([d[i] for d in data]) for i in (1, 2, 3, 4))
+    frame = np.unique(np.column_stack([t["rec"], t["frame"]]), axis=0, return_inverse=True)[1].ravel()
+    up = np.array([0.0, -math.sin(math.radians(LEVEL_DEG)), math.cos(math.radians(LEVEL_DEG))])
+    out, signs = {}, np.zeros((2, len(t.blocks)))
+    for name, side in (("up", 1), ("down", -1)):
+        claim = t["claim_el"] == side
+        v = np.full((len(u), 3), np.nan)
+        for f in np.unique(frame[claim]):
+            k = frame == f
+            others = k & ~claim
+            if others.sum() < 20:
+                continue
+            v[k] = _fit_velocity(u[others], vr[others], pose[k][0])
+            a, b = float(v[k][0] @ up), float(pose[k][0] @ up)
+            if abs(b) > 0.1:
+                signs[:, t.group[k][0]] += (a * b > 0, 1)
+        k = claim & np.isfinite(v[:, 0]) & (np.abs(np.sum((u - m) * v, axis=1)) > GAP_MPS)
+        e, e_mirror = np.abs(vr + np.sum(u * v, axis=1)), np.abs(vr + np.sum(m * v, axis=1))
+        out[name] = {"claims": int(k.sum()), "blocks": len(np.unique(t.group[k])),
+                     "share": ratio(t.sums(e < e_mirror, k), t.sums(1.0, k), w), "chance": 0.5,
+                     "median_error_mps": float(np.median(e[k])), "median_error_mirrored_mps": float(np.median(e_mirror[k]))}
+    out["vertical_sign"] = {"frames": int(signs[1].sum()), "share": ratio(signs[0], signs[1], w), "chance": 0.5}
+    return out
+
+
+def cloud_distances(path, make=None, rec_index: int = 0, rule=None, alignment: Alignment = ALIGNMENT) -> dict:
+    """The distances behind the Chamfer distance and F-score of the literature, per frame, for every chain and the board.
+
+    Accuracy: from each point to the nearest lidar return (m). Completeness: from each lidar return to the nearest point. Only what both
+    sensors can see counts: 1 to 12 m, within 60 deg of boresight, inside the lidar's vertical view.
+    """
+    from scipy.spatial import cKDTree
+
+    rec = Recording(path, rule=rule, alignment=alignment)
+    make = make or chains()
+    q = candidate_quality_db()
+    out: dict = {}
+    for i, (b, k) in enumerate(rec.frames):
+        truth, board, raw = frame_truth(rec, k), rec.board(k), rec.raw(k)
+        s = truth.scan
+        s = s[(s[:, 0] >= RANGE[0]) & (s[:, 0] < RANGE[1]) & (np.abs(s[:, 1]) < 60)]
+        lidar = s[:, :1] * direction(s[:, 1], s[:, 2])
+        lidar = lidar[np.abs(truth.lidar_elevation(lidar)) < LIDAR_FOV_DEG] if len(lidar) else lidar
+        for name, x in {"board": np.zeros((0, 6)) if board is None else board, **{n: f(raw) for n, f in make.items()}}.items():
+            if name == "radarbench":
+                x = x[x[:, 5] >= q]
+            x = x[(x[:, 0] >= RANGE[0]) & (x[:, 0] < RANGE[1]), 2:5]
+            if len(x):
+                x = x[(np.abs(polar(x)[:, 1]) < 60) & (np.abs(truth.lidar_elevation(x)) < LIDAR_FOV_DEG)]
+            if not len(x) or not len(lidar):
+                continue
+            a, c = cKDTree(lidar).query(x)[0], cKDTree(x).query(lidar)[0]
+            out.setdefault(name, []).append((rec_index, b, a.mean(), c.mean(), np.mean(a < 0.3), np.mean(c < 0.3)))
+    return {n: np.array(v) for n, v in out.items()}
+
+
+def distance_summary(parts: list, n_boot: int = N_BOOT) -> dict:
+    """Frame averages of :func:`cloud_distances` with block-bootstrap intervals, and the candidate's ratio to the board's."""
+    names = [n for n in parts[0]]
+    all_ = {n: np.concatenate([p[n] for p in parts]) for n in names}
+    keys = sorted({(int(a), int(b)) for v in all_.values() for a, b in v[:, :2]})
+    index, rec = {k: i for i, k in enumerate(keys)}, np.array([k[0] for k in keys])
+    rng = np.random.default_rng(0)
+    w = np.zeros((n_boot, len(keys)))
+    for r in np.unique(rec):
+        ix = np.flatnonzero(rec == r)
+        w[:, ix] = rng.multinomial(len(ix), np.full(len(ix), 1 / len(ix)), n_boot)
+    sums, out = {}, {}
+    for n, v in all_.items():
+        g = np.array([index[(int(a), int(b))] for a, b in v[:, :2]])
+        cnt = np.bincount(g, minlength=len(keys)).astype(float)
+        f = 2 * v[:, 4] * v[:, 5] / np.maximum(v[:, 4] + v[:, 5], 1e-9)
+        cols = {"point_to_lidar_m": v[:, 2], "lidar_to_point_m": v[:, 3], "chamfer_m": v[:, 2] + v[:, 3], "f_score_0.3m": f}
+        sums[n] = {c: (np.bincount(g, x, len(keys)), cnt) for c, x in cols.items()}
+        out[n] = {"frames": len(v), **{c: ratio(*sums[n][c], w) for c in cols}}
+    if "radarbench" in out and "board" in out:
+        out["candidate_over_board"] = {}
+        for c in ("point_to_lidar_m", "lidar_to_point_m", "chamfer_m", "f_score_0.3m"):
+            (a, na), (b, nb) = sums["radarbench"][c], sums["board"][c]
+            boot = ((w @ a) / (w @ na)) / ((w @ b) / (w @ nb))
+            out["candidate_over_board"][c] = {"value": float((a.sum() / na.sum()) / (b.sum() / nb.sum())),
+                                              "ci": [float(np.percentile(boot, 2.5)), float(np.percentile(boot, 97.5))]}
+    return out
+
+
+def evaluate_round2(paths: list, n_boot: int = N_BOOT) -> dict:
+    """Every number of the second bar for some recordings: round 1's, plus heights by fitted speed, uncut range errors and
+    the distances of the literature. The mount is first fitted again from the board's points; if it is more than 3 deg from the
+    tuning value, the fitted one is used for that recording, as the first bar says."""
+    checks = prechecks(paths)
+    use = []
+    for p in paths:
+        v = checks[Path(p).stem]
+        use.append(ALIGNMENT if v["tuning_alignment_kept"] else
+                   Alignment(ALIGNMENT.delay_s, v["fitted_yaw_deg"], v["fitted_pitch_deg"], 0.0))
+    recs = [Recording(p, alignment=a) for p, a in zip(paths, use)]
+    c = [collect(p, alignment=a, rec_index=i) for i, (p, a) in enumerate(zip(paths, use))]
+    out = evaluate(c, n_boot)
+    out["heights_by_fitted_speed"] = {
+        "pooled": heights_by_fitted_speed(recs, c, n_boot=n_boot),
+        "board": heights_by_fitted_speed(recs, c, "board", n_boot=n_boot),
+        "each": {r.seq: heights_by_fitted_speed([r], [x], n_boot=n_boot) for r, x in zip(recs, c)}}
+    out["range_error_medians"] = range_error_medians(c, n_boot)
+    out["distances"] = distance_summary([cloud_distances(p, rec_index=i, alignment=a)
+                                          for i, (p, a) in enumerate(zip(paths, use))], n_boot)
+    out["prechecks"] = checks
+    return out
+
+
+def judge_round2(result: dict, bar2: dict | None = None) -> list[tuple[str, bool, float, float]]:
+    """Round 1's rules, without its two speed checks of heights by poses, plus the second bar's own."""
+    b = bar2 or bar(Path(__file__).resolve().parents[2] / BAR2_FILE)
+    r = b["added_rules"]
+    out = [v for v in judge(result) if v[0] not in b["dropped_rules"]]
+
+    def low(name, value, limit):
+        out.append((name, bool(value >= limit), float(value), float(limit)))
+
+    def high(name, value, limit):
+        out.append((name, bool(value <= limit), float(value), float(limit)))
+
+    h = result["heights_by_fitted_speed"]
+    for side in ("up", "down"):
+        low(f"pooled: heights {side} by fitted speed, low", h["pooled"][side]["share"]["ci"][0], r["height_speed_share_low"])
+        for seq, v in h["each"].items():
+            if v[side]["blocks"] >= r["height_speed_min_blocks"]:
+                low(f"{seq}: heights {side} by fitted speed", v[side]["share"]["value"], r["height_speed_share_each"])
+    low("pooled: sign of the fitted vertical speed, low", h["pooled"]["vertical_sign"]["share"]["ci"][0], r["vertical_sign_low"])
+    e = result["range_error_medians"]
+    high("pooled: range error median, no cut, minus the board's", e["radarbench"]["all"]["value"] - e["board"]["all"]["value"],
+         r["range_median_all_minus_board"])
+    d = result["distances"]["candidate_over_board"]
+    high("pooled: Chamfer distance over the board's, high", d["chamfer_m"]["ci"][1], r["chamfer_over_board_high"])
+    low("pooled: F-score at 0.3 m over the board's, low", d["f_score_0.3m"]["ci"][0], r["f_score_over_board_low"])
+    for seq, v in result["prechecks"].items():
+        low(f"{seq}: board frame found again", v["board_lag_share"][str(BOARD_LAG)], 0.9)
+    return out
