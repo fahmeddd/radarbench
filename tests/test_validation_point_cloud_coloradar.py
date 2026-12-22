@@ -3,7 +3,7 @@
 board's own points.
 
 Needs ``coloradar/<sequence>.zip`` and ``coloradar/calib/`` under ``RADARBENCH_DATA_DIR``. The quick test scores a third of
-the blocks of one held-out recording; ``RADARBENCH_RUN_LONG=1`` re-runs all tuning and held-out recordings (about eight
+the blocks of one held-out recording; ``RADARBENCH_RUN_LONG=1`` re-runs all tuning and held-out recordings (about 13
 minutes) and must give the numbers of ``tests/point_cloud_coloradar_results.json``, the missed rule included.
 """
 from __future__ import annotations
@@ -53,7 +53,7 @@ def test_one_held_out_recording():
 
 
 @pytest.mark.realdata
-@pytest.mark.skipif(not LONG, reason="set RADARBENCH_RUN_LONG=1 (about eight minutes)")
+@pytest.mark.skipif(not LONG, reason="set RADARBENCH_RUN_LONG=1 (about 13 minutes)")
 @pytest.mark.parametrize("role", ["tuning", "held_out"])
 def test_every_stored_number(role):
     paths = _need(cr.split()["roles"][role])

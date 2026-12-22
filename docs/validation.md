@@ -4129,7 +4129,7 @@ rules the final exam was therefore not opened.
 
 * **The raw samples are read correctly.** The board reports range, speed and direction as bin numbers. Of its points
   beyond 1 m, more than 99 % sit on a Doppler peak of our own FFTs, if its cloud is taken **two frames** after the raw frame's time
-  stamp; at any other lag about 1 in 4 do, which is chance.
+  stamp; at any other lag 1 in 4 to 1 in 3 do, which is chance.
 * **The board's settings can be read off its output.** Section 15 used a threshold of 15 dB from a published
   configuration. Here the smallest margin of any reported cell over the CFAR's noise is 8.0 dB, along Doppler and
   along range, in both recordings, and only with a Blackman range window and TI's documented window sizes. The board removes
