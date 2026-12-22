@@ -1,0 +1,66 @@
+{
+ "what": "Pass rule for correcting a left/right mirror in radarbench.validation.raw_adc_awr1843.waveform() (docs/validation.md section 18). Written before the correction was made and before any recording was scored with it.",
+ "set": "2026-12-22 (CST); the commit time is the record",
+ "error": "waveform() lists the eight virtual antennas from left to right. The board, as mounted in the recordings, has them from right to left. CONVENTIONS['x_sign'] = -1 mirrored the camera truth as well, so the scores did not show it.",
+ "correction": "Antenna positions become 0, -1, ..., -7 half wavelengths and x_sign becomes +1, in one commit. No default of FMCW, TDMMIMO, RadarPipeline or any tracker changes.",
+ "evidence_that_it_is_a_mirror": [
+  "Camera pictures: a label with x < 0 is on the left, x > 0 on the right.",
+  "TI's antGeometry0 (IWR6843ISK, the same arrangement of antennas) runs 0, -1, -2, -3 with the receiver number.",
+  "ColoRadar, the same board with a lidar as truth: see section 18."
+ ],
+ "known_before": [
+  "Simulated frames (63 detections): range, radial velocity and SNR identical, azimuth mirrored within 2.1e-5 deg (the peak search stops at about that step).",
+  "Published in section 5: on 300 frames of bms1000 RadarBench's own Tracker moved from 0.66 to 1.85 deg and from +0.07 to -0.12 m/s, and random jitter of 2e-5 deg moves it by similar amounts."
+ ],
+ "mirror": {
+  "data": "The six tuning, seven held-out and seven exam recordings of section 12, every frame, default chain and chirp_offset='mean'.",
+  "per_frame": "Same number of detections in the same range and Doppler bins.",
+  "range_m": 1e-9,
+  "velocity_mps": 1e-9,
+  "snr_db": 1e-9,
+  "azimuth_sum_deg": 0.0001,
+  "azimuth_share_min": 0.999,
+  "exceptions": "A detection whose azimuth is not mirrored within the limit must come from two directions of nearly equal power (within 0.01 dB). Every one is counted and reported.",
+  "tdm": "The TI-style chain's last angle bin means u = -1 and u = +1 at once and is always reported as -1; points there are left out of the azimuth comparison and counted."
+ },
+ "scores_without_a_tracker": {
+  "rule": "Against the stored value, or a run of the old code where none is stored.",
+  "share_abs": 0.002,
+  "range_m_abs": 0.001,
+  "velocity_mps_abs": 0.001,
+  "absolute_azimuth_deg_abs": 0.001,
+  "signed_azimuth": "new = -old within 0.001 deg",
+  "counts": "frames, objects and samples identical"
+ },
+ "stable_claims": {
+  "rule": "Every limit in the entry's evidence test holds as written on 21 December 2026. No limit is edited. One miss stops the work.",
+  "entries": {
+   "Processing chain": "tests/test_validation_raw_adc.py::test_cyclist_held_out_accuracy",
+   "Peak grouping and sub-bin interpolation": "tests/test_validation_raw_adc.py::test_pedestrian_conventions_and_accuracy (fit_conventions must now find x_sign = +1 by itself)",
+   "TDM-MIMO FMCW waveform model": "tests/test_validation_raw_adc.py::test_pedestrian_conventions_and_accuracy",
+   "Angle finding": "tests/test_validation_raw_adc.py::test_every_angle_method_matches_the_camera",
+   "Channel calibration": "tests/test_validation_raw_adc.py::test_calibration_fitted_on_one_recording_fixes_esprit_on_another",
+   "Angle ports": "tests/test_angle_ports.py and tests/test_validation_angle_ports.py, the full held-out and pair runs included, stored values within 1e-4",
+   "GNN port": "tests/test_tracking_gnn.py; test_port_scores_ti to three decimals; the port equal to Stone Soup on pms1000 to the last bit",
+   "Single-target filters (real-data part)": "tests/test_validation_filters_real.py, the full held-out run included, stored values within 1e-3 relative and the same decision",
+   "CFAR and signal processing": "Shown to be unaffected instead of re-run: no antenna position is read before the angle stage, the range-Doppler cube is equal bit for bit, and the false-alarm counts of a sample of frames are identical."
+  }
+ },
+ "radarbench_tracker": {
+  "why": "It makes yes/no choices that rounding can tip, so one run is not a fair comparison.",
+  "runs": "Old and new antenna order, each once without jitter and with five seeds (0 to 4) of normally distributed azimuth jitter, standard deviation 0.00002 deg, added to every detection the tracker gets.",
+  "no_effect": "For each score the range spanned by the six old runs and the range spanned by the six new runs overlap.",
+  "stable_claims": "The run without jitter must meet the original limits. Jittered runs that miss one are reported.",
+  "beta_records": "A stored value may be replaced by the new run's only if the two ranges overlap and every original pass or fail verdict stays the same. Otherwise it stays, and the difference is reported."
+ },
+ "beta_claims": {
+  "section 9 and 11 pairs": "original limits of tests/test_validation_two_target_angle.py and tests/test_validation_angle_ports.py",
+  "section 13": "tests/test_validation_detection_uncertainty.py, full held-out run: RMS within 1e-3 relative, still passes the bar",
+  "section 14": "tests/confirmation_retune_bar.json: the same verdict on held-out (P1 fails, the rest passes)",
+  "section 15": "tests/point_cloud_bar.json: steps within tolerance, stored scores within 0.002, same verdicts",
+  "section 16": "tests/zero_range_bar.json: stored scores within 0.002, same verdicts"
+ },
+ "reported_always": ["range", "azimuth", "radial velocity"],
+ "stop_and_report": ["a stable claim misses its original limit", "a public default changes for users outside this helper", "the computing time looks like more than 6 hours"],
+ "not_run": "The 3-hour comparison of the GNN port with Stone Soup (test_port_equals_stonesoup_everywhere)."
+}

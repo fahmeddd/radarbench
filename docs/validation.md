@@ -4512,6 +4512,49 @@ numbers: `tests/point_cloud_coloradar_results.json`.
 
 ---
 
+## 18. Left and right: a mirror in our own antenna list, corrected
+
+### What was wrong
+
+A radar with several antennas finds direction from *who hears the echo first*. For an echo from the right, the
+antenna furthest to the right is a little closer to the target. With antenna \(m\) at horizontal position \(p_m\) (positive to the
+right) and a target at azimuth \(\theta\), the path to that antenna is shorter by \(p_m \sin\theta\), and the phase differs by
+
+$$
+\Delta\varphi_m = \frac{2\pi}{\lambda}\, p_m \sin\theta .
+$$
+
+The radar measures \(\Delta\varphi_m\). To turn it into an angle we must *tell* it where each antenna is. Write \(-p_m\) instead of \(p_m\),
+and the same phases fit the angle \(-\theta\) instead of \(\theta\), exactly as well:
+
+$$
+(-p_m)\,\sin(-\theta) = p_m \sin\theta .
+$$
+
+So a list written in the wrong direction gives a perfect mirror image. Range comes from the echo's delay and radial velocity from its
+change from chirp to chirp; neither uses \(p_m\), so neither can show the mistake.
+
+That happened in `radarbench.validation.raw_adc_awr1843.waveform()`: it lists the antennas from left to right, and the board, as
+mounted in these recordings, has them from right to left. A second setting, `CONVENTIONS["x_sign"] = -1`, mirrored the camera's
+labels too. Two mirrors cancel, so the scores looked right while every azimuth had the wrong side.
+
+### The pass rule (set 22 December 2026, committed before the correction and before any score with it)
+
+Machine-readable copy: `tests/left_right_bar.json`.
+
+* **Must not change:** the number of detections, their range and radial velocity (1e-9), and the size of every azimuth error (medians
+  within 0.001°).
+* **Must flip:** the sign of every azimuth, within 0.0001° for at least 99.9 % of detections. Every exception must be a near tie
+  between two directions.
+* **Stable claims** must meet the limits they already had. No limit is edited. One miss stops the work.
+* **RadarBench's own Tracker** makes yes/no choices that rounding can tip ([section 14](#sensitivity-check-do-the-scores-depend-on-rounding)). It is
+  run six times with the old order and six times with the new one: once as it is, and with five seeds of 0.00002° random jitter. The correction counts as
+  having no effect if the two ranges overlap. A stored number is replaced only then, and only if every old verdict stays.
+* **CFAR** decides before any angle exists. This is to be shown, not re-run.
+* **Not run:** the 3-hour comparison of the GNN port with Stone Soup.
+
+---
+
 ## Summary
 
 | what | dataset | result |
