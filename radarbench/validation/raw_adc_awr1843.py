@@ -26,11 +26,12 @@ velocity here is the rate at which the labelled range changes (a least-squares l
 
 Three conventions the dataset does not state are *measured* on one sequence and then held fixed
 for the others (see :data:`CONVENTIONS`): labels run 2 frames (67 ms) behind the radar frames, the radar's
-Doppler sign needs no flip, and azimuths must be compared as ``atan2(-px, py)``. That last sign is this
-module's doing, not the labels': the camera pictures show the label x axis is positive to the *right*, and
-:func:`waveform` lists the antennas left to right while the board, as mounted in these recordings, has them right to left (as TI's own
-geometry and :mod:`radarbench.devices.ti_mmwave` do). So azimuths *from this module* are mirrored: positive
-means left. The existing scores are unaffected, because the truth is mirrored the same way.
+Doppler sign needs no flip, and the label x axis is positive to the right, as RadarBench's azimuth is.
+
+Until 22 December 2026 :func:`waveform` listed the antennas from left to right, while the board, as mounted in these
+recordings, has them from right to left (as in TI's own geometry and :mod:`radarbench.devices.ti_mmwave`). Every
+azimuth from this module was therefore mirrored (positive meant left), and ``x_sign = -1`` mirrored the labels to
+match. Both are corrected; see docs/validation.md, section 18. A sign saved from an older run must be flipped.
 
 Scoring
 -------
@@ -50,7 +51,8 @@ import numpy as np
 
 FPS = 30.0
 #: Measured on the pedestrian sequence 2019_04_09_pms1000, then held fixed for every other sequence.
-CONVENTIONS = {"frame_offset": 2, "x_sign": -1, "doppler_sign": +1}
+#: ``x_sign``: RadarBench's x over the label's x. +1: both are positive to the right.
+CONVENTIONS = {"frame_offset": 2, "x_sign": +1, "doppler_sign": +1}
 RANGE_RATE_HALF_WINDOW = 7  # frames either side for the truth range rate
 #: Extended-object merging, sidelobe birth blanking and 5-of-6 confirmation, as chosen on
 #: CARRADA (see ``carrada.ROBUST_TRACKING``) and applied here unchanged; use with
@@ -62,11 +64,19 @@ CLASSES = {0: "person", 2: "car", 3: "motorbike", 5: "bus", 7: "truck", 80: "cyc
 def waveform():
     """The AWR1843 configuration from the dataset's ``config.py``: 77 GHz start, 21 MHz/us slope,
     60 us chirps, 128 complex samples at 4 MS/s (672 MHz sampled sweep, 22.3 cm range bins, 28.6 m
-    maximum range), 255 loops of 2 transmitters (unambiguous speed +/- 8.08 m/s)."""
+    maximum range), 255 loops of 2 transmitters (unambiguous speed +/- 8.08 m/s).
+
+    The antennas run from right to left, seen from behind the radar: receiver n at ``-n`` and transmitter m at
+    ``-4 m`` half wavelengths, so channel ``4 m + n`` is at ``-(4 m + n)``. With that, a positive azimuth is to the
+    right. (:class:`radarbench.TDMMIMO` on its own numbers antennas from left to right.)"""
+    from dataclasses import replace
+
     import radarbench as rb
     base = rb.FMCW(fc=77e9, bandwidth=21e12 * 60e-6, chirp_duration=60e-6, sample_rate=4e6, n_samples=128,
                    n_chirps=510, n_rx=4)
-    return rb.TDMMIMO(base=base, n_tx=2)
+    h = base.wavelength / 2
+    return rb.TDMMIMO(base=replace(base, rx_positions=tuple((-n * h, 0.0) for n in range(4))),
+                      tx_positions=((0.0, 0.0), (-4 * h, 0.0)))
 
 
 def read_frame(path) -> np.ndarray:

@@ -110,8 +110,8 @@ def test_close_pairs_selection():
     labels = {}
     for k in range(30):
         y = 10.0 - 0.04 * k  # both approach at 1.2 m/s
-        labels[k] = [(1, 0, -y * np.tan(np.radians(20.0)), y), (2, 0, -y * np.tan(np.radians(25.0)), y),
-                     (3, 0, -y * np.tan(np.radians(-30.0)), y)]
+        labels[k] = [(1, 0, y * np.tan(np.radians(20.0)), y), (2, 0, y * np.tan(np.radians(25.0)), y),
+                     (3, 0, y * np.tan(np.radians(-30.0)), y)]
     pairs = T.close_pairs(labels)
     assert pairs and all(p["uids"] == (1, 2) for p in pairs)
     assert all(abs(p["v"][0] + 1.2 / np.cos(np.radians(20.0))) < 0.05 for p in pairs)  # range rate, not y rate

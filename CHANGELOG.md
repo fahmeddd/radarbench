@@ -8,6 +8,17 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Fixed (left and right swapped in one validation helper, 22 Dec 2026; docs/validation.md section 18)
+- `radarbench.validation.raw_adc_awr1843.waveform()` listed the TI AWR1843's antennas from left to right; on the board, as mounted in
+  those recordings, they run from right to left. Every azimuth computed with it had the wrong sign: positive meant *left*. It now means *right*, as
+  everywhere else in RadarBench. `CONVENTIONS["x_sign"]` changes with it, from −1 to +1.
+- **Who is affected:** anyone who called this helper, or `run_chain`, `truth`, `fit_calibration`, `ti_scores` or another function of
+  `radarbench.validation` that uses these recordings. **What to do:** flip the sign of azimuths, x and sideways speeds saved from older runs, and drop
+  any `x_sign=-1` or minus sign you added to match them. Do not mix saved old azimuths with new labels. Range, radial velocity,
+  detection counts and per-channel calibration phases need no change.
+- **Who is not affected:** everyone else. Waveforms you build with `FMCW` or `TDMMIMO` still number antennas from left to right unless you
+  pass positions. The TI file and serial-port readers (`radarbench.devices.ti_mmwave`) and the ColoRadar check (section 17) already had the right side.
+
 ### Added (false points at 0 m, 21 Dec 2026; docs/validation.md section 16)
 - `PipelineSettings(chirp_offset="mean")` (FMCW only, **off by default**): subtracts each chirp's mean before the range FFT, keeps the
   noise level and the range of close echoes right (Hann window), and reports nothing from range bin 0. On the TI AWR1843 recordings the

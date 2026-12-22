@@ -63,17 +63,15 @@ def test_short_held_out_recordings():
 @pytest.mark.realdata
 def test_label_x_axis_is_positive_to_the_right():
     """The camera pictures show the pedestrian of pms1000 on the left where the label x is negative (frame 150) and
-    on the right where it is positive (frame 300). With TI's right-to-left antenna numbering RadarBench then gives
-    the same side as the label; the older check's left-to-right waveform mirrors it."""
+    on the right where it is positive (frame 300). With TI's right-to-left antenna numbering RadarBench gives the same
+    side as the label; the left-to-right list used until 22 December 2026 mirrors it (section 18)."""
     from dataclasses import replace
 
     import radarbench as rb
 
     (path,) = _need("2019_04_09_pms1000")
-    old = gao.waveform()
-    h = old.wavelength / 2
-    ti = rb.TDMMIMO(base=replace(old.base, rx_positions=tuple((-i * h, 0.0) for i in range(4))),
-                    tx_positions=((0.0, 0.0), (-4 * h, 0.0)))
+    ti = gao.waveform()
+    old = rb.TDMMIMO(base=replace(ti.base, rx_positions=None), n_tx=2)
     labels = gao.read_labels(path)
     files = {int(f.stem): f for f in Path(path, "radar_raw_frame").glob("*.mat")}
     for k, side in ((150, -1), (300, 1)):
