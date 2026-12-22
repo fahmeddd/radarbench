@@ -3763,6 +3763,11 @@ range bins from bin 2.
 **No recording here is fresh**: all 20 were used in earlier sections. It was also known beforehand that both ideas lower the count in bin 0.
 A new default is allowed only if no stable evidence, golden file or documented output changes.
 
+**Amended the same day**, after a first look at tuning frames and before the full tuning scores or any held-out frame: the *last* range
+bin turned out to hold the same false signal (next heading), so "points kept from bin 2 outwards" now means bins 2 to 126. The original
+reading is reported too, and simulated targets in the last bin were added as a guard. The amendment was made knowing that subtracting the
+mean fails the original wording.
+
 ### Failures, honestly
 
 - **The point lists differ on real data**, well outside the bar. Anyone comparing RadarBench's cloud with a TI board's own

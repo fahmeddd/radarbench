@@ -57,5 +57,13 @@
   },
   "choice": "Among candidates that pass everything on tuning and in simulation, prefer the one that detects a weak close target (bins 1 to 8) at the lowest SNR when a residue like the measured one is added to the simulation, if it is at least 1 dB better; otherwise the one that changes least elsewhere.",
   "default_rule": "The winner is added as an option. It becomes the default only if no stable evidence test, golden file or documented output changes. Otherwise it stays opt-in and the changes are listed.",
-  "if_it_fails": "If no candidate passes, say so and change no default."
+  "if_it_fails": "If no candidate passes, say so and change no default.",
+  "amendment_1": {
+    "when": "2026-12-21, after a first look at 150 frames of one tuning recording and a check of 15 frames of each tuning recording; before the full tuning scores and before any held-out or exam frame.",
+    "found": "Base also reports about 2 to 4 points per frame in the LAST range bin (127, 28.3 m). An FFT is circular, so that bin is also bin -1, the other neighbour of bin 0, and a Hann window puts -1/2 of a 0 m offset there. Measured ratio of bin 127 to bin 0 at those points: -0.53 to -0.56 (an offset gives -0.5, a real echo at bin 127 gives about -2). They are the same false signal.",
+    "problem": "The clause 'points_elsewhere' counted those false points as points to be kept, so any candidate that removes the cause fails it.",
+    "change": "kept_share_min and count_change_max apply to bins 2 to 126. The last bin is reported on its own, base and candidate. Both readings (with and without the last bin) are reported.",
+    "added_guard": "Simulated targets in the last bin (126.7, 127.0, 127.3 bins; 1 m/s; 15, 20, 30 dB) must be found as often as with base (at most 0.02 less).",
+    "identity_clause": "'Exactly the same points' in bins 12 to 116 was wrong too: RadarBench's Hann window is the symmetric one, which leaks a constant into bins 2 and up at -51 dB and below. The same points are expected, moved by far less than a bin. The share equal to 1e-6 and the share equal to 1e-3 (m, m/s) are both reported; the limit applies to 1e-3."
+  }
 }
