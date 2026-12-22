@@ -28,8 +28,8 @@ only fix bugs.
   scores and does not claim them (the ports still equal their libraries: 8,364 of 8,364 comparisons). `tests/angle_ports_results.json` holds old and new side by side. The default, root-MUSIC, did not
   move. In simulation neither order is better; Min-Norm's rise on pairs (0.130 to 0.443) comes from this board's unequal channels and is not an improvement.
 - The right velocity sign of the walker's ungrouped tracks is a narrow pass: 0.906 against a limit of 0.90 (old order 0.923; rounding alone moves it between 0.90 and 0.92).
-- In the beta point-cloud entry, scores of the TI-style chains moved by up to 0.007, more than the pass rule's 0.002 (cause known, section 18); RadarBench's own did not. The stored values
-  were left alone, so the two full re-runs in `tests/test_validation_point_cloud.py` (`RADARBENCH_RUN_LONG=1`) fail until that is decided.
+- In the beta point-cloud entry, scores of the TI-style chains moved by up to 0.007, more than the pass rule's 0.002 (cause known, section 18); RadarBench's own did not. The project owner accepted the 15
+  new values afterwards; old and new are side by side in `tests/left_right_results.json`.
 - **Who is not affected:** everyone else. Waveforms you build with `FMCW` or `TDMMIMO` still number antennas from left to right unless you
   pass positions. The TI file and serial-port readers (`radarbench.devices.ti_mmwave`) and the ColoRadar check (section 17) already had the right side.
 

@@ -3930,7 +3930,7 @@ that list, in the code that calls OpenRadar:
 | | RadarBench points with a partner in the TI-style chain | TI-style points with a partner in RadarBench | bar | chance |
 |---|---|---|---|---|
 | simulated isolated targets (200 scenes, 1,000 targets) | 99.6 % | 100 % | 95 % | |
-| real, held-out (7 recordings) | **17 %** [16, 21] | **85 %** [84, 86] | 90 % | 0.2 % and 1 % |
+| real, held-out (7 recordings) | **17 %** [16, 21] | **86 %** [84, 87] (85 % before the [left/right correction](#sections-13-to-16)) | 90 % | 0.2 % and 1 % |
 | real, exam (7 recordings) | **22 %** [18, 26] | **83 %** [77, 89] | 90 % | 0.2 % and 1 % |
 
 **Part (b) passes in simulation and fails on real data.** On clean separate targets the chains agree. On real frames
@@ -4613,7 +4613,8 @@ The work stopped there. **The project owner then accepted the new numbers, after
 this entry *reports* real-data scores and does not claim them; what it does claim, that the ports give their libraries' answers, still holds on the same 246 pair frames
 (8,364 of 8,364 comparisons); and by the bar's own rule still no ported method becomes the default. `tests/angle_ports_results.json` now holds the new numbers with the old ones beside
 them, and the test compares with the new ones at the same 1e-4. One figure in another entry moves with them, because it comes from the same scores:
-in "separating objects closer than a beamwidth" (beta), ESPRIT goes from 0.79 to 0.78. No other entry was changed this way.
+in "separating objects closer than a beamwidth" (beta), ESPRIT goes from 0.79 to 0.78, accepted later the same day. So were 15 scores of the comparison
+chains in the point-cloud entry (beta), [below](#sections-13-to-16). No other entry was changed this way.
 
 ### Why reading a line of antennas from the other end changes some methods
 
@@ -4703,12 +4704,12 @@ Two stored tracker scores had to change beyond the track rows of section 5, both
   with a partner, 0.854 → 0.858 (the same without points at 0 m, 0.854 → 0.858), and both shares against OpenRadar as shipped, 0.282 → 0.284 and 0.257 → 0.259. Exam, TI-style chain on cyclists: found 0.858 → 0.853, azimuth 1.35° → 1.34°, radial velocity
   0.378 → 0.374 m/s, points elsewhere 2.272 → 2.278 per frame, and with them the pooled exam numbers (points elsewhere 4.041 → 4.043). The cause is known. That chain's last angle bin means +90° and −90° at once and is always reported as −90°, whichever way the antennas
   are listed; 265 of its 43,797 points sit there, and they are the only ones not mirrored. In five exam frames a cyclist at 83° had been "found" by such a point only because the picture was mirrored. No verdict
-  changes (bar 90 %, still missed; the entry stays beta). These changes were **not** accepted by anyone and the stored scores were left as they were, so both full re-runs in `tests/test_validation_point_cloud.py`
-  (`RADARBENCH_RUN_LONG=1`) fail until that is decided. The full list is in `tests/left_right_results.json`.
+  changes (bar 90 %, still missed; the entry stays beta). The rule stays missed. **The project owner accepted the new scores afterwards, after seeing them**: the cause is known, the old
+  ones held frames "found" only through the mirror, and RadarBench's own points did not move. `tests/point_cloud_results.json` now holds the 15 new values with their intervals and counts. Differences between chains there are still those of 21 December (their middle values would move by up to 0.007). The full list is in `tests/left_right_results.json`.
 * **Section 16 (points at 0 m):** the same scores before the tracker (points at 0 m, found, range, azimuth, radial velocity), the same verdicts.
 
 In the stored results of sections 15 and 16 only the signs of the signed azimuth medians were turned round. A real run gives the same values within the pass rule's 0.001°, except one, which misses it for the reason
-given under section 15: the TI-style chain on the exam's people and cyclists together, stored as −0.339°, comes out as −0.348°. It was left as stored, like the other scores beyond the rule.
+given under section 15: the TI-style chain on the exam's people and cyclists together, stored as −0.339°, comes out as −0.348°. It was replaced with them.
 
 ### The 3-hour GNN comparison was not run again
 
@@ -4762,7 +4763,7 @@ order only.
 | filter position / radial / 2-D velocity error vs camera, held-out single objects, fixed noise (reported, not claimed) | TI AWR1843 77 GHz | 0.38 m / 0.27 m/s / 0.60 m/s for every filter (raw detections 0.41 m / 0.28 m/s; chance 8.2 m / 2.7 m/s / 3.1 m/s); default unchanged (no evidence for a switch) |
 | track confirmation by track score + weak-part rule vs today's defaults, held-out (beta, opt-in: bar missed) | TI AWR1843 77 GHz | duplicates per object −43 %, off-object moving short-lived tracks −30 % (bar −40 % each; exam −30 % / −41 %, or −39 % with the corrected antenna order); velocity 0.30 m/s radial, 0.60 m/s 2-D, unchanged; the weak-part rule loses real people beside a stronger echo (own track 434 → 283 of 516 close-pair object-frames, tuning) |
 | raw data to points, step by step, vs OpenRadar's re-creation of TI's chain (with its defects repaired) | simulation, TI AWR1843 77 GHz | FFTs, TDM correction, angle FFT and x, y, z agree within 1e-6 or better |
-| the same points as the TI-style chain, held-out (beta) | TI AWR1843 77 GHz | **no**: 17 % of RadarBench's points and 85 % of the TI-style ones have a partner (bar 90 %); in simulation 99.6–100 % |
+| the same points as the TI-style chain, held-out (beta) | TI AWR1843 77 GHz | **no**: 17 % of RadarBench's points and 86 % of the TI-style ones have a partner (bar 90 %); in simulation 99.6–100 % |
 | point error vs camera, held-out: RadarBench / TI-style (beta) | TI AWR1843 77 GHz | range 0.20 / 0.22 m, azimuth 1.5 / 1.5°, radial velocity 0.29 / 0.31 m/s (all classes pooled; cars alone miss the limits); height not tested |
 | false points at 0 m, `chirp_offset="mean"` (opt-in) against the default | TI AWR1843 77 GHz | held-out 4.9 → 0 per frame, exam 5.9 → 0; object found, range, azimuth and radial velocity (0.29 and 0.35 m/s) unchanged. Last range bin 1.7 → 0.1 and 3.2 → 0.4, but most of those left are new ghosts of ordinary echoes. Misses the bar as first written |
 | 3-D points from a hand-carried radar vs lidar, held-out: `points_3d` / the TI board's own points (beta: 61 of 62 rules met, exam not opened) | ColoRadar AWR1843 77 GHz | lidar surface there 0.82 / 0.74 (chance 0.29); speed error 0.061 / 0.081 m/s (chance 0.39); height above level right 0.79 / 0.68 (mirrored 0.60, flat 0.61) |

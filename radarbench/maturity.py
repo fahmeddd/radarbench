@@ -463,7 +463,7 @@ _ENTRIES = [
         "Step by step beside OpenRadar, a third-party re-creation of TI's documented mmWave chain (its defects "
         "repaired and listed): antenna order, range, Doppler and angle FFTs, TDM correction and x, y, z agree within "
         "1e-6 or better, and match exact truth in simulation. The detected points do not agree on real data: "
-        "17 % of RadarBench's points and 85 % of the TI-style ones have a partner (bar 90 %), because the detectors "
+        "17 % of RadarBench's points and 86 % of the TI-style ones have a partner (bar 90 %), because the detectors "
         "and clutter removal differ. Against the camera on held-out TI AWR1843 recordings (29 objects): range "
         "0.20 m, azimuth 1.5 deg, radial velocity 0.29 m/s (medians), no worse than the TI-style chain "
         "(0.22 m, 1.5 deg, 0.31 m/s). The accuracy limits (0.5 m, 3 deg, 0.5 m/s, upper interval end) pass pooled; people "
