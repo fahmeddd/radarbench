@@ -3990,9 +3990,11 @@ RadarBench minus the TI-style chain, all objects, the same objects drawn for bot
 | | held-out | exam | bar |
 |---|---|---|---|
 | range, m | -0.022 [-0.030, -0.012] | -0.027 [-0.039, -0.007] | upper end ≤ 0.112 |
-| azimuth, ° | +0.05 [-0.25, +0.19] | +0.02 [-0.25, +0.20] | upper end ≤ 0.9 |
-| radial velocity, m/s | -0.020 [-0.030, -0.009] | -0.020 [-0.033, -0.004] | upper end ≤ 0.1 |
-| found, points of percent | +4.6 [+2.5, +6.1] | +3.4 [+1.2, +6.8] | lower end ≥ −5 |
+| azimuth, ° | +0.05 [-0.25, +0.19] | +0.03 [-0.24, +0.20] | upper end ≤ 0.9 |
+| radial velocity, m/s | -0.020 [-0.030, -0.009] | -0.019 [-0.032, -0.003] | upper end ≤ 0.1 |
+| found, points of percent | +4.6 [+2.5, +6.1] | +3.6 [+1.4, +6.9] | lower end ≥ −5 |
+
+The exam column was updated on 22 December 2026 (before: azimuth +0.02 [-0.25, +0.20], radial velocity -0.020 [-0.033, -0.004], found +3.4 [+1.2, +6.8]; [section 18](#sections-13-to-16)).
 
 
 **Part (c), absolute limits: passes pooled; people and cyclists together also pass; cars alone do not.** The bar did not
@@ -4707,7 +4709,7 @@ Two stored tracker scores had to change beyond the track rows of section 5, both
   0.378 → 0.374 m/s, points elsewhere 2.272 → 2.278 per frame, and with them the pooled exam numbers (points elsewhere 4.041 → 4.043). The cause is known. That chain's last angle bin means +90° and −90° at once and is always reported as −90°, whichever way the antennas
   are listed; 265 of its 43,797 points sit there, and they are the only ones not mirrored. In five exam frames a cyclist at 83° had been "found" by such a point only because the picture was mirrored. No verdict
   changes (bar 90 %, still missed; the entry stays beta). The rule stays missed. **The project owner accepted the new scores afterwards, after seeing them**: the cause is known, the old
-  ones held frames "found" only through the mirror, and RadarBench's own points did not move. `tests/point_cloud_results.json` now holds the 15 new values with their intervals and counts. Differences between chains there are still those of 21 December (their middle values would move by up to 0.007). The full list is in `tests/left_right_results.json`.
+  ones held frames "found" only through the mirror, and RadarBench's own points did not move. `tests/point_cloud_results.json` now holds the 15 new values with their intervals and counts. The differences between chains were updated to match (middle values move by up to 0.007; every limit is still met). The full list is in `tests/left_right_results.json`.
 * **Section 16 (points at 0 m):** the same scores before the tracker (points at 0 m, found, range, azimuth, radial velocity), the same verdicts.
 
 In the stored results of sections 15 and 16 only the signs of the signed azimuth medians were turned round. A real run gives the same values within the pass rule's 0.001°, except one, which misses it for the reason

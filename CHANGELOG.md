@@ -8,6 +8,12 @@ only fix bugs.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and
+Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install from source with
+`pip install "git+https://github.com/fahmeddd/radarbench@v0.4.0"`.
+
 ### Changed (classification is beta, 22 Dec 2026)
 - `radarbench.microdoppler` and `radarbench.ml` move from stable to **beta**. Their re-audit reproduced the stored scores, but the evidence does not fill
   the ten boxes: no pass rule was written before the scores, no untouched test was kept back, and no intervals were given. No code changed.
@@ -29,7 +35,7 @@ only fix bugs.
   move. In simulation neither order is better; Min-Norm's rise on pairs (0.130 to 0.443) comes from this board's unequal channels and is not an improvement.
 - The right velocity sign of the walker's ungrouped tracks is a narrow pass: 0.906 against a limit of 0.90 (old order 0.923; rounding alone moves it between 0.90 and 0.92).
 - In the beta point-cloud entry, scores of the TI-style chains moved by up to 0.008, more than the pass rule's 0.002 (cause known, section 18); RadarBench's own did not. The project owner accepted the 15
-  new values afterwards; old and new are side by side in `tests/left_right_results.json`.
+  new values (and the differences between chains that follow from them) afterwards; old and new are side by side in `tests/left_right_results.json`.
 - **Who is not affected:** everyone else. Waveforms you build with `FMCW` or `TDMMIMO` still number antennas from left to right unless you
   pass positions. The TI file and serial-port readers (`radarbench.devices.ti_mmwave`) and the ColoRadar check (section 17) already had the right side.
 
@@ -129,12 +135,6 @@ only fix bugs.
   returned a wrong angle without saying so (12.8° for a target at 20° on an array with a gap). Use `"bartlett"` there.
 - Documentation: the TI recordings' label x axis is positive to the *right*. The real-data page said left; the mirror is in
   that check's own antenna order, as the board is mounted in these recordings. The existing scores are unaffected.
-
-## [0.4.0] - 2026-12-18
-
-First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and
-Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install from source with
-`pip install "git+https://github.com/fahmeddd/radarbench@v0.4.0"`.
 
 ### Fixed (per-detection uncertainty, 17 Dec 2026; docs/validation.md section 13)
 - Owner decision (18 Dec 2026, after the independent review): the realistic error bars are the default;

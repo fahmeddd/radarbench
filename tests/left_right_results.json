@@ -4946,6 +4946,282 @@
     "old_with_sign_turned": -0.3393,
     "new": -0.3476
    }
+  },
+  "differences_between_chains": {
+   "held_out, person, azimuth, ci": {
+    "old": [
+     -0.3781,
+     0.2678
+    ],
+    "new": [
+     -0.3781,
+     0.2677
+    ]
+   },
+   "held_out, person+cyclist, azimuth, ci": {
+    "old": [
+     -0.3162,
+     0.158
+    ],
+    "new": [
+     -0.3162,
+     0.1579
+    ]
+   },
+   "final_exam, all, found, value": {
+    "old": 0.0344,
+    "new": 0.0362
+   },
+   "final_exam, all, found, ci": {
+    "old": [
+     0.0117,
+     0.0681
+    ],
+    "new": [
+     0.0144,
+     0.0694
+    ]
+   },
+   "final_exam, all, range, ci": {
+    "old": [
+     -0.0392,
+     -0.0069
+    ],
+    "new": [
+     -0.0391,
+     -0.0068
+    ]
+   },
+   "final_exam, all, azimuth, value": {
+    "old": 0.0241,
+    "new": 0.0256
+   },
+   "final_exam, all, azimuth, ci": {
+    "old": [
+     -0.2458,
+     0.2016
+    ],
+    "new": [
+     -0.2417,
+     0.2043
+    ]
+   },
+   "final_exam, all, velocity, value": {
+    "old": -0.0197,
+    "new": -0.0193
+   },
+   "final_exam, all, velocity, ci": {
+    "old": [
+     -0.0331,
+     -0.0044
+    ],
+    "new": [
+     -0.0322,
+     -0.0034
+    ]
+   },
+   "final_exam, all, points_elsewhere, value": {
+    "old": 17.0562,
+    "new": 17.0538
+   },
+   "final_exam, all, points_elsewhere, ci": {
+    "old": [
+     14.1648,
+     20.4935
+    ],
+    "new": [
+     14.1648,
+     20.4872
+    ]
+   },
+   "final_exam, all, points_elsewhere_beyond_bin_0, value": {
+    "old": 11.207,
+    "new": 11.2045
+   },
+   "final_exam, all, points_elsewhere_beyond_bin_0, ci": {
+    "old": [
+     8.4826,
+     14.4468
+    ],
+    "new": [
+     8.4826,
+     14.4412
+    ]
+   },
+   "final_exam, cyclist, found, value": {
+    "old": 0.0207,
+    "new": 0.0248
+   },
+   "final_exam, cyclist, found, ci": {
+    "old": [
+     0.0019,
+     0.0565
+    ],
+    "new": [
+     0.0079,
+     0.0607
+    ]
+   },
+   "final_exam, cyclist, range, ci": {
+    "old": [
+     -0.0386,
+     -0.0087
+    ],
+    "new": [
+     -0.0384,
+     -0.0081
+    ]
+   },
+   "final_exam, cyclist, azimuth, value": {
+    "old": 0.0378,
+    "new": 0.0449
+   },
+   "final_exam, cyclist, azimuth, ci": {
+    "old": [
+     -0.2604,
+     0.222
+    ],
+    "new": [
+     -0.2541,
+     0.222
+    ]
+   },
+   "final_exam, cyclist, velocity, value": {
+    "old": -0.006,
+    "new": -0.0022
+   },
+   "final_exam, cyclist, velocity, ci": {
+    "old": [
+     -0.0381,
+     0.0088
+    ],
+    "new": [
+     -0.0314,
+     0.0124
+    ]
+   },
+   "final_exam, cyclist, points_elsewhere, value": {
+    "old": 16.4843,
+    "new": 16.4785
+   },
+   "final_exam, cyclist, points_elsewhere, ci": {
+    "old": [
+     12.1246,
+     24.5935
+    ],
+    "new": [
+     12.1246,
+     24.5839
+    ]
+   },
+   "final_exam, cyclist, points_elsewhere_beyond_bin_0, value": {
+    "old": 10.1945,
+    "new": 10.1887
+   },
+   "final_exam, cyclist, points_elsewhere_beyond_bin_0, ci": {
+    "old": [
+     6.2577,
+     17.7096
+    ],
+    "new": [
+     6.2577,
+     17.7
+    ]
+   },
+   "final_exam, person+cyclist, found, value": {
+    "old": 0.0459,
+    "new": 0.0483
+   },
+   "final_exam, person+cyclist, found, ci": {
+    "old": [
+     0.0152,
+     0.0916
+    ],
+    "new": [
+     0.0187,
+     0.0937
+    ]
+   },
+   "final_exam, person+cyclist, range, value": {
+    "old": -0.0356,
+    "new": -0.0355
+   },
+   "final_exam, person+cyclist, range, ci": {
+    "old": [
+     -0.0457,
+     -0.0177
+    ],
+    "new": [
+     -0.0452,
+     -0.0171
+    ]
+   },
+   "final_exam, person+cyclist, azimuth, value": {
+    "old": -0.0394,
+    "new": -0.0393
+   },
+   "final_exam, person+cyclist, azimuth, ci": {
+    "old": [
+     -0.3196,
+     0.1813
+    ],
+    "new": [
+     -0.3133,
+     0.1859
+    ]
+   },
+   "final_exam, person+cyclist, velocity, value": {
+    "old": -0.0163,
+    "new": -0.016
+   },
+   "final_exam, person+cyclist, velocity, ci": {
+    "old": [
+     -0.0388,
+     0.001
+    ],
+    "new": [
+     -0.0369,
+     0.0026
+    ]
+   },
+   "final_exam, person+cyclist, points_elsewhere, value": {
+    "old": 15.4097,
+    "new": 15.4062
+   },
+   "final_exam, person+cyclist, points_elsewhere, ci": {
+    "old": [
+     12.4106,
+     19.9116
+    ],
+    "new": [
+     12.4081,
+     19.9026
+    ]
+   },
+   "final_exam, person+cyclist, points_elsewhere_beyond_bin_0, value": {
+    "old": 9.5415,
+    "new": 9.5381
+   },
+   "final_exam, person+cyclist, points_elsewhere_beyond_bin_0, ci": {
+    "old": [
+     6.7739,
+     13.6605
+    ],
+    "new": [
+     6.7739,
+     13.65
+    ]
+   },
+   "final_exam, car+truck+bus, azimuth, ci": {
+    "old": [
+     -0.2976,
+     0.3494
+    ],
+    "new": [
+     -0.2977,
+     0.3494
+    ]
+   }
   }
  },
  "section_16": {

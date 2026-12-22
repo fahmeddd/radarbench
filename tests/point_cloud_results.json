@@ -1155,7 +1155,7 @@
      "value": -0.3322,
      "ci": [
       -0.3781,
-      0.2678
+      0.2677
      ]
     },
     "velocity": {
@@ -1257,7 +1257,7 @@
      "value": -0.1474,
      "ci": [
       -0.3162,
-      0.158
+      0.1579
      ]
     },
     "velocity": {
@@ -2347,38 +2347,38 @@
   "difference": {
    "all": {
     "found": {
-     "value": 0.0344,
+     "value": 0.0362,
      "ci": [
-      0.0117,
-      0.0681
+      0.0144,
+      0.0694
      ]
     },
     "range": {
      "value": -0.0267,
      "ci": [
-      -0.0392,
-      -0.0069
+      -0.0391,
+      -0.0068
      ]
     },
     "azimuth": {
-     "value": 0.0241,
+     "value": 0.0256,
      "ci": [
-      -0.2458,
-      0.2016
+      -0.2417,
+      0.2043
      ]
     },
     "velocity": {
-     "value": -0.0197,
+     "value": -0.0193,
      "ci": [
-      -0.0331,
-      -0.0044
+      -0.0322,
+      -0.0034
      ]
     },
     "points_elsewhere": {
-     "value": 17.0562,
+     "value": 17.0538,
      "ci": [
       14.1648,
-      20.4935
+      20.4872
      ]
     },
     "points_in_bin_0": {
@@ -2389,10 +2389,10 @@
      ]
     },
     "points_elsewhere_beyond_bin_0": {
-     "value": 11.207,
+     "value": 11.2045,
      "ci": [
       8.4826,
-      14.4468
+      14.4412
      ]
     }
    },
@@ -2449,38 +2449,38 @@
    },
    "cyclist": {
     "found": {
-     "value": 0.0207,
+     "value": 0.0248,
      "ci": [
-      0.0019,
-      0.0565
+      0.0079,
+      0.0607
      ]
     },
     "range": {
      "value": -0.0238,
      "ci": [
-      -0.0386,
-      -0.0087
+      -0.0384,
+      -0.0081
      ]
     },
     "azimuth": {
-     "value": 0.0378,
+     "value": 0.0449,
      "ci": [
-      -0.2604,
+      -0.2541,
       0.222
      ]
     },
     "velocity": {
-     "value": -0.006,
+     "value": -0.0022,
      "ci": [
-      -0.0381,
-      0.0088
+      -0.0314,
+      0.0124
      ]
     },
     "points_elsewhere": {
-     "value": 16.4843,
+     "value": 16.4785,
      "ci": [
       12.1246,
-      24.5935
+      24.5839
      ]
     },
     "points_in_bin_0": {
@@ -2491,47 +2491,47 @@
      ]
     },
     "points_elsewhere_beyond_bin_0": {
-     "value": 10.1945,
+     "value": 10.1887,
      "ci": [
       6.2577,
-      17.7096
+      17.7
      ]
     }
    },
    "person+cyclist": {
     "found": {
-     "value": 0.0459,
+     "value": 0.0483,
      "ci": [
-      0.0152,
-      0.0916
+      0.0187,
+      0.0937
      ]
     },
     "range": {
-     "value": -0.0356,
+     "value": -0.0355,
      "ci": [
-      -0.0457,
-      -0.0177
+      -0.0452,
+      -0.0171
      ]
     },
     "azimuth": {
-     "value": -0.0394,
+     "value": -0.0393,
      "ci": [
-      -0.3196,
-      0.1813
+      -0.3133,
+      0.1859
      ]
     },
     "velocity": {
-     "value": -0.0163,
+     "value": -0.016,
      "ci": [
-      -0.0388,
-      0.001
+      -0.0369,
+      0.0026
      ]
     },
     "points_elsewhere": {
-     "value": 15.4097,
+     "value": 15.4062,
      "ci": [
-      12.4106,
-      19.9116
+      12.4081,
+      19.9026
      ]
     },
     "points_in_bin_0": {
@@ -2542,10 +2542,10 @@
      ]
     },
     "points_elsewhere_beyond_bin_0": {
-     "value": 9.5415,
+     "value": 9.5381,
      "ci": [
       6.7739,
-      13.6605
+      13.65
      ]
     }
    },
@@ -2567,7 +2567,7 @@
     "azimuth": {
      "value": 0.3048,
      "ci": [
-      -0.2976,
+      -0.2977,
       0.3494
      ]
     },
@@ -2645,5 +2645,5 @@
    "2019_05_09_cm1s003"
   ]
  },
- "azimuth_sign": "Positive azimuth is to the right. The antenna order was corrected on 22 December 2026: the signed azimuth medians were turned round, and the 15 scores of the TI-style chains that moved beyond the pass rule were replaced, with their intervals and counts (accepted after the result). Every other number is from the runs of 21 December, including the differences between chains. Old and new side by side: tests/left_right_results.json, beyond_the_rule (docs/validation.md section 18)."
+ "azimuth_sign": "Positive azimuth is to the right. The antenna order was corrected on 22 December 2026: the signed azimuth medians were turned round, and the 15 scores of the TI-style chains that moved beyond the pass rule were replaced, with their intervals and counts (accepted after the result). The differences between chains were updated to match. Every other number is from the runs of 21 December. Old and new side by side: tests/left_right_results.json, beyond_the_rule and differences_between_chains (docs/validation.md section 18)."
 }
