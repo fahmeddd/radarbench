@@ -132,12 +132,21 @@ def diagonal_loading(cov: np.ndarray, loading=1e-2, noise_power: float | None = 
 
 
 def fft_angle(x: np.ndarray, wf, n_fft: int = 64, window="rect"):
-    """Azimuth spectrum by FFT across channels (uniform linear arrays only).
+    """Azimuth spectrum by FFT across channels (evenly spaced horizontal lines of antennas only).
 
-    Returns ``(angles_deg, power)`` restricted to physically valid angles.
+    Returns ``(angles_deg, power)`` restricted to physically valid angles. The elements may be numbered in
+    any order: an FFT assumes sample n sits n steps to the right, so the channels are first put in order of
+    position (TI boards number theirs from right to left, which would otherwise mirror every angle). Any other layout raises ``ValueError``: an FFT would give a wrong angle.
     """
     from .processing import get_window
 
+    x = np.asarray(x)
+    line = _ula_order(wf.positions)
+    if line is None:
+        raise ValueError("fft_angle needs at least two antennas, evenly spaced along one horizontal line; for unevenly "
+                         "spaced or 2-D arrays use estimate_angle or estimate_az_el with method='bartlett'")
+    if np.any(np.diff(line[0]) < 0):
+        x = x[..., line[0]]
     w = get_window(window, wf.n_rx)
     spec = np.fft.fftshift(np.fft.fft(x * w, n=n_fft, axis=-1), axes=-1)
     u = (np.arange(n_fft) - n_fft // 2) / n_fft  # cycles per element

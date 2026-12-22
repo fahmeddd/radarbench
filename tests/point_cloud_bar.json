@@ -1,0 +1,56 @@
+{
+  "what": "The bar for the BETA maturity entry 'Point clouds from raw data' (radarbench.pointcloud): does RadarBench's raw-ADC-to-points chain agree with the mmWave chain TI documents, as re-created in Python by OpenRadar? Written and committed before either chain was run on the same input. Finding a difference is a valid result: the bar says what counts as agreement, not what is expected.",
+  "set": "2026-12-21 (CST); the commit time is the record",
+  "reference": {
+    "openradar": {"url": "https://github.com/PreSenseRadar/OpenRadar", "commit": "65bcd6287af31685acf8b0c32f4505e0f6faab94", "licence": "Apache-2.0 (LICENSE file read; setup.py's classifier says MIT, the LICENSE file and every source header say Apache-2.0)", "use": "compare-only: no code copied", "status": "a third-party re-creation of TI's chain, not TI's code. 'Agrees with OpenRadar' never means 'agrees with TI'."},
+    "ti_documents_read": [
+      "SWRA554A, MIMO Radar, July 2018 (virtual array p_m + q_n; TDM-MIMO: non-coherent sum of the 2D-FFTs, detection, Doppler correction before the angle-FFT; theta = arcsin(lambda omega / (2 pi d)))",
+      "mmWave SDK User Guide 03.06.00.00-LTS (cfarCfg fields and threshold rule, clutterRemoval, peak grouping, compRangeBiasAndRxChanPhase, Hanning Doppler window, AoA by separate 1-D FFTs per antenna row)",
+      "SLYP721, mmWave SDK training slides (CFAR-CA DPU: first pass in Doppler, second pass in range, then peak grouping)"
+    ],
+    "cfar_values": "cfarCfg -1 0 2 8 4 3 0 15 1 (range: CASO, window 8, guard 4, no wrap, 15 dB, grouping on) and cfarCfg -1 1 0 8 4 4 1 15 1 (Doppler: CA, window 8, guard 4, wrap, 15 dB, grouping on), as printed on MathWorks' page 'Create a Digital Twin of a TI mmWave Radar'; the field meanings are from TI's user guide.",
+    "assumption": "TI's guide compares in the log2 domain, 'CUT > threshold converted from dB to Q8 + noise average', but does not say how dB scale with the number of summed channels. Taken here as 15 dB per channel: 15 / (20 log10 2) x number of channels, in units of log2 |X| summed over channels.",
+    "not_reached": "e2e.ti.com and software-dl.ti.com refused downloads (HTTP 403): TI's doxygen pages for the CFAR and AoA units, where the exact x/y/z equations are, were not read. The TI SDK itself (restrictive licence) was not downloaded."
+  },
+  "chains": {
+    "radarbench": "RadarPipeline(wf) with default settings: weighted-mean notch, Hann windows, sum of |X|^2 over channels, 2-D CA-CFAR at 1e-6, 3x3 local maxima, sub-bin interpolation, range-Doppler coupling correction, continuous Bartlett angle search.",
+    "reference": "OpenRadar's functions, patched only where they cannot run or are proven wrong (every patch listed in docs/validation.md section 15), put together in TI's documented order: Hann range FFT, plain-mean clutter removal, Hann Doppler FFT, sum of log2 |X|, Doppler CA then range CASO CFAR with the values above, 3x3 peak grouping, TDM Doppler compensation, 64-point angle FFT, x = R w, y = sqrt(R^2 - x^2 - z^2).",
+    "openradar_as_shipped": "The settings of OpenRadar's demo/visualizer/main.py (no Doppler compensation, its own thresholds), reported beside the reference, no bar."
+  },
+  "a_deterministic_stages": {
+    "rule": "Same input, same window and size, after undoing documented conventions (complex conjugate, FFT shift and direction of the Doppler axis, sign of the horizontal axis). Error = max |RadarBench - reference| / max |reference|.",
+    "inputs": "Simulated scenes with exact truth (2 TX x 4 RX with 128 and with 255 loops; 3 TX x 4 RX with an elevated row) and real frames of the TI AWR1843 recordings.",
+    "tolerances": {
+      "virtual_array_order": "identical (exact array equality)",
+      "range_fft": 1e-9,
+      "doppler_fft": 1e-9,
+      "tdm_phase_compensation": 1e-6,
+      "angle_fft": 1e-9,
+      "angle_fft_peak_bin": "identical",
+      "xyz_from_range_and_direction_cosines_m": 1e-9
+    },
+    "why_1e-6_for_tdm": "OpenRadar builds its compensation table in 32-bit floats (about 7 digits), seen by reading the code.",
+    "truth": "Agreement is not enough: on noise-free simulated point targets every stage of both chains is also checked against theory. A stage that agrees with the reference and not with theory fails."
+  },
+  "b_detected_points": {
+    "partner": "A point of one chain has a partner in the other if one lies within 1 range bin, 1 Doppler bin (circular) and 1/32 in u = sin(azimuth) cos(elevation) (one bin of a 64-point angle FFT at half-wavelength spacing: 1.8 deg at boresight).",
+    "why_these_limits": "One chain rounds to bins and the other interpolates inside them, so the same peak can differ by up to half a bin plus half a bin.",
+    "pass_simulation": "Isolated point targets 15 to 35 dB above the noise after the FFTs (per channel), 200 random scenes: at least 0.95 of targets found by each chain, and at least 0.95 of each chain's points have a partner.",
+    "pass_real": "On the held-out frames: at least 0.90 of each chain's points have a partner in the other, both ways (lower end of the 95 % cluster-bootstrap interval over recordings reported). Chance: partners looked for in the frame half a recording away.",
+    "if_it_fails": "Say the chains do not find the same points, and find which stage causes it by swapping one stage at a time on tuning recordings only."
+  },
+  "c_accuracy_against_camera": {
+    "data": "TI AWR1843 raw ADC (Gao et al.), camera truth. Samples: every frame of every single-object segment (radarbench.validation.filters_real.segments: one isolated moving object, at least 30 frames, chosen from the labels alone).",
+    "split": {"tuning": "filters_real.DEVELOPMENT (6 recordings): used for conventions and for the stage-swapping study", "held_out": "filters_real.HELD_OUT (7 recordings): the comparison", "exam": "filters_real.FINAL_EXAM (7 recordings): scored once, after the held-out result is written down"},
+    "not_untouched": "All of these recordings were used in earlier work (sections 5 to 13), and RadarBench's single-object errors on them are already published there (medians about 0.2 to 0.4 m, 0.25 m/s, 1.3 deg). The absolute limits below were therefore not set blind. The reference chain has never been run on any of them.",
+    "found": "At least one point within 1.0 m and 8 deg of the camera; the strongest (each chain's own SNR) is scored.",
+    "chance": "The same with the truth of the frame 210 label frames (7 s) later (half the recording if shorter), printed beside every score.",
+    "velocity": "Radial velocity minus the labelled range rate (slope over +-7 frames), on frames with 0.5 m/s < |range rate| < 95 % of the unambiguous speed.",
+    "false_points": "Real data: points per frame outside the gate of every labelled object. An upper bound: unlabelled real things count. Simulation: points per frame on 200 frames of pure noise, where every point is false.",
+    "intervals": "95 % cluster bootstrap over objects (2000 resamples), chains resampled together for differences.",
+    "pass_absolute": "Held-out, upper interval end of the median |error|: range <= 0.5 m, azimuth <= 3 deg, radial velocity <= 0.5 m/s. Found rate, people and cyclists: at least 0.80 and at least twice chance. Cars: reported.",
+    "pass_relative": "RadarBench is 'no worse than the reference' if the upper interval end of (RadarBench - reference) median |error| is at most half a bin: range 0.112 m, azimuth 0.9 deg, and 0.1 m/s in radial velocity, and the lower end of the difference in found rate is at least -0.05."
+  },
+  "elevation": "The recordings use two transmitters and a horizontal line of virtual antennas, and their labels have no height. They cannot test elevation. Height is compared in simulation only, and no result here validates 3-D points on real data.",
+  "maturity": "The entry stays BETA whatever the outcome."
+}
