@@ -132,21 +132,36 @@ _ENTRIES = [
         datasets=("KTH/SAAB 77 GHz", "TI AWR1843 raw ADC (Gao et al.)"),
         test="tests/test_validation_real.py::test_kth_doppler_sign_and_velocity",
         not_covered="Settings far from the defaults (e.g. no window, extreme zero-padding) on real data."),
-    _stable_pending(
-        "Micro-Doppler spectrograms, features and classifiers", "radarbench.microdoppler",
-        "KTH/SAAB people/birds/multirotors/reflector: balanced accuracy 0.85 per 15 ms, 0.96 per second; "
-        "Glasgow activities 0.62 (people the classifier never saw).",
+    Maturity(
+        "Micro-Doppler spectrograms, features and classifiers", "radarbench.microdoppler", BETA,
+        "Stable until 22 Dec 2026, when the re-audit found too little evidence for the label (the scores themselves "
+        "reproduced). KTH/SAAB people/birds/multirotors/reflector, recordings kept apart: balanced accuracy 0.85 per "
+        "15 ms, 0.96 per second (chance 0.25); body speed within 3 mm/s on fixed reflectors. Glasgow activities, "
+        "person numbers kept apart: 0.62 (chance 0.17). The spectrogram equals SciPy's.",
+        to_prove="A pass rule committed before the scores; confidence intervals by recording or person; a test on "
+                 "untouched recordings and people (all of KTH/SAAB and Glasgow has been used); aircraft types the "
+                 "classifier has not seen (all six occur in training); limb speeds and the sign of the speed on "
+                 "Glasgow checked against truth; an exact reference for every feature.",
         scope="Spectrogram features and the shipped classifiers on the two datasets named.",
         datasets=("KTH/SAAB 77 GHz", "Glasgow 5.8 GHz"),
-        test="tests/test_validation_real.py::test_kth_classification_recording_disjoint",
-        not_covered="Other radars, ranges and classes; sit vs stand on Glasgow is near chance."),
-    _stable_pending(
-        "Machine-learning datasets and classifiers", "radarbench.ml",
-        "Classifiers scored on KTH/SAAB, Glasgow and RadarScenes (road users, balanced accuracy 0.73).",
-        scope="The shipped feature sets and classifiers, with recording-, person- or object-disjoint splits.",
+        evidence_test="tests/test_validation_real.py::test_kth_classification_recording_disjoint",
+        not_covered="Other radars, ranges and classes; sit vs stand on Glasgow is near chance.",
+        evidence_type=REAL_DATA),
+    Maturity(
+        "Machine-learning datasets and classifiers", "radarbench.ml", BETA,
+        "Stable until 22 Dec 2026, when the re-audit found too little evidence for the label. Classifiers scored on "
+        "KTH/SAAB, Glasgow and RadarScenes. RadarScenes road users, objects kept apart: balanced accuracy 0.73 "
+        "(chance 0.20), but plain accuracy 74 %, below the 80 % of always answering \"car\", and two-wheeler precision "
+        "0.11. Its clusters were made by hand, which a radar in use does not have. The dataset generator is checked in "
+        "simulation only.",
+        to_prove="A pass rule committed before the scores; a test on untouched recordings with clusters made "
+                 "automatically; plain accuracy above the most common class; at least 20 objects of every class; "
+                 "intervals by object; a comparison with standard classifiers; cluster speed checked against truth.",
+        scope="The shipped feature sets and classifiers, with recording-, person-number- or object-disjoint splits.",
         datasets=("KTH/SAAB 77 GHz", "Glasgow 5.8 GHz", "RadarScenes 77 GHz"),
-        test="tests/test_validation_real.py::test_radarscenes_cluster_classification_beats_chance",
-        not_covered="Deep-learning models; precision on rare classes (two-wheelers 0.11 on RadarScenes)."),
+        evidence_test="tests/test_validation_real.py::test_radarscenes_cluster_classification_beats_chance",
+        not_covered="Deep-learning models; rare classes on RadarScenes (10 two-wheelers, 14 pedestrian groups).",
+        evidence_type=REAL_DATA),
     _stable_pending(
         "Ego-motion (the radar's own speed)", "radarbench.egomotion",
         "RadarScenes: median error 1-2 cm/s per scan; four radars combined, no scan off by more than 0.5 m/s; "
@@ -782,7 +797,6 @@ ENTRIES: tuple[Maturity, ...] = tuple(_ENTRIES)
 #: recommended it), whose box 1 is open because the bar was changed after the exams. Do not add others.
 PENDING_REAUDIT_ALLOWED = frozenset({
     "FMCW waveform model", "CW Doppler waveform model", "Signal processing (windows, FFTs, static-clutter removal)",
-    "Micro-Doppler spectrograms, features and classifiers", "Machine-learning datasets and classifiers",
     "Ego-motion (the radar's own speed)", "Vital signs (breathing, heart rate)",
     "MIT coffee-can radar (WAV reader and processing)", "SAR imaging (rail SAR)", "Real-data validation",
     "Detection theory (Swerling, ROC, required SNR)", "Radar equation and link budget",
@@ -805,6 +819,7 @@ BETA_PAGES = {
     "tutorials/03_angle_point_clouds.md": "radarbench.pointcloud", "tutorials/04_tracking.md": "radarbench.tracking",
     "tutorials/10_injection.md": "radarbench.inject", "tutorials/11_clutter_multipath.md": "radarbench.clutter",
     "tutorials/12_beamforming.md": "radarbench.beamforming",
+    "ml.md": "radarbench.ml", "tutorials/05_micro_doppler.md": "radarbench.microdoppler",
 }
 
 #: Docs pages whose main subject is an alpha part: each carries an "Alpha" banner (checked by the tests).

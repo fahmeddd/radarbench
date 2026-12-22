@@ -1,5 +1,8 @@
 # Machine-learning datasets from simulated radar
 
+!!! warning "Beta"
+    Checked so far: Stable until 22 Dec 2026, when the re-audit found too little evidence for the label. Classifiers scored on KTH/SAAB, Glasgow and RadarScenes. RadarScenes road users, objects kept apart: balanced accuracy 0.73 (chance 0.20), but plain accuracy 74 %, below the 80 % of always answering "car", and two-wheeler precision 0.11. Its clusters were made by hand, which a radar in use does not have. The dataset generator is checked in simulation only. Not yet proven: A pass rule committed before the scores; a test on untouched recordings with clusters made automatically; plain accuracy above the most common class; at least 20 objects of every class; intervals by object; a comparison with standard classifiers; cluster speed checked against truth. See [what's proven, and what's not yet](maturity.md).
+
 `radarbench.ml` turns simulated radar data into labelled datasets that you can
 train a classifier or neural network on. This page explains what goes into a
 dataset and why. Every code block runs (the test suite executes this page) and

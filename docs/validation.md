@@ -47,8 +47,9 @@ Some words used below:
 * **Leakage.** If pieces of the same recording (the same person on the same
   day, the same car) are in both the training and the test set, the classifier
   can recognise the *recording* instead of the *class*, and the scores come out
-  too good. Every split on this page keeps whole recordings, people or objects
-  on one side only.
+  too good. Every split on this page keeps whole recordings, person numbers or objects
+  on one side only. That is not perfect: a few people and birds appear under two
+  numbers (named in the KTH/SAAB and Glasgow sections).
 
 ---
 
@@ -146,7 +147,8 @@ range-rate "truth". Two cases are worse:
 | **multirotor** | 2294 | 5968 | 49817 | 689 | 0.85 | 0.98 |
 | **corner refl.** | 82 | 18 | 89 | 3091 | 0.94 | 0.73 |
 
-Balanced accuracy is **0.853**; chance is 0.25. "Always multirotor", the most
+Balanced accuracy is **0.853**; chance is 0.25 (two pairs of bird recordings,
+88/98 and 104/105, share identical segments; without all four it is 0.855). "Always multirotor", the most
 common class, gets 77 % plain accuracy but only 0.25 balanced accuracy. A
 majority vote over each recording's segments gets 11/11 people, 53/56 birds,
 36/44 multirotor and 19/19 reflector recordings right.
@@ -210,8 +212,12 @@ repeat z.
   are byte-identical copies (`4P64A04R3 - Copy.dat`, `4P30A04R3 (2).dat`), and
   3 whose leading activity digit disagrees with their `Ayy` field, so their
   label is unknown (`3P03A02R1`, `2P34A03R1`, `6P01A05R3`). Person numbers
-  restart in each sub-dataset, so a person is identified as (sub-dataset,
-  number).
+  restart in most sub-datasets, so a person is identified as (sub-dataset,
+  number). Correction (22 December 2026): this can give one person two numbers.
+  P08 has the same age, height and sex in sub-datasets 5 and 6, and P57 probably
+  occurs in 1 and 4, so a few test people were also in training. Leaving both
+  out gives 0.62, as before. `2P03A02R1` and `2P03A02R2` are also identical
+  files; both were used.
 
 ### From samples to micro-Doppler
 
@@ -476,7 +482,7 @@ swaying vegetation, or label noise could cause that; we cannot tell which.
 * **Classifier.** RadarBench's softmax regression with class-balanced training.
 * **Split.** 5-fold cross-validation grouped by object (no object in both
   training and test), over all three sequences. That gives 5,022 clusters of
-  458 objects: 366 cars, 27 large vehicles, 10 two-wheelers, 31 pedestrians and
+  448 objects: 366 cars, 27 large vehicles, 10 two-wheelers, 31 pedestrians and
   14 pedestrian groups.
 
 | true \ predicted | car | large vehicle | two-wheeler | pedestrian | ped. group | recall | precision |
@@ -488,7 +494,9 @@ swaying vegetation, or label noise could cause that; we cannot tell which.
 | **large vehicle** | 63 | 336 | 7 | 4 | 6 | 0.81 | 0.44 |
 
 Balanced accuracy is **0.732**; chance is 0.20. "Always car" gets 80 % plain
-accuracy and 0.20 balanced accuracy. With 0.25 s windows the scores are about
+accuracy and 0.20 balanced accuracy. The classifier's own plain accuracy is
+74 %, *below* "always car": it finds the rare classes at the price of many cars
+mislabelled. With 0.25 s windows the scores are about
 the same (0.716).
 
 **Across sequences** (train on some sequences, test on others) the picture
@@ -496,7 +504,7 @@ depends on which classes the training data contain:
 
 * **Train `sequence_10`, test `sequence_1` + `sequence_100`.** The test set has
   no pedestrian groups. Recall is car 0.65, large vehicle 0.74, two-wheeler
-  1.00 (26 clusters), pedestrian 0.94 (33 clusters). Balanced accuracy is
+  1.00 (26 clusters, all of one object), pedestrian 0.94 (33 clusters). Balanced accuracy is
   0.83, but precision for the rare classes is 0.06–0.13, because 4,000 cars
   produce many false "pedestrian" and "two-wheeler" answers.
 * **Train `sequence_1` + `sequence_100`, test `sequence_10`.** Training holds

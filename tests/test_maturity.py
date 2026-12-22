@@ -139,7 +139,7 @@ def test_device_status_follows_hardware_verified():
     ("studio", "alpha"),
     ("TDMMIMO", "stable"), ("angle", "stable"), ("calibration", "stable"),
     ("FMCW", "stable"), ("CWDoppler", "stable"), ("egomotion", "stable"),
-    ("vitals", "stable"), ("microdoppler", "stable"), ("detection_theory", "stable"),
+    ("vitals", "stable"), ("microdoppler", "beta"), ("radarbench.ml", "beta"), ("detection_theory", "stable"),
 ])
 def test_status_lookup(name, expected):
     assert mat.status(name) == expected
@@ -157,7 +157,7 @@ def test_every_beta_or_alpha_page_carries_its_banner_and_no_stable_page_does():
             assert mat.status(where.removeprefix("radarbench.")) == level or where == "radarbench.devices", page
             text = (ROOT / "docs" / page).read_text(encoding="utf-8")
             assert start in text, f"docs/{page} is about a {level} part but has no {level} banner"
-    for page in ("vitals.md", "egomotion.md", "coffeecan.md", "sar.md", "detection_theory.md", "ml.md"):
+    for page in ("vitals.md", "egomotion.md", "coffeecan.md", "sar.md", "detection_theory.md"):
         text = (ROOT / "docs" / page).read_text(encoding="utf-8")
         assert mat.BANNER_START not in text and mat.ALPHA_BANNER_START not in text, page
 

@@ -184,7 +184,7 @@ A part moving relative to the body adds its own Doppler:
 - **Rotor blade** point at radius r: displacement `r cos(2π f_r t + φ) cos(look)`,
   so velocity sweeps ±`2π f_r r` (the tip speed). The coherent sum over a blade
   is strongest when the blade is perpendicular to the line of sight, producing
-  **blade flashes** at `n_blades × f_r` per rotor.
+  **blade flashes** at `n_blades × f_r` per rotor (`2 × n_blades × f_r` for an odd number of blades).
 - **Blades, wings and limbs as segments.** Each is a straight part whose points
   move by `r·g(t)`. Integrating the echo over the part gives the exact result
   `W·exp(−j4π r_mid g/λ)·sinc(2Wg/λ)`, so no string of discrete points (and no

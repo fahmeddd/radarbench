@@ -180,13 +180,13 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `validation` | the real-data checks behind the stable tags | **stable** |
 | `maturity` | the alpha / beta / stable level of every part, its evidence and the boxes still open | **stable** |
 | `accel` | optional Numba and GPU engines for the heaviest loops | **stable** (GPU engine: *alpha*) |
-| `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) | **stable** |
+| `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) | *beta* |
 | `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z), grouping one object's detections (`cluster_detections`) | **stable** |
 | `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | *beta* |
 | `tracking_gnn` | **the default tracker**: global nearest neighbour tracker ported from the Stone Soup tracking framework (no extra package needed; same tracks as Stone Soup, checked frame by frame on real data) | **stable** (verified port) |
 | `tracking` | RadarBench's own EKF multi-target tracker (optional: fewer false tracks), alpha–beta filter; merging of one object's tracks, sidelobe blanking, IMM, JPDA | *beta* |
 | `filters_filterpy` | opt-in port of FilterPy (MIT): Kalman, extended and unscented Kalman, IMM, alpha-beta (g-h) and alpha-beta-gamma filters, process-noise helpers; checked against FilterPy, and RadarBench's own filters checked against it | **stable** (verified port; real-data ranking of filters and IMM probability levels not covered) |
-| `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | **stable** |
+| `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | *beta* |
 | `sar` | synthetic-aperture imaging by backprojection | **stable** |
 | `ambiguity` | staggered-PRF unwrapping, ambiguity function | **stable** |
 | `calibration` | receive-channel calibration from a reference target (fixed or moving), or blind from many detections (Toeplitz, Paulraj & Kailath; *beta*) | **stable** |

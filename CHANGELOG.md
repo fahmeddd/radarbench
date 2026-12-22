@@ -8,6 +8,13 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Changed (classification is beta, 22 Dec 2026)
+- `radarbench.microdoppler` and `radarbench.ml` move from stable to **beta**. Their re-audit reproduced the stored scores, but the evidence does not fill
+  the ten boxes: no pass rule was written before the scores, no untouched test was kept back, and no intervals were given. No code changed.
+- Corrections in docs/validation.md: a few people and birds were on both sides of a split under two numbers (scores move by at most 0.005 without them);
+  RadarScenes has 448 objects, not 458; the RadarScenes classifier's plain accuracy (74 %) is below "always car" (80 %).
+- Tutorial 5 and the theory page: a rotor with an odd number of blades flashes at `2 × n_blades × f_r`, not `n_blades × f_r`.
+
 ### Fixed (left and right swapped in one validation helper, 22 Dec 2026; docs/validation.md section 18)
 - `radarbench.validation.raw_adc_awr1843.waveform()` listed the TI AWR1843's antennas from left to right; on the board, as mounted in
   those recordings, they run from right to left. Every azimuth computed with it had the wrong sign: positive meant *left*. It now means *right*, as

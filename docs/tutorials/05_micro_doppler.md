@@ -1,5 +1,8 @@
 # Tutorial 5: micro-Doppler — telling a drone from a bird
 
+!!! warning "Beta"
+    Checked so far: Stable until 22 Dec 2026, when the re-audit found too little evidence for the label (the scores themselves reproduced). KTH/SAAB people/birds/multirotors/reflector, recordings kept apart: balanced accuracy 0.85 per 15 ms, 0.96 per second (chance 0.25); body speed within 3 mm/s on fixed reflectors. Glasgow activities, person numbers kept apart: 0.62 (chance 0.17). The spectrogram equals SciPy's. Not yet proven: A pass rule committed before the scores; confidence intervals by recording or person; a test on untouched recordings and people (all of KTH/SAAB and Glasgow has been used); aircraft types the classifier has not seen (all six occur in training); limb speeds and the sign of the speed on Glasgow checked against truth; an exact reference for every feature. See [what's proven, and what's not yet](../maturity.md).
+
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/05_micro_doppler.ipynb)
 
 **What you will learn:** why moving *parts* (rotor blades, wings, legs) spread
@@ -40,7 +43,9 @@ Two more effects:
 
 - **Blade flashes.** A blade reflects most strongly when it is broadside to
   the radar, which happens twice per revolution for a 2-blade rotor. The
-  flashes repeat at `n_blades × f_r` = 140 Hz for the Phantom 4.
+  flashes repeat at `n_blades × f_r` = 140 Hz for the Phantom 4. (With an odd
+  number of blades no two are broadside together, so they come twice as often:
+  `2 × n_blades × f_r`.)
 - **Birds and people** are slower. Wings flap a few times per second; legs
   and arms swing at walking pace. Their micro-Doppler spreads only a few m/s
   and repeats at a few Hz.
@@ -242,7 +247,7 @@ training.
 ## What you did
 
 - Moving parts add their own Doppler: rotor blades spread the echo to
-  `±2π·f_r·L`, and flash at `n_blades × f_r`.
+  `±2π·f_r·L`, and flash at `n_blades × f_r` (twice that for an odd number of blades).
 - A spectrogram shows velocity versus time; window length trades velocity
   resolution against time resolution.
 - You checked the body velocity, the blade-tip band and the flash rate against
