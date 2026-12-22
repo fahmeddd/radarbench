@@ -1,0 +1,38 @@
+{
+ "what": "Pass marks for naming moving radar points and objects on RadarScenes with automatic clusters (radarbench.roadusers; docs/validation.md section 20).",
+ "set": "2026-12-22 (CST); the commit time is the record",
+ "exam": "The 28 recordings that the dataset itself names 'validation'. None was downloaded or opened before this commit. They are scored once, with one model trained on the 130 'train' recordings. No second try on them.",
+ "seen_before": "Only 'train' recordings: every choice (features, window, clustering, smoothing, trees) was made there by 4-fold cross-validation over whole recordings. Prototype scores there: macro F1 over the five moving classes 0.743 (car 0.81, large vehicle 0.72, two-wheeler 0.89, pedestrian 0.58, group 0.73); drawing 28 recordings at a time 0.69 to 0.78. Objects: accuracy 0.78, commonest class 0.53. Speed (4 recordings): median |difference| 0.21 m/s, same sign 99.5 %.",
+ "metric": "Point-wise F1 averaged over the classes, which the dataset's authors ask for (arXiv 2104.02493): every class counts the same, however rare. Averaged here over the five MOVING classes. The published six-class averages include the background, whose F1 of 0.99 lifts them.",
+ "published_five_class_averages": {
+  "source": "Table I of arXiv 2212.03690 (22 of the 28 recordings; five moving classes averaged from its per-class F1)",
+  "Gaussian Radar Transformer": 0.758,
+  "RadarPNv2": 0.702,
+  "RadarPNv1": 0.692,
+  "Point Transformer": 0.618,
+  "Point Voxel Transformer": 0.489
+ },
+ "rules": {
+  "macro_f1_published_22": 0.7,
+  "macro_f1_low": 0.62,
+  "gain_over_baseline_low": 0.0,
+  "f1_each_class": 0.45,
+  "objects_each_class": 20,
+  "object_precision_each_class": 0.5,
+  "object_gain_low": 0.1,
+  "object_balanced_low": 0.6,
+  "speed_median_abs_high": 0.35,
+  "speed_bias": 0.1,
+  "speed_same_sign": 0.95
+ },
+ "why": {
+  "macro_f1_published_22": "level with the established published methods (RadarPNv1 0.692, RadarPNv2 0.702) on the same recordings and metric",
+  "macro_f1_low": "even the lower end of the 95 % interval, over whole recordings, not below a published neural network (Point Transformer 0.618)",
+  "gain_over_baseline_low": "the clustering history and trees must be worth having: better than logistic regression on one window's features",
+  "f1_each_class": "no class may be given up to help the average; published worst classes: 0.559, 0.532, 0.529, 0.264, 0.136",
+  "objects": "objects with at least 20 points; the answer is what most of its points were called, 'background' counts as wrong. This repairs the old test's faults: accuracy below always saying 'car', precision 0.11 for two-wheelers, 10 objects in a class, groups drawn by hand",
+  "speed": "the Doppler speed of labelled objects against the change of their positions, which uses no Doppler"
+ },
+ "verdict": "Stable needs every rule. A missed rule is reported as missed and the entry stays beta.",
+ "scope_if_passed": "radarbench.roadusers trained on recordings from the same kind of radars (77 GHz, car-mounted, ego-motion removed). Not other radars, other countries' traffic, night or bad weather separately, parked or standing road users. No trained model is shipped (non-commercial licence of the recordings)."
+}
