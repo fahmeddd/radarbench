@@ -16,6 +16,10 @@ only fix bugs.
   `radarbench.validation` that uses these recordings. **What to do:** flip the sign of azimuths, x and sideways speeds saved from older runs, and drop
   any `x_sign=-1` or minus sign you added to match them. Do not mix saved old azimuths with new labels. Range, radial velocity,
   detection counts and per-channel calibration phases need no change.
+- **Unfinished.** The re-run of the evidence stopped at a missed limit: some ported angle methods (least-squares ESPRIT, Min-Norm and, slightly, others) give
+  different numbers when the array is read from its other end, so the stored real-data numbers of the angle ports no longer come back within 1e-4. The
+  default, root-MUSIC, is unchanged, and the ports still equal their libraries. No stored number or limit was changed; signs of azimuth errors in docs/validation.md,
+  sections 5 to 16, are still the old ones.
 - **Who is not affected:** everyone else. Waveforms you build with `FMCW` or `TDMMIMO` still number antennas from left to right unless you
   pass positions. The TI file and serial-port readers (`radarbench.devices.ti_mmwave`) and the ColoRadar check (section 17) already had the right side.
 

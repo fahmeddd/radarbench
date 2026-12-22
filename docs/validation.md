@@ -739,23 +739,10 @@ the labels run 2 frames (67 ms) behind the radar frames; the radar's Doppler
 needs no sign flip; and the label x axis must be negated to match the azimuth
 this check computes.
 
-*Correction (21 December 2026).* This page used to say the last point means
-"the label x axis is positive to the left". The camera pictures show the
-opposite: a label of x = −1.7 m is a person on the left, +4.8 m a car on the
-right. The labels are fine; the mirror is in this check's waveform, which lists
-the antennas from left to right, while the board, as mounted in these recordings,
-has them from right to left (a board mounted upside down would be the other way
-round). So a *positive* azimuth in sections 5, 6 and 9 to 13 means *left*. The
-existing scores are unaffected, because the truth is mirrored the same way (only the
-sign of a stated bias flips). RadarBench's reader for TI boards already uses TI's
-right-to-left numbering ([section 15](#15-from-raw-data-to-points-radarbenchs-chain-beside-tis-documented-one)).
-
-*If the order is corrected later*, detections mirror exactly and the default GNN tracker's
-scores stay the same, but the scores of RadarBench's own Tracker move. On the first 300 frames of the cyclist
-recording `bms1000` (grouped detections, tracks): median azimuth error 0.66° → 1.85°, median radial velocity
-error +0.07 → −0.12 m/s. That is not the mirror making it worse. Adding random jitter of only
-2e-5° to every detection, three times, gives 0.64° to 1.42° and +0.09 to −0.02 m/s: tiny rounding differences decide which
-detection a track takes, so this tracker's score on a single recording depends on them.
+*Correction (22 December 2026).* The last point is not a property of the labels, which are positive to the right. This check's waveform listed the
+antennas from left to right, while the board has them from right to left. The code is corrected ([section 18](#18-left-and-right-a-mirror-in-our-own-antenna-list-corrected));
+**the tables in sections 5, 6 and 9 to 16 are still from the old order**, in which a positive azimuth means *left*. Range and radial velocity of
+detections do not depend on it.
 
 ### Scoring, and the chance level
 
@@ -3900,7 +3887,7 @@ antennas predicts the step *between* the two transmitters' groups; whatever is l
 | detection map: sum of \(\log_2 \lvert X\rvert\) (TI style) against sum of \(\lvert X\rvert^2\) (RadarBench) | algorithm | small beside the next line |
 | threshold: 15 dB above the neighbourhood in Doppler and again in range, against one 2-D ring set for one false alarm in a million cells | algorithm | **the main one**: 5 points per frame against 24 (tuning recordings) |
 | `fft_angle` mirrored arrays numbered right to left (TI's numbering): −20° for a target at +20° | **RadarBench bug, fixed** | `fft_angle` and `estimate_angle(method="fft")` only; the pipeline never used them. Unevenly spaced and 2-D arrays, where an FFT gives a wrong angle, now raise an error |
-| the TI recordings' check lists the antennas left to right, which is mirrored as the board is mounted in these recordings; section 5 blamed the labels | **RadarBench documentation error, corrected** (the antenna order itself is left as it was) | existing scores unchanged; see section 5 for what a later correction would move |
+| the TI recordings' check lists the antennas left to right, which is mirrored as the board is mounted in these recordings; section 5 blamed the labels | **RadarBench error**; the antenna order was corrected on 22 December 2026 | [section 18](#18-left-and-right-a-mirror-in-our-own-antenna-list-corrected) |
 | TDM product computes \(j\,c\,v^*\) instead of \(c\,v\); every object overwritten by the last; transmitters 2 and 3 get the same phase; needs a power-of-two size; raises an error on Python 3 | OpenRadar bug | wrong angles for moving targets |
 | `naive_xyz` compares the two antenna rows at two different FFT peaks | OpenRadar bug | a target at height 0 is reported at \(z = -0.375 R\) |
 | `beamforming_naive_mixed_xyz` uses \(z = R\tan(el)\), \(y = R\cos(az)\) | OpenRadar bug | a point 10 m away is placed 11.5 m away at 30° elevation |
@@ -4552,6 +4539,57 @@ Machine-readable copy: `tests/left_right_bar.json`.
   having no effect if the two ranges overlap. A stored number is replaced only then, and only if every old verdict stays.
 * **CFAR** decides before any angle exists. This is to be shown, not re-run.
 * **Not run:** the 3-hour comparison of the GNN port with Stone Soup.
+
+### Is it really our mirror? Three independent looks
+
+* **The camera's pictures** (`2019_04_09_pms1000`): in picture 150 the walker is on the left and the label says \(x = -1.7\) m; in
+  picture 300 on the right, with \(x = +1.5\) m. The labels are right.
+* **TI's own list.** TI's example configuration for its IWR6843ISK board numbers the antennas 0, −1, −2, −3 half wavelengths. (The page does not say which side is
+  positive, so this alone proves nothing.)
+* **A second rig with the same board, judged by a lidar** ([section 17](#17-3-d-points-from-a-moving-radar-coloradar-beside-a-lidar-and-the-ti-boards-own-points)).
+  There a left-to-right list agrees with the lidar, which looks like a contradiction. It is not. Those files hold the complex conjugate of TI's phase:
+  comparing the first and second half of each frame, the measured range moves *against* what TI's phase rule says in 74 % and 81 % of strong cells
+  (two tuning recordings). With TI's own phase, well under half would. A conjugated phase mirrors an array, so left to right there means **right to left** on the board. Section 17 is right as it is.
+
+The TI file and serial-port readers and `ti_style` read positions from the waveform or from TI's list, and needed no change.
+
+### What came out, and why the work stopped
+
+**The mirror itself behaves as it should.** On the 20 recordings of section 12, with two chains (32,776 frames, 782,412 detections): the same detections in every
+frame, range, radial velocity and SNR equal to the last bit, azimuth mirrored within 0.00006°. Twelve detections are exceptions, all within
+0.4° of ±90°, where the two ends of the search are the same direction for this array (equal power within 1e-7 dB). CFAR never sees an antenna position: the range-Doppler
+cubes and the false-alarm counts of a sample of frames are identical.
+
+**One stable claim missed its limit.** For the angle ports the rule asks the stored held-out and pair numbers to come back within 1e-4. They do for the
+default, root-MUSIC (0.7642 of pairs separated, 1.4178° median error, unchanged), but not for some others:
+
+| both angles of a pair within 3° | old order | new order |
+|---|---|---|
+| root-MUSIC (default) | 0.764 | 0.764 |
+| ESPRIT, total least squares | 0.659 | 0.659 |
+| ESPRIT, least squares (doatools) | 0.728 | **0.618** |
+| Min-Norm | 0.130 | **0.443** |
+| AML | 0.655 | 0.650 |
+
+*Why.* The samples are identical; only the end from which the array is read has changed. Some methods treat the two ends differently. Least-squares ESPRIT
+splits the array into two overlapping parts \(\mathbf E_1, \mathbf E_2\) and solves
+
+$$
+\mathbf E_1 \boldsymbol\Psi \approx \mathbf E_2 ,
+$$
+
+which puts all the error on \(\mathbf E_2\). Read from the other end, the parts swap and the error is put on the other one. With perfect data nothing
+changes; with real data the answer does. Total least squares shares the error between both and stays the same. Min-Norm fixes the weight of the *first* antenna to 1, so it depends on
+which antenna is first. The doatools search grid includes −90° but not +90°, which moves its answers by up to 0.0008°.
+
+So this is not a fault of the correction, and the ports still equal their libraries (8,364 comparisons on the 246 real pair frames, 0 mismatches). By the bar's
+own rule no ported method would become the default. But the limit was written down beforehand and it is missed, so **the work stopped here**: no stored number was replaced and no limit
+changed. `test_full_held_out_and_pairs_reproduce_the_headline_numbers` fails until this is decided.
+
+**Met before the stop** (limits as they were): the processing chain, peak grouping, the TDM-MIMO model, angle finding and channel calibration. **Not yet checked with the new
+order:** the filters' real-data part, the GNN port's TI scores, and sections 10 and 13 to 16. RadarBench's own Tracker was run six times with the new order on
+the walker and the cyclist (ungrouped detections), and met the processing chain's limits every time; the six runs with the old order are missing, so the rule for it is not decided. A trial made before the correction shows why six runs are needed: on 300 frames of the cyclist its median azimuth error went from
+0.66° to 1.85° and its median radial velocity error from +0.07 to −0.12 m/s, and jitter of 0.00002° alone gave 0.64° to 1.42° and −0.02 to +0.09 m/s. Their numbers above, and the signs of the azimuth errors in sections 5, 6, 11, 15 and 16, are still from the old order.
 
 ---
 
