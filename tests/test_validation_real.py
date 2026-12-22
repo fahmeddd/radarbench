@@ -203,3 +203,40 @@ def test_glasgow_activity_classification_person_disjoint():
     r = G.person_disjoint_cv(tab["X"], tab["y"], tab["person"])
     assert r["scores"]["_balanced_accuracy"] > 0.4  # chance = 1/6
     assert r["scores"]["walking"]["recall"] > 0.8
+
+
+def test_glasgow_sign_positive_is_moving_away():
+    """Beat samples written out from the physics, ``exp(+j 2 pi (fc tau + S tau t))`` with ``tau = 2R/c``: a person at
+    6 m walking away at 1 m/s must read +1 m/s, and one walking closer -1 m/s."""
+    fc, bandwidth, n, pri, c = 5.8e9, 4e8, 128, 1e-3, 299792458.0
+    slope, t = bandwidth / pri, np.arange(n) * pri / n
+    for v in (1.0, -1.0):
+        tau = 2 * (6.0 + v * np.arange(2000)[:, None] * pri) / c
+        chirps = np.exp(2j * np.pi * (fc * tau + slope * tau * t))
+        spec = G.take_spectrogram({"chirp_s": pri, "fc": fc}, chirps, seconds=2.0)
+        assert np.median(G.body_velocity_track(spec)) == pytest.approx(v, abs=0.2)
+
+
+@pytest.mark.realdata
+@needs_glasgow
+def test_glasgow_doppler_sign_agrees_with_range_change():
+    """Walking takes: over 1 s in which the person's distance clearly changes, Doppler has the sign of that change.
+    The distance is the power-weighted range bin, which no Doppler enters."""
+    files = [f for f in G.list_files(GLASGOW_DIR) if f["activity"] == 0 and f["repeat"] == 1][:40]
+    agree = []
+    for f in files:
+        hdr, ch = G.read_dat(f["path"])
+        rp = np.fft.fft((ch - ch.mean()) * np.hanning(ch.shape[1]), axis=1)[:, 4:40]
+        rp = rp - rp.mean(axis=0)
+        n = int(round(1.0 / hdr["chirp_s"]))
+        lam = G.C / hdr["fc"]
+        for s in range(0, len(ch) - n + 1, n):
+            p = (np.abs(rp[s:s + n]) ** 2).reshape(10, n // 10, -1).mean(axis=1)
+            bins = (p * np.arange(p.shape[1])).sum(axis=1) / p.sum(axis=1)
+            rate = np.polyfit(np.arange(10) / 10, bins, 1)[0] * 0.375
+            if abs(rate) < 0.4:
+                continue
+            spec = G.spectrogram(G.slow_time_signal(ch)[s:s + n], hdr["chirp_s"], lam, window_len=128, hop=32)
+            agree.append(np.sign(np.median(G.body_velocity_track(spec))) == np.sign(rate))
+    assert len(agree) > 60
+    assert np.mean(agree) > 0.75, np.mean(agree)  # a flipped sign gives under 0.25

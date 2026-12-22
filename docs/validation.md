@@ -252,6 +252,17 @@ is low. The walker slows and turns at each end, and many frames are dominated
 by near-zero-velocity energy. The other activities are mostly stillness with
 one short movement. These numbers are descriptions, not a validation.
 
+**The direction was reversed; corrected on 22 December 2026.** The radar's samples are the transmitted signal
+times the conjugate of the echo. A person walking away then *adds* phase from chirp to chirp, while RadarBench's
+spectrogram expects the phase to *fall*. The loader left out the conjugate that turns one into the other, so
+walking away read as a negative speed. Range shows it: in 1-second stretches of walking, the old sign agreed with
+the change of range in 8 % (95 % interval 5–12 %, 105 people; chance 44 %), and with the conjugate in about 92 %.
+Everything on this page uses the *size* of the speed, so the table above is unchanged. The scores below changed
+little, because a few features move slightly when the spectrum is turned round.
+
+The speeds themselves still read low: about 0.8 of the range rate on clean, straight walks. Near-zero echoes
+explain part of that. The rest is not explained.
+
 ### Classification
 
 Each take gives the same 11 RadarBench micro-Doppler features, fed to the
@@ -270,9 +281,9 @@ softmax classifier with class-balanced training. Two honest splits are used:
 | **walking** | 250 | 0 | 2 | 0 | 0 | 0 | 0.99 | 0.93 |
 | **sitting down** | 2 | 80 | 67 | 49 | 23 | 32 | 0.32 | 0.39 |
 | **standing up** | 4 | 78 | 90 | 35 | 32 | 14 | 0.36 | 0.45 |
-| **picking up** | 3 | 30 | 15 | 131 | 46 | 27 | 0.52 | 0.49 |
+| **picking up** | 3 | 28 | 16 | 131 | 46 | 28 | 0.52 | 0.49 |
 | **drinking** | 2 | 5 | 18 | 33 | 193 | 2 | 0.76 | 0.65 |
-| **falling** | 7 | 12 | 8 | 19 | 2 | 149 | 0.76 | 0.67 |
+| **falling** | 7 | 12 | 8 | 19 | 2 | 149 | 0.76 | 0.66 |
 
 Balanced accuracy is **0.617**. The trivial baseline (always "sitting down",
 the most common training class) gets 0.167.
@@ -281,13 +292,13 @@ the most common training class) gets 0.167.
 
 | true \ predicted | walking | sitting down | standing up | picking up | drinking | falling | recall | precision |
 |---|---|---|---|---|---|---|---|---|
-| **walking** | 52 | 0 | 6 | 0 | 2 | 0 | 0.87 | 0.79 |
-| **sitting down** | 7 | 23 | 13 | 8 | 4 | 3 | 0.40 | 0.40 |
-| **standing up** | 5 | 23 | 14 | 11 | 2 | 2 | 0.25 | 0.31 |
-| **picking up** | 1 | 7 | 3 | 33 | 13 | 0 | 0.58 | 0.56 |
-| **drinking** | 1 | 4 | 9 | 7 | 36 | 0 | 0.63 | 0.63 |
+| **walking** | 52 | 0 | 6 | 0 | 2 | 0 | 0.87 | 0.84 |
+| **sitting down** | 6 | 24 | 13 | 8 | 4 | 3 | 0.41 | 0.43 |
+| **standing up** | 4 | 24 | 14 | 11 | 2 | 2 | 0.25 | 0.30 |
+| **picking up** | 0 | 5 | 5 | 34 | 13 | 0 | 0.60 | 0.55 |
+| **drinking** | 0 | 3 | 9 | 9 | 36 | 0 | 0.63 | 0.63 |
 
-Balanced accuracy is **0.544** over the five activities present; the baseline
+Balanced accuracy is **0.551** over the five activities present (0.544 before the direction was corrected); the baseline
 gets 0.200. The 5 falls predicted here are false alarms, since no falls were
 recorded at this site.
 
@@ -301,7 +312,7 @@ recorded at this site.
   step. That is a hypothesis we have not tested yet.
 * **Moving to a new site and new, older people** costs about 0.07 in balanced
   accuracy, mostly on standing up.
-* **Gaussian naive Bayes** is worse again (balanced 0.515 in CV, 0.488
+* **Gaussian naive Bayes** is worse again (balanced 0.514 in CV, 0.488
   cross-site). It nearly never answers "sitting down" or "standing up".
 * This is a baseline built on 11 hand-made numbers, not a tuned model.
 
@@ -4739,7 +4750,7 @@ order only.
 | person / bird / multirotor / reflector, per 15 ms | KTH/SAAB | balanced acc. 0.85 (bird precision 0.49) |
 | same, per 1 s of scans | KTH/SAAB | balanced acc. 0.96 |
 | six indoor activities, person-disjoint | Glasgow | balanced acc. 0.62 (sit vs stand near chance) |
-| same, new site and new people | Glasgow | balanced acc. 0.54 (5 activities) |
+| same, new site and new people | Glasgow | balanced acc. 0.55 (5 activities) |
 | ego speed, one radar, one scan | RadarScenes | median 1–2 cm/s; 0.01–0.17 % of scans off by > 0.5 m/s |
 | ego speed, four radars combined | RadarScenes | median 0.9–1.6 cm/s (with 120 ms lag fix), 0 scans off by > 0.5 m/s |
 | stationary/moving per detection | RadarScenes | 97–99 % agreement with the dataset's compensation |

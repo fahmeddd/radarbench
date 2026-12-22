@@ -140,8 +140,8 @@ _ENTRIES = [
         "person numbers kept apart: 0.62 (chance 0.17). The spectrogram equals SciPy's.",
         to_prove="A pass rule committed before the scores; confidence intervals by recording or person; a test on "
                  "untouched recordings and people (all of KTH/SAAB and Glasgow has been used); aircraft types the "
-                 "classifier has not seen (all six occur in training); limb speeds and the sign of the speed on "
-                 "Glasgow checked against truth; an exact reference for every feature.",
+                 "classifier has not seen (all six occur in training); limb speeds checked against truth; why speeds "
+                 "on Glasgow read about 0.8 of the range rate (their direction was reversed until 22 Dec 2026); an exact reference for every feature.",
         scope="Spectrogram features and the shipped classifiers on the two datasets named.",
         datasets=("KTH/SAAB 77 GHz", "Glasgow 5.8 GHz"),
         evidence_test="tests/test_validation_real.py::test_kth_classification_recording_disjoint",

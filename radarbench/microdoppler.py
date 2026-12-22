@@ -370,6 +370,11 @@ def spectrogram(x: np.ndarray, pri: float, wavelength: float, window_len: int = 
 
     ``window_len`` sets the trade-off: longer = finer velocity resolution
     (``lambda / (2 window_len pri)``) but blurrier in time.
+
+    **Sign.** ``x`` must follow RadarBench's phase convention, ``exp(-j 4 pi R / lambda)``: a target moving away
+    makes the phase fall, and then positive velocity = moving away. Range profiles from ``range_compress`` do. Raw FMCW
+    beat samples (``tx * conj(rx)``), or a range FFT of them, have the opposite phase: pass ``np.conj(x)``, or towards
+    and away swap.
     """
     x = np.asarray(x)
     if remove_dc:

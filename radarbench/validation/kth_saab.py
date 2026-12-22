@@ -123,7 +123,9 @@ def body_velocity(x: np.ndarray, n_fft: int = 1024, sign: float = 1.0) -> float:
 
 
 def segment_spectrogram(segment: np.ndarray, cell: int = CENTRE_CELL, window_len: int = 64, hop: int = 8):
-    """RadarBench spectrogram of one segment (default 64-sweep windows: 3.8 ms, 0.52 m/s bins)."""
+    """RadarBench spectrogram of one segment (default 64-sweep windows: 3.8 ms, 0.52 m/s bins).
+
+    The velocity axis is as recorded: multiply it by :func:`doppler_sign` before reading a direction from it."""
     return spectrogram(slow_time(segment, cell), PRI, WAVELENGTH, window_len=window_len, hop=hop)
 
 

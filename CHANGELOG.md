@@ -14,6 +14,12 @@ First release with downloadable Studio installers (Windows setup.exe, macOS .dmg
 Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install from source with
 `pip install "git+https://github.com/fahmeddd/radarbench@v0.4.0"`.
 
+### Fixed (towards and away swapped in the Glasgow loader, 22 Dec 2026)
+- `radarbench.validation.glasgow.slow_time_signal` left out a complex conjugate, so in `take_spectrogram` and `body_velocity_track` a person walking away
+  had a *negative* velocity. Positive now means moving away, as everywhere else. **If you saved signed velocities from these functions, flip their sign.**
+  The processing chain, other loaders and speeds without a sign are not affected. New-site activity score 0.544 to 0.551; the other one stays 0.617.
+- `microdoppler.spectrogram` now says which phase it expects: raw FMCW beat samples (`tx * conj(rx)`) must be conjugated first, or towards and away swap.
+
 ### Changed (classification is beta, 22 Dec 2026)
 - `radarbench.microdoppler` and `radarbench.ml` move from stable to **beta**. Their re-audit reproduced the stored scores, but the evidence does not fill
   the ten boxes: no pass rule was written before the scores, no untouched test was kept back, and no intervals were given. No code changed.

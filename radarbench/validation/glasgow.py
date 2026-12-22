@@ -106,11 +106,15 @@ def read_dat(path) -> tuple[dict, np.ndarray]:
 
 
 def slow_time_signal(chirps: np.ndarray, bins: tuple[int, int] = (4, 40)) -> np.ndarray:
-    """Range FFT, static-clutter removal per range bin, coherent sum of ``bins`` (start, stop)."""
+    """Range FFT, static-clutter removal per range bin, coherent sum of ``bins`` (start, stop).
+
+    The radar mixes to ``tx * conj(rx)``: a target moving away adds phase from chirp to chirp. The
+    conjugate gives the phase :func:`radarbench.microdoppler.spectrogram` expects (moving away = falling
+    phase), so positive velocities mean moving away."""
     x = chirps - chirps.mean()
     rp = np.fft.fft(x * np.hanning(x.shape[1]), axis=1)[:, bins[0]:bins[1]]
     rp = remove_static_clutter(rp, axis=0)
-    return rp.sum(axis=1)
+    return np.conj(rp.sum(axis=1))
 
 
 def best_window(x: np.ndarray, n: int) -> np.ndarray:
