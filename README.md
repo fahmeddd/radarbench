@@ -157,7 +157,7 @@ Every part sits on one of three levels, each earned by checkable evidence:
   or pure maths checked against published results.
 
 The ladder is new (December 2026). Parts marked **stable** below are still *re-audit pending*, meaning some of the ten boxes are not yet ticked, except the verified ports (the GNN tracker, the
-angle ports `angle_doatools`, `angle_cleansc`, `angle_srp`, and `filters_filterpy`) and the two parts proven on untouched recordings on 22 December 2026 (`roadusers`, `points3d`, `platform`, `egomotion`); the maturity page lists
+angle ports `angle_doatools`, `angle_cleansc`, `angle_srp`, and `filters_filterpy`) and the four parts proven on real recordings kept for a final exam on 22 December 2026 (`roadusers`, `points3d`, `platform`, `egomotion`); the maturity page lists
 which boxes are open, part by part.
 Details and what would move each part up: **[What's proven, and what's not yet](https://fahmeddd.github.io/radarbench/maturity/)**.
 

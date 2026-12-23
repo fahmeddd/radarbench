@@ -335,14 +335,25 @@ def _smooth(t, y, half: float, slopes=None) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _speed_noise(t, p) -> float:
-    """Speed error (m/s, one axis) that jitter in the positions causes when speeds are taken from neighbouring samples: the jitter sigma from
-    third differences (a smooth path has almost none; for independent errors their std is sqrt(20) sigma), divided by sqrt(2) times the step."""
+    """Speed error (m/s, one axis) that jitter in the positions causes when speeds are taken from neighbouring samples; 0 if this cannot be told.
+
+    Four neighbouring samples and their real time stamps give a third divided difference, ``sum_j w_j p_j`` with ``w_j = 1 / prod_k (t_j - t_k)``. For independent errors of
+    standard deviation sigma its own is ``sigma sqrt(sum w_j^2)``, while a path followed at a high rate contributes almost nothing. Between samples the error is up to about
+    three times what is returned. Logs slower than 8 Hz are not judged: there, real changes of motion look the same as jitter.
+    """
     if len(t) < 8:
         return 0.0
-    h = float(np.median(np.diff(t)))
-    k = np.abs(np.diff(t[1:-1]) - h) < 0.5 * h
-    d3 = np.diff(p, 3, axis=0)[: len(k)][k]
-    return float(np.max(np.sqrt(np.mean(d3 ** 2, axis=0) / 20))) / (math.sqrt(2) * h) if len(d3) else 0.0
+    step = float(np.median(np.diff(t)))
+    if step > 0.125:
+        return 0.0
+    at = np.stack([t[j:len(t) - 3 + j] for j in range(4)], axis=1)
+    ok = np.max(np.diff(at, axis=1), axis=1) < 2 * step  # not across gaps
+    if ok.sum() < 5:
+        return 0.0
+    gap = at[:, :, None] - at[:, None, :] + np.eye(4)
+    w = 1 / np.prod(gap, axis=2)
+    d = sum(w[:, j, None] * p[j:len(t) - 3 + j] for j in range(4)) / np.linalg.norm(w, axis=1)[:, None]
+    return float(np.max(np.sqrt(np.mean(d[ok] ** 2, axis=0)))) / (math.sqrt(2) * step)
 
 
 class _Sampled:
@@ -358,8 +369,13 @@ class _Sampled:
             v = np.column_stack([v, np.zeros(len(v))])
         a = None if attitudes is None else np.unwrap(np.radians(np.asarray(attitudes, float).reshape(len(p), 3)), axis=0)
         da = None
-        if smooth_s:
+        if smooth_s is not None:
             _Hermite(t, p)  # checks the times
+            if not smooth_s > 0 or not np.all(np.isfinite(p)):
+                raise ValueError("smooth_s must be a positive number of seconds, and the positions finite")
+            if smooth_s < 3 * float(np.median(np.diff(t))):
+                raise ValueError(f"smooth_s = {smooth_s:g} s holds fewer than 4 samples of this log (one every {float(np.median(np.diff(t))):.3g} s): "
+                                 f"a parabola through them would round off real motion. Use a longer window, or none for a slow, clean log")
             p, v = _smooth(t, p, 0.5 * smooth_s, v)
             if a is not None:
                 a, da = _smooth(t, a, 0.5 * smooth_s)
@@ -547,7 +563,9 @@ class Platform:
 
         Real logs jitter, and speed is a difference of positions: 1 cm of rounding between samples 10 ms apart is 1 m/s. ``smooth_s`` (seconds) fits a parabola through
         the samples (and measured velocities) within a window that long around each sample first. Longer windows average more jitter away but round off
-        quick changes. Without it a warning says when the jitter matters."""
+        quick changes; at the two ends of the log the window is one-sided and speeds are several times less accurate. It needs at least 4 samples in a window, so it is for
+        fast logs, not for a GPS fix every second. Without it, a warning says when jitter matters (logs of 8 Hz or more). If the log has a speed of its own, pass it as
+        ``velocities``: a wheel sensor's speed is usually better than any difference of positions."""
         return cls(_Sampled(times, positions, velocities, attitudes_deg, smooth_s), label="sampled", **mount)
 
     @classmethod

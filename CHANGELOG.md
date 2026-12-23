@@ -9,13 +9,19 @@ only fix bugs.
 ## [Unreleased]
 
 ### Fixed
-- `Platform.from_samples` took speeds from neighbouring samples, so jitter in a real position log became large speed errors (1 cm of rounding every 10 ms: up to 1 m/s; 0.24 m/s median on a real car's log). The new `smooth_s` fits a
-  parabola through a window of samples (0.03 m/s on the same log), and a warning says when a log needs it. Results without `smooth_s` are unchanged. **If you built a platform from a GPS or odometry log, pass `smooth_s=0.5`.**
+- `Platform.from_samples` took speeds from neighbouring samples, so jitter in a real position log became large speed errors (1 cm of rounding every 10 ms: up to 1 m/s; 0.26 m/s median on a real car's log). The new `smooth_s` fits a
+  parabola through a window of samples (0.034 m/s on the same log), and a warning says when a log needs it. Results without `smooth_s` are unchanged. **If you built a platform from a position log of 8 Hz or more, pass `smooth_s=0.5`.** It is not for a GPS fix every second, and says so.
 
 ### Changed (moving radars, 22 Dec 2026; docs/validation.md section 22)
-- `radarbench.platform` moves from beta to **stable**, at the second bar (the first was missed by one of 25 rules): it predicts the apparent speed of stationary things within 0.051 m/s on a car and 0.053 m/s on a hand-carried rig (medians, final exam).
+- `radarbench.platform` moves from beta to **stable**, at the second bar (the first was missed by one of 25 rules, a fixed limit that the final exam would have missed too): it predicts the apparent speed of stationary things within 0.051 m/s on a car and 0.053 m/s on a hand-carried rig (medians, final exam).
 - `radarbench.egomotion` is no longer *re-audit pending*: all 20 rules met on held-out and in the final exam (0.032 m/s from one scan; 3-D on the rig).
 - `radarbench.scanning` is an entry of its own and stays beta.
+
+### Faster
+- `points3d.points_3d`: 54 to 23 ms per frame on one core of a small machine, same points. `roadusers.prepare`: about 5 times, same features to 1e-16 (128 of the exam's 642,140 points change class, scores move by 0.0001).
+
+### Changed (layout, for contributors)
+- Pass marks and results moved from `tests/` to `tests/evidence/<topic>/`; `tests/evidence/README.md` explains them. The ColoRadar scoring is a package of five short modules (same imports), and `radarbench.validation.evidence` holds the shared pass/fail helper.
 
 ## [0.4.0] - 2026-12-22
 

@@ -374,3 +374,42 @@ def test_smoothing_keeps_a_parabola_and_clean_logs_do_not_warn(recwarn):
     np.testing.assert_allclose(np.degrees(pl.angular_velocity(q)[:, 2]), 10, atol=1e-4)
     Platform.from_samples(t, p)
     assert not [w for w in recwarn if "jitter" in str(w.message)]
+
+
+def _clean_drive(t):
+    """Round a block with rounded corners: 8 m/s, exact positions."""
+    h = 0.35 * np.sin(0.4 * t) + 0.2 * t
+    fine = np.linspace(0, t[-1], 40001)
+    g = 0.35 * np.sin(0.4 * fine) + 0.2 * fine
+    step = np.diff(fine, prepend=0)
+    return np.column_stack([np.interp(t, fine, np.cumsum(8 * np.cos(g) * step)), np.interp(t, fine, np.cumsum(8 * np.sin(g) * step))]), 8 * np.column_stack([np.cos(h), np.sin(h)])
+
+
+def _uneven(kind):
+    rng = np.random.default_rng(0)
+    if kind == "1 Hz":
+        return np.arange(0, 60, 1.0)
+    if kind == "100 Hz, stamps vary by 0.5 ms":
+        return np.sort(np.arange(0, 20, 0.01) + rng.uniform(-5e-4, 5e-4, 2000)) + 1e-3
+    t = np.arange(0, 60, 0.1)
+    if kind == "2 % dropped":
+        return t[rng.random(len(t)) > 0.02]
+    return t[(t < 20) | (t > 23)]
+
+
+@pytest.mark.parametrize("kind", ["1 Hz", "100 Hz, stamps vary by 0.5 ms", "2 % dropped", "a gap of 3 s"])
+def test_clean_logs_with_uneven_stamps_do_not_warn(kind, recwarn):
+    t = _uneven(kind)
+    p, v = _clean_drive(t)
+    pl = Platform.from_samples(t, p)
+    assert not [w for w in recwarn if "jitter" in str(w.message)]
+    assert np.median(np.linalg.norm(pl.velocity(t)[:, :2] - v, axis=1)) < 0.1
+
+
+def test_a_window_too_short_for_the_log_is_refused():
+    t = np.arange(0, 60, 1.0)
+    p, _ = _clean_drive(t)
+    with pytest.raises(ValueError, match="fewer than 4 samples"):
+        Platform.from_samples(t, p, smooth_s=0.5)
+    with pytest.raises(ValueError, match="positive"):
+        Platform.from_samples(t, p, smooth_s=-1.0)

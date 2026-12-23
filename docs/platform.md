@@ -133,8 +133,9 @@ print(np.degrees([s.yaw, s.pitch, s.roll]))
 * **`from_samples(times, positions, attitudes_deg, velocities)`**: a recorded GPS/IMU
   track, smoothly interpolated with cubic Hermite curves (position and velocity both
   continuous). Without attitudes the vehicle points along its velocity.
-  Real logs jitter, and speed is a difference of positions: 1 cm of rounding between samples 10 ms apart looks like 1 m/s. Pass `smooth_s=0.5` (seconds) to fit a smooth path through the
-  samples first. A warning appears if a log needs it and you did not.
+  Real logs jitter, and speed is a difference of positions: 1 cm of rounding between samples 10 ms apart looks like 1 m/s. For a log of 8 Hz or more, pass `smooth_s=0.5` (seconds) to fit
+  a smooth path through the samples first; a warning appears if such a log needs it. A window must hold at least 4 samples, so this is not for a GPS fix every second. Speeds near the two
+  ends of the log are less accurate. If the log has its own speed, pass it as `velocities`.
 * **`from_track(track)`** / **`to_track(times)`**: convert to and from a SAR
   `Track` (the SAR frame x, y, z is the world frame).
 
