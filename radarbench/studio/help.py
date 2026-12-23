@@ -318,8 +318,7 @@ proven; the line lists what differs (for CFAR, e.g. "Pfa 1e-6: reported, not val
 <h3>Writing your own stage</h3>
 <p>Write a Python file with a function decorated by
 <code>@register("cfar", "my_name", description="...")</code>, put it in your plugins folder
-(<code>~/.radarbench/plugins</code>) or use <i>Open plugin...</i>, then press <b>Reload</b> (with <i>Auto-reload</i> ticked, simply
-saving the file reloads it). Errors are explained in plain words in the log panel (file, line, what the
-error usually means) and summarised in a red box; the app keeps running. See <code>examples/plugins/my_first_plugin.py</code> and
-<code>docs/studio.md</code>.</p>
-"""
+(<code>~/.radarbench/plugins</code>) or use <i>Open plugin...</i>, then press <b>Reload</b> (with <i>Auto-reload</i>
+ticked, simply saving the file reloads it). Errors are explained in plain words in the log panel (file, line, what
+the error usually means) and summarised in a red box; the app keeps running. See
+<code>examples/plugins/my_first_plugin.py</code> and <code>docs/studio.md</code>.</p> """

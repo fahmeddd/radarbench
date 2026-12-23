@@ -33,7 +33,9 @@ def test_report_header_units_numeric_rows_and_legend():
     expected_r_rms = math.sqrt((0.10**2 + 0.02**2) / 2)
     expected_v_rms = math.sqrt((0.04**2 + 0.02**2) / 2)
     expected_a_rms = math.sqrt((0.50**2 + 0.30**2) / 2)
-    assert nums == pytest.approx([1.00, 0.04, round(expected_r_rms, 2), -0.01, round(expected_v_rms, 2), round(expected_a_rms, 2)])
+    assert nums == pytest.approx(
+        [1.00, 0.04, round(expected_r_rms, 2), -0.01, round(expected_v_rms, 2), round(expected_a_rms, 2)]
+    )
 
     assert lines[2].startswith("Pd")
     assert lines[3].startswith("bias")

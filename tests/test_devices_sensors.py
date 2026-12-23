@@ -19,8 +19,8 @@ import numpy as np
 import pytest
 
 import radarbench as orad
-from radarbench.devices import get_device, list_devices, open_recording
 from radarbench.devices import acconeer as A
+from radarbench.devices import get_device, list_devices, open_recording
 from radarbench.devices import infineon as I
 from radarbench.devices import omnipresense as O
 from radarbench.waveforms.base import C

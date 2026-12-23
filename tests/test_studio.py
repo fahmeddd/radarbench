@@ -1,9 +1,9 @@
 """RadarBench Studio: GUI-free logic, plugins, batch mode, file sources and an offscreen GUI smoke test."""
 
 import math
-from dataclasses import replace
 import os
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -711,6 +711,7 @@ def test_gui_hot_reload_on_save(qapp, tmp_path):
 
 def test_gui_every_control_explains_itself(qapp, tmp_path):
     from PySide6 import QtWidgets
+
     from radarbench.studio import app as studio_app
     win = studio_app.build_window(plugin_dir=tmp_path)
     dlg = studio_app.FileDialog(win)
@@ -797,8 +798,8 @@ def test_gui_recording_says_no_truth_and_failed_chain_is_marked(qapp, tmp_path):
 def test_wide_velocity_axis_zooms_to_the_echoes():
     pytest.importorskip("PySide6")
     pytest.importorskip("pyqtgraph")
-    from radarbench.studio.app import RDView, SlimFrame
     from radarbench.detection import Detection
+    from radarbench.studio.app import RDView, SlimFrame
     va = np.linspace(-1400, 1400, 4410)
     f = SlimFrame(np.ones((4410, 1)), None, [Detection(0.0, 3.0, 0.0, 20.0, 1.0, 0, 2215, 0.0)],
                   np.array([0.0]), va)
@@ -1389,6 +1390,7 @@ def test_radarbench_tracker_filters_are_selectable_and_run(capsys):
 
 def test_gui_new_controls_round_trip_and_show_maturity(qapp, tmp_path):
     from PySide6 import QtCore
+
     from radarbench.studio import app as studio_app
     win = studio_app.build_window(plugin_dir=tmp_path)
     p = win.chain_b
@@ -1427,6 +1429,7 @@ def test_gui_new_controls_round_trip_and_show_maturity(qapp, tmp_path):
 def test_gui_settings_fit_without_overlap(qapp, tmp_path, size):
     """At common laptop and desktop sizes no settings row overlaps another or is squeezed below its minimum."""
     from PySide6 import QtWidgets
+
     from radarbench.studio import app as studio_app
     win = studio_app.build_window(plugin_dir=tmp_path)
     win.resize(*size)

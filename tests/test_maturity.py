@@ -188,3 +188,11 @@ def test_readme_module_map_agrees_with_the_registry():
         assert (want == "stable") == ("**stable**" in cell), f"README module map row {name!r}: {cell!r} vs {want}"
         if want != "stable":
             assert f"*{want}*" in cell, f"README module map row {name!r}: {cell!r} vs {want}"
+
+
+def test_every_module_is_on_the_map_for_contributors():
+    """docs/architecture.md names every top-level module, so a newcomer can find it."""
+    page = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+    missing = [m.name for m in pkgutil.iter_modules(radarbench.__path__)
+               if not m.name.startswith("_") and f"`{m.name}`" not in page]
+    assert not missing, f"add {missing} to docs/architecture.md"

@@ -14,8 +14,9 @@ Three chains run on the same raw frames:
 :func:`same_points` checks it against ``reference``.
 
 OpenRadar is *called*; none of its files are included, only the few modified lines in :data:`PATCHES`. It dates
-from 2020 and does not run as it is: :data:`PATCHES` lists the passages changed, and :func:`load_openradar` applies them in memory to a clone you point it at
-(``RADARBENCH_OPENRADAR_DIR``), checking each patched file's SHA-256 first. Two workarounds are outside that list:
+from 2020 and does not run as it is: :data:`PATCHES` lists the passages changed, and :func:`load_openradar` applies
+them in memory to a clone you point it at (``RADARBENCH_OPENRADAR_DIR``), checking each patched file's SHA-256 first.
+Two workarounds are outside that list:
 :func:`reference_points` corrects its signed Doppler index for an odd number of loops (found on held-out frames),
 and :func:`_angles` pads the elevated row that two transmitters do not have.
 

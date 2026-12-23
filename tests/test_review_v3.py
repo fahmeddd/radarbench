@@ -566,6 +566,7 @@ OLD = "open" + "rad"  # the former package name, spelled so a rename script cann
 def test_legacy_sigmf_written_the_old_way_opens_with_truth_range_and_velocity(tmp_path):
     """Header copied field-for-field from a file the retired package wrote (reviewer, 2026-12-13)."""
     import json
+
     import radarbench as rf
     from radarbench.devices import sigmf
     wf = rf.FMCW(fc=24.0e9, bandwidth=250e6, chirp_duration=200e-6, sample_rate=1.28e6, n_samples=256, n_chirps=64,
@@ -598,6 +599,7 @@ def test_legacy_sigmf_written_the_old_way_opens_with_truth_range_and_velocity(tm
 def test_legacy_native_npz_written_the_old_way_opens(tmp_path):
     """Native recording with the old marker key and format name, header layout as the retired writer made it."""
     import json
+
     import radarbench as rf
     from radarbench.devices import native
     wf = rf.FMCW(fc=24.0e9, bandwidth=250e6, chirp_duration=200e-6, sample_rate=1.28e6, n_samples=256, n_chirps=64,
@@ -625,6 +627,7 @@ def test_doppler_sign_minus_one_hardware_keeps_range_and_true_velocity():
     The reader reverses the chirps (chirps_reversed=True): velocity must read +v and range must not move, because the
     fast-time coupling follows the velocity as recorded (fixup-engineer's argument, re-derived by the reviewer)."""
     import dataclasses
+
     import radarbench as rf
     wf = rf.FMCW(fc=77e9, bandwidth=1e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6, n_samples=128,
                  n_chirps=64, n_rx=1)

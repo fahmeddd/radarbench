@@ -10,7 +10,8 @@ optional ``stonesoup`` package) on
 
 and stores, per frame, the detections fed in and Stone Soup's tracks: every live track (confirmed and
 held) with its birth, the detection that updated it, its state and covariance, and the confirmed tracks
-it returns (``P`` as its upper triangle, row by row; outputs rounded to 10 significant digits). ``tests/test_tracking_gnn.py`` replays the detections through
+it returns (``P`` as its upper triangle, row by row; outputs rounded to 10 significant digits).
+``tests/test_tracking_gnn.py`` replays the detections through
 :class:`radarbench.tracking_gnn.GNNTracker` and checks it against this file, without Stone Soup.
 
 Usage: ``python benchmarks/gnn_port_golden.py`` (about a minute).

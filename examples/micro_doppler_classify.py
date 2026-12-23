@@ -44,6 +44,7 @@ clf.save("micro_doppler_classifier.npz")
 
 try:
     import matplotlib.pyplot as plt
+
     from radarbench.plotting import plot_spectrogram
 
     fig, axes = plt.subplots(2, 2, figsize=(13, 7))

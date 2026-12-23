@@ -1,25 +1,30 @@
 r"""Which kind of road user is each moving radar point? Clusters found, followed and named automatically.
 
-A car radar delivers, about every 20 ms, a list of points: position, radial speed (with the car's own motion removed) and radar cross
-section (RCS: how strongly a thing reflects). This module names every point: car, large vehicle, two-wheeler, pedestrian, pedestrian group, or
-background. Nothing is drawn by hand and nothing from the future is used, so it could run in a car with a delay of one time window.
+A car radar delivers, about every 20 ms, a list of points: position, radial speed (with the car's own motion removed)
+and radar cross section (RCS: how strongly a thing reflects). This module names every point: car, large vehicle,
+two-wheeler, pedestrian, pedestrian group, or background. Nothing is drawn by hand and nothing from the future is
+used, so it could run in a car with a delay of one time window.
 
 The steps
 ---------
 1. **Keep what moves**: points whose speed over ground is at least ``gate`` (0.3 m/s). The rest is called background.
-2. **Group** the points of one 0.2 s window that lie close together *and* move alike (:func:`moving_clusters`): two points belong together
-   if they are linked by a chain of steps shorter than ``eps`` in :math:`(x, y, k\,v)`, with k = 1 s, so that a speed difference of 1 m/s
-   counts like a distance of 1 m.
+2. **Group** the points of one 0.2 s window that lie close together *and* move alike (:func:`moving_clusters`): two
+points belong together
+   if they are linked by a chain of steps shorter than ``eps`` in :math:`(x, y, k\,v)`, with k = 1 s, so that a speed
+   difference of 1 m/s counts like a distance of 1 m.
 3. **Measure** each cluster: number of points, size, speeds and their spread, RCS (:data:`FEATURES`).
-4. **Follow** clusters from window to window (:func:`link`): each is matched to the nearest place where an earlier one should be by now. The running averages
+4. **Follow** clusters from window to window (:func:`link`): each is matched to the nearest place where an earlier
+one should be by now. The running averages
    along the track become features too. One glance at a pedestrian is two or three points; ten glances say much more.
-5. **Look around** (:func:`surroundings`): what else moved within 3 m and 8 m during the last second. People in a group and the far end of a lorry
+5. **Look around** (:func:`surroundings`): what else moved within 3 m and 8 m during the last second. People in a
+group and the far end of a lorry
    show up here.
 6. **Name** the cluster with boosted decision trees (LightGBM), then average the answer along the track.
 
-You train it on your own labelled recordings (:class:`RoadUserClassifier`). No trained model is included: the recordings used to test it,
-RadarScenes, are licensed for non-commercial use only. Needs SciPy and LightGBM (``pip install radarbench[trees]``).
-"""
+You train it on your own labelled recordings (:class:`RoadUserClassifier`). No trained model is included: the
+recordings used to test it, RadarScenes, are licensed for non-commercial use only. Needs SciPy and LightGBM (``pip
+install radarbench[trees]``)."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -29,17 +34,41 @@ import numpy as np
 CLASSES = ("car", "large vehicle", "two-wheeler", "pedestrian", "pedestrian group", "background")
 BACKGROUND = 5
 #: What :func:`moving_clusters` measures (speeds: absolute, over ground, along the line of sight).
-FEATURES = ("log10_points", "range_mean", "speed_mean", "speed_max", "speed_min", "speed_extent", "speed_std", "rcs_mean", "rcs_max",
-            "rcs_min", "rcs_std", "rcs_sum", "size_major", "size_minor", "extent_major", "extent_minor", "fitted_speed",
-            "fitted_speed_residual", "points_per_scan", "scans", "sensors", "points_times_range", "slow_share", "speed_median",
-            "speed_deviation")
+FEATURES = (
+    "log10_points",
+    "range_mean",
+    "speed_mean",
+    "speed_max",
+    "speed_min",
+    "speed_extent",
+    "speed_std",
+    "rcs_mean",
+    "rcs_max",
+    "rcs_min",
+    "rcs_std",
+    "rcs_sum",
+    "size_major",
+    "size_minor",
+    "extent_major",
+    "extent_minor",
+    "fitted_speed",
+    "fitted_speed_residual",
+    "points_per_scan",
+    "scans",
+    "sensors",
+    "points_times_range",
+    "slow_share",
+    "speed_median",
+    "speed_deviation",
+)
 _MAXED = [3, 5, 8, 14]
 #: Columns a recording needs, one value per point.
 COLUMNS = ("time", "sensor", "range", "bearing", "rcs", "speed", "x", "y")
 
 
 def _components(points: np.ndarray, eps: float) -> np.ndarray:
-    """Group numbers of points linked by steps of at most ``eps`` (DBSCAN with one point as a core), in order of appearance."""
+    """Group numbers of points linked by steps of at most ``eps`` (DBSCAN with one point as a core), in order of
+    appearance."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     from scipy.spatial import cKDTree
@@ -98,23 +127,50 @@ def _measure(p: dict, cluster: np.ndarray, n_clusters: int) -> np.ndarray:
 
     # the ground velocity that explains the radial speeds seen under different bearings (least squares, lightly damped)
     ca, sa = np.cos(q["bearing"]), np.sin(q["bearing"])
-    m = np.stack([total(ca * ca) + 0.05, total(ca * sa), total(ca * sa), total(sa * sa) + 0.05], axis=-1).reshape(-1, 2, 2)
+    m = np.stack([total(ca * ca) + 0.05, total(ca * sa), total(ca * sa), total(sa * sa) + 0.05], axis=-1).reshape(
+        -1, 2, 2
+    )
     w = np.linalg.solve(m, np.stack([total(ca * v), total(sa * v)], axis=-1)[..., None])[..., 0]
     rest = v - (ca * w[c, 0] + sa * w[c, 1])
 
     scans, med = distinct(q["time"]), median(v)
-    out = np.column_stack([np.log10(n), mean(q["range"]), mean(av), top(av), low(av), top(v) - low(v), np.sqrt(mean(centred(v) ** 2)), mean(rcs), top(rcs), low(rcs),
-                           np.sqrt(mean(centred(rcs) ** 2)), 10 * np.log10(total(10 ** (rcs / 10)) / scans), size[:, 1], size[:, 0], extent[:, 1], extent[:, 0], np.hypot(*w.T),
-                           np.sqrt(mean(rest ** 2)), n / scans, scans, distinct(q["sensor"]), n * mean(q["range"]) / 100, mean((av < 0.5).astype(float)), median(av),
-                           mean(np.abs(v - med[c]))])
+    out = np.column_stack(
+        [
+            np.log10(n),
+            mean(q["range"]),
+            mean(av),
+            top(av),
+            low(av),
+            top(v) - low(v),
+            np.sqrt(mean(centred(v) ** 2)),
+            mean(rcs),
+            top(rcs),
+            low(rcs),
+            np.sqrt(mean(centred(rcs) ** 2)),
+            10 * np.log10(total(10 ** (rcs / 10)) / scans),
+            size[:, 1],
+            size[:, 0],
+            extent[:, 1],
+            extent[:, 0],
+            np.hypot(*w.T),
+            np.sqrt(mean(rest**2)),
+            n / scans,
+            scans,
+            distinct(q["sensor"]),
+            n * mean(q["range"]) / 100,
+            mean((av < 0.5).astype(float)),
+            median(av),
+            mean(np.abs(v - med[c])),
+        ]
+    )
     assert len(out) == n_clusters
     return out
 
 
 @dataclass
 class Clusters:
-    """Clusters of one recording, in time order: ``features`` (n, 25), ``position`` (n, 2), ``window`` (n,), and per point the number
-    of its cluster (-1: background)."""
+    """Clusters of one recording, in time order: ``features`` (n, 25), ``position`` (n, 2), ``window`` (n,), and per
+    point the number of its cluster (-1: background)."""
 
     of_point: np.ndarray
     features: np.ndarray
@@ -122,11 +178,14 @@ class Clusters:
     window: np.ndarray
 
 
-def moving_clusters(points: dict, window_s: float = 0.2, eps: float = 1.5, speed_scale: float = 1.0, gate: float = 0.3) -> Clusters:
-    """Steps 1 to 3. ``points`` holds :data:`COLUMNS`: time (s), sensor number, range (m), bearing (rad, of the line of sight, in any frame that turns
-    little during a window), RCS (dBsm), speed (m/s over ground, along the line of sight), x and y (m, in a frame fixed to the ground). Windows are
-    counted from the first point, so starting a recording a moment later regroups the points and changes some answers. Points with a value that is not
-    finite are background."""
+def moving_clusters(
+    points: dict, window_s: float = 0.2, eps: float = 1.5, speed_scale: float = 1.0, gate: float = 0.3
+) -> Clusters:
+    """Steps 1 to 3. ``points`` holds :data:`COLUMNS`: time (s), sensor number, range (m), bearing (rad, of the line
+    of sight, in any frame that turns little during a window), RCS (dBsm), speed (m/s over ground, along the line of
+    sight), x and y (m, in a frame fixed to the ground). Windows are counted from the first point, so starting a
+    recording a moment later regroups the points and changes some answers. Points with a value that is not finite are
+    background."""
     p = {k: np.asarray(points[k], float) for k in COLUMNS}
     t = p["time"]
     if not np.all(np.isfinite(t)):
@@ -155,8 +214,8 @@ def moving_clusters(points: dict, window_s: float = 0.2, eps: float = 1.5, speed
 
 
 def link(c: Clusters, window_s: float = 0.2, gate: float = 2.0, max_missed: int = 3) -> tuple[np.ndarray, np.ndarray]:
-    """Step 4: ``(history, track)``. ``track`` numbers the tracks; ``history`` (n, 31) holds each track's running mean features so far, its
-    age, its speed from positions, and four running maxima. Only the past is used."""
+    """Step 4: ``(history, track)``. ``track`` numbers the tracks; ``history`` (n, 31) holds each track's running
+    mean features so far, its age, its speed from positions, and four running maxima. Only the past is used."""
     from scipy.optimize import linear_sum_assignment
 
     f, pos, n = c.features, c.position, len(c.window)
@@ -193,7 +252,8 @@ def link(c: Clusters, window_s: float = 0.2, gate: float = 2.0, max_missed: int 
 
 
 def surroundings(c: Clusters, radii=(3.0, 8.0), back: int = 5) -> np.ndarray:
-    """Step 5: for each radius six numbers about the clusters near this one in this window and the ``back`` windows before it."""
+    """Step 5: for each radius six numbers about the clusters near this one in this window and the ``back`` windows
+    before it."""
     from scipy.spatial import cKDTree
 
     f, pos, wi = c.features, c.position, c.window
@@ -207,8 +267,14 @@ def surroundings(c: Clusters, radii=(3.0, 8.0), back: int = 5) -> np.ndarray:
                 q = np.asarray(q) + lo
                 alike, now = np.abs(med[q] - med[k]) < 1.5, q >= a
                 m = q[alike]
-                out[k, 6 * j:6 * j + 6] = (np.sum(alike & now), count[m].sum(), count[q[alike & now]].sum(),
-                                           np.average(rcs[m], weights=count[m]), np.hypot(*pos[m].std(axis=0)), np.sum(~alike))
+                out[k, 6 * j : 6 * j + 6] = (
+                    np.sum(alike & now),
+                    count[m].sum(),
+                    count[q[alike & now]].sum(),
+                    np.average(rcs[m], weights=count[m]),
+                    np.hypot(*pos[m].std(axis=0)),
+                    np.sum(~alike),
+                )
     return out
 
 
@@ -239,15 +305,25 @@ def smooth(log_p: np.ndarray, track: np.ndarray, weight: float = 0.6) -> np.ndar
 
 @dataclass
 class RoadUserClassifier:
-    """Trees over the features of :func:`prepare`. ``fit`` takes recordings (dicts of :data:`COLUMNS`) and one class number per point (index into
+    """Trees over the features of :func:`prepare`. ``fit`` takes recordings (dicts of :data:`COLUMNS`) and one class
+    number per point (index into
     :data:`CLASSES`, -1 = leave out); ``predict`` gives one class number per point."""
 
     rounds: int = 250
     max_clusters: int = 400_000  # training clusters are thinned at random to this many
     seed: int = 0
-    params: dict = field(default_factory=lambda: {
-        "learning_rate": 0.07, "num_leaves": 31, "min_data_in_leaf": 100, "feature_fraction": 0.5, "bagging_fraction": 0.5,
-        "bagging_freq": 1, "lambda_l2": 5.0, "max_bin": 127})
+    params: dict = field(
+        default_factory=lambda: {
+            "learning_rate": 0.07,
+            "num_leaves": 31,
+            "min_data_in_leaf": 100,
+            "feature_fraction": 0.5,
+            "bagging_fraction": 0.5,
+            "bagging_freq": 1,
+            "lambda_l2": 5.0,
+            "max_bin": 127,
+        }
+    )
     model: object = field(default=None, repr=False)
 
     def fit(self, recordings, labels, prepared=None):
@@ -265,9 +341,14 @@ class RoadUserClassifier:
             ok = np.random.default_rng(self.seed + 1).choice(ok, self.max_clusters, replace=False)
         x, y, w = x[ok], n[ok].argmax(axis=1), np.sqrt(n[ok].sum(axis=1))
         total = np.bincount(y, w, k)
-        w = w * np.sqrt(total.sum() / np.maximum(total, 1e-9))[y]  # halfway (in logs) to giving every class the same say
-        self.model = lgb.train({"objective": "multiclass", "num_class": k, "verbose": -1, "seed": self.seed, **self.params},
-                               lgb.Dataset(x, y, weight=w), self.rounds)
+        w = (
+            w * np.sqrt(total.sum() / np.maximum(total, 1e-9))[y]
+        )  # halfway (in logs) to giving every class the same say
+        self.model = lgb.train(
+            {"objective": "multiclass", "num_class": k, "verbose": -1, "seed": self.seed, **self.params},
+            lgb.Dataset(x, y, weight=w),
+            self.rounds,
+        )
         return self
 
     def predict_clusters(self, q: Prepared) -> np.ndarray:

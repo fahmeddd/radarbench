@@ -99,11 +99,39 @@ HEART_BAND = (0.7, 3.0)
 _USE_SCIPY = True  # tests switch this off to exercise the NumPy fallback
 
 __all__ = [
-    "BREATHING_BAND", "HEART_BAND", "CircleFit", "EllipseFit", "fit_circle", "fit_ellipse", "arc_span_deg",
-    "correct_iq", "apply_iq_imbalance", "iq_snr_db", "demodulate", "displacement_mm", "bandpass", "RateEstimate", "RateTrack",
-    "spectral_rate", "autocorr_rate", "track_rate", "detect_beats", "pulse_signal", "remove_breathing_harmonics", "beat_rate_track", "fuse_heart_tracks", "motion_mask", "VitalSigns",
-    "estimate_vitals", "select_chest_bin", "fmcw_slow_time", "vitals_from_fmcw", "ChestMotion", "SampledMotion",
-    "ChestTarget", "ChestEffect",
+    "BREATHING_BAND",
+    "HEART_BAND",
+    "CircleFit",
+    "EllipseFit",
+    "fit_circle",
+    "fit_ellipse",
+    "arc_span_deg",
+    "correct_iq",
+    "apply_iq_imbalance",
+    "iq_snr_db",
+    "demodulate",
+    "displacement_mm",
+    "bandpass",
+    "RateEstimate",
+    "RateTrack",
+    "spectral_rate",
+    "autocorr_rate",
+    "track_rate",
+    "detect_beats",
+    "pulse_signal",
+    "remove_breathing_harmonics",
+    "beat_rate_track",
+    "fuse_heart_tracks",
+    "motion_mask",
+    "VitalSigns",
+    "estimate_vitals",
+    "select_chest_bin",
+    "fmcw_slow_time",
+    "vitals_from_fmcw",
+    "ChestMotion",
+    "SampledMotion",
+    "ChestTarget",
+    "ChestEffect",
 ]
 
 
@@ -657,10 +685,9 @@ def detect_beats(heart_signal, fs: float, heart_rate_bpm: float | None = None,
 
     Peaks are taken strongest first, each one blocking a neighbourhood of
     ``min_fraction`` x the beat period (from ``heart_rate_bpm``: one number, or
-    one per sample for a rate that changes; else from the spectral estimate), so a ripple on the slope of a beat is not counted
-    twice. Only peaks above zero count (the signal is zero-mean). Each peak
-    time is refined by parabolic interpolation.
-    """
+    one per sample for a rate that changes; else from the spectral estimate), so a ripple on the slope of a beat is
+    not counted twice. Only peaks above zero count (the signal is zero-mean). Each peak time is refined by parabolic
+    interpolation. """
     x = np.asarray(heart_signal, float)
     if heart_rate_bpm is None or not np.all(np.isfinite(heart_rate_bpm)):
         heart_rate_bpm = spectral_rate(x, fs).rate_bpm

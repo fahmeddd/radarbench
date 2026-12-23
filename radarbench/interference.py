@@ -83,10 +83,26 @@ from .waveforms.base import C
 from .waveforms.fmcw import FMCW
 
 __all__ = [
-    "FMCWEmitter", "PulsedEmitter", "CWEmitter", "InterferingRadar", "HoppingFMCW",
-    "if_passband", "burst_duration", "one_way_inr", "noise_floor_rise_db",
-    "detect_interference", "zero_corrupted", "interpolate_corrupted", "burg",
-    "adaptive_noise_cancel", "interference_subspace", "spatial_null", "mvdr_beam", "steering_raw", "reference_channel", "mitigate",
+    "FMCWEmitter",
+    "PulsedEmitter",
+    "CWEmitter",
+    "InterferingRadar",
+    "HoppingFMCW",
+    "if_passband",
+    "burst_duration",
+    "one_way_inr",
+    "noise_floor_rise_db",
+    "detect_interference",
+    "zero_corrupted",
+    "interpolate_corrupted",
+    "burg",
+    "adaptive_noise_cancel",
+    "interference_subspace",
+    "spatial_null",
+    "mvdr_beam",
+    "steering_raw",
+    "reference_channel",
+    "mitigate",
 ]
 
 
@@ -943,9 +959,17 @@ def radar_street_scenario():
         "steeper chirp: each time its frequency sweeps past ours we hear a short burst (about 3 us), which "
         "spreads over every range bin: the noise floor rises and dozens of false alarms appear. The car ahead carries the same "
         "radar model facing back at us: equal chirp slopes give a steady beat tone, i.e. a GHOST target about "
-        "15 m away that is not there (moving at half the closing speed, plus a crystal-offset term). The crossing car's side radar sweeps down through our band: more bursts. "
+        "15 m away that is not there (moving at half the closing speed, plus a crystal-offset term). The crossing "
+        "car's side radar sweeps down through our band: more bursts. "
         "Real targets: the three cars, a pedestrian, a cyclist and a faint far walker that the raised floor hides. "
         "Note that a spatial null toward the oncoming car's radar also removes the oncoming car itself (it "
         "sits in the same direction). Try the clutter stage 'mitigate_interp' "
         "(Burg interpolation) or 'mitigate_null' (spatial null) against 'notch'.",
-        wf, targets, _HW77, n_frames=8, frame_period=0.1, seed=20, effects=effects)
+        wf,
+        targets,
+        _HW77,
+        n_frames=8,
+        frame_period=0.1,
+        seed=20,
+        effects=effects,
+    )

@@ -134,8 +134,9 @@ def run_chain(seq_dir, track: bool = True, max_frames: int | None = None, cluste
     blew up (to ~1e12 m) for a peak exactly on a bin. Now every detection here gets a finite value
     (median ~2 cm, at most ~4 cm), so ``max_range_std=1.0`` changes nothing.
     """
-    import radarbench as rb
     from dataclasses import replace
+
+    import radarbench as rb
     if not track:
         trk = None
     elif isinstance(tracker, str):
@@ -165,6 +166,7 @@ def _pipeline_detections(files, settings=None):
     """``(frame number, detections of the standard pipeline)`` per frame file, in order. Saved on disk
     and reused when ``RADARBENCH_CACHE_DIR`` is set (see :mod:`radarbench.validation._cache`)."""
     import radarbench as rb
+
     from ._cache import frame_detections
     pipe = rb.RadarPipeline(waveform(), settings)
     by_id = {int(f.stem): f for f in files}

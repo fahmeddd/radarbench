@@ -49,9 +49,9 @@ louder or quieter, at every speed), most of all at the first and last few column
 runs 14x hot at 1e-4 because of them; ``equalise=True`` (:func:`radarbench.cfar.range_floor_gain`)
 removes them, after which the CFAR runs *below* design (held-out K = 28: 0.66x at 1e-2, 0.28x at
 1e-4, no false alarm in 7.5 million cells at 1e-6): the archived maps' far tail is lighter than any
-Gamma model with the same spread, which an undocumented processing step could explain. So CARRADA shows the CFAR does not run hot, but cannot
-pin its rate at strict settings; the raw-data checks in :mod:`radarbench.validation.cfar_noise` do.
-"""
+Gamma model with the same spread, which an undocumented processing step could explain. So CARRADA shows the CFAR does
+not run hot, but cannot pin its rate at strict settings; the raw-data checks in
+:mod:`radarbench.validation.cfar_noise` do. """
 from __future__ import annotations
 
 import json
@@ -374,10 +374,9 @@ def track_quality(seq_dir, tracking: dict | None = None, pfa: float = 1e-3, n_in
     """Tracks per object, coverage, false tracks and velocity, per class, on one sequence.
 
     ``tracking``: ``{"tracker": Tracker keyword arguments, "cluster": cluster_detections keyword
-    arguments or None}``; None = :data:`ROBUST_TRACKING`; ``{"tracker": {}, "cluster": {"uncertainty": "member"}}`` is the
-    old default (grouping, no new tests). The tracker runs in range-and-velocity mode (the maps
-    have no angle). A track is *on* a box when it lies inside the box widened by ``margin_m`` and
-    ``margin_mps``.
+    arguments or None}``; None = :data:`ROBUST_TRACKING`; ``{"tracker": {}, "cluster": {"uncertainty": "member"}}``
+    is the old default (grouping, no new tests). The tracker runs in range-and-velocity mode (the maps have no
+    angle). A track is *on* a box when it lies inside the box widened by ``margin_m`` and ``margin_mps``.
 
     Per class (``pedestrian``, ``cyclist``, ``car``):
 

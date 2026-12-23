@@ -50,6 +50,7 @@ nav:
       - Clutter and multipath: tutorials/11_clutter_multipath.md
       - Beamforming and interference rejection: tutorials/12_beamforming.md
       - Vital signs: tutorials/13_vital_signs.md
+  - How the code is organised: architecture.md
   - Guides:
       - Studio: studio.md
       - Devices and file formats: devices.md

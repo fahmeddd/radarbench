@@ -1241,11 +1241,10 @@ def os_cfar_2d(
 
     ``k_frac`` picks k as a fraction of the training cells (0.75 is common).
     ``exclude``, ``min_train_fraction`` and ``cell_efficiency`` work as in
-    :func:`ca_cfar_2d` (for OS, alpha uses the k-th of N_eff cells, k scaled alike), and so does ``equalise``. Processed one Doppler row at a
-    time to keep memory small. The selection itself runs in :mod:`radarbench.accel`
-    (NumPy by default; the optional Numba backend reuses each cell's neighbour and is
-    several times faster), with identical results on every backend.
-    """
+    :func:`ca_cfar_2d` (for OS, alpha uses the k-th of N_eff cells, k scaled alike), and so does ``equalise``.
+    Processed one Doppler row at a time to keep memory small. The selection itself runs in :mod:`radarbench.accel`
+    (NumPy by default; the optional Numba backend reuses each cell's neighbour and is several times faster), with
+    identical results on every backend. """
     power = dequantise(power, dequantise_mode)
     if equalise:
         return _equalised(os_cfar_2d, power, exclude, guard=guard, train=train, pfa=pfa, k_frac=k_frac, n_integrated=n_integrated,

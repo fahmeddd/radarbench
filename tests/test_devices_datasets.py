@@ -16,15 +16,26 @@ import numpy as np
 import pytest
 
 import radarbench as orad
+from radarbench.detection import Detection
 from radarbench.devices import Frame, get_device, guess_device, open_recording
 from radarbench.devices import datasets_auto as DA
 from radarbench.devices import native as N
 from radarbench.devices import ros as R
-from radarbench.detection import Detection
 from radarbench.pointcloud import PointCloud
 from radarbench.simulate import CartesianTarget, Target
-from radarbench.waveforms import (FMCW, TDMMIMO, CWDoppler, LFMPulse, PhaseCodedPulse, Pulsed, RectPulse, barker,
-                               frank, p4, ura)
+from radarbench.waveforms import (
+    FMCW,
+    TDMMIMO,
+    CWDoppler,
+    LFMPulse,
+    PhaseCodedPulse,
+    Pulsed,
+    RectPulse,
+    barker,
+    frank,
+    p4,
+    ura,
+)
 
 C = orad.waveforms.C
 
@@ -551,8 +562,11 @@ def test_mcap_hand_built_and_round_trip(tmp_path):
     for chunked in (True, False):
         d = tmp_path / f"bag{int(chunked)}"
         d.mkdir()
-        R.write_mcap(d / "bag_0.mcap", [("/pts", "sensor_msgs/msg/PointCloud2", 5, msg), ("/scan", "radar_msgs/msg/RadarScan", 6, scan)],
-                     chunked=chunked)
+        R.write_mcap(
+            d / "bag_0.mcap",
+            [("/pts", "sensor_msgs/msg/PointCloud2", 5, msg), ("/scan", "radar_msgs/msg/RadarScan", 6, scan)],
+            chunked=chunked,
+        )
         out = list(R.read_bag(d))
         assert [o[0] for o in out] == ["/pts", "/scan"] and out[0][3] == msg and out[1][3] == scan
     with pytest.raises(ValueError, match="MCAP"):

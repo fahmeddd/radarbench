@@ -200,10 +200,21 @@ def filterpy_lib():
 
     import filterpy
     from filterpy.common import Q_continuous_white_noise, Q_discrete_white_noise
-    from filterpy.gh import (GHFilter, GHKFilter, benedict_bornder_constants, critical_damping_parameters,
-                             least_squares_parameters, optimal_noise_smoothing)
-    from filterpy.kalman import (ExtendedKalmanFilter, IMMEstimator, KalmanFilter, MerweScaledSigmaPoints,
-                                 UnscentedKalmanFilter)
+    from filterpy.gh import (
+        GHFilter,
+        GHKFilter,
+        benedict_bornder_constants,
+        critical_damping_parameters,
+        least_squares_parameters,
+        optimal_noise_smoothing,
+    )
+    from filterpy.kalman import (
+        ExtendedKalmanFilter,
+        IMMEstimator,
+        KalmanFilter,
+        MerweScaledSigmaPoints,
+        UnscentedKalmanFilter,
+    )
     from filterpy.stats import NEES, logpdf
 
     return types.SimpleNamespace(

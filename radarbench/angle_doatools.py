@@ -302,7 +302,8 @@ def esprit_1d(R, k, wavelength, d0=None, displacement: int = 1, formulation: str
     # Es and weights each in place. Both multiplies therefore act on Es itself: the second one
     # (Es2 *= w) also re-weights rows that Es1 shows. Each interior row of Es ends up weighted by the
     # product of two neighbouring row weights; for 8 elements the factors on the rows of Es are
-    # [1, 1.41, 2.45, 3.46, 3.46, 2.45, 1.41, 1], so Es1 (rows 0-6) and Es2 (rows 1-7) carry different weights row by row and the shift
+    # [1, 1.41, 2.45, 3.46, 3.46, 2.45, 1.41, 1], so Es1 (rows 0-6) and Es2 (rows 1-7) carry different weights row by
+    # row and the shift
     # invariance ESPRIT relies on (Es2 = Es1 Phi) is broken. The default ESPRIT (row_weights="default",
     # displacement=1) then returns wrong angles even at high SNR (8 elements, sources at -3 and +5 deg,
     # 23 dB, 200 snapshots: -6.4 and +8.4 deg; without weights -3.0 and +5.0 deg). Copies are weighted

@@ -124,9 +124,9 @@ def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=No
     Returns per class: ``coverage`` and ``tracks_per_object`` as (value, low, high) by object pass,
     ``chance``, ``visible``, ``passes``, and the track velocity against the boxes' Doppler centre
     (boxes faster than 0.5 m/s; see ``carrada.track_quality``): ``velocity_error_median`` as (value,
-    low, high) by object pass, ``velocity_sign_agrees`` and ``velocity_frames``; and ``false_per_frame`` and ``gospa`` as (value, low, high)
-    over the completely labelled frames, by ``block_s`` time blocks within each sequence.
-    """
+    low, high) by object pass, ``velocity_sign_agrees`` and ``velocity_frames``; and ``false_per_frame`` and
+    ``gospa`` as (value, low, high) over the completely labelled frames, by ``block_s`` time blocks within each
+    sequence. """
     from . import carrada as CA
     tracker_factory = _resolve(tracker_factory, "carrada")
     period = CA.CONVENTIONS["frame_period_s"]
@@ -206,11 +206,19 @@ def ti_scores(seq_dir, tracker=None, *, cluster: dict | None = None, block_s: fl
                           n_boot=n_boot, seed=seed)
     sc = G.score(res.tracks, lab, kind="tracks")
     ve = sc["velocity_errors"]
-    return {"velocity_error_ci": bootstrap_median([e for _, e in ve], [k // bsize for k, _ in ve],
-                                                  n_boot=n_boot, seed=seed),
-            "velocity_frames": len(ve),"coverage": cov, "chance": tw["tracked_chance"], "tracks_per_object": tw["tracks_per_object"],
-            "visible": tw["visible"], "gospa": G.track_gospa(res.tracks, lab, cutoff=gospa_cutoff)["gospa"],
-            "velocity_error_median": sc["velocity_error_median"], "velocity_sign_agrees": sc["velocity_sign_agrees"]}
+    return {
+        "velocity_error_ci": bootstrap_median(
+            [e for _, e in ve], [k // bsize for k, _ in ve], n_boot=n_boot, seed=seed
+        ),
+        "velocity_frames": len(ve),
+        "coverage": cov,
+        "chance": tw["tracked_chance"],
+        "tracks_per_object": tw["tracks_per_object"],
+        "visible": tw["visible"],
+        "gospa": G.track_gospa(res.tracks, lab, cutoff=gospa_cutoff)["gospa"],
+        "velocity_error_median": sc["velocity_error_median"],
+        "velocity_sign_agrees": sc["velocity_sign_agrees"],
+    }
 
 
 # ------------------------------------------------------------------------------------ RadarScenes

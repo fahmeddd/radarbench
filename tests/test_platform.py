@@ -13,9 +13,23 @@ import pytest
 
 import radarbench as rb
 from radarbench.platform import (
-    Box, Cylinder, Platform, RelativeTarget, Schedule, Sphere, TimeVarying, WorldTarget, attitude_from_matrix,
-    attitude_matrix, direction_from_az_el, ground_radial_velocity, line_of_sight, pulse_geometry,
-    relative_geometry, relative_targets, stationary_radial_velocity,
+    Box,
+    Cylinder,
+    Platform,
+    RelativeTarget,
+    Schedule,
+    Sphere,
+    TimeVarying,
+    WorldTarget,
+    attitude_from_matrix,
+    attitude_matrix,
+    direction_from_az_el,
+    ground_radial_velocity,
+    line_of_sight,
+    pulse_geometry,
+    relative_geometry,
+    relative_targets,
+    stationary_radial_velocity,
 )
 from radarbench.simulate import CartesianTarget, Target, simulate_frame
 
@@ -352,14 +366,21 @@ def _rounded_log(grid=0.01):
 
 
 def test_a_jittery_log_warns_and_smoothing_recovers_the_speed():
-    """Positions rounded to 1 cm every 10 ms, as in a real car's log: neighbouring samples give speeds off by tens of cm/s; a 0.5 s parabola does not."""
+    """Positions rounded to 1 cm every 10 ms, as in a real car's log: neighbouring samples give speeds off by tens of
+    cm/s; a 0.5 s parabola does not."""
     t, p, v = _rounded_log()
     with pytest.warns(UserWarning, match="jitter"):
         rough = Platform.from_samples(t, p)
     q = t[100:-100] + 0.003
     true = np.column_stack([4 * np.cos(0.2 * q), np.full_like(q, 9.0)])
-    err = {n: np.median(np.linalg.norm(pl.velocity(q)[:, :2] - true, axis=1))
-           for n, pl in (("rough", rough), ("smooth", Platform.from_samples(t, p, smooth_s=0.5)), ("both", Platform.from_samples(t, p, velocities=v, smooth_s=0.5)))}
+    err = {
+        n: np.median(np.linalg.norm(pl.velocity(q)[:, :2] - true, axis=1))
+        for n, pl in (
+            ("rough", rough),
+            ("smooth", Platform.from_samples(t, p, smooth_s=0.5)),
+            ("both", Platform.from_samples(t, p, velocities=v, smooth_s=0.5)),
+        )
+    }
     assert err["rough"] > 0.2 and err["smooth"] < 0.02 and err["both"] < 0.01, err
     place = Platform.from_samples(t, p, smooth_s=0.5).position(q)[:, :2]
     assert np.max(np.abs(place - np.column_stack([20 * np.sin(0.2 * q), 9 * q]))) < 0.01
@@ -382,7 +403,9 @@ def _clean_drive(t):
     fine = np.linspace(0, t[-1], 40001)
     g = 0.35 * np.sin(0.4 * fine) + 0.2 * fine
     step = np.diff(fine, prepend=0)
-    return np.column_stack([np.interp(t, fine, np.cumsum(8 * np.cos(g) * step)), np.interp(t, fine, np.cumsum(8 * np.sin(g) * step))]), 8 * np.column_stack([np.cos(h), np.sin(h)])
+    return np.column_stack(
+        [np.interp(t, fine, np.cumsum(8 * np.cos(g) * step)), np.interp(t, fine, np.cumsum(8 * np.sin(g) * step))]
+    ), 8 * np.column_stack([np.cos(h), np.sin(h)])
 
 
 def _uneven(kind):

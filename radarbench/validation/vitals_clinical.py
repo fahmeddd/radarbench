@@ -458,16 +458,22 @@ def format_report(results: list[dict]) -> str:
                      f"{p['mae']:.1f} | "
                      f"{i['rmse_ms']:.0f} | {100 * i['within_50ms']:.0f} % | {b['mae']:.1f} | "
                      f"{100 * b['within']:.0f} % | {r['quality']} |")
-    lines += ["", "| pooled | windows | HR bias | HR MAE | HR RMSE | within 5/min | 2x/half | spectral-only MAE | spectral-only within 5 "
-              "| IBI n | IBI bias ms | IBI RMSE ms | IBI within 50 ms | BR diff vs Z0 | BR agree 2/min |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines += [
+        "",
+        "| pooled | windows | HR bias | HR MAE | HR RMSE | within 5/min | 2x/half | spectral-only MAE | spectral-only within 5 "
+        "| IBI n | IBI bias ms | IBI RMSE ms | IBI within 50 ms | BR diff vs Z0 | BR agree 2/min |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
     for sc in sorted({r["scenario"] for r in results}, reverse=True) + [None]:
         p = pooled(results, sc)
         if not p:
             continue
         e, q, b, i = p["hr_track"], p["hr_plain"], p["br"], p.get("ibi", {})
-        lines.append(f"| {sc or 'all'} | {e['n']} | {e['bias']:+.2f} | {e['mae']:.2f} | {e['rmse']:.2f} | "
-                     f"{100 * e['within']:.1f} % | {100 * e['octave']:.1f} % | {q['mae']:.2f} | {100 * q['within']:.1f} % | {i.get('n', 0)} | "
-                     f"{i.get('bias_ms', float('nan')):+.1f} | {i.get('rmse_ms', float('nan')):.0f} | "
-                     f"{100 * i.get('within_50ms', float('nan')):.0f} % | {b['mae']:.2f} | {100 * b['within']:.0f} % |")
+        lines.append(
+            f"| {sc or 'all'} | {e['n']} | {e['bias']:+.2f} | {e['mae']:.2f} | {e['rmse']:.2f} | "
+            f"{100 * e['within']:.1f} % | {100 * e['octave']:.1f} % | "
+            f"{q['mae']:.2f} | {100 * q['within']:.1f} % | {i.get('n', 0)} | "
+            f"{i.get('bias_ms', float('nan')):+.1f} | {i.get('rmse_ms', float('nan')):.0f} | "
+            f"{100 * i.get('within_50ms', float('nan')):.0f} % | {b['mae']:.2f} | {100 * b['within']:.0f} % |"
+        )
     return "\n".join(lines)

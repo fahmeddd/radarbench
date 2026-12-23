@@ -38,6 +38,7 @@ def stonesoup_snapshot(sst, births: dict, index_of: dict, now_us: int) -> list[d
     detections to their index in the list passed to ``update``.
     """
     from stonesoup.types.update import Update
+
     from ..tracking_stonesoup import _EPOCH as EPOCH
     out = []
     for confirmed, group in ((True, sst.tracks), (False, sst.initiator.holding_tracks)):

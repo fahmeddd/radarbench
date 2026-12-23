@@ -134,7 +134,8 @@ def test_chirp_hopping_radar_takes_the_option():
 
 
 def test_recorded_results_meet_the_bar():
-    """``evidence/zero_range/results.json`` against ``evidence/zero_range/bar.json``: held-out and exam, and the close-range simulation."""
+    """``evidence/zero_range/results.json`` against ``evidence/zero_range/bar.json``: held-out and exam, and the
+    close-range simulation."""
     here = Path(__file__).parent
     bar = json.loads((here / "evidence/zero_range/bar.json").read_text())
     res = json.loads((here / "evidence/zero_range/results.json").read_text())

@@ -9,9 +9,12 @@ that the *board itself* computed from the same frames, a 64-beam lidar, and the 
 
 Where things are
 ----------------
-:mod:`.recordings` reads the files and knows how the radar sits on the rig. :mod:`.scoring` runs the chains under test and judges every point of a frame.
-:mod:`.statistics` turns scored points into numbers with intervals. :mod:`.checks` holds the checks of the truth and the scores added after the first bar.
-:mod:`.verdict` puts the numbers of each bar together and says which rules are met (``judge``, ``judge_round2``, ``judge_round3``).
+:mod:`.recordings` reads the files and knows how the radar sits on the rig. :mod:`.scoring` runs the chains under
+test and judges every point of a frame.
+:mod:`.statistics` turns scored points into numbers with intervals. :mod:`.checks` holds the checks of the truth and
+the scores added after the first bar.
+:mod:`.verdict` puts the numbers of each bar together and says which rules are met (``judge``, ``judge_round2``,
+``judge_round3``).
 
 Axes
 ----
@@ -28,9 +31,10 @@ What was learnt about the files, on the two tuning recordings only (docs/validat
 * The board's points for the frame stored at time t are in the cloud stamped about 0.2 s later (:data:`BOARD_LAG`).
 * The lidar and the Doppler speeds, two separate truths, both say that the radar looks about 7.5 deg to the right of and
   9 deg below what ``base_to_single_chip.txt`` says, and that the samples were taken 0.11 s after their time stamp
-  (:data:`ALIGNMENT`). A constant error of the radar's own angles would look the same, so the absolute zero of azimuth and
-  elevation is **not** tested here; everything relative to it is.
+  (:data:`ALIGNMENT`). A constant error of the radar's own angles would look the same, so the absolute zero of
+  azimuth and elevation is **not** tested here; everything relative to it is.
 """
+
 from __future__ import annotations
 
 from .checks import (
@@ -111,4 +115,72 @@ from .verdict import (
     judge_round3,
 )
 
-__all__ = ["ALIGNMENT", "Alignment", "BOARD_LAG", "CHIRP", "LEVEL_DEG", "Recording", "SPLIT_FILE", "chosen_frames", "cut_copy", "find", "split", "waveform", "BOARD_BIN_M", "BOARD_BIN_MPS", "BOARD_POINTS", "CLAIM_AZ", "CLAIM_EL", "COLUMNS", "FrameTruth", "GATE", "LIDAR_FOV_DEG", "RANGE", "SWEEP_FROM_DB", "V_OK", "board_agreement", "board_lag", "candidate_quality_db", "chains", "collect", "direction", "fit_alignment", "frame_truth", "polar", "rows", "score_points", "surface_near", "BANDS_EL", "BANDS_R", "N_BOOT", "Table", "agreement", "bands", "draws", "equal_false_points", "median_abs", "ratio", "summary", "versus", "GAP_MPS", "cloud_distances", "distance_summary", "heights_by_fitted_speed", "prechecks", "range_error_medians", "self_fitted_speed", "speed_check_of_heights", "BAR2_FILE", "BAR3_FILE", "BAR_FILE", "bar", "chains_round3", "evaluate", "evaluate_round2", "evaluate_round3", "judge", "judge_round2", "judge_round3"]
+__all__ = [
+    "ALIGNMENT",
+    "Alignment",
+    "BOARD_LAG",
+    "CHIRP",
+    "LEVEL_DEG",
+    "Recording",
+    "SPLIT_FILE",
+    "chosen_frames",
+    "cut_copy",
+    "find",
+    "split",
+    "waveform",
+    "BOARD_BIN_M",
+    "BOARD_BIN_MPS",
+    "BOARD_POINTS",
+    "CLAIM_AZ",
+    "CLAIM_EL",
+    "COLUMNS",
+    "FrameTruth",
+    "GATE",
+    "LIDAR_FOV_DEG",
+    "RANGE",
+    "SWEEP_FROM_DB",
+    "V_OK",
+    "board_agreement",
+    "board_lag",
+    "candidate_quality_db",
+    "chains",
+    "collect",
+    "direction",
+    "fit_alignment",
+    "frame_truth",
+    "polar",
+    "rows",
+    "score_points",
+    "surface_near",
+    "BANDS_EL",
+    "BANDS_R",
+    "N_BOOT",
+    "Table",
+    "agreement",
+    "bands",
+    "draws",
+    "equal_false_points",
+    "median_abs",
+    "ratio",
+    "summary",
+    "versus",
+    "GAP_MPS",
+    "cloud_distances",
+    "distance_summary",
+    "heights_by_fitted_speed",
+    "prechecks",
+    "range_error_medians",
+    "self_fitted_speed",
+    "speed_check_of_heights",
+    "BAR2_FILE",
+    "BAR3_FILE",
+    "BAR_FILE",
+    "bar",
+    "chains_round3",
+    "evaluate",
+    "evaluate_round2",
+    "evaluate_round3",
+    "judge",
+    "judge_round2",
+    "judge_round3",
+]

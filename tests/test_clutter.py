@@ -359,8 +359,17 @@ def test_moving_target_detected_in_clutter_after_mti():
 # ------------------------------------------------------------------ waveforms and speed
 def test_single_patch_matches_simulate_frame_for_every_family():
     """One clutter patch must equal a point target at the same place, for each waveform family."""
-    from radarbench.waveforms import (PMCW, TDMMIMO, CWDoppler, LFMPulse, PhaseCodedPulse, Pulsed,
-                                      SteppedFrequency, barker, codes)
+    from radarbench.waveforms import (
+        PMCW,
+        TDMMIMO,
+        CWDoppler,
+        LFMPulse,
+        PhaseCodedPulse,
+        Pulsed,
+        SteppedFrequency,
+        barker,
+        codes,
+    )
     wfs = [xband(4, 32),
            orad.FMCW(24e9, 250e6, 1e-3, 128e3, 128, 16, n_rx=1, complex_adc=False),
            CWDoppler(24.125e9, 10e3, 512, 2, rx_spacing=0.006),

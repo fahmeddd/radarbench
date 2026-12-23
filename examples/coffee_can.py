@@ -55,6 +55,7 @@ print(f"SAR mode: {len(stops)} rail positions found from sync gaps; cross-range 
 
 try:
     import matplotlib.pyplot as plt
+
     from radarbench.plotting import plot_rti, plot_sar
 
     fig, axes = plt.subplots(1, 3, figsize=(17, 5))

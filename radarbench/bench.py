@@ -768,7 +768,8 @@ def compare(source, settings_a=None, settings_b=None, *, labels=("A", "B"), max_
 # --------------------------------------------------------------------------
 
 def _fmcw77(n_rx=8, n_chirps=128):
-    # 256 samples at 10 MHz span 25.6 us of the 1.2 GHz / 40 us chirp = 768 MHz -> 19.5 cm range bins; 50 us chirp period -> +/-19.5 m/s, 0.3 m/s bins
+    # 256 samples at 10 MHz span 25.6 us of the 1.2 GHz / 40 us chirp = 768 MHz -> 19.5 cm range bins; 50 us chirp
+    # period -> +/-19.5 m/s, 0.3 m/s bins
     return FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6,
                 n_samples=256, n_chirps=n_chirps, n_rx=n_rx)
 
@@ -996,10 +997,12 @@ def _moving_car():
         "and the road surface fills that same ridge with ground clutter. Moving road users sit off the "
         "ridge: a car crossing ahead, a cyclist riding the same way (slower than us, so it closes at about "
         "-7 m/s) and a pedestrian who steps out from behind a parked van (hidden at first: radar waves do "
-        "not pass through the van, which also hides the crossing car for the last few frames). Truth gives each object's radial velocity relative to the radar AND "
+        "not pass through the van, which also hides the crossing car for the last few frames). Truth gives each "
+        "object's radial velocity relative to the radar AND "
         "its ground velocity, so the score shows whether the chain gets both right. 19.5 cm range bins, "
         "0.3 m/s velocity bins.",
-        _fmcw77(), [
+        _fmcw77(),
+        [
             WorldTarget((3.6, 17.0, 0.6), rcs=10, label="parked car right 1"),
             WorldTarget((3.6, 26.0, 0.6), rcs=10, label="parked car right 2"),
             WorldTarget((3.6, 35.0, 0.6), rcs=10, label="parked car right 3"),
@@ -1007,10 +1010,27 @@ def _moving_car():
             WorldTarget((-26.0, 42.0, 0.6), (9.0, 0.0, 0.0), rcs=10, label="crossing car"),
             WorldTarget((1.6, 21.0, 1.0), (0.0, 5.0, 0.0), rcs=2.0, label="cyclist"),
             WorldTarget((-3.9, 22.0, 1.0), (1.4, 0.0, 0.0), rcs=1.0, label="pedestrian behind van"),
-        ], _HW77, n_frames=10, frame_period=0.1, seed=21,
-        effects=[SurfaceClutter(platform_velocity=car, surface="land", gamma_db="grass", wind_mps=3.0,
-                                azimuth_beamwidth_deg=60.0, r_min=4.0, seed=21, hardware=_HW77)],
-        platform=car, blockers=[van], field_of_view_deg=120.0)
+        ],
+        _HW77,
+        n_frames=10,
+        frame_period=0.1,
+        seed=21,
+        effects=[
+            SurfaceClutter(
+                platform_velocity=car,
+                surface="land",
+                gamma_db="grass",
+                wind_mps=3.0,
+                azimuth_beamwidth_deg=60.0,
+                r_min=4.0,
+                seed=21,
+                hardware=_HW77,
+            )
+        ],
+        platform=car,
+        blockers=[van],
+        field_of_view_deg=120.0,
+    )
 
 
 def _ship_radar():

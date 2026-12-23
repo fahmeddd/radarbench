@@ -33,7 +33,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from ._metrics import binary_scores, confusion_matrix, error_stats, per_class_scores, format_confusion
+from ._metrics import binary_scores, confusion_matrix, error_stats, format_confusion, per_class_scores
 
 __all__ = ["data_paths", "binary_scores", "confusion_matrix", "error_stats", "per_class_scores",
            "format_confusion"]

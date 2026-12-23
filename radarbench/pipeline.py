@@ -99,7 +99,8 @@ class PipelineSettings:
     # real raw data, where filter roll-off, leakage and phase-noise stripes make plain CFAR run hot
     cfar_equalise: bool = False
     os_k_frac: float = 0.75
-    angle_method: StageSpec = "bartlett"  # 'bartlett', 'mvdr', 'music', 'fft', 'beamscan', 'iaa', 'root_music', 'esprit', 'unitary_esprit', or f(x, ctx)
+    # 'bartlett', 'mvdr', 'music', 'fft', 'beamscan', 'iaa', 'root_music', 'esprit', 'unitary_esprit', or f(x, ctx)
+    angle_method: StageSpec = "bartlett"
     angle_grid_deg: np.ndarray | None = None
     min_range: float | None = None  # ignore closer detections; None = waveform blind range
     min_abs_velocity: float = 0.0  # ignore |v| below this, m/s
@@ -688,9 +689,9 @@ class RadarPipeline:
 
         Each refined detection carries ``velocity_std`` (1-sigma, m/s: the variance of
         this least-squares fit for the real noise, whose Doppler bins the window and the
-        notch make correlated; for independent bins it would be the Cramer-Rao bound). Inside the notch the information really is gone: a
-        target at exactly zero is deleted, and one at 0.1 of a resolution keeps only
-        a few percent of its energy, so its velocity is noisy (marine radar,
+        notch make correlated; for independent bins it would be the Cramer-Rao bound). Inside the notch the
+        information really is gone: a target at exactly zero is deleted, and one at 0.1 of a resolution keeps only a
+        few percent of its energy, so its velocity is noisy (marine radar,
         3.8 m/s resolution, 0 dB per-sample target: rms error 0.5 m/s at +-0.3 m/s,
         0.1 m/s at +-1.2 m/s). Use ``velocity_std`` to decide how far to trust it.
         Known limit: for |v| below ~0.1 of a velocity resolution the fit is nonlinear at
@@ -777,10 +778,9 @@ class RadarPipeline:
         Velocity and range: :func:`radarbench.detection.interpolation_std` for this
         window, FFT size and sub-bin offset at the detection's SNR (times the number
         of channels summed). An FMCW chirp (or the base chirp of a TDM-MIMO waveform)
-        uses the pipeline's range window and the chirp's sample count. For radars whose range comes from a matched filter
-        rather than a windowed FFT, the range main lobe is modelled as an unwindowed
-        (rect) one of the waveform's resolution. Azimuth: the array's Cramer-Rao bound
-        (:func:`radarbench.detection.angle_std_deg`).
+        uses the pipeline's range window and the chirp's sample count. For radars whose range comes from a matched
+        filter rather than a windowed FFT, the range main lobe is modelled as an unwindowed (rect) one of the
+        waveform's resolution. Azimuth: the array's Cramer-Rao bound (:func:`radarbench.detection.angle_std_deg`).
 
         These per-peak values say how precisely *one point-like peak* is located. With
         ``uncertainty_model="extended"`` (the default) each is widened by a floor,

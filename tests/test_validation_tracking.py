@@ -14,8 +14,8 @@ import pytest
 import radarbench as rb
 from radarbench.detection import Detection
 from radarbench.validation import carrada as CA
-from radarbench.validation import raw_adc_awr1843 as G
 from radarbench.validation import radarscenes as RS
+from radarbench.validation import raw_adc_awr1843 as G
 
 OLD = {"tracker": {}, "cluster": {"uncertainty": "member"}}  # grouping and tracker as before December 2026
 

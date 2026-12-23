@@ -45,22 +45,67 @@ bench         score a chain against truth (Pd, false alarms, range/velocity/angl
 plotting      maps, spectrograms, point clouds, tracks, SAR images
 """
 
-from . import _import_time  # noqa: F401  (first: when the package was imported, for the detection cache)
-from . import (ambiguity, angle, beamforming, budget, calibration, cfar, clutter, coffeecan, datasets, detection,
-               detection_theory, egomotion, inject, metrics, ml, microdoppler, multipath, pipeline, plotting,
-               pointcloud, processing, registry, sar, scanning, simulate, tracking)
-from . import bench  # noqa: E402  (after pipeline/simulate, which it builds on)
-from . import platform  # noqa: E402  (a radar on the move; builds on simulate and bench)
-from . import interference  # noqa: E402  (other radars as effects; registers mitigation stages)
-from . import vitals  # noqa: E402  (chest motion through the simulator effects hook)
-from . import maturity  # noqa: E402  (stable / beta status of every part)
+from . import (
+    _import_time,  # noqa: F401  (first: when the package was imported, for the detection cache)
+    ambiguity,
+    angle,
+    beamforming,
+    bench,  # noqa: E402  (after pipeline/simulate, which it builds on)
+    budget,
+    calibration,
+    cfar,
+    clutter,
+    coffeecan,
+    datasets,
+    detection,
+    detection_theory,
+    egomotion,
+    inject,
+    interference,  # noqa: E402  (other radars as effects; registers mitigation stages)
+    maturity,  # noqa: E402  (stable / beta status of every part)
+    metrics,
+    microdoppler,
+    ml,
+    multipath,
+    pipeline,
+    platform,  # noqa: E402  (a radar on the move; builds on simulate and bench)
+    plotting,
+    pointcloud,
+    processing,
+    registry,
+    sar,
+    scanning,
+    simulate,
+    tracking,
+    vitals,  # noqa: E402  (chest motion through the simulator effects hook)
+)
+
 # ---- flat, cv2-style API: the most used functions at top level ------------
 from .ambiguity import ambiguity_function, fold, unfold_velocity, unwrap
-from .angle import (array_pattern, bartlett_spectrum, covariance, esprit, estimate_angle, estimate_az_el,
-                    estimate_n_sources, forward_backward, music_spectrum, mvdr_spectrum, range_angle_map,
-                    steering_vector)
-from .budget import (RadarHardware, albersheim_snr_db, link_budget, max_detection_range, noise_power,
-                     pd_from_snr, processing_gain_db, received_power)
+from .angle import (
+    array_pattern,
+    bartlett_spectrum,
+    covariance,
+    esprit,
+    estimate_angle,
+    estimate_az_el,
+    estimate_n_sources,
+    forward_backward,
+    music_spectrum,
+    mvdr_spectrum,
+    range_angle_map,
+    steering_vector,
+)
+from .budget import (
+    RadarHardware,
+    albersheim_snr_db,
+    link_budget,
+    max_detection_range,
+    noise_power,
+    pd_from_snr,
+    processing_gain_db,
+    received_power,
+)
 from .calibration import apply_calibration, estimate_calibration
 from .cfar import ca_cfar_2d, cfar_1d, os_cfar_2d
 from .detection import Detection, cluster_detections, extract_detections, local_maxima
@@ -68,14 +113,40 @@ from .metrics import match_detections, match_tracks, report
 from .microdoppler import extract_features, spectrogram
 from .pipeline import FrameResult, PipelineSettings, RadarPipeline
 from .pointcloud import PointCloud, dbscan
-from .processing import (doppler_process, get_window, mti_filter, noncoherent_power, range_doppler,
-                         remove_static_clutter, to_db)
+from .processing import (
+    doppler_process,
+    get_window,
+    mti_filter,
+    noncoherent_power,
+    range_doppler,
+    remove_static_clutter,
+    to_db,
+)
 from .sar import backproject
 from .simulate import CartesianTarget, Target, simulate_frame, simulate_scene
 from .tracking import AlphaBetaFilter, Track, Tracker
 from .tracking_gnn import GNNTracker, make_tracker
-from .waveforms import (FMCW, PMCW, TDMMIMO, C, CWDoppler, LFMPulse, MismatchedFilter, NLFMPulse, PhaseCodedPulse,
-                        Pulsed, RectPulse, SteppedFrequency, Waveform, barker, codes, frank, p4, ula, ura)
+from .waveforms import (
+    FMCW,
+    PMCW,
+    TDMMIMO,
+    C,
+    CWDoppler,
+    LFMPulse,
+    MismatchedFilter,
+    NLFMPulse,
+    PhaseCodedPulse,
+    Pulsed,
+    RectPulse,
+    SteppedFrequency,
+    Waveform,
+    barker,
+    codes,
+    frank,
+    p4,
+    ula,
+    ura,
+)
 
 __version__ = "0.4.0"
 

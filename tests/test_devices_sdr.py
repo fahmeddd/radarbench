@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 
 import radarbench as orad
-from radarbench.devices import get_device, guess_device, list_devices, open_recording
 from radarbench.devices import adi_phaser as ph
 from radarbench.devices import cw_audio as cwa
+from radarbench.devices import get_device, guess_device, list_devices, open_recording
 from radarbench.devices import sigmf as sm
 
 C = orad.C

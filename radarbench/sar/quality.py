@@ -51,7 +51,6 @@ from ..processing import get_window
 from ..waveforms.base import C
 from .compress import bandwidth, centre_wavelength
 
-
 # --------------------------------------------------------------------------
 # 1-D impulse-response measurement
 # --------------------------------------------------------------------------
@@ -64,9 +63,8 @@ def measure_irf(values: np.ndarray, coords: np.ndarray, index: int | None = None
     and fine (at least ~4 samples per -3 dB width). The main lobe runs between the
     first minima either side of the peak; sidelobe energy is summed over the rest
     of the cut. ``index`` measures the lobe at that sample instead of the cut's
-    global maximum (for a cut that also crosses a brighter neighbour). (The walk to the first minimum starts below -10 dB, so a little
-    ripple on the main lobe's skirt does not end the main lobe early.)
-    """
+    global maximum (for a cut that also crosses a brighter neighbour). (The walk to the first minimum starts below
+    -10 dB, so a little ripple on the main lobe's skirt does not end the main lobe early.) """
     p = np.abs(np.asarray(values)) ** 2
     x = np.asarray(coords, float)
     n = len(p)

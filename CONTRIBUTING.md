@@ -5,6 +5,7 @@ change looks like, and how releases are made. No prior open-source experience is
 
 **First time here?** Jump to [Good first issues](#4-good-first-issues): small, well-described
 tasks picked so you can make a useful change in an afternoon without knowing radar already.
+**Want to know where things are?** [How the code is organised](docs/architecture.md) is a one-page map: what each module does and where a change belongs.
 Have a real radar? [Adding a radar reader](#5-adding-a-radar-reader) and the
 ["Help test my radar"](https://github.com/fahmeddd/radarbench/issues/new?template=device_support.yml)
 form are the most valuable things you can do for the project.
@@ -26,7 +27,7 @@ HDF5, test, lint and docs tools.
 ## 2. Run the checks CI will run
 
 ```bash
-python -m pytest -q -p no:cacheprovider tests   # the test suite
+python -m pytest -q -p no:cacheprovider -n auto tests   # the test suite, on all processor cores
 ruff check .                                     # lint (style and likely bugs)
 mkdocs build --strict                            # the docs site; broken links fail
 ```

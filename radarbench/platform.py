@@ -310,11 +310,11 @@ class _Hermite:
 
 
 def _smooth(t, y, half: float, slopes=None) -> tuple[np.ndarray, np.ndarray]:
-    """Value and slope at every sample time of the parabola that fits the samples within ``half`` seconds best (least squares).
+    """Value and slope at every sample time of the parabola that fits the samples within ``half`` seconds best (least
+    squares).
 
-    With measured ``slopes`` (velocities) each one adds an equation ``b + c tau = m_i``, multiplied by ``half`` so that both kinds are lengths. A window
-    with fewer than 4 samples is widened to the 4 nearest.
-    """
+    With measured ``slopes`` (velocities) each one adds an equation ``b + c tau = m_i``, multiplied by ``half`` so
+    that both kinds are lengths. A window with fewer than 4 samples is widened to the 4 nearest. """
     n, out, d = len(t), np.empty_like(y), np.empty_like(y)
     lo, hi = np.searchsorted(t, t - half - 1e-12), np.searchsorted(t, t + half + 1e-12)
     for i in range(n):
@@ -335,12 +335,14 @@ def _smooth(t, y, half: float, slopes=None) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _speed_noise(t, p) -> float:
-    """Speed error (m/s, one axis) that jitter in the positions causes when speeds are taken from neighbouring samples; 0 if this cannot be told.
+    """Speed error (m/s, one axis) that jitter in the positions causes when speeds are taken from neighbouring
+    samples; 0 if this cannot be told.
 
-    Four neighbouring samples and their real time stamps give a third divided difference, ``sum_j w_j p_j`` with ``w_j = 1 / prod_k (t_j - t_k)``. For independent errors of
-    standard deviation sigma its own is ``sigma sqrt(sum w_j^2)``, while a path followed at a high rate contributes almost nothing. Between samples the error is up to about
-    three times what is returned. Logs slower than 8 Hz are not judged: there, real changes of motion look the same as jitter.
-    """
+    Four neighbouring samples and their real time stamps give a third divided difference, ``sum_j w_j p_j`` with
+    ``w_j = 1 / prod_k (t_j - t_k)``. For independent errors of standard deviation sigma its own is ``sigma sqrt(sum
+    w_j^2)``, while a path followed at a high rate contributes almost nothing. Between samples the error is up to
+    about three times what is returned. Logs slower than 8 Hz are not judged: there, real changes of motion look the
+    same as jitter. """
     if len(t) < 8:
         return 0.0
     step = float(np.median(np.diff(t)))
@@ -374,8 +376,11 @@ class _Sampled:
             if not smooth_s > 0 or not np.all(np.isfinite(p)):
                 raise ValueError("smooth_s must be a positive number of seconds, and the positions finite")
             if smooth_s < 3 * float(np.median(np.diff(t))):
-                raise ValueError(f"smooth_s = {smooth_s:g} s holds fewer than 4 samples of this log (one every {float(np.median(np.diff(t))):.3g} s): "
-                                 f"a parabola through them would round off real motion. Use a longer window, or none for a slow, clean log")
+                step = float(np.median(np.diff(t)))
+                raise ValueError(
+                    f"smooth_s = {smooth_s:g} s holds fewer than 4 samples of this log (one every {step:.3g} s): a parabola "
+                    "through them would round off real motion. Use a longer window, or none for a slow, clean log"
+                )
             p, v = _smooth(t, p, 0.5 * smooth_s, v)
             if a is not None:
                 a, da = _smooth(t, a, 0.5 * smooth_s)
@@ -555,17 +560,21 @@ class Platform:
         return cls(motion, label="ship", **mount)
 
     @classmethod
-    def from_samples(cls, times, positions, attitudes_deg=None, velocities=None, smooth_s: float | None = None, **mount) -> "Platform":
+    def from_samples(
+        cls, times, positions, attitudes_deg=None, velocities=None, smooth_s: float | None = None, **mount
+    ) -> "Platform":
         """A measured track (GPS/IMU log): positions (N, 3) at ``times``, optional attitudes
         (N, 3) as yaw, pitch, roll in degrees, optional measured velocities. Smooth cubic
         (Hermite) interpolation between samples; without attitudes the body points along
         the velocity.
 
-        Real logs jitter, and speed is a difference of positions: 1 cm of rounding between samples 10 ms apart is 1 m/s. ``smooth_s`` (seconds) fits a parabola through
-        the samples (and measured velocities) within a window that long around each sample first. Longer windows average more jitter away but round off
-        quick changes; at the two ends of the log the window is one-sided and speeds are several times less accurate. It needs at least 4 samples in a window, so it is for
-        fast logs, not for a GPS fix every second. Without it, a warning says when jitter matters (logs of 8 Hz or more). If the log has a speed of its own, pass it as
-        ``velocities``: a wheel sensor's speed is usually better than any difference of positions."""
+        Real logs jitter, and speed is a difference of positions: 1 cm of rounding between samples 10 ms apart is 1
+        m/s. ``smooth_s`` (seconds) fits a parabola through the samples (and measured velocities) within a window
+        that long around each sample first. Longer windows average more jitter away but round off quick changes; at
+        the two ends of the log the window is one-sided and speeds are several times less accurate. It needs at least
+        4 samples in a window, so it is for fast logs, not for a GPS fix every second. Without it, a warning says
+        when jitter matters (logs of 8 Hz or more). If the log has a speed of its own, pass it as ``velocities``: a
+        wheel sensor's speed is usually better than any difference of positions."""
         return cls(_Sampled(times, positions, velocities, attitudes_deg, smooth_s), label="sampled", **mount)
 
     @classmethod

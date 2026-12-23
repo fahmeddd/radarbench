@@ -57,7 +57,7 @@ ml = ["torch>=2.0"]                                 # optional PyTorch Dataset /
 trees = ["lightgbm>=4.0", "scipy>=1.9"]                 # road-user classifier (radarbench.roadusers)
 stonesoup = ["stonesoup>=1.4"]                      # optional Stone Soup tracking backend (radarbench.tracking_stonesoup)
 all = ["radarbench[studio,plot,hdf5,ros,serial,fast,ml]"]
-test = ["pytest>=7", "matplotlib>=3.5", "h5py>=3.0", "scipy>=1.9"]  # scipy: independent reference values in the review tests
+test = ["pytest>=7", "pytest-xdist>=3", "matplotlib>=3.5", "h5py>=3.0", "scipy>=1.9"]  # scipy: independent reference values in the review tests
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5", "mkdocstrings[python]>=0.26", "mkdocs-gen-files>=0.5",
         "mkdocs-literate-nav>=0.6"]
 notebooks = ["nbformat>=5.7", "nbclient>=0.7", "ipykernel>=6", "matplotlib>=3.5"]  # build + run the Colab notebooks
@@ -97,17 +97,23 @@ extend-exclude = ["build", "dist", "site", "packaging", "notebooks/*.ipynb"]
 # W = whitespace, I = import order, B = common bug patterns, UP = modern syntax.
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = [
-    "E501", "E741",   # long lines and single-letter names like `l` are normal in maths code
+    "E741",           # single-letter names like `l` are normal in maths code
     "E702", "E731",   # `a = 1; b = 2` and small named lambdas keep compact numeric code readable
     "B905",           # zip() without strict=: our zips pair arrays of equal length by construction
     "B007",           # unused loop variables (`for k in range(n)`) are a naming choice, not a bug
-    # Style-only rules not yet applied to the existing code (fixing them would reformat dozens of
-    # untouched files at once). New code should still follow them; remove an entry once applied.
-    "I001",           # import sorting
+    # Style-only rules not yet applied to the existing code. New code should still follow them.
     "UP007", "UP031", "UP035", "UP037",   # newer annotation / formatting syntax
 ]
 
+[tool.ruff.lint.pycodestyle]
+max-line-length = 130  # hard limit; aim for 120
+
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["B"]
+# long texts and links on purpose: the status registry, Studio's tooltips and styles, vendor links
+"radarbench/maturity.py" = ["E501"]
+"radarbench/studio/*" = ["E501"]
+"radarbench/devices/builtin.py" = ["E501"]
+"radarbench/devices/ti_mmwave.py" = ["E501"]
 "**/__init__.py" = ["F401"]   # re-exports for the flat, cv2-style API
 "examples/*" = ["E402"]

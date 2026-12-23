@@ -21,7 +21,8 @@ import numpy as np
 import pytest
 
 import radarbench as orad
-from radarbench import coffeecan as cc, sar
+from radarbench import coffeecan as cc
+from radarbench import sar
 from radarbench.waveforms.base import C
 
 ROOT = Path(__file__).resolve().parents[1]

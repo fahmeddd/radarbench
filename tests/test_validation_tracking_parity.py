@@ -109,7 +109,9 @@ RS_CAND_FAIL = [("coverage", "pedestrian")]
 
 @pytest.mark.realdata
 @pytest.mark.slow
-@pytest.mark.skipif(not (TS.radarscenes_dir("sequence_1") / "radar_data.h5").is_file(), reason="RadarScenes sequence_1 not present")
+@pytest.mark.skipif(
+    not (TS.radarscenes_dir("sequence_1") / "radar_data.h5").is_file(), reason="RadarScenes sequence_1 not present"
+)
 def test_radarscenes_tuning_ground_plane_grouping():
     """Tuning sequence: grouping on the ground (seeded, 3 m) gives fewer tracks per object, fewer false tracks
     and a lower GOSPA, at a few points of large-vehicle coverage."""

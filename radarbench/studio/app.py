@@ -15,22 +15,22 @@ every finished frame is streamed back to the GUI through a Qt signal.
 from __future__ import annotations
 
 import math
-import re
 import os
+import re
 import sys
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from PySide6 import QtCore, QtGui, QtWidgets
 import pyqtgraph as pg
+from PySide6 import QtCore, QtGui, QtWidgets
+
+from radarbench.studio import theme  # noqa: E402
 
 from . import blip as blipmod
 from . import core
 from .help import ABOUT_HTML, MATURITY_HELP, SAR_HELP_UI, STAGE_HELP, TRACKER_FILTER_NOTE, VIEW_HELP, WINDOW_HELP
-
-from radarbench.studio import theme  # noqa: E402
 
 pg.setConfigOptions(imageAxisOrder="row-major", antialias=True, background=theme.PLOT_BG,
                     foreground=theme.PLOT_FG)

@@ -19,8 +19,8 @@ import struct
 import numpy as np
 import pytest
 
-from radarbench.devices import open_recording
 from radarbench.devices import omnipresense as O
+from radarbench.devices import open_recording
 from radarbench.devices import ros as R
 from radarbench.devices import ti_mmwave as ti
 
@@ -41,6 +41,7 @@ def check_axes(fr):
 
 def test_aeris10_axes_v3(tmp_path):
     from test_aeris10 import aeris_frame
+
     from radarbench import aeris10 as ae
 
     p = tmp_path / "cap.bin"

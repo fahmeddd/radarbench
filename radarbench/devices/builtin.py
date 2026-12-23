@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-
 from . import Adapter, Frame, register_device
 
 

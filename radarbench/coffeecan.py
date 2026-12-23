@@ -55,7 +55,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .waveforms import CWDoppler, FMCW
+from .waveforms import FMCW, CWDoppler
 from .waveforms.base import C
 
 AUDIO_RATE = 44_100

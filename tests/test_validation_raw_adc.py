@@ -10,7 +10,8 @@ import radarbench as rb
 from radarbench.validation import raw_adc_awr1843 as V
 
 SEQS = {p.name: p for p in V.sequences()}
-needs_seq = lambda name: pytest.mark.skipif(name not in SEQS, reason=f"{name} not under RADARBENCH_DATA_DIR/gao_rawadc")  # noqa: E731
+# noqa: E731
+needs_seq = lambda name: pytest.mark.skipif(name not in SEQS, reason=f"{name} not under RADARBENCH_DATA_DIR/gao_rawadc")
 
 
 def test_reader_layout_round_trip(tmp_path):

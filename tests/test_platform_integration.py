@@ -16,7 +16,13 @@ import radarbench as rb
 from radarbench import clutter as cl
 from radarbench.multipath import Multipath, Surface
 from radarbench.platform import (
-    Box, Platform, Schedule, TimeVarying, WorldTarget, ground_radial_velocity, stationary_radial_velocity,
+    Box,
+    Platform,
+    Schedule,
+    TimeVarying,
+    WorldTarget,
+    ground_radial_velocity,
+    stationary_radial_velocity,
 )
 from radarbench.simulate import CartesianTarget, simulate_frame, simulate_scene
 

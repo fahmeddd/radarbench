@@ -353,9 +353,12 @@ class ViewOfDelftRadar(Adapter):
 # RadarScenes
 # --------------------------------------------------------------------------
 
-RADARSCENES_CONVENTION = ("RadarScenes: range_sc/azimuth_sc in each sensor's frame (azimuth assumed + "
-                          "anticlockwise, ISO; checked against sensors.json when present); x_cc,y_cc car frame (x forward, y left, origin rear axle); vr sign undocumented "
-                          "(assumed + receding); " + ISO_TO_RADARBENCH)
+RADARSCENES_CONVENTION = (
+    "RadarScenes: range_sc/azimuth_sc in each sensor's frame (azimuth assumed + "
+    "anticlockwise, ISO; checked against sensors.json when present); x_cc,y_cc car frame (x forward, y left, origin "
+    "rear axle); vr sign undocumented "
+    "(assumed + receding); " + ISO_TO_RADARBENCH
+)
 
 
 def check_radarscenes_azimuth(tab, sensors: dict) -> dict:

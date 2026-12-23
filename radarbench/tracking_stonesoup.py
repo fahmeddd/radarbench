@@ -129,8 +129,7 @@ class StoneSoupTracker:
         from stonesoup.hypothesiser.probability import PDAHypothesiser
         from stonesoup.initiator.simple import MultiMeasurementInitiator
         from stonesoup.measures import Mahalanobis
-        from stonesoup.models.transition.linear import (CombinedLinearGaussianTransitionModel,
-                                                        ConstantVelocity)
+        from stonesoup.models.transition.linear import CombinedLinearGaussianTransitionModel, ConstantVelocity
         from stonesoup.predictor.kalman import ExtendedKalmanPredictor, UnscentedKalmanPredictor
         from stonesoup.types.state import GaussianState
         from stonesoup.updater.kalman import ExtendedKalmanUpdater, UnscentedKalmanUpdater

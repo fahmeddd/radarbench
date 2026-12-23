@@ -22,11 +22,22 @@ import pytest
 
 import radarbench as orad
 from radarbench.detection import Detection
-from radarbench.egomotion import (EgoState, EgoVelocityEstimate, EgoVelocityTracker, SensorMount,
-                                  WorldTrackScorer, classify_stationary, ego_compensated_doppler,
-                                  ego_state_from_platform, estimate_ego_motion, estimate_ego_velocity,
-                                  line_of_sight, rotation_world_from_body, stationary_doppler,
-                                  world_measurement_model)
+from radarbench.egomotion import (
+    EgoState,
+    EgoVelocityEstimate,
+    EgoVelocityTracker,
+    SensorMount,
+    WorldTrackScorer,
+    classify_stationary,
+    ego_compensated_doppler,
+    ego_state_from_platform,
+    estimate_ego_motion,
+    estimate_ego_velocity,
+    line_of_sight,
+    rotation_world_from_body,
+    stationary_doppler,
+    world_measurement_model,
+)
 from radarbench.tracking import Tracker, TruthPoint, measurement_model
 
 # ---------------------------------------------------------------------------

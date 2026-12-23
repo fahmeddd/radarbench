@@ -1,5 +1,6 @@
 """The ColoRadar scoring code on a made-up recording in the dataset's own file format: axes, mounts, time offset,
 velocity with lever arm, chance levels, statistics and the verdict. Needs no downloaded data."""
+
 from __future__ import annotations
 
 import json
@@ -29,7 +30,8 @@ def recording(tmp_path_factory):
     arm, q = np.array([-0.145, 0.09, -0.025]), [0.0, 0.0, 0.7071067811865476, 0.7071067811865476]
     for name, t, r in (("single_chip", arm, q), ("lidar", [-0.075, -0.02, 0.036], [0, 0, 0.7, -0.7])):
         (d / "calib" / "transforms" / f"base_to_{name}.txt").write_text(
-            " ".join(map(str, t)) + "\n" + " ".join(map(str, r)) + "\n")
+            " ".join(map(str, t)) + "\n" + " ".join(map(str, r)) + "\n"
+        )
     a = cr.ALIGNMENT
     turn = np.array([0.0, 0.0, 0.3])  # rad/s
     stamps = np.arange(0, 3.0, 0.1)
@@ -43,13 +45,21 @@ def recording(tmp_path_factory):
     adc_t = stamps - a.delay_s  # stamped before the samples were taken
     t0 = stamps[2]
     pos, rot = pose(t0)
-    local = np.array([[r * math.cos(math.radians(el)) * math.cos(math.radians(az)),
-                       -r * math.cos(math.radians(el)) * math.sin(math.radians(az)), r * math.sin(math.radians(el))]
-                      for r, az, el in POINTS])  # ColoRadar's axes: x ahead, y left, z up
+    local = np.array(
+        [
+            [
+                r * math.cos(math.radians(el)) * math.cos(math.radians(az)),
+                -r * math.cos(math.radians(el)) * math.sin(math.radians(az)),
+                r * math.sin(math.radians(el)),
+            ]
+            for r, az, el in POINTS
+        ]
+    )  # ColoRadar's axes: x ahead, y left, z up
     world = rot.apply(mount().apply(local) + arm) + pos
     wf = cr.waveform()
     seq = "made_up_run0"
     with zipfile.ZipFile(d / f"{seq}.zip", "w", zipfile.ZIP_DEFLATED) as z:
+
         def text(name, rows):
             z.writestr(f"{seq}/{name}", "\n".join(" ".join(f"{v:.9f}" for v in np.atleast_1d(r)) for r in rows))
 
@@ -66,8 +76,16 @@ def recording(tmp_path_factory):
             p = mount().inv().apply(rot.inv().apply(world - pos) - arm)
             v_radar = mount().inv().apply(rot.inv().apply(VEL) + np.cross(turn, arm))
             r = np.linalg.norm(p, axis=1)
-            targets = [rb.Target(ri, float(p_i @ v_radar / ri), math.degrees(math.atan2(-p_i[1], p_i[0])),
-                                 elevation_deg=math.degrees(math.asin(p_i[2] / ri)), snr_db=-5.0) for ri, p_i in zip(r, p)]
+            targets = [
+                rb.Target(
+                    ri,
+                    float(p_i @ v_radar / ri),
+                    math.degrees(math.atan2(-p_i[1], p_i[0])),
+                    elevation_deg=math.degrees(math.asin(p_i[2] / ri)),
+                    snr_db=-5.0,
+                )
+                for ri, p_i in zip(r, p)
+            ]
             # Target(v) is the speed in stored (reversed) order: stored -v_r, so that the pipeline reports v_r = -u.v
             raw = rb.simulate_frame(wf, targets, rng=rng)[:, ::-1]
             x = raw.reshape(4, 128, 3, 128).transpose(2, 0, 1, 3)
@@ -78,8 +96,10 @@ def recording(tmp_path_factory):
             i = int(np.argmin(np.abs(adc_t + 0.02 - adc_t[k])))
             pos, rot = pose(adc_t[i] + 0.02)
             cloud = lr.inv().apply(rot.inv().apply(world - pos) - np.array([-0.075, -0.02, 0.036]))
-            z.writestr(f"{seq}/lidar/pointclouds/lidar_pointcloud_{i}.bin",
-                       np.column_stack([cloud, np.ones(3)]).astype("<f4").tobytes())
+            z.writestr(
+                f"{seq}/lidar/pointclouds/lidar_pointcloud_{i}.bin",
+                np.column_stack([cloud, np.ones(3)]).astype("<f4").tobytes(),
+            )
     return d / f"{seq}.zip"
 
 
@@ -139,7 +159,13 @@ def _fake(rng, n_blocks=30, per=40, good=0.8):
     p[:, col["ev_chance"]] = rng.normal(0, 0.5, n)
     p[:, col["cell"]] = np.tile(np.arange(per), n_blocks)
     p[:, col["los"]] = p[:, col["los_chance"]] = np.nan
-    return {"seq": "x", "rec": 0, "frames": [(b, b) for b in range(n_blocks)], "speed": [1.0], "points": {"a": p, "b": p}}
+    return {
+        "seq": "x",
+        "rec": 0,
+        "frames": [(b, b) for b in range(n_blocks)],
+        "speed": [1.0],
+        "points": {"a": p, "b": p},
+    }
 
 
 def test_statistics_on_known_numbers():

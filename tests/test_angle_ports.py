@@ -110,10 +110,10 @@ def _two_source_cov(seed=0, m=8, th=(-3.0, 5.0), snr_db=23.0, T=200):
 
 def test_doatools_esprit_row_weight_fix():
     """doatools weights two in-place *views* of the signal subspace, so the second multiply re-weights
-    rows the first sub-array shows too: rows of Es end up weighted by [1, 1.41, 2.45, 3.46, 3.46, 2.45, 1.41, 1] (products of neighbouring
-    weights), the two sub-arrays carry different weights and shift invariance breaks. The port weights
-    copies: it must equal the textbook weighted ESPRIT and land on the
-    truth, and (when doatools is importable) differ from doatools' default call only because of that."""
+    rows the first sub-array shows too: rows of Es end up weighted by [1, 1.41, 2.45, 3.46, 3.46, 2.45, 1.41, 1]
+    (products of neighbouring weights), the two sub-arrays carry different weights and shift invariance breaks. The
+    port weights copies: it must equal the textbook weighted ESPRIT and land on the truth, and (when doatools is
+    importable) differ from doatools' default call only because of that."""
     R = _two_source_cov()
     ok, est = dt.esprit_1d(R, 2, 1.0, 0.5)  # row_weights="default", displacement=1
     _, E = np.linalg.eigh(R)

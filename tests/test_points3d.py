@@ -1,11 +1,20 @@
 """points_3d and the board-like TI-style settings, on simulated echoes whose truth is known exactly."""
+
 import math
 
 import numpy as np
 import pytest
 
 import radarbench as rb
-from radarbench.points3d import ONE_LIMIT, TWO_CHECKS, Points3DSettings, _gamma_quantile, noise_per_range, points_3d, relax_directions
+from radarbench.points3d import (
+    ONE_LIMIT,
+    TWO_CHECKS,
+    Points3DSettings,
+    _gamma_quantile,
+    noise_per_range,
+    points_3d,
+    relax_directions,
+)
 from radarbench.ti_style import COLORADAR_BOARD, second_direction_bin, ti_style_points
 from radarbench.validation import point_cloud_coloradar as cr
 
@@ -49,7 +58,8 @@ def test_two_reflectors_in_one_cell_keep_their_own_heights():
 
 
 def test_refitting_is_what_makes_close_pairs_right():
-    """Two waves 0.3 apart in u (17 deg), random phases: without re-fitting the median height error is several times larger."""
+    """Two waves 0.3 apart in u (17 deg), random phases: without re-fitting the median height error is several times
+    larger."""
     wf = cr.waveform()
     p = np.asarray(wf.positions) / wf.wavelength
     rng = np.random.default_rng(0)
@@ -89,7 +99,7 @@ def test_noise_estimate_and_gamma_quantile():
     assert _gamma_quantile(1, 0.25) == pytest.approx(-math.log(0.75), rel=1e-9)
     rng = np.random.default_rng(0)
     p = np.sum(rng.exponential(2.0, (12, 4000, 5)), axis=0)
-    p[: 1500] += 1000.0  # a third of the Doppler axis is full of echoes
+    p[:1500] += 1000.0  # a third of the Doppler axis is full of echoes
     est = noise_per_range(p, 12)
     assert np.all(est > 1.9) and np.all(est < 2.4)
     p2 = np.sum(rng.exponential(2.0, (12, 4000, 5)), axis=0)
@@ -134,8 +144,10 @@ def _line(n):
     return rb.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, sample_rate=4e6, n_samples=128, n_chirps=64, n_rx=n)
 
 
-@pytest.mark.parametrize("n, sources, ok", [(1, 1, False), (2, 1, False), (2, 2, False), (3, 1, True), (4, 2, False),
-                                            (4, 1, True), (6, 2, True)])
+@pytest.mark.parametrize(
+    "n, sources, ok",
+    [(1, 1, False), (2, 1, False), (2, 2, False), (3, 1, True), (4, 2, False), (4, 1, True), (6, 2, True)],
+)
 def test_too_few_antennas_to_check_a_direction(n, sources, ok):
     wf = _line(n)
     raw = rb.simulate_frame(wf, [], rng=np.random.default_rng(0))
@@ -172,8 +184,10 @@ def test_second_direction_bin():
 def test_board_settings_limit_and_order():
     wf = cr.waveform()
     rng = np.random.default_rng(5)
-    items = [(float(r), float(v), float(a), 0.0, 35.0) for r, v, a in
-             zip(np.linspace(2, 12, 60), rng.uniform(-2, 2, 60), rng.uniform(-50, 50, 60))]
+    items = [
+        (float(r), float(v), float(a), 0.0, 35.0)
+        for r, v, a in zip(np.linspace(2, 12, 60), rng.uniform(-2, 2, 60), rng.uniform(-50, 50, 60))
+    ]
     raw = rb.simulate_frame(wf, _targets(items), rng=rng)
     from dataclasses import replace
 
@@ -186,8 +200,9 @@ def test_board_settings_limit_and_order():
 
 
 def test_two_checks_keep_a_faint_clean_echo_and_drop_noise():
-    """An echo about 14 dB over the noise per antenna (25 dB over all 12) fails the limit on the sum Q = 42 dB, though its antennas agree; two separate limits keep it,
-    in the right place. On noise alone they give almost nothing."""
+    """An echo about 14 dB over the noise per antenna (25 dB over all 12) fails the limit on the sum Q = 42 dB,
+    though its antennas agree; two separate limits keep it, in the right place. On noise alone they give almost
+    nothing."""
     wf = cr.waveform()
     r, v, az, el = 6.0, 0.8, 20.0, 15.0
     found = {"sum": 0, "two": 0}
@@ -195,9 +210,15 @@ def test_two_checks_keep_a_faint_clean_echo_and_drop_noise():
         raw = rb.simulate_frame(wf, _targets([(r, v, az, el, 14.0)]), rng=np.random.default_rng(seed))
         for name, s in (("sum", ONE_LIMIT), ("two", TWO_CHECKS)):
             c = points_3d(raw, wf, s).cloud
-            found[name] += bool(np.any((np.abs(c.range - r) < 0.1) & (np.abs(c.azimuth_deg - az) < 6) & (np.abs(c.elevation_deg - el) < 12)))
+            found[name] += bool(
+                np.any(
+                    (np.abs(c.range - r) < 0.1) & (np.abs(c.azimuth_deg - az) < 6) & (np.abs(c.elevation_deg - el) < 12)
+                )
+            )
     assert found["two"] >= 7 > 2 >= found["sum"], found
-    noise = sum(len(points_3d(rb.simulate_frame(wf, [], rng=np.random.default_rng(k)), wf, TWO_CHECKS).cloud) for k in range(5))
+    noise = sum(
+        len(points_3d(rb.simulate_frame(wf, [], rng=np.random.default_rng(k)), wf, TWO_CHECKS).cloud) for k in range(5)
+    )
     assert noise <= 2
     # changing another setting keeps the proven limits, and an extra limit on Q is obeyed as well
     assert (Points3DSettings(max_range=8.0).min_snr_db, Points3DSettings(max_range=8.0).min_fit_db) == (18.0, 6.5)

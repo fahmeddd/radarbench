@@ -197,8 +197,9 @@ def test_world_frame_tracking_range_radial_and_ground_velocity_vs_truth(mode):
 
 
 def test_scan_modulation_hits_and_beam_shape_loss():
-    from radarbench.waveforms import LFMPulse, Pulsed
     from scipy.special import erf
+
+    from radarbench.waveforms import LFMPulse, Pulsed
     wf = Pulsed(fc=9.4e9, pulse=LFMPulse(width=2e-6, bandwidth_hz=20e6), pri=500e-6, n_pulses=8, sample_rate=40e6)
     rpm, bw = 24.0, 2.0
     om = 360 * rpm / 60

@@ -13,8 +13,7 @@ import pytest
 
 import radarbench as orad
 from radarbench import registry
-from radarbench.bench import (SCENARIOS, ChainRun, FileSource, Scenario, compare, parse_chain_spec, run_chain,
-                           tolerances)
+from radarbench.bench import SCENARIOS, ChainRun, FileSource, Scenario, compare, parse_chain_spec, run_chain, tolerances
 
 
 @pytest.fixture
@@ -328,6 +327,7 @@ def test_matching_is_optimal_assignment():
     """C4: one-to-one matching maximises the number of explained targets, then
     minimises total distance (Hungarian), instead of greedy truth order."""
     from types import SimpleNamespace
+
     from radarbench.bench import score_frame
     det = lambda v: orad.Detection(10.0, v, 0.0, 20.0, 1.0, 0, 0)
     truth = [orad.Target(10.0, 1.0, label="A"), orad.Target(10.0, 1.4, label="B")]

@@ -5,7 +5,8 @@ import pytest
 
 import radarbench as orad
 from radarbench import ambiguity as amb
-from radarbench import angle, calibration, coffeecan as cc, sar
+from radarbench import angle, calibration, sar
+from radarbench import coffeecan as cc
 from radarbench.processing import get_window, mti_filter, mti_response_db
 
 

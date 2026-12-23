@@ -136,8 +136,8 @@ def fft_angle(x: np.ndarray, wf, n_fft: int = 64, window="rect"):
 
     Returns ``(angles_deg, power)`` restricted to physically valid angles. The elements may be numbered in
     any order: an FFT assumes sample n sits n steps to the right, so the channels are first put in order of
-    position (TI boards number theirs from right to left, which would otherwise mirror every angle). Any other layout raises ``ValueError``: an FFT would give a wrong angle.
-    """
+    position (TI boards number theirs from right to left, which would otherwise mirror every angle). Any other layout
+    raises ``ValueError``: an FFT would give a wrong angle. """
     from .processing import get_window
 
     x = np.asarray(x)

@@ -37,9 +37,9 @@ Writing an adapter::
 from __future__ import annotations
 
 import fnmatch
-import warnings
 import importlib
 import pkgutil
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterator

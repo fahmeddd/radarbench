@@ -34,9 +34,21 @@ from .geometry import Beam, Track, as_scatterers, extended_target, rail_track
 from .legacy import cross_range_resolution, image_db, simulate_rail_sar
 from .omegak import omega_k
 from .pfa import polar_format
-from .quality import (angular_resolution, cross_range_resolution_theory, grating_lobe_offsets, image_contrast,
-                      image_entropy, impulse_response, measure_irf, moving_target_shift, point_target_metrics,
-                      radial_cuts, radial_velocity_from_shift, range_resolution_theory, window_irf)
+from .quality import (
+                      angular_resolution,
+                      cross_range_resolution_theory,
+                      grating_lobe_offsets,
+                      image_contrast,
+                      image_entropy,
+                      impulse_response,
+                      measure_irf,
+                      moving_target_shift,
+                      point_target_metrics,
+                      radial_cuts,
+                      radial_velocity_from_shift,
+                      range_resolution_theory,
+                      window_irf,
+)
 from .scenes import IMAGE_FORMERS, SAR_SCENES, SARScene, form_image, load_coffeecan_sar
 from .simdata import simulate_sar
 

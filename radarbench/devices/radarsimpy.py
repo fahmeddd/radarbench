@@ -88,9 +88,9 @@ from typing import Any, Iterator, Sequence
 
 import numpy as np
 
-from . import Adapter, Frame, register_device
 from ..waveforms import FMCW, TDMMIMO, CWDoppler, PhaseCodedPulse, Pulsed, RectPulse
 from ..waveforms.base import Waveform
+from . import Adapter, Frame, register_device
 
 __all__ = ["DOCS", "CONVENTIONS", "radarsimpy_params", "waveform_from_radarsimpy", "from_radarsimpy",
            "to_radarsimpy_layout", "truth_from_radarsimpy", "check_convention", "rs_to_rb", "rb_to_rs",

@@ -188,7 +188,9 @@ def test_logpdf_matches_closed_form_and_handles_singular():
     ref = -0.5 * (y @ np.linalg.solve(S, y) + math.log(np.linalg.det(2 * math.pi * S)))
     assert port.logpdf(y, cov=S) == pytest.approx(ref, rel=1e-12)
     # rank 1 of 2: the pseudo-density on the line (scipy's allow_singular behaviour)
-    assert port.logpdf([1.0, 1.0], cov=[[1.0, 1.0], [1.0, 1.0]]) == pytest.approx(-0.5 * (math.log(2 * math.pi) + math.log(2) + 1.0))
+    assert port.logpdf([1.0, 1.0], cov=[[1.0, 1.0], [1.0, 1.0]]) == pytest.approx(
+        -0.5 * (math.log(2 * math.pi) + math.log(2) + 1.0)
+    )
 
 
 # ---------------------------------------------------------------------------- theory (bar section 2)

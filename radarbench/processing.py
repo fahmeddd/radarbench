@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import numpy as np
 
+
 def taylor_window(n: int, nbar: int = 4, sll_db: float = 35.0) -> np.ndarray:
     """Taylor window: near sidelobes held at about ``-sll_db``, falling off beyond.
 

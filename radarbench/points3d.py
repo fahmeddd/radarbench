@@ -35,12 +35,15 @@ The steps
    A strong cell whose antennas do not agree on any direction (several reflectors, or a sidelobe) has a large E and is
    dropped; a CFAR alone would keep it.
 
-Q adds two different questions, so a faint echo fails even if all antennas agree on it. That costs surfaces outdoors, where ground and plants
-echo weakly (docs/validation.md, section 19). The default settings (also named :data:`TWO_CHECKS`) ask the two questions separately: P/N at least 18 dB *and* P/E at least 6.5 dB. It was
-chosen on ten used recordings and then proven on twelve new ones (section 21); it is what :func:`points_3d` uses unless told otherwise.
+Q adds two different questions, so a faint echo fails even if all antennas agree on it. That costs surfaces outdoors,
+where ground and plants echo weakly (docs/validation.md, section 19). The default settings (also named
+:data:`TWO_CHECKS`) ask the two questions separately: P/N at least 18 dB *and* P/E at least 6.5 dB. It was chosen on
+ten used recordings and then proven on twelve new ones (section 21); it is what :func:`points_3d` uses unless told
+otherwise.
 
 Range and speed come from a parabola through the peak and its neighbours, not from the bin centre.
 """
+
 from __future__ import annotations
 
 import math
@@ -56,7 +59,8 @@ from .ti_style import LogCFAR, log_cfar_1d
 
 @dataclass(frozen=True)
 class Points3DSettings:
-    """Settings of :func:`points_3d`. The defaults are the proven ones (docs/validation.md, section 21). Every limit that is not None must be met."""
+    """Settings of :func:`points_3d`. The defaults are the proven ones (docs/validation.md, section 21). Every limit
+    that is not None must be met."""
 
     range_window: str = "blackman"
     doppler_window: str = "hann"
@@ -75,7 +79,8 @@ class Points3DSettings:
 
 #: The defaults: separate limits on strength and agreement.
 TWO_CHECKS = Points3DSettings()
-#: The settings of rounds 1 and 2: one limit on the sum Q. Fewer unsupported points, but finds too few surfaces outdoors (section 19).
+#: The settings of rounds 1 and 2: one limit on the sum Q. Fewer unsupported points, but finds too few surfaces outdoors
+#: (section 19).
 ONE_LIMIT = Points3DSettings(min_snr_db=None, min_fit_db=None, min_quality_db=42.0)
 
 
@@ -91,21 +96,25 @@ class Points3DResult:
 
 
 def _check_enough_antennas(wf, max_sources: int) -> None:
-    """Step 4 needs numbers left over after the fit. M antennas give 2 M real numbers; each wave uses up 2 for its complex
-    amplitude and 1 per measured angle. At least as many must be left as were used, i.e. ``M >= max_sources (2 + angles)``.
-    With fewer the fit explains almost anything: with 2 antennas, 58 % (one wave) and 94 % (two waves) of cells filled with
-    random values, which come from no direction at all, still reach Q = 42 dB (30 dB of signal per antenna).
+    """Step 4 needs numbers left over after the fit. M antennas give 2 M real numbers; each wave uses up 2 for its
+    complex amplitude and 1 per measured angle. At least as many must be left as were used, i.e. ``M >= max_sources
+    (2 + angles)``. With fewer the fit explains almost anything: with 2 antennas, 58 % (one wave) and 94 % (two
+    waves) of cells filled with random values, which come from no direction at all, still reach Q = 42 dB (30 dB of
+    signal per antenna).
 
-    This is the least that works, not a recommendation. With the default limits such cells still pass in about 31 % of cases with 3 antennas and one wave, 16 % with 6 antennas
-    and two waves, and 0.1 % with the 12 antennas the evidence was made with."""
+    This is the least that works, not a recommendation. With the default limits such cells still pass in about 31 %
+    of cases with 3 antennas and one wave, 16 % with 6 antennas and two waves, and 0.1 % with the 12 antennas the
+    evidence was made with."""
     p = np.unique(np.round(np.asarray(wf.positions, float) / wf.wavelength, 6), axis=0)
     angles = int(np.ptp(p[:, 0]) > 1e-6) + int(np.ptp(p[:, 1]) > 1e-6)
     need = max(3, max_sources * (2 + angles))
     if len(p) < need:
         hint = "; max_sources=1 needs fewer" if max_sources > 1 and len(p) >= max(3, 2 + angles) else ""
-        raise ValueError(f"points_3d with max_sources={max_sources} needs at least {need} (virtual) antennas at different "
-                         f"places, got {len(p)}: with fewer it cannot check whether the antennas agree on a "
-                         f"direction{hint}. RadarPipeline works with any number")
+        raise ValueError(
+            f"points_3d with max_sources={max_sources} needs at least {need} (virtual) antennas at different "
+            f"places, got {len(p)}: with fewer it cannot check whether the antennas agree on a "
+            f"direction{hint}. RadarPipeline works with any number"
+        )
 
 
 class _Array:
@@ -123,10 +132,11 @@ class _Array:
         # directions repeat every 1 / spacing in u and w: search one period at most, and |u|, |w| <= 0.99
         self.lim = [min(0.99, 0.5 / step(self.p[:, i])) if np.isfinite(step(self.p[:, i])) else 0.0 for i in (0, 1)]
         self.h = [0.25 / max(np.ptp(self.p[:, i]) + 0.5, 1.0) for i in (0, 1)]  # a quarter of a beamwidth
-        axes = [np.linspace(-m, m, max(2, 2 * math.ceil(m / h) + 1)) if m else np.zeros(1)
-                for m, h in zip(self.lim, self.h)]
+        axes = [
+            np.linspace(-m, m, max(2, 2 * math.ceil(m / h) + 1)) if m else np.zeros(1) for m, h in zip(self.lim, self.h)
+        ]
         u, w = (g.ravel() for g in np.meshgrid(*axes, indexing="ij"))
-        ok = u ** 2 + w ** 2 <= 0.98
+        ok = u**2 + w**2 <= 0.98
         self.u, self.w = u[ok], w[ok]
         self.grid = self.steer(self.u, self.w)
 
@@ -155,8 +165,16 @@ class _Array:
         return d[0], d[1], np.sum(x * self.steer(*d).conj(), axis=1) / x.shape[1]
 
 
-def relax_directions(x: np.ndarray, wf, noise, max_sources: int = 2, min_share: float = 0.1, min_snr: float = 12.0,
-                     n_refits: int = 4, _array=None):
+def relax_directions(
+    x: np.ndarray,
+    wf,
+    noise,
+    max_sources: int = 2,
+    min_share: float = 0.1,
+    min_snr: float = 12.0,
+    n_refits: int = 4,
+    _array=None,
+):
     """RELAX per snapshot: up to ``max_sources`` plane waves in every row of ``x`` (n, antennas).
 
     ``noise`` is the noise power per antenna, one value per row. A wave counts if its power ``M |a|^2`` is at least
@@ -190,7 +208,9 @@ def relax_directions(x: np.ndarray, wf, noise, max_sources: int = 2, min_share: 
         if k and len(live):
             for _ in range(n_refits):
                 for j in range(k + 1):
-                    u[live, j], w[live, j], a[live, j] = arr.strongest(without(live, [i for i in range(k + 1) if i != j]))
+                    u[live, j], w[live, j], a[live, j] = arr.strongest(
+                        without(live, [i for i in range(k + 1) if i != j])
+                    )
     left = x.copy()
     for j in range(max_sources):
         left -= (a[:, j] * on[:, j])[:, None] * arr.steer(u[:, j], w[:, j])
@@ -225,15 +245,17 @@ def _parabola(lo, mid, hi):
     return np.where(curve < 0, np.clip(0.5 * (lo - hi) / np.where(curve == 0, 1.0, curve), -0.5, 0.5), 0.0)
 
 
-def points_3d(raw: np.ndarray, wf, settings: Points3DSettings | None = None, t: float = 0.0,
-              frame: int = 0) -> Points3DResult:
-    """Raw samples of one frame ``(n_rx, n_chirps, n_samples)`` -> a 3-D point cloud (see the module's notes). ``settings`` defaults to
+def points_3d(
+    raw: np.ndarray, wf, settings: Points3DSettings | None = None, t: float = 0.0, frame: int = 0
+) -> Points3DResult:
+    """Raw samples of one frame ``(n_rx, n_chirps, n_samples)`` -> a 3-D point cloud (see the module's notes).
+    ``settings`` defaults to
     :data:`TWO_CHECKS`.
 
     ``wf`` is an :class:`~radarbench.FMCW` or :class:`~radarbench.TDMMIMO` waveform. Without a raised antenna every
-    point has z = 0. Samples that are not finite, or too few antennas for step 4 (12 are plenty; a horizontal line needs 6,
-    or 3 with ``max_sources=1``), raise a ``ValueError``. ``snr_db`` is a point's power over the noise after both FFTs and the sum over antennas.
-    """
+    point has z = 0. Samples that are not finite, or too few antennas for step 4 (12 are plenty; a horizontal line
+    needs 6, or 3 with ``max_sources=1``), raise a ``ValueError``. ``snr_db`` is a point's power over the noise after
+    both FFTs and the sum over antennas. """
     s = settings or TWO_CHECKS
     raw = np.asarray(raw)
     if raw.shape != wf.raw_shape:
@@ -266,8 +288,7 @@ def points_3d(raw: np.ndarray, wf, settings: Points3DSettings | None = None, t: 
     d, r = np.nonzero(hits)
     if not len(d):
         return Points3DResult(PointCloud(), [], np.zeros(0), np.zeros(0, int), noise)
-    u, w, a, on, left = relax_directions(rd[:, d, r].T, wf, noise[r], s.max_sources, s.min_share,
-                                         n_refits=s.n_refits)
+    u, w, a, on, left = relax_directions(rd[:, d, r].T, wf, noise[r], s.max_sources, s.min_share, n_refits=s.n_refits)
     p = m * np.abs(a) ** 2
     snr = 10 * np.log10(np.maximum(p, 1e-300) / noise[r][:, None])
     quality = snr + 10 * np.log10(np.maximum(p, 1e-300) / np.maximum(left, 1e-12 * power[d, r])[:, None])
@@ -282,7 +303,18 @@ def points_3d(raw: np.ndarray, wf, settings: Points3DSettings | None = None, t: 
     chirp = getattr(wf, "base", wf)  # range-Doppler coupling, as in RadarPipeline
     if hasattr(chirp, "slope"):
         rng = rng - v * chirp.centre_frequency / chirp.slope * (-1 if getattr(chirp, "chirps_reversed", False) else 1)
-    y = np.sqrt(np.maximum(1 - u ** 2 - w ** 2, 0.0))
-    dets = [Detection(float(rng[c]), float(v[c]), math.degrees(math.atan2(u[c, k], y[c, k])), float(snr[c, k]),
-                      float(p[c, k]), int(r[c]), int(d[c]), math.degrees(math.asin(w[c, k]))) for c, k in zip(i, j)]
+    y = np.sqrt(np.maximum(1 - u**2 - w**2, 0.0))
+    dets = [
+        Detection(
+            float(rng[c]),
+            float(v[c]),
+            math.degrees(math.atan2(u[c, k], y[c, k])),
+            float(snr[c, k]),
+            float(p[c, k]),
+            int(r[c]),
+            int(d[c]),
+            math.degrees(math.asin(w[c, k])),
+        )
+        for c, k in zip(i, j)
+    ]
     return Points3DResult(PointCloud.from_detections(dets, t, frame), dets, quality[i, j], on.sum(axis=1)[i], noise)

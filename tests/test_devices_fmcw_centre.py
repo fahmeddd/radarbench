@@ -32,10 +32,10 @@ import math
 import numpy as np
 import pytest
 
-from radarbench.devices import open_recording
 from radarbench.devices import adi_phaser as P
 from radarbench.devices import infineon as I
 from radarbench.devices import native as N
+from radarbench.devices import open_recording
 from radarbench.devices import sigmf as S
 from radarbench.devices import ti_mmwave as ti
 from radarbench.pipeline import PipelineSettings, RadarPipeline

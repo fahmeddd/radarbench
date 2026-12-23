@@ -31,7 +31,7 @@ from radarbench.multipath import (
     roughness_factor,
     two_ray_geometry,
 )
-from radarbench.waveforms import PMCW, CWDoppler, LFMPulse, Pulsed, SteppedFrequency, TDMMIMO, codes
+from radarbench.waveforms import PMCW, TDMMIMO, CWDoppler, LFMPulse, Pulsed, SteppedFrequency, codes
 from radarbench.waveforms.base import C, ura
 
 NO_NOTCH = rb.PipelineSettings(static_clutter_removal=False)

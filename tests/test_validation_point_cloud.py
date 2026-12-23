@@ -3,9 +3,8 @@
 
 Needs the Gao et al. recordings under ``RADARBENCH_DATA_DIR``. The quick tests use the shortest held-out
 recordings; ``RADARBENCH_RUN_LONG=1`` re-runs all held-out and exam recordings (about half an hour) and checks
-``tests/evidence/point_cloud/results.json``. The reference is OpenRadar when ``RADARBENCH_OPENRADAR_DIR`` names a clone, else
-RadarBench's own version of the same chain, which gives the same points.
-"""
+``tests/evidence/point_cloud/results.json``. The reference is OpenRadar when ``RADARBENCH_OPENRADAR_DIR`` names a
+clone, else RadarBench's own version of the same chain, which gives the same points. """
 from __future__ import annotations
 
 import json
@@ -40,8 +39,8 @@ def _chains():
 @pytest.mark.realdata
 def test_short_held_out_recordings():
     """bm1s007 and cm1s014: both chains find the object far above chance and agree with the camera's range rate (no
-    chance level for speed here: in clips this short the "other" frame shows the same motion); RadarBench gives several times more points; most TI-style points have a partner
-    in RadarBench's, few the other way round."""
+    chance level for speed here: in clips this short the "other" frame shows the same motion); RadarBench gives
+    several times more points; most TI-style points have a partner in RadarBench's, few the other way round."""
     names = ("2019_05_09_bm1s007", "2019_05_29_cm1s014")
     _need(*names)
     col = [pc.collect(n, _chains()) for n in names]
@@ -92,7 +91,9 @@ def test_live_openradar_on_recorded_frames():
         pytest.skip("needs a clone of OpenRadar (RADARBENCH_OPENRADAR_DIR)")
     from radarbench.ti_style import ti_style_points
 
-    tol = json.loads((Path(__file__).parent / "evidence/point_cloud/bar.json").read_text())["a_deterministic_stages"]["tolerances"]
+    tol = json.loads((Path(__file__).parent / "evidence/point_cloud/bar.json").read_text())["a_deterministic_stages"][
+        "tolerances"
+    ]
     op, wf = pc.load_openradar(), gao.waveform()
     for name in ("2019_04_09_pms1000", "2019_04_30_mlms001"):
         (path,) = _need(name)

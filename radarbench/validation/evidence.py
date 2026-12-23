@@ -1,7 +1,8 @@
 """Pass marks and results: where they live, and how a score is held against them.
 
-Every real-data claim has a folder ``tests/evidence/<topic>/`` with a *bar* (the pass marks, committed before the recordings were scored) and the stored
-results; ``tests/evidence/README.md`` explains the files. They are part of the repository, not of the installed package, so these functions need a source checkout.
+Every real-data claim has a folder ``tests/evidence/<topic>/`` with a *bar* (the pass marks, committed before the
+recordings were scored) and the stored results; ``tests/evidence/README.md`` explains the files. They are part of the
+repository, not of the installed package, so these functions need a source checkout.
 
 >>> v = Verdict()
 >>> v.at_least("objects named correctly", 0.81, 0.70)
@@ -9,6 +10,7 @@ results; ``tests/evidence/README.md`` explains the files. They are part of the r
 >>> v.missed
 [('speed error, m/s', False, 0.06, 0.05)]
 """
+
 from __future__ import annotations
 
 import json
@@ -34,7 +36,9 @@ class Verdict:
 
     def at_least(self, name: str, measured: float, limit: float, strict: bool = False) -> None:
         """``strict``: the limit itself does not pass."""
-        self.rules.append((name, bool(measured > limit if strict else measured >= limit), float(measured), float(limit)))
+        self.rules.append(
+            (name, bool(measured > limit if strict else measured >= limit), float(measured), float(limit))
+        )
 
     def at_most(self, name: str, measured: float, limit: float) -> None:
         self.rules.append((name, bool(measured <= limit), float(measured), float(limit)))

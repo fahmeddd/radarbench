@@ -1,4 +1,5 @@
 """Reading ColoRadar: raw samples, the board's own points, lidar, poses, and how the radar sits on the rig."""
+
 from __future__ import annotations
 
 import math
@@ -14,9 +15,20 @@ from ...waveforms.base import C
 from ..evidence import load
 
 #: ``calib/single_chip/waveform_cfg.txt`` and ``antenna_cfg.txt`` of the dataset.
-CHIRP = {"start_hz": 77.0e9, "slope": 100e12, "adc_start_s": 7e-6, "ramp_end_s": 20e-6, "idle_s": 110e-6,
-         "sample_rate": 10.666e6, "samples": 128, "loops": 128, "rx": 4, "tx": 3, "design_hz": 76.8e9}
-BOARD_LAG = 2           # board cloud = the one nearest in time to the samples' stamp, plus this many frames
+CHIRP = {
+    "start_hz": 77.0e9,
+    "slope": 100e12,
+    "adc_start_s": 7e-6,
+    "ramp_end_s": 20e-6,
+    "idle_s": 110e-6,
+    "sample_rate": 10.666e6,
+    "samples": 128,
+    "loops": 128,
+    "rx": 4,
+    "tx": 3,
+    "design_hz": 76.8e9,
+}
+BOARD_LAG = 2  # board cloud = the one nearest in time to the samples' stamp, plus this many frames
 SPLIT_FILE = "tests/evidence/points3d/split.json"
 
 
@@ -31,7 +43,7 @@ class Alignment:
     roll_deg: float = 0.0
 
 
-LEVEL_DEG = 9.0         # elevation, in the radar's axes, of a level direction straight ahead (= the pitch below)
+LEVEL_DEG = 9.0  # elevation, in the radar's axes, of a level direction straight ahead (= the pitch below)
 ALIGNMENT = Alignment(0.11, -7.5, 9.0, 0.0)
 
 
@@ -46,10 +58,18 @@ def waveform(reverse: bool = True):
     c = CHIRP
     d = C / c["design_hz"] / 2
     ramp = c["ramp_end_s"] - c["adc_start_s"]
-    base = FMCW(fc=c["start_hz"] + c["slope"] * c["adc_start_s"], bandwidth=c["slope"] * ramp, chirp_duration=ramp,
-                sample_rate=c["sample_rate"], n_samples=c["samples"], n_chirps=c["tx"] * c["loops"], n_rx=c["rx"],
-                idle_time=c["idle_s"] + c["adc_start_s"], rx_positions=tuple((i * d, 0.0) for i in range(4)),
-                chirps_reversed=reverse)
+    base = FMCW(
+        fc=c["start_hz"] + c["slope"] * c["adc_start_s"],
+        bandwidth=c["slope"] * ramp,
+        chirp_duration=ramp,
+        sample_rate=c["sample_rate"],
+        n_samples=c["samples"],
+        n_chirps=c["tx"] * c["loops"],
+        n_rx=c["rx"],
+        idle_time=c["idle_s"] + c["adc_start_s"],
+        rx_positions=tuple((i * d, 0.0) for i in range(4)),
+        chirps_reversed=reverse,
+    )
     tx = ((0.0, 0.0), (4 * d, 0.0), (2 * d, -d))
     return TDMMIMO(base=base, tx_positions=tx[::-1] if reverse else tx)
 
@@ -211,10 +231,13 @@ def cut_copy(source, folder, rule: dict | None = None) -> Path:
     the dataset's own zip; the copy has the same file names, so :class:`Recording` reads either."""
     rec = Recording(source, calib=Path(source).parent, rule=rule)
     keep = {f"single_chip/adc_samples/data/frame_{k}.bin" for _, k in rec.frames}
-    keep |= {f"single_chip/pointclouds/data/radar_pointcloud_{rec.board_index(k, lag)}.bin"
-             for _, k in rec.frames for lag in range(5)}
+    keep |= {
+        f"single_chip/pointclouds/data/radar_pointcloud_{rec.board_index(k, lag)}.bin"
+        for _, k in rec.frames
+        for lag in range(5)
+    }
     keep |= {f"lidar/pointclouds/lidar_pointcloud_{rec.scan_index(k)}.bin" for _, k in rec.frames}
-    keep |= {n[len(rec.seq) + 1:] for n in rec._names if n.endswith(".txt") and "cascade" not in n}
+    keep |= {n[len(rec.seq) + 1 :] for n in rec._names if n.endswith(".txt") and "cascade" not in n}
     out = Path(folder) / f"{rec.seq}.zip"
     if out.resolve() == Path(source).resolve():
         raise ValueError("the copy would overwrite the original")

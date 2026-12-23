@@ -114,11 +114,18 @@ def calibration(smp, floors: dict | None = None, seed: int = 0) -> dict:
         z = e / sd
         med = {o: float(np.median(e[obj == o])) for o in np.unique(obj)}
         zd = (e - np.array([med[o] for o in obj])) / sd
-        out[q] = {"n": int(len(z)), "objects": int(len(set(obj))), "rms": _rms(z), "rms_ci": cluster_ci(z, obj, stat=_rms, seed=seed),
-                  "within_2": float(np.mean(np.abs(z) <= 2)),
-                  "within_2_ci": cluster_ci(z, obj, stat=lambda v: float(np.mean(np.abs(v) <= 2)), seed=seed),
-                  "rms_debiased": _rms(zd), "median_std": float(np.median(sd)),
-                  "median_abs_error": float(np.median(np.abs(e))), "rms_error": _rms(e)}
+        out[q] = {
+            "n": int(len(z)),
+            "objects": int(len(set(obj))),
+            "rms": _rms(z),
+            "rms_ci": cluster_ci(z, obj, stat=_rms, seed=seed),
+            "within_2": float(np.mean(np.abs(z) <= 2)),
+            "within_2_ci": cluster_ci(z, obj, stat=lambda v: float(np.mean(np.abs(v) <= 2)), seed=seed),
+            "rms_debiased": _rms(zd),
+            "median_std": float(np.median(sd)),
+            "median_abs_error": float(np.median(np.abs(e))),
+            "rms_error": _rms(e),
+        }
     return out
 
 

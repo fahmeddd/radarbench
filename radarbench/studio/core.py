@@ -928,6 +928,7 @@ def doppler_sign_support(kind: str, device: str | None = None) -> tuple[bool, st
             return True, "applies once the device is known (auto-detected from the file name)"
         try:
             import inspect
+
             from .. import devices
             adapter = devices.get_device(device)
             if "doppler_sign" in inspect.signature(adapter.open).parameters:
@@ -1056,8 +1057,7 @@ def export_scenario(name: str, path, n_frames: int | None = None) -> int:
     Useful to share exactly the data a comparison ran on, or to try the
     recording-reading path with known answers. Returns the number of frames.
     """
-    from ..devices import Frame
-    from ..devices import native
+    from ..devices import Frame, native
     sc = get_scenario(name, n_frames)
     frames, truth = [], []
     for t, raw, _, all_truth in sc.frames_full():
@@ -1844,6 +1844,7 @@ def _resolve_sar(method: str):
 def form_sar_image(scene, spec: SARSpec):
     """``(complex image, milliseconds)`` for one chain. Plugins get the same ``(raw, ctx)`` call."""
     import time
+
     from .. import sar
     fn = _resolve_sar(spec.method)
     t0 = time.perf_counter()

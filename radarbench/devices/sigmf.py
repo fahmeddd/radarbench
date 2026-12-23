@@ -287,8 +287,17 @@ def waveform_to_dict(wf) -> dict:
 
 def waveform_from_dict(d: dict):
     """Rebuild a waveform from :func:`waveform_to_dict` output."""
-    from ..waveforms import PMCW, FMCW, CWDoppler, LFMPulse, NLFMPulse, PhaseCodedPulse, Pulsed, RectPulse
-    from ..waveforms import SteppedFrequency
+    from ..waveforms import (
+        FMCW,
+        PMCW,
+        CWDoppler,
+        LFMPulse,
+        NLFMPulse,
+        PhaseCodedPulse,
+        Pulsed,
+        RectPulse,
+        SteppedFrequency,
+    )
 
     d = dict(d)
     fam = d.pop("family")

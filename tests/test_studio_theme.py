@@ -19,7 +19,8 @@ def qapp():
 
 @pytest.fixture
 def win(qapp, tmp_path):
-    from radarbench.studio import app as studio_app, theme
+    from radarbench.studio import app as studio_app
+    from radarbench.studio import theme
     w = studio_app.build_window(plugin_dir=tmp_path)
     yield w
     w.apply_theme("modern", remember=False)  # theme tokens are module-wide: leave them as found
@@ -51,6 +52,7 @@ def test_apple2_is_square_and_green_modern_is_rounded():
 
 def test_switching_live_restyles_the_window(win, qapp):
     from PySide6 import QtCore, QtGui
+
     from radarbench.studio import theme
     assert win.title_lab.text() == "RadarBench Studio"
     assert not win.scanlines.isVisible()
@@ -149,6 +151,7 @@ def test_window_fits_common_screens(win, qapp, size):
 
 def test_better_cells_use_the_current_theme(win, qapp):
     from PySide6 import QtGui, QtWidgets
+
     from radarbench.studio import theme
     it = QtWidgets.QTableWidgetItem("1.0")
     it.setBackground(QtGui.QColor(theme.GOOD_BG))

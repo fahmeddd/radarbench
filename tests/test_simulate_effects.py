@@ -13,8 +13,7 @@ import pytest
 import radarbench as rb
 from radarbench import simulate as S
 from radarbench.simulate import Scatterers, Target, simulate_frame
-from radarbench.waveforms import (PMCW, TDMMIMO, CWDoppler, LFMPulse, Pulsed, SteppedFrequency, codes,
-                                  ura)
+from radarbench.waveforms import PMCW, TDMMIMO, CWDoppler, LFMPulse, Pulsed, SteppedFrequency, codes, ura
 
 WAVEFORMS = {
     "fmcw": (rb.FMCW(77e9, 1e9, 40e-6, 10e6, 64, 32, n_rx=2), 30.0, 5.0),

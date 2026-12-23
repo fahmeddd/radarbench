@@ -36,7 +36,8 @@ processing raw data (mmWave SDK 2.x/3.x, xWR14xx/16xx/18xx/68xx):
     Complex sampling sees beat frequencies 0..fs; real sampling only 0..fs/2.
 ``adcbufCfg <subFrameIdx> <fmt 0=complex,1=real> <IQswap> <chanInterleave> <chirpThreshold>``
     How samples are laid out in the chip's buffer (SDK 1.x had no subFrameIdx).
-``profileCfg <id> <startFreq GHz> <idleTime us> <adcStartTime us> <rampEndTime us> <txPower> <txPhase> <slope MHz/us> <txStartTime us> <numAdcSamples> <sampleRate ksps> <hpf1> <hpf2> <rxGain>``
+``profileCfg <id> <startFreq GHz> <idleTime us> <adcStartTime us> <rampEndTime us> <txPower> <txPhase> <slope MHz/us>
+<txStartTime us> <numAdcSamples> <sampleRate ksps> <hpf1> <hpf2> <rxGain>``
     The chirp itself. Timeline of one chirp period::
 
         |<- idle ->|<-------------- rampEndTime -------------->|

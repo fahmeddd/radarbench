@@ -917,7 +917,7 @@ _VERIFIED_EVIDENCE = {
 def device_entries() -> list[Maturity]:
     """One entry per registered device reader: alpha until ``hardware_verified`` is True (a real file
     from that radar has been read and a known target found at the right range and velocity)."""
-    from .devices import list_devices, get_device
+    from .devices import get_device, list_devices
     out = []
     for item in list_devices():
         name = item[0] if isinstance(item, tuple) else item

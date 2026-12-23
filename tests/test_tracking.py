@@ -11,8 +11,22 @@ import pytest
 
 import radarbench as orad
 from radarbench.detection import Detection
-from radarbench.tracking import (IMM, AlphaBetaFilter, ConstantTurn, ConstantVelocity, Tracker, TrackScorer,
-                              TruthPoint, chi2_cdf, chi2_interval, chi2_ppf, gate_volume, gospa, nees, ospa)
+from radarbench.tracking import (
+    IMM,
+    AlphaBetaFilter,
+    ConstantTurn,
+    ConstantVelocity,
+    Tracker,
+    TrackScorer,
+    TruthPoint,
+    chi2_cdf,
+    chi2_interval,
+    chi2_ppf,
+    gate_volume,
+    gospa,
+    nees,
+    ospa,
+)
 
 DT = 0.1
 

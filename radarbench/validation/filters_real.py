@@ -343,7 +343,12 @@ def score(samples: list[dict], seed: int = 0) -> dict:
         chance = _errors(ss, shift=True)
         objs = np.array([r[0] for r in rows])
         res = {"samples": len(rows), "objects": int(len(set(objs)))}
-        for j, key in ((1, "position_error"), (2, "radial_velocity_error"), (3, "velocity_2d_error"), (4, "radial_velocity_bias")):
+        for j, key in (
+            (1, "position_error"),
+            (2, "radial_velocity_error"),
+            (3, "velocity_2d_error"),
+            (4, "radial_velocity_bias"),
+        ):
             v = np.array([r[j] for r in rows], float)
             ok = np.isfinite(v)
             if not ok.any():

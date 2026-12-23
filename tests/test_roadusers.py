@@ -1,5 +1,6 @@
 """Road users (radarbench.roadusers): the steps on made-up points with known answers, and the evidence on RadarScenes
 (docs/validation.md, section 20; bar in ``tests/evidence/roadusers/bar.json``)."""
+
 from __future__ import annotations
 
 import json
@@ -18,7 +19,8 @@ HERE = Path(__file__).parent
 
 
 def scene(seed=0, seconds=4.0):
-    """A car (8 points, 10 m/s away along y) and a walker (2 points, 1.4 m/s across the view at 45 deg), 5 scans a window, and wind-blown clutter."""
+    """A car (8 points, 10 m/s away along y) and a walker (2 points, 1.4 m/s across the view at 45 deg), 5 scans a
+    window, and wind-blown clutter."""
     r = np.random.default_rng(seed)
     out = {k: [] for k in ru.COLUMNS}
     lab = []
@@ -26,8 +28,19 @@ def scene(seed=0, seconds=4.0):
         for x0, y0, vx, vy, n, spread, rcs, c in ((0, 20, 0, 10, 8, 1.0, 10, 0), (15, 15, -1.4, 0, 2, 0.2, -8, 3)):
             x, y = x0 + vx * t + r.normal(0, spread / 2, n), y0 + vy * t + r.normal(0, spread / 2, n)
             b = np.arctan2(y, x)
-            for k, v in zip(ru.COLUMNS, (np.full(n, t), np.ones(n), np.hypot(x, y), b, r.normal(rcs, 1, n),
-                                         vx * np.cos(b) + vy * np.sin(b), x, y)):
+            for k, v in zip(
+                ru.COLUMNS,
+                (
+                    np.full(n, t),
+                    np.ones(n),
+                    np.hypot(x, y),
+                    b,
+                    r.normal(rcs, 1, n),
+                    vx * np.cos(b) + vy * np.sin(b),
+                    x,
+                    y,
+                ),
+            ):
                 out[k].append(v)
             lab += [c] * n
         x, y = r.uniform(-40, 40), r.uniform(5, 60)
@@ -125,15 +138,19 @@ def _recordings():
     train = [s for s, v in seqs.items() if v["category"] == "train"]
     exam = [s for s, v in seqs.items() if v["category"] != "train"]
     if len(train) != 130 or not all(path(s).is_file() for s in train + exam):
-        pytest.skip("needs all 158 RadarScenes recordings (radar_data.h5, or reduced .npz files in radarscenes_moving/)")
+        pytest.skip(
+            "needs all 158 RadarScenes recordings (radar_data.h5, or reduced .npz files in radarscenes_moving/)"
+        )
     return train, exam, sensors, path
 
 
 @pytest.mark.realdata
-@pytest.mark.skipif(os.environ.get("RADARBENCH_RUN_LONG") != "1", reason="set RADARBENCH_RUN_LONG=1 (about an hour, 6 GB of memory)")
+@pytest.mark.skipif(
+    os.environ.get("RADARBENCH_RUN_LONG") != "1", reason="set RADARBENCH_RUN_LONG=1 (about an hour, 6 GB of memory)"
+)
 def test_train_on_130_and_score_the_28():
-    """Trains the classifier from nothing on the 130 training recordings and scores the 28 others: the stored numbers, within 0.02 (the trees differ
-    a little from one LightGBM version to the next)."""
+    """Trains the classifier from nothing on the 130 training recordings and scores the 28 others: the stored
+    numbers, within 0.02 (the trees differ a little from one LightGBM version to the next)."""
     pytest.importorskip("lightgbm")
     train, exam, sensors, path = _recordings()
     prepared, labels = [], []
@@ -147,7 +164,10 @@ def test_train_on_130_and_score_the_28():
     for s in exam:
         d = rs.load(path(s))
         scored[s] = rs.score_recording(d, m.predict(rs.points(d, sensors)), sensors)
-    got, want = rs.summary(scored, n_boot=200), json.loads((HERE / "evidence/roadusers/results.json").read_text())["exam"]
+    got, want = (
+        rs.summary(scored, n_boot=200),
+        json.loads((HERE / "evidence/roadusers/results.json").read_text())["exam"],
+    )
     assert got["objects"] == want["objects"] and got["points"] == want["points"]
     assert got["macro_f1"]["value"] == pytest.approx(want["macro_f1"]["value"], abs=0.02)
     assert got["f1"]["value"] == pytest.approx(want["f1"]["value"], abs=0.04)

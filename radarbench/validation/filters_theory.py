@@ -22,7 +22,6 @@ from .. import filters_filterpy as port
 from .. import tracking as trk
 from .filters_ports import SIGMA_RADAR, _ekf, _start, ct_F, ct_fx, cv_F, model_Q, radar_hx, radar_residual
 
-
 # ---------------------------------------------------------------------------------------- alpha-beta
 
 def steady_state_gains(lam: float, T: float, sigma_w: float = 1.0, max_iter: int = 200000) -> tuple[float, float]:

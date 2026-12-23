@@ -1,4 +1,6 @@
-"""Moving radars and the radar's own speed on real recordings (docs/validation.md, section 22; bars ``tests/evidence/moving_radar/bar*.json`` and ``tests/evidence/moving_radar/egomotion_bar.json``)."""
+"""Moving radars and the radar's own speed on real recordings (docs/validation.md, section 22; bars
+``tests/evidence/moving_radar/bar*.json`` and ``tests/evidence/moving_radar/egomotion_bar.json``)."""
+
 from __future__ import annotations
 
 import json
@@ -17,7 +19,12 @@ def test_the_verdicts_follow_from_the_stored_scores():
     """No data needed. First bar: platform missed one rule on held-out. Everything later passed."""
     first, second, exam = (RESULTS[k]["scores"] for k in ("held_out_1", "held_out_2", "exam"))
     assert [v[0] for v in mr.judge(first["platform"], "platform") if not v[1]] == ["car: |speed error| median, high"]
-    for scores, bar, n in ((first["ego"], "ego", 20), (second["platform"], "platform2", 12), (exam["platform"], "platform2", 26), (exam["ego"], "ego", 20)):
+    for scores, bar, n in (
+        (first["ego"], "ego", 20),
+        (second["platform"], "platform2", 12),
+        (exam["platform"], "platform2", 26),
+        (exam["ego"], "ego", 20),
+    ):
         got = mr.judge(scores, bar)
         assert len(got) == n and all(v[1] for v in got), [v for v in got if not v[1]]
 
@@ -25,12 +32,15 @@ def test_the_verdicts_follow_from_the_stored_scores():
 def test_the_second_bar_changes_only_the_cars_speed_limit():
     one, two = mr.bar("platform")["rules"], mr.bar("platform2")["rules"]
     assert one["rig"] == two["rig"]
-    assert {k: v for k, v in one["car"].items() if k not in ("error_high", "error_each")} == {k: v for k, v in two["car"].items() if not k.startswith("relative")}
+    assert {k: v for k, v in one["car"].items() if k not in ("error_high", "error_each")} == {
+        k: v for k, v in two["car"].items() if not k.startswith("relative")
+    }
     assert mr.bar("platform")["split"]["exam"] == mr.bar("platform2")["split"]["exam"]
 
 
 def _made_up_drive(seconds=40.0):
-    """A car that weaves at 8 m/s, its odometry rounded like the real one and 0.12 s late, and posts seen by two radars."""
+    """A car that weaves at 8 m/s, its odometry rounded like the real one and 0.12 s late, and posts seen by two
+    radars."""
     rng = np.random.default_rng(0)
     t = np.arange(0, seconds, 0.01)
     yaw = 0.4 * np.sin(0.35 * t)
@@ -50,13 +60,34 @@ def _made_up_drive(seconds=40.0):
         c, s = np.cos(yaw[i2]), np.sin(yaw[i2])
         px, py = m["x"] + r * u[:, 0], m["y"] + r * u[:, 1]
         scenes.append((round(t[i] * 1e6), sid, len(rows) * k, (len(rows) + 1) * k))
-        rows.append((np.full(k, round(t[i] * 1e6)), np.full(k, sid), r, az, -u @ v + rng.normal(0, 0.02, k), rng.normal(0, 0.02, k), x[i2] + c * px - s * py, y[i2] + s * px + c * py,
-                     np.full(k, 11)))
+        rows.append(
+            (
+                np.full(k, round(t[i] * 1e6)),
+                np.full(k, sid),
+                r,
+                az,
+                -u @ v + rng.normal(0, 0.02, k),
+                rng.normal(0, 0.02, k),
+                x[i2] + c * px - s * py,
+                y[i2] + s * px + c * py,
+                np.full(k, 11),
+            )
+        )
     a = [np.concatenate(q) for q in zip(*rows)]
     sc = np.array(scenes)
-    return {"name": "made up", "radar": dict(zip(mr.COLS, [a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]])),
-            "odometry": {"timestamp": np.round(t * 1e6).astype(np.int64), "x_seq": np.round(x, 2), "y_seq": np.round(y, 2), "yaw_seq": yaw, "vx": vx, "yaw_rate": np.gradient(yaw, t)},
-            "scenes": {"timestamp": sc[:, 0], "sensor_id": sc[:, 1], "start": sc[:, 2], "end": sc[:, 3]}}, sensors
+    return {
+        "name": "made up",
+        "radar": dict(zip(mr.COLS, [a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]])),
+        "odometry": {
+            "timestamp": np.round(t * 1e6).astype(np.int64),
+            "x_seq": np.round(x, 2),
+            "y_seq": np.round(y, 2),
+            "yaw_seq": yaw,
+            "vx": vx,
+            "yaw_rate": np.gradient(yaw, t),
+        },
+        "scenes": {"timestamp": sc[:, 0], "sensor_id": sc[:, 1], "start": sc[:, 2], "end": sc[:, 3]},
+    }, sensors
 
 
 def test_the_scoring_on_a_made_up_drive():
@@ -74,7 +105,10 @@ def _paths(role, which):
     root = Path(os.environ.get("RADARBENCH_DATA_DIR", "/nonexistent"))
     split = mr.bar(which)["split"][role]
     base = root / "radarscenes" / "RadarScenes" / "data"
-    cars = [next((p for p in (root / "radarscenes_motion" / f"{s}.npz", base / s) if p.exists()), None) for s in split["car"]]
+    cars = [
+        next((p for p in (root / "radarscenes_motion" / f"{s}.npz", base / s) if p.exists()), None)
+        for s in split["car"]
+    ]
     rigs = [root / "coloradar" / f"{s}.zip" for s in split["rig"]]
     if None in cars or not all(p.is_file() for p in rigs) or not (base / "sensors.json").is_file():
         pytest.skip("needs the RadarScenes and ColoRadar recordings of this step under RADARBENCH_DATA_DIR")
@@ -83,7 +117,10 @@ def _paths(role, which):
 
 @pytest.mark.realdata
 @pytest.mark.skipif(os.environ.get("RADARBENCH_RUN_LONG") != "1", reason="set RADARBENCH_RUN_LONG=1 (about 6 minutes)")
-@pytest.mark.parametrize("step, role, which", [("held_out_1", "held_out", "platform"), ("held_out_2", "held_out", "platform2"), ("exam", "exam", "platform2")])
+@pytest.mark.parametrize(
+    "step, role, which",
+    [("held_out_1", "held_out", "platform"), ("held_out_2", "held_out", "platform2"), ("exam", "exam", "platform2")],
+)
 def test_every_stored_number(step, role, which):
     from radarbench.validation import point_cloud_coloradar as cr
     from radarbench.validation import radarscenes as rs

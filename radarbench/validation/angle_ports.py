@@ -288,12 +288,11 @@ def compare(port: dict, ref: dict, portable: bool = False, singular: bool = Fals
     ``portable=True``: the golden-file test, whose reference was written on another machine. Last-digit
     differences in BLAS and libm between platforms are amplified by optimisers and eigensolvers, so
     there: CML/AML/WSF angles within 1e-3 deg, and a run that either side reports as an abnormal optimiser
-    termination (no answer) is skipped, at most once per ML method (CML, AML, WSF) per scenario (key ``"ml_skipped"``); CRB errors are
-    measured against ``sqrt(C_ii C_jj)`` instead of ``|C_ij|`` (near-zero off-diagonal terms); MUSIC and
-    MVDR spectra within 1e-8 relative; with ``singular`` (fewer snapshots than elements, so the sample
-    covariance has exactly-zero eigenvalues that come out as rounding noise) the MDL/AIC source counts are
-    not compared. Everything else as in the bar.
-    """
+    termination (no answer) is skipped, at most once per ML method (CML, AML, WSF) per scenario (key
+    ``"ml_skipped"``); CRB errors are measured against ``sqrt(C_ii C_jj)`` instead of ``|C_ij|`` (near-zero
+    off-diagonal terms); MUSIC and MVDR spectra within 1e-8 relative; with ``singular`` (fewer snapshots than
+    elements, so the sample covariance has exactly-zero eigenvalues that come out as rounding noise) the MDL/AIC
+    source counts are not compared. Everything else as in the bar. """
     res = {}
     skipped = []
     for key, rv in ref.items():

@@ -15,8 +15,15 @@ import pytest
 
 from radarbench.detection import Detection
 from radarbench.tracking import chi2_cdf, chi2_ppf
-from radarbench.tracking_gnn import (GNNTracker, _Track, analytic_jacobian, bearing_range_rate, mod_bearing,
-                                     numeric_jacobian, time_us)
+from radarbench.tracking_gnn import (
+    GNNTracker,
+    _Track,
+    analytic_jacobian,
+    bearing_range_rate,
+    mod_bearing,
+    numeric_jacobian,
+    time_us,
+)
 from radarbench.validation.gnn_equivalence import compare_snapshots
 
 ROOT = Path(__file__).resolve().parents[1]

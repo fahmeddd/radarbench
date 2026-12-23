@@ -1,4 +1,5 @@
 """The chains under test, and the truth for every point of one frame: lidar surface, speed, height, side."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -10,8 +11,9 @@ from .recordings import ALIGNMENT, LEVEL_DEG, Alignment, Recording, waveform
 
 def rows(cloud, quality=None) -> np.ndarray:
     """A :class:`~radarbench.PointCloud` as rows (range, radial velocity, x, y, z, quality or SNR)."""
-    return np.column_stack([cloud.range, cloud.velocity, cloud.x, cloud.y, cloud.z,
-                            cloud.snr_db if quality is None else quality])
+    return np.column_stack(
+        [cloud.range, cloud.velocity, cloud.x, cloud.y, cloud.z, cloud.snr_db if quality is None else quality]
+    )
 
 
 SWEEP_FROM_DB = 25.0
@@ -41,21 +43,48 @@ def chains(wf=None) -> dict:
         r = points_3d(raw, wf, low)
         return rows(r.cloud, r.quality_db)
 
-    return {"radarbench": candidate,
-            "ti_style": lambda raw: rows(PointCloud.from_detections(ti_style_points(raw, wf, free).detections))}
+    return {
+        "radarbench": candidate,
+        "ti_style": lambda raw: rows(PointCloud.from_detections(ti_style_points(raw, wf, free).detections)),
+    }
 
 
 # ------------------------------------------------------------------------------------------ scoring one frame
 
-RANGE = (1.0, 12.0)                      # m, the ranges scored
-GATE = np.array([0.20, 3.0, 6.0])        # m, deg azimuth, deg elevation: "a lidar surface is there"
-LIDAR_FOV_DEG = 15.0                     # the lidar sees +-16.6 deg; points outside have no single-scan truth
-CLAIM_EL = (12.0, 45.0)                  # deg from level: "this point claims a height"
-CLAIM_AZ = (15.0, 60.0)                  # deg from boresight: "this point claims a side"
-V_OK = 0.10                              # m/s
-COLUMNS = ("rec", "block", "frame", "r", "az", "el", "q", "in_fov", "support", "support_chance", "ev", "ev_chance",
-           "claim_el", "el_map", "el_map_mirror", "el_map_level", "el_v", "el_v_mirror",
-           "claim_az", "az_scan", "az_scan_mirror", "az_v", "az_v_mirror", "los", "los_chance", "cell")
+RANGE = (1.0, 12.0)  # m, the ranges scored
+GATE = np.array([0.20, 3.0, 6.0])  # m, deg azimuth, deg elevation: "a lidar surface is there"
+LIDAR_FOV_DEG = 15.0  # the lidar sees +-16.6 deg; points outside have no single-scan truth
+CLAIM_EL = (12.0, 45.0)  # deg from level: "this point claims a height"
+CLAIM_AZ = (15.0, 60.0)  # deg from boresight: "this point claims a side"
+V_OK = 0.10  # m/s
+COLUMNS = (
+    "rec",
+    "block",
+    "frame",
+    "r",
+    "az",
+    "el",
+    "q",
+    "in_fov",
+    "support",
+    "support_chance",
+    "ev",
+    "ev_chance",
+    "claim_el",
+    "el_map",
+    "el_map_mirror",
+    "el_map_level",
+    "el_v",
+    "el_v_mirror",
+    "claim_az",
+    "az_scan",
+    "az_scan_mirror",
+    "az_v",
+    "az_v_mirror",
+    "los",
+    "los_chance",
+    "cell",
+)
 _I = {c: i for i, c in enumerate(COLUMNS)}
 
 
@@ -63,8 +92,13 @@ def polar(p: np.ndarray) -> np.ndarray:
     """(x right, y ahead, z up) -> (range m, azimuth deg, elevation deg)."""
     p = np.atleast_2d(p)
     r = np.linalg.norm(p, axis=1)
-    return np.column_stack([r, np.degrees(np.arctan2(p[:, 0], p[:, 1])),
-                            np.degrees(np.arcsin(np.clip(p[:, 2] / np.maximum(r, 1e-9), -1, 1)))])
+    return np.column_stack(
+        [
+            r,
+            np.degrees(np.arctan2(p[:, 0], p[:, 1])),
+            np.degrees(np.arcsin(np.clip(p[:, 2] / np.maximum(r, 1e-9), -1, 1))),
+        ]
+    )
 
 
 def direction(az_deg, el_deg) -> np.ndarray:
@@ -148,8 +182,15 @@ def score_points(x: np.ndarray, truth: FrameTruth, other: FrameTruth, rec: int, 
     def doppler_ok(unit):
         return np.abs(x[:, 1] + unit @ truth.velocity) < V_OK
 
-    for name, v in (("rec", rec), ("block", block), ("frame", frame), ("r", q[:, 0]), ("az", q[:, 1]), ("el", q[:, 2]),
-                    ("q", x[:, 5])):
+    for name, v in (
+        ("rec", rec),
+        ("block", block),
+        ("frame", frame),
+        ("r", q[:, 0]),
+        ("az", q[:, 1]),
+        ("el", q[:, 2]),
+        ("q", x[:, 5]),
+    ):
         put(name, v)
     fov = np.abs(truth.lidar_elevation(x[:, 2:5])) < LIDAR_FOV_DEG
     put("in_fov", fov)
@@ -182,8 +223,7 @@ def score_points(x: np.ndarray, truth: FrameTruth, other: FrameTruth, rec: int, 
     return out
 
 
-def collect(path, make=None, alignment: Alignment = ALIGNMENT, rec_index: int = 0, rule=None,
-            every: int = 1) -> dict:
+def collect(path, make=None, alignment: Alignment = ALIGNMENT, rec_index: int = 0, rule=None, every: int = 1) -> dict:
     """Run every chain on every chosen frame of one recording (or on every ``every``-th block) and score it.
 
     Returns ``{"seq", "frames", "points": {chain: rows of COLUMNS}, "board": agreement per frame}``. The chain
@@ -205,9 +245,14 @@ def collect(path, make=None, alignment: Alignment = ALIGNMENT, rec_index: int = 
         if "ti_style" in clouds and board is not None:
             old = rec.board(frames[(i + len(frames) // 3) % len(frames)][1])
             agree.append((rec_index, b, i, *board_agreement(board, clouds["ti_style"], old)))
-    return {"seq": rec.seq, "rec": rec_index, "frames": [(b, i) for i, (b, _) in enumerate(frames)],
-            "speed": [float(np.linalg.norm(t.velocity)) for t in truths],
-            "points": {n: np.concatenate(v) for n, v in points.items()}, "board": np.array(agree, float)}
+    return {
+        "seq": rec.seq,
+        "rec": rec_index,
+        "frames": [(b, i) for i, (b, _) in enumerate(frames)],
+        "speed": [float(np.linalg.norm(t.velocity)) for t in truths],
+        "points": {n: np.concatenate(v) for n, v in points.items()},
+        "board": np.array(agree, float),
+    }
 
 
 # --------------------------------------------------------------------- the board's list beside the TI-style chain
@@ -236,11 +281,22 @@ def board_agreement(board, ours, other) -> tuple:
     wf = waveform()
     dv = wf.velocity_axis(None)
     b = _bins(board, BOARD_BIN_M, BOARD_BIN_MPS, 0.5)
-    o = _bins(ours[ours[:, 0] < 102.5 * BOARD_BIN_M], wf.range_axis(None)[1], dv[1] - dv[0],
-              wf.element_spacing / wf.wavelength)
+    o = _bins(
+        ours[ours[:, 0] < 102.5 * BOARD_BIN_M],
+        wf.range_axis(None)[1],
+        dv[1] - dv[0],
+        wf.element_spacing / wf.wavelength,
+    )
     c = _bins(other, BOARD_BIN_M, BOARD_BIN_MPS, 0.5) if other is not None else b[:0]
-    return (len(b), _matched(b, o, 99).sum(), _matched(b, o, 1.5).sum(), _matched(b, c, 1.5).sum(), len(o),
-            _matched(o, b, 1.5).sum(), len(b) >= BOARD_POINTS - 1)
+    return (
+        len(b),
+        _matched(b, o, 99).sum(),
+        _matched(b, o, 1.5).sum(),
+        _matched(b, c, 1.5).sum(),
+        len(o),
+        _matched(o, b, 1.5).sum(),
+        len(b) >= BOARD_POINTS - 1,
+    )
 
 
 def board_lag(rec: Recording, lags=range(5), step: int = 3) -> dict:
@@ -280,8 +336,9 @@ def fit_alignment(rec: Recording, start: Alignment = ALIGNMENT, step: int = 3) -
             continue
         b = b[(b[:, 0] > 1.2) & (b[:, 0] < 10)]
         pos, rot = rec.pose(rec.adc_t[k] + start.delay_s)
-        items.append((np.column_stack([b[:, 3], -b[:, 2], b[:, 4]]), pos, rot,
-                      cKDTree(rec.scan_world(rec.scan_index(k)))))
+        items.append(
+            (np.column_stack([b[:, 3], -b[:, 2], b[:, 4]]), pos, rot, cKDTree(rec.scan_world(rec.scan_index(k))))
+        )
 
     def cost(p):
         m = mount * Rotation.from_euler("zyx", [p[0], p[1], start.roll_deg], degrees=True)
@@ -289,6 +346,10 @@ def fit_alignment(rec: Recording, start: Alignment = ALIGNMENT, step: int = 3) -
         return -float(np.mean(np.exp(-0.5 * (d / 0.1) ** 2)))
 
     z = np.array([start.yaw_deg, start.pitch_deg])
-    o = minimize(cost, z, method="Nelder-Mead", options={"initial_simplex": np.array([z, z + [5, 0], z + [0, 5]]),
-                                                        "maxiter": 60, "xatol": 0.05, "fatol": 1e-4})
+    o = minimize(
+        cost,
+        z,
+        method="Nelder-Mead",
+        options={"initial_simplex": np.array([z, z + [5, 0], z + [0, 5]]), "maxiter": 60, "xatol": 0.05, "fatol": 1e-4},
+    )
     return Alignment(start.delay_s, float(o.x[0]), float(o.x[1]), start.roll_deg), -float(o.fun)

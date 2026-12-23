@@ -7,6 +7,7 @@ docs/validation.md); each test is skipped without its data. These run on a subse
 quick; the full numbers are in docs/validation.md (re-run with RADARBENCH_SLOW=1).
 """
 import os
+
 import numpy as np
 import pytest
 

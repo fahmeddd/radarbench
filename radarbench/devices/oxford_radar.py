@@ -35,12 +35,10 @@ rotation, so by default (``azimuth_sign=+1``) the converted angle is
 ``sweep_counter / encoder_size * 360`` wrapped into [-180, 180). This
 direction agrees with the SDK, which draws forward up and right to the
 right and takes the angle as ``arctan2(right, forward)``, but it has not
-been checked against a real scan (``hardware_verified = False``): on a real recording, confirm that a target on the vehicle's right
-reads near +90 degrees; pass ``azimuth_sign=-1`` if it reads -90 instead.
-The metadata integers are read little-endian, matching the dataset's own
-parsers on little-endian machines; check the decoded timestamps against the
-file name (the scan's starting UNIX timestamp in microseconds) on a real
-scan.
+been checked against a real scan (``hardware_verified = False``): on a real recording, confirm that a target on the
+vehicle's right reads near +90 degrees; pass ``azimuth_sign=-1`` if it reads -90 instead. The metadata integers are
+read little-endian, matching the dataset's own parsers on little-endian machines; check the decoded timestamps
+against the file name (the scan's starting UNIX timestamp in microseconds) on a real scan.
 
 No velocity
 -----------

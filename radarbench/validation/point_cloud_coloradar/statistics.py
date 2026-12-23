@@ -1,4 +1,5 @@
 """From scored points to numbers with 95 % intervals. Blocks of 0.3 s are the independent samples, never points or frames."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -16,8 +17,9 @@ class Table:
         p = np.concatenate([c["points"][chain] for c in collected])
         self.p = p if min_quality is None else p[p[:, _I["q"]] >= min_quality]
         self.blocks = [(c["rec"], b) for c in collected for b in sorted({b for b, _ in c["frames"]})]
-        self.frames_per_block = np.array([sum(bb == b for bb, _ in c["frames"]) for c in collected
-                                          for b in sorted({b for b, _ in c["frames"]})])
+        self.frames_per_block = np.array(
+            [sum(bb == b for bb, _ in c["frames"]) for c in collected for b in sorted({b for b, _ in c["frames"]})]
+        )
         index = {key: i for i, key in enumerate(self.blocks)}
         self.group = np.array([index[(int(a), int(b))] for a, b in self.p[:, :2]], int)
         self.rec = np.array([a for a, _ in self.blocks])
@@ -101,30 +103,49 @@ def summary(t: Table, mask=None, n_boot: int = N_BOOT) -> dict:
         return ratio(t.sums(t[a] - t[b], k), t.sums(1.0, k), w)
 
     out = {
-        "frames": int(frames.sum()), "blocks": len(t.blocks), "points": int(n_all.sum()),
-        "points_per_frame": ratio(n_all, frames, w), "in_lidar_view": ratio(n_fov, n_all, w),
+        "frames": int(frames.sum()),
+        "blocks": len(t.blocks),
+        "points": int(n_all.sum()),
+        "points_per_frame": ratio(n_all, frames, w),
+        "in_lidar_view": ratio(n_fov, n_all, w),
         "support": {**share("support", fov), "chance": share("support_chance", fov)["value"]},
         "support_minus_chance": gain("support", "support_chance", fov),
         "unsupported_per_frame": ratio(n_fov - t.sums(t["support"], fov), frames, w),
         "supported_cells_per_frame": ratio(t.cells(), frames, w) if mask is None else None,
-        "velocity_median_abs": {**median_abs(t, t["ev"], m, w), "chance": median_abs(t, t["ev_chance"], m, w[:2])["value"]},
+        "velocity_median_abs": {
+            **median_abs(t, t["ev"], m, w),
+            "chance": median_abs(t, t["ev_chance"], m, w[:2])["value"],
+        },
         "velocity_signed_median": float(np.median(t["ev"][m])) if m.any() else float("nan"),
         "velocity_ok": {**ratio(t.sums(vok, m), n_all, w), "chance": ratio(t.sums(vch, m), n_all, w)["value"]},
         "velocity_ok_minus_chance": ratio(t.sums(vok.astype(float) - vch, m), n_all, w),
-        "range_los": {"points": int(los.sum()), "within_0.2m": ratio(t.sums(np.abs(t["los"]) < 0.2, los), t.sums(1.0, los), w),
-                      "chance": float(np.mean(np.abs(t["los_chance"][losc]) < 0.2)) if losc.any() else float("nan"),
-                      "signed_median_m": float(np.median(t["los"][near])) if near.any() else float("nan"),
-                      "median_abs_m": median_abs(t, t["los"], near, w)},
+        "range_los": {
+            "points": int(los.sum()),
+            "within_0.2m": ratio(t.sums(np.abs(t["los"]) < 0.2, los), t.sums(1.0, los), w),
+            "chance": float(np.mean(np.abs(t["los_chance"][losc]) < 0.2)) if losc.any() else float("nan"),
+            "signed_median_m": float(np.median(t["los"][near])) if near.any() else float("nan"),
+            "median_abs_m": median_abs(t, t["los"], near, w),
+        },
     }
     for name, k in (("height_up", up), ("height_down", down)):
-        out[name] = {"points": int(k.sum()), "measured": share("el_map", k), "mirrored": share("el_map_mirror", k)["value"],
-                     "level": share("el_map_level", k)["value"], "minus_mirrored": gain("el_map", "el_map_mirror", k),
-                     "minus_level": gain("el_map", "el_map_level", k), "speed_ok": share("el_v", k),
-                     "speed_ok_minus_mirrored": gain("el_v", "el_v_mirror", k)}
-    out["side"] = {"points": int(side.sum()), "measured": share("az_scan", side),
-                   "mirrored": share("az_scan_mirror", side)["value"],
-                   "minus_mirrored": gain("az_scan", "az_scan_mirror", side), "speed_ok": share("az_v", side),
-                   "speed_ok_minus_mirrored": gain("az_v", "az_v_mirror", side)}
+        out[name] = {
+            "points": int(k.sum()),
+            "measured": share("el_map", k),
+            "mirrored": share("el_map_mirror", k)["value"],
+            "level": share("el_map_level", k)["value"],
+            "minus_mirrored": gain("el_map", "el_map_mirror", k),
+            "minus_level": gain("el_map", "el_map_level", k),
+            "speed_ok": share("el_v", k),
+            "speed_ok_minus_mirrored": gain("el_v", "el_v_mirror", k),
+        }
+    out["side"] = {
+        "points": int(side.sum()),
+        "measured": share("az_scan", side),
+        "mirrored": share("az_scan_mirror", side)["value"],
+        "minus_mirrored": gain("az_scan", "az_scan_mirror", side),
+        "speed_ok": share("az_v", side),
+        "speed_ok_minus_mirrored": gain("az_v", "az_v_mirror", side),
+    }
     return out
 
 
@@ -135,8 +156,16 @@ def bands(t: Table, n_boot: int = N_BOOT) -> dict:
     for name, v, bs in (("range", t["r"], BANDS_R), ("elevation", lvl, BANDS_EL)):
         for lo, hi in bs:
             s = summary(t, (v >= lo) & (v < hi), n_boot)
-            out[f"{name} {lo:g}..{hi:g}"] = {k: s[k] for k in ("points", "support", "support_minus_chance",
-                                                               "velocity_median_abs", "velocity_ok_minus_chance")}
+            out[f"{name} {lo:g}..{hi:g}"] = {
+                k: s[k]
+                for k in (
+                    "points",
+                    "support",
+                    "support_minus_chance",
+                    "velocity_median_abs",
+                    "velocity_ok_minus_chance",
+                )
+            }
     return out
 
 
@@ -166,9 +195,11 @@ def versus(a: Table, b: Table, n_boot: int = N_BOOT) -> dict:
     def ci(v):
         return [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]
 
-    return {"unsupported_share_difference": {"value": float(ua.sum() / na.sum() - ub.sum() / nb.sum()), "ci": ci(d)},
-            "supported_cells_ratio": {"value": float(a.cells().sum() / b.cells().sum()), "ci": ci(q)},
-            "velocity_median_difference": {"value": va["value"] - vb["value"], "ci": ci(med)}}
+    return {
+        "unsupported_share_difference": {"value": float(ua.sum() / na.sum() - ub.sum() / nb.sum()), "ci": ci(d)},
+        "supported_cells_ratio": {"value": float(a.cells().sum() / b.cells().sum()), "ci": ci(q)},
+        "velocity_median_difference": {"value": va["value"] - vb["value"], "ci": ci(med)},
+    }
 
 
 def equal_false_points(collected: list, chain: str, against: str, n_boot: int = N_BOOT) -> dict:
@@ -178,8 +209,11 @@ def equal_false_points(collected: list, chain: str, against: str, n_boot: int = 
     t = Table(collected, chain)
     wrong = np.sort(t["q"][(t["in_fov"] > 0) & (t["support"] == 0)])[::-1]
     limit = float(wrong[int(bad) - 1]) if len(wrong) >= bad else SWEEP_FROM_DB
-    return {"quality_limit_db": limit, "reached": bool(len(wrong) >= bad),
-            **versus(Table(collected, chain, limit), ref, n_boot)}
+    return {
+        "quality_limit_db": limit,
+        "reached": bool(len(wrong) >= bad),
+        **versus(Table(collected, chain, limit), ref, n_boot),
+    }
 
 
 def agreement(collected: list, n_boot: int = N_BOOT) -> dict:
@@ -199,7 +233,12 @@ def agreement(collected: list, n_boot: int = N_BOOT) -> dict:
         return np.bincount(g, weights=a[:, col] * (1 if mask is None else mask), minlength=len(blocks))
 
     free = a[:, 9] == 0
-    return {"frames": len(a), "capped_frames": int((~free).sum()), "board_points": int(a[:, 3].sum()),
-            "board_cells_found": ratio(s(4), s(3), w), "board_points_found": ratio(s(5), s(3), w),
-            "chance": ratio(s(6), s(3), w)["value"],
-            "ours_found_on_uncapped_frames": ratio(s(8, free), s(7, free), w)}
+    return {
+        "frames": len(a),
+        "capped_frames": int((~free).sum()),
+        "board_points": int(a[:, 3].sum()),
+        "board_cells_found": ratio(s(4), s(3), w),
+        "board_points_found": ratio(s(5), s(3), w),
+        "chance": ratio(s(6), s(3), w)["value"],
+        "ours_found_on_uncapped_frames": ratio(s(8, free), s(7, free), w),
+    }

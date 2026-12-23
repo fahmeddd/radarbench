@@ -59,11 +59,10 @@ WAV/coffee-can Doppler mode: :mod:`radarbench.coffeecan`.
 from __future__ import annotations
 
 import math
-
-import numpy as np
-
 import struct
 import wave
+
+import numpy as np
 
 from ..coffeecan import DEFAULT_DOPPLER_FC as _COFFEECAN_FC
 from ..coffeecan import read_wav as _read_pcm_wav

@@ -43,9 +43,10 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+
 import numpy as np
 
-from .angle import (_ula_order, _ura_layout, array_steering, covariance, diagonal_loading, golden_max)
+from .angle import _ula_order, _ura_layout, array_steering, covariance, diagonal_loading, golden_max
 from .processing import get_window
 from .waveforms.base import C as SPEED_OF_LIGHT
 

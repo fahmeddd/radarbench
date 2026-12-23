@@ -27,10 +27,19 @@ import pytest
 
 import radarbench as rb
 from radarbench.detection_theory import probability_of_detection
-from radarbench.inject import (InjectionClippingError, InjectionRecord, calibrate_adc_scale, estimate_noise_power,
-                               from_external_cube, inject_echo, inject_targets, score, score_table,
-                               suggest_convention)
-from radarbench.waveforms import (PMCW, TDMMIMO, CWDoppler, LFMPulse, Pulsed, SteppedFrequency, codes)
+from radarbench.inject import (
+    InjectionClippingError,
+    InjectionRecord,
+    calibrate_adc_scale,
+    estimate_noise_power,
+    from_external_cube,
+    inject_echo,
+    inject_targets,
+    score,
+    score_table,
+    suggest_convention,
+)
+from radarbench.waveforms import PMCW, TDMMIMO, CWDoppler, LFMPulse, Pulsed, SteppedFrequency, codes
 
 
 def _fmcw(**kw):

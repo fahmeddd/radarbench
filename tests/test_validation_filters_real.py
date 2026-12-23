@@ -34,7 +34,10 @@ def _need(*names):
 def test_results_file_matches_the_bar():
     split = BAR["3_real_data"]["split"]
     assert list(fr.HELD_OUT) == split["held_out (decision)"] == RESULTS["real_data"]["held_out"]["recordings"]
-    assert list(fr.FINAL_EXAM) == split["final_exam (scored once, after the decision, for the chosen default and the old default)"]
+    assert (
+        list(fr.FINAL_EXAM)
+        == split["final_exam (scored once, after the decision, for the chosen default and the old default)"]
+    )
     assert fr.DEFAULT == "radarbench_ekf" and set(fr.CANDIDATES) == {"filterpy_ekf", "filterpy_ukf", "filterpy_imm"}
     d = RESULTS["real_data"]["decision"]
     assert d["default_stays"] is True and d["new_default"] is None

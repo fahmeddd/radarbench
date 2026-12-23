@@ -341,7 +341,8 @@ def test_velocity_inside_the_notch_is_unbiased_and_its_uncertainty_is_honest():
     Far from the notch the last check used to expect velocity_std=None; every detection now carries
     the ordinary interpolation uncertainty, so the check is that it is NOT re-fitted."""
     wf = SCENARIOS["marine_3ghz"].waveform
-    p = orad.RadarPipeline(wf, orad.PipelineSettings(uncertainty_model="crb"))  # the per-peak value: a simulated point target has no wander
+    # the per-peak value: a simulated point target has no wander
+    p = orad.RadarPipeline(wf, orad.PipelineSettings(uncertainty_model="crb"))
     for v in (-0.6, 0.4, 1.2):
         err, std = [], []
         for seed in range(25):
@@ -362,7 +363,8 @@ def test_velocity_inside_the_notch_is_unbiased_and_its_uncertainty_is_honest():
     assert d.velocity_std is not None and d.velocity_std < s
 
 
-# ------------------------------------------------------------------ per-detection uncertainty, range-Doppler coupling (T3)
+# ------------------------------------------------------------------ per-detection uncertainty, range-Doppler coupling
+# (T3)
 
 def _fmcw77():
     return orad.FMCW(fc=77e9, bandwidth=1e9, chirp_duration=25.6e-6, idle_time=10e-6, sample_rate=10e6,
@@ -440,7 +442,8 @@ def test_tdm_mimo_detection_range_std_is_finite():
     wf = orad.TDMMIMO(base, n_tx=2)
     ra = wf.range_axis()
     dr = float(ra[1] - ra[0])
-    p = orad.RadarPipeline(wf, orad.PipelineSettings(uncertainty_model="crb"))  # the per-peak value (the default adds a 0.35 m floor)
+    # the per-peak value (the default adds a 0.35 m floor)
+    p = orad.RadarPipeline(wf, orad.PipelineSettings(uncertainty_model="crb"))
     stds = {}
     for snr_in in (-20.0, 0.0):
         raw = simulate_frame(wf, [orad.Target(float(ra[40]), 3.0, angle_deg=5.0, snr_db=snr_in)], rng=1)
@@ -454,7 +457,7 @@ def test_tdm_mimo_detection_range_std_is_finite():
 def test_extended_uncertainty_is_the_per_peak_value_plus_the_floor():
     """docs/validation.md section 13: the default error bars are sqrt(per-peak^2 + floor^2), the detections
     themselves are unchanged, and uncertainty_model="crb" gives the per-peak values exactly."""
-    from radarbench.pipeline import (ANGLE_STD_FLOOR_DEG, RANGE_STD_FLOOR, VELOCITY_STD_FLOOR, with_floor)
+    from radarbench.pipeline import ANGLE_STD_FLOOR_DEG, RANGE_STD_FLOOR, VELOCITY_STD_FLOOR, with_floor
     wf = _fmcw77()
     raw = simulate_frame(wf, [orad.Target(20.0, 3.0, angle_deg=10.0, snr_db=-10.0),
                               orad.Target(35.0, -6.0, angle_deg=-20.0, snr_db=-20.0)], rng=3)

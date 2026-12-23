@@ -16,12 +16,60 @@ from radarbench.devices.csv_detections import CSVDetections, write_detections_cs
 def test_csv_detections_two_targets_three_frames_exact(tmp_path):
     csv_path = tmp_path / "detections.csv"
     rows = [
-        {"frame": 0, "t": 0.00, "range_m": 15.0, "velocity_mps": -2.5, "azimuth_deg": 5.0, "elevation_deg": 1.0, "snr_db": 20.0},
-        {"frame": 0, "t": 0.00, "range_m": 30.0, "velocity_mps": 4.2, "azimuth_deg": -12.0, "elevation_deg": 0.0, "snr_db": 15.5},
-        {"frame": 1, "t": 0.10, "range_m": 14.75, "velocity_mps": -2.5, "azimuth_deg": 5.0, "elevation_deg": 1.0, "snr_db": 20.4},
-        {"frame": 1, "t": 0.10, "range_m": 30.42, "velocity_mps": 4.2, "azimuth_deg": -12.0, "elevation_deg": 0.0, "snr_db": 15.1},
-        {"frame": 2, "t": 0.20, "range_m": 14.50, "velocity_mps": -2.5, "azimuth_deg": 5.0, "elevation_deg": 1.0, "snr_db": 20.8},
-        {"frame": 2, "t": 0.20, "range_m": 30.84, "velocity_mps": 4.2, "azimuth_deg": -12.0, "elevation_deg": 0.0, "snr_db": 14.9},
+        {
+            "frame": 0,
+            "t": 0.00,
+            "range_m": 15.0,
+            "velocity_mps": -2.5,
+            "azimuth_deg": 5.0,
+            "elevation_deg": 1.0,
+            "snr_db": 20.0,
+        },
+        {
+            "frame": 0,
+            "t": 0.00,
+            "range_m": 30.0,
+            "velocity_mps": 4.2,
+            "azimuth_deg": -12.0,
+            "elevation_deg": 0.0,
+            "snr_db": 15.5,
+        },
+        {
+            "frame": 1,
+            "t": 0.10,
+            "range_m": 14.75,
+            "velocity_mps": -2.5,
+            "azimuth_deg": 5.0,
+            "elevation_deg": 1.0,
+            "snr_db": 20.4,
+        },
+        {
+            "frame": 1,
+            "t": 0.10,
+            "range_m": 30.42,
+            "velocity_mps": 4.2,
+            "azimuth_deg": -12.0,
+            "elevation_deg": 0.0,
+            "snr_db": 15.1,
+        },
+        {
+            "frame": 2,
+            "t": 0.20,
+            "range_m": 14.50,
+            "velocity_mps": -2.5,
+            "azimuth_deg": 5.0,
+            "elevation_deg": 1.0,
+            "snr_db": 20.8,
+        },
+        {
+            "frame": 2,
+            "t": 0.20,
+            "range_m": 30.84,
+            "velocity_mps": 4.2,
+            "azimuth_deg": -12.0,
+            "elevation_deg": 0.0,
+            "snr_db": 14.9,
+        },
     ]
     fieldnames = list(rows[0].keys())
     with csv_path.open("w", newline="", encoding="utf-8") as fh:

@@ -92,10 +92,13 @@ def test_the_default_tracker_has_no_preferred_side():
     seen = 0
     for f in case["frames"]:
         dets = [Detection(**dict(zip(fields, row))) for row in f["detections"]]
-        for s, m in zip(a.update(dets, f["t"]), b.update([replace(d, angle_deg=-d.angle_deg) for d in dets], f["t"]), strict=True):
+        for s, m in zip(
+            a.update(dets, f["t"]), b.update([replace(d, angle_deg=-d.angle_deg) for d in dets], f["t"]), strict=True
+        ):
             seen += s.range > 1.0
             assert s.id == m.id
-            # x and vx flip, y and vy stay. Not to the last digit: as in Stone Soup, slopes are taken by a small step in +x
+            # x and vx flip, y and vy stay. Not to the last digit: as in Stone Soup, slopes are taken by a small step in
+            # +x
             tol = 1e-5 if s.range > 1.0 else 1e-3     # points at 0 m: the angle turns quickly there
             assert np.allclose(s.state[:4] * [-1, 1, -1, 1], m.state[:4], rtol=0, atol=tol)
             assert s.range == pytest.approx(m.range, abs=tol)
@@ -115,8 +118,8 @@ def _need(name):
 @pytest.mark.realdata
 @pytest.mark.parametrize("name,frames", (("2019_04_09_pms1000", {150: -1, 300: 1}), ("2019_04_09_cms1000", {150: 1})))
 def test_people_and_cars_are_on_the_side_the_camera_shows(name, frames):
-    """Side seen in the camera's own pictures (looked at by eye): the walker on the left in picture 150 and on the right in
-    picture 300; the car on the right in picture 150. Label and radar must both say so."""
+    """Side seen in the camera's own pictures (looked at by eye): the walker on the left in picture 150 and on the
+    right in picture 300; the car on the right in picture 150. Label and radar must both say so."""
     path = _need(name)
     labels = gao.read_labels(path)
     pipe = rb.RadarPipeline(gao.waveform())
@@ -177,8 +180,8 @@ def test_coloradar_the_same_board_numbered_from_right_to_left():
 
 
 def test_stored_comparison_of_both_orders():
-    """``evidence/left_right/results.json``: detections keep range, speed and found share and flip azimuth; the walker's narrow pass is
-    a pass; of the tracker scores one does not overlap, as section 18 says."""
+    """``evidence/left_right/results.json``: detections keep range, speed and found share and flip azimuth; the
+    walker's narrow pass is a pass; of the tracker scores one does not overlap, as section 18 says."""
     res = json.loads((HERE / "evidence/left_right/results.json").read_text())
     for name, v in res["sections_5_and_6"].items():
         if name.endswith("/detections"):
