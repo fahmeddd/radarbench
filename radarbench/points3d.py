@@ -36,7 +36,7 @@ The steps
    dropped; a CFAR alone would keep it.
 
 Q adds two different questions, so a faint echo fails even if all antennas agree on it. That costs surfaces outdoors, where ground and plants
-echo weakly (docs/validation.md, section 19). :data:`TWO_CHECKS` asks the two questions separately: P/N at least 18 dB *and* P/E at least 6.5 dB. It was
+echo weakly (docs/validation.md, section 19). The default settings (also named :data:`TWO_CHECKS`) ask the two questions separately: P/N at least 18 dB *and* P/E at least 6.5 dB. It was
 chosen on ten used recordings and then proven on twelve new ones (section 21); it is what :func:`points_3d` uses unless told otherwise.
 
 Range and speed come from a parabola through the peak and its neighbours, not from the bin centre.
@@ -56,8 +56,7 @@ from .ti_style import LogCFAR, log_cfar_1d
 
 @dataclass(frozen=True)
 class Points3DSettings:
-    """Settings of :func:`points_3d`. The defaults here are those of rounds 1 and 2 (one limit on Q, chosen on two ColoRadar recordings), which finds too little
-    outdoors. For the proven settings start from :data:`TWO_CHECKS`: ``dataclasses.replace(TWO_CHECKS, max_range=8.0)``."""
+    """Settings of :func:`points_3d`. The defaults are the proven ones (docs/validation.md, section 21). Every limit that is not None must be met."""
 
     range_window: str = "blackman"
     doppler_window: str = "hann"
@@ -66,16 +65,18 @@ class Points3DSettings:
     range_cfar: LogCFAR = field(default_factory=lambda: LogCFAR("caso", 8, 4, False, 6.0))
     max_sources: int = 2  # reflectors per range-Doppler cell
     min_share: float = 0.1  # a further reflector needs this share of the strongest one's power
-    min_quality_db: float = 42.0  # Q above
-    min_snr_db: float | None = None  # with min_fit_db: two separate limits, P/N and P/E, instead of the one on their sum Q
-    min_fit_db: float | None = None
+    min_snr_db: float | None = 18.0  # P/N
+    min_fit_db: float | None = 6.5  # P/E
+    min_quality_db: float | None = None  # Q, their sum
     min_range: float | None = None  # m; None = half a range bin
     max_range: float | None = None
     n_refits: int = 4
 
 
-#: Two separate limits instead of the one on Q: finds more weak surfaces, at slightly more unsupported points. The default of :func:`points_3d`.
-TWO_CHECKS = Points3DSettings(min_snr_db=18.0, min_fit_db=6.5)
+#: The defaults: separate limits on strength and agreement.
+TWO_CHECKS = Points3DSettings()
+#: The settings of rounds 1 and 2: one limit on the sum Q. Fewer unsupported points, but finds too few surfaces outdoors (section 19).
+ONE_LIMIT = Points3DSettings(min_snr_db=None, min_fit_db=None, min_quality_db=42.0)
 
 
 @dataclass
@@ -93,7 +94,10 @@ def _check_enough_antennas(wf, max_sources: int) -> None:
     """Step 4 needs numbers left over after the fit. M antennas give 2 M real numbers; each wave uses up 2 for its complex
     amplitude and 1 per measured angle. At least as many must be left as were used, i.e. ``M >= max_sources (2 + angles)``.
     With fewer the fit explains almost anything: with 2 antennas, 58 % (one wave) and 94 % (two waves) of cells filled with
-    random values, which come from no direction at all, still reach Q = 42 dB (30 dB of signal per antenna)."""
+    random values, which come from no direction at all, still reach Q = 42 dB (30 dB of signal per antenna).
+
+    This is the least that works, not a recommendation. With the default limits such cells still pass in about 31 % of cases with 3 antennas and one wave, 16 % with 6 antennas
+    and two waves, and 0.1 % with the 12 antennas the evidence was made with."""
     p = np.unique(np.round(np.asarray(wf.positions, float) / wf.wavelength, 6), axis=0)
     angles = int(np.ptp(p[:, 0]) > 1e-6) + int(np.ptp(p[:, 1]) > 1e-6)
     need = max(3, max_sources * (2 + angles))
@@ -238,8 +242,6 @@ def points_3d(raw: np.ndarray, wf, settings: Points3DSettings | None = None, t: 
         raise ValueError(f"raw shape {raw.shape} != (n_rx, n_chirps, n_samples) {wf.raw_shape}")
     if s.max_sources < 1:
         raise ValueError("max_sources must be at least 1")
-    if (s.min_snr_db is None) != (s.min_fit_db is None):
-        raise ValueError("set min_snr_db and min_fit_db together, or neither")
     _check_enough_antennas(wf, s.max_sources)
     bad = raw.size - int(np.count_nonzero(np.isfinite(raw)))
     if bad:  # one NaN spreads over a whole range row or Doppler column in the FFTs and empties the cloud
@@ -271,7 +273,10 @@ def points_3d(raw: np.ndarray, wf, settings: Points3DSettings | None = None, t: 
     p = m * np.abs(a) ** 2
     snr = 10 * np.log10(np.maximum(p, 1e-300) / noise[r][:, None])
     quality = snr + 10 * np.log10(np.maximum(p, 1e-300) / np.maximum(left, 1e-12 * power[d, r])[:, None])
-    keep = quality >= s.min_quality_db if s.min_snr_db is None else (snr >= s.min_snr_db) & (quality - snr >= s.min_fit_db)
+    keep = np.ones_like(on)
+    for value, limit in ((snr, s.min_snr_db), (quality - snr, s.min_fit_db), (quality, s.min_quality_db)):
+        if limit is not None:
+            keep &= value >= limit
     i, j = np.nonzero(on & keep)
     db = 10 * np.log10(np.maximum(power, 1e-300))
     v = va[d] + _parabola(db[(d - 1) % n_d, r], db[d, r], db[(d + 1) % n_d, r]) * dv

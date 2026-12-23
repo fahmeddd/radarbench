@@ -249,12 +249,12 @@ def chains(wf=None) -> dict:
     160-point limit."""
     from dataclasses import replace
 
-    from ..points3d import Points3DSettings, points_3d
+    from ..points3d import ONE_LIMIT, points_3d
     from ..pointcloud import PointCloud
     from ..ti_style import COLORADAR_BOARD, ti_style_points
 
     wf = wf or waveform()
-    low = Points3DSettings(min_quality_db=SWEEP_FROM_DB)
+    low = replace(ONE_LIMIT, min_quality_db=SWEEP_FROM_DB)
     free = replace(COLORADAR_BOARD, max_points=None)
 
     def candidate(raw):
@@ -849,9 +849,9 @@ def bar(path=None) -> dict:
 
 
 def candidate_quality_db() -> float:
-    from ..points3d import Points3DSettings
+    from ..points3d import ONE_LIMIT
 
-    return Points3DSettings().min_quality_db
+    return ONE_LIMIT.min_quality_db
 
 
 def evaluate(collected: list, n_boot: int = N_BOOT) -> dict:
@@ -1130,10 +1130,12 @@ BAR3_FILE = "tests/point_cloud_coloradar_bar3.json"
 def chains_round3(wf=None) -> dict:
     """As :func:`chains`, for :data:`radarbench.points3d.TWO_CHECKS`. The last column is made so that the usual limit on it picks exactly the points that
     pass both checks: the limit plus the smaller of the two margins. That margin can be swept like Q before."""
-    from ..points3d import TWO_CHECKS, Points3DSettings, points_3d
+    from dataclasses import replace
+
+    from ..points3d import ONE_LIMIT, TWO_CHECKS, points_3d
 
     wf = wf or waveform()
-    low, limit = Points3DSettings(min_quality_db=0.0), candidate_quality_db()
+    low, limit = replace(ONE_LIMIT, min_quality_db=0.0), candidate_quality_db()
 
     def candidate(raw):
         res = points_3d(raw, wf, low)

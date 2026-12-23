@@ -16,9 +16,9 @@ Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install 
 
 ### Changed (3-D points from a moving radar are stable, 22 Dec 2026; docs/validation.md section 21)
 - `points3d.points_3d` now uses `points3d.TWO_CHECKS` by default: a point must be strong enough (18 dB over the noise) *and* its antennas must agree (6.5 dB), instead of one limit on the
-  sum, which dropped faint outdoor surfaces. Pass `Points3DSettings()` for the old behaviour.
-- **Third try.** With no limit loosened and three tightened, it met all 124 rules on six new held-out recordings and all 124 on a final exam of six others: 1.13 [1.10, 1.17] times the surface cells of the TI board's own
-  points, 0.75 of points on a lidar surface (board 0.71), median speed error 0.050 m/s (board 0.067). Scope: static surroundings, 1 to 12 m, walking pace, one TI AWR1843.
+  sum, which dropped faint outdoor surfaces. `points3d.ONE_LIMIT` holds the old settings.
+- **Third try.** With no limit loosened since the second bar and three tightened, it met all 124 rules on six new held-out recordings and all 124 on a final exam of six others: 1.13 [1.10, 1.17] times the surface cells of the TI board's own
+  points (1.00 in frames where the board is not at its limit of 160 points), 0.75 of points on a lidar surface (board 0.71), median speed error 0.050 m/s (board 0.067). Scope: static surroundings, 1 to 12 m, walking pace, one TI AWR1843.
 - Clouds of moving objects (`RadarPipeline`, `ti_style_points`) stay beta.
 
 ### Added (road-user classification, stable, 22 Dec 2026; docs/validation.md section 20)

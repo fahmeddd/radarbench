@@ -481,17 +481,19 @@ _ENTRIES = [
     Maturity(
         "3-D point clouds from a moving radar", "radarbench.points3d", STABLE,
         "Third bar, committed 22 Dec 2026 before any of its recordings was downloaded (tests/point_cloud_coloradar_bar3.json; docs/validation.md section 21); "
-        "the first two tries were missed (sections 17 and 19), no limit was loosened, three were tightened. ColoRadar, against a lidar and the TI board's "
-        "own points: 124 of 124 rules on six held-out recordings and on a final exam of six others. Exam: a lidar surface at 0.75 [0.74, 0.77] of points (board 0.71, "
-        "chance 0.29); median speed error 0.050 m/s [0.046, 0.055] (board 0.067, chance 0.32); 1.13 [1.10, 1.17] times the board's surface cells; "
+        "the first two tries were missed (sections 17 and 19), no limit was loosened since the second bar (which had replaced two height rules), three were tightened. ColoRadar, against a lidar and the TI board's "
+        "own points: 124 of 124 rules on six held-out recordings and on a final exam of six others. Exam: a lidar surface at 0.75 [0.74, 0.77] of the points inside the lidar's view (board 0.71, "
+        "chance 0.29); median speed error 0.050 m/s [0.046, 0.055] (board 0.067, chance 0.32); 1.13 [1.10, 1.17] times the board's surface cells, but 1.00 in frames "
+        "where the board is not at its 160-point limit; "
         "Chamfer distance 0.91 [0.89, 0.93] times the board's; heights fit the speed better than mirrored ones for 0.83 of claims above and 0.77 below level (chance 0.5).",
-        scope="points_3d with TWO_CHECKS (its default): static surroundings 1 to 12 m away, indoors and outdoors, a 77 GHz TI AWR1843 (3 x 4 antennas) on one rig, carried at "
+        scope="points_3d with its default settings: static surroundings 1 to 12 m away, indoors and outdoors, a 77 GHz TI AWR1843 (3 x 4 antennas) on one rig, carried at "
               "walking pace, in the dataset's six places.",
         bar="tests/point_cloud_coloradar_bar3.json (with the kept rules of bars 1 and 2): 124 rules, among them at least 0.90 of the TI board's surface cells in every "
             "recording, no higher share of unsupported points, Chamfer distance and F-score no worse, median range error within 0.15 m near a surface, speed within 0.10 m/s.",
         datasets=("ColoRadar single-chip AWR1843 (10 tuning, 6 held-out, 6 exam recordings)",),
         final_exam="Six ColoRadar recordings chosen by name before any was opened, downloaded after held-out had passed, scored once on 22 Dec 2026.",
-        reviewed="SEPCHECK",
+        reviewed="Separate check 22 Dec 2026: the exam numbers re-derived on all six recordings with separate scoring code, order of events and frozen algorithm confirmed; "
+                 "corrections to the wording were asked for and made.",
         not_covered="Moving objects, other radars, other buildings (the new recordings are other runs in the same places), ranges beyond 12 m, faster motion, the absolute zero of "
                     "azimuth and elevation. One point in four has no lidar surface there (in corridors four in ten).",
         evidence_test="tests/test_validation_point_cloud_coloradar.py", evidence_type=REAL_DATA),
@@ -507,8 +509,8 @@ _ENTRIES = [
         "(0.22 m, 1.5 deg, 0.31 m/s). The accuracy limits (0.5 m, 3 deg, 0.5 m/s, upper interval end) pass pooled; people "
         "and cyclists together also pass; cars alone do not: 0.49 m [0.43, 0.58], 3.7 deg [3.1, 4.4] (chance 3.4), "
         "0.61 m/s [0.52, 0.73]. Those recordings have no height. "
-        "3-D points of static surroundings (points3d) are a separate, stable entry; there ti_style_points with the board's settings gives back 92 % of the TI board's own "
-        "points on held-out ColoRadar recordings (chance 7 %).",
+        "3-D points of static surroundings (points3d) are a separate, stable entry; there ti_style_points with the board's settings gives back 89 to 92 % of the TI board's own "
+        "points on ColoRadar recordings not used for tuning.",
         to_prove="A new bar on recordings not used before, with cars in it, whose accuracy is judged against the truth and not by agreement with another chain's points; "
                  "the absolute zero of azimuth (a corner reflector at a measured place). An independent review.",
         scope="Range, azimuth and radial velocity of single moving people and cyclists, 77 GHz TDM-MIMO FMCW, two "
