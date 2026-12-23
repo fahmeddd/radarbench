@@ -342,3 +342,35 @@ def test_cartesian_target_is_read_as_world_coordinates():
     polar = Target(10, 1)
     assert relative_targets([polar], car)[0] is polar
     assert direction_from_az_el(90, 0) == pytest.approx([1, 0, 0])
+
+
+def _rounded_log(grid=0.01):
+    t = np.arange(0, 20, 0.01)
+    p = np.column_stack([20 * np.sin(0.2 * t), 9 * t])  # a car weaving at 9 to 10 m/s
+    v = np.column_stack([4 * np.cos(0.2 * t), np.full_like(t, 9.0)])
+    return t, np.round(p / grid) * grid, v
+
+
+def test_a_jittery_log_warns_and_smoothing_recovers_the_speed():
+    """Positions rounded to 1 cm every 10 ms, as in a real car's log: neighbouring samples give speeds off by tens of cm/s; a 0.5 s parabola does not."""
+    t, p, v = _rounded_log()
+    with pytest.warns(UserWarning, match="jitter"):
+        rough = Platform.from_samples(t, p)
+    q = t[100:-100] + 0.003
+    true = np.column_stack([4 * np.cos(0.2 * q), np.full_like(q, 9.0)])
+    err = {n: np.median(np.linalg.norm(pl.velocity(q)[:, :2] - true, axis=1))
+           for n, pl in (("rough", rough), ("smooth", Platform.from_samples(t, p, smooth_s=0.5)), ("both", Platform.from_samples(t, p, velocities=v, smooth_s=0.5)))}
+    assert err["rough"] > 0.2 and err["smooth"] < 0.02 and err["both"] < 0.01, err
+    place = Platform.from_samples(t, p, smooth_s=0.5).position(q)[:, :2]
+    assert np.max(np.abs(place - np.column_stack([20 * np.sin(0.2 * q), 9 * q]))) < 0.01
+
+
+def test_smoothing_keeps_a_parabola_and_clean_logs_do_not_warn(recwarn):
+    t = np.linspace(0, 5, 51)
+    p = np.column_stack([t, 2 * t + 0.5 * t ** 2, 0 * t])
+    pl = Platform.from_samples(t, p, np.column_stack([10 * t, 0 * t, 0 * t]), smooth_s=0.6)
+    q = np.array([0.0, 1.23, 4.9])
+    np.testing.assert_allclose(pl.velocity(q), np.column_stack([np.ones(3), 2 + q, np.zeros(3)]), atol=1e-6)
+    np.testing.assert_allclose(np.degrees(pl.angular_velocity(q)[:, 2]), 10, atol=1e-4)
+    Platform.from_samples(t, p)
+    assert not [w for w in recwarn if "jitter" in str(w.message)]

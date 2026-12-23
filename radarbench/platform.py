@@ -62,6 +62,7 @@ times of any shape; vectors come back with a trailing axis of 3.
 from __future__ import annotations
 
 import math
+import warnings
 from dataclasses import dataclass
 from typing import Sequence
 
@@ -308,19 +309,67 @@ class _Hermite:
         return val, d1, d2
 
 
+def _smooth(t, y, half: float, slopes=None) -> tuple[np.ndarray, np.ndarray]:
+    """Value and slope at every sample time of the parabola that fits the samples within ``half`` seconds best (least squares).
+
+    With measured ``slopes`` (velocities) each one adds an equation ``b + c tau = m_i``, multiplied by ``half`` so that both kinds are lengths. A window
+    with fewer than 4 samples is widened to the 4 nearest.
+    """
+    n, out, d = len(t), np.empty_like(y), np.empty_like(y)
+    lo, hi = np.searchsorted(t, t - half - 1e-12), np.searchsorted(t, t + half + 1e-12)
+    for i in range(n):
+        a, b = lo[i], hi[i]
+        while b - a < min(4, n):
+            if a > 0 and (b == n or t[i] - t[a - 1] <= t[b] - t[i]):
+                a -= 1
+            else:
+                b += 1
+        x = (t[a:b] - t[i]) / half
+        m, rhs = np.column_stack([np.ones_like(x), x, x * x]), y[a:b]
+        if slopes is not None:
+            m = np.vstack([m, np.column_stack([np.zeros_like(x), np.ones_like(x), 2 * x])])
+            rhs = np.vstack([rhs, slopes[a:b] * half])
+        c = np.linalg.lstsq(m, rhs, rcond=None)[0]
+        out[i], d[i] = c[0], c[1] / half
+    return out, d
+
+
+def _speed_noise(t, p) -> float:
+    """Speed error (m/s, one axis) that jitter in the positions causes when speeds are taken from neighbouring samples: the jitter sigma from
+    third differences (a smooth path has almost none; for independent errors their std is sqrt(20) sigma), divided by sqrt(2) times the step."""
+    if len(t) < 8:
+        return 0.0
+    h = float(np.median(np.diff(t)))
+    k = np.abs(np.diff(t[1:-1]) - h) < 0.5 * h
+    d3 = np.diff(p, 3, axis=0)[: len(k)][k]
+    return float(np.max(np.sqrt(np.mean(d3 ** 2, axis=0) / 20))) / (math.sqrt(2) * h) if len(d3) else 0.0
+
+
 class _Sampled:
-    def __init__(self, times, positions, velocities, attitudes):
+    def __init__(self, times, positions, velocities, attitudes, smooth_s=None):
         p = np.asarray(positions, float)
         if p.ndim != 2 or p.shape[1] not in (2, 3):
             raise ValueError("positions must be (N, 3) (or (N, 2) on the ground)")
         if p.shape[1] == 2:
             p = np.column_stack([p, np.zeros(len(p))])
-        self.pos = _Hermite(times, p, velocities)
-        self.att = None
-        if attitudes is not None:
-            a = np.radians(np.asarray(attitudes, float).reshape(len(p), 3))
-            a = np.unwrap(a, axis=0)
-            self.att = _Hermite(times, a)
+        t = np.asarray(times, float).ravel()
+        v = None if velocities is None else np.asarray(velocities, float).reshape(len(p), -1)
+        if v is not None and v.shape[1] == 2:
+            v = np.column_stack([v, np.zeros(len(v))])
+        a = None if attitudes is None else np.unwrap(np.radians(np.asarray(attitudes, float).reshape(len(p), 3)), axis=0)
+        da = None
+        if smooth_s:
+            _Hermite(t, p)  # checks the times
+            p, v = _smooth(t, p, 0.5 * smooth_s, v)
+            if a is not None:
+                a, da = _smooth(t, a, 0.5 * smooth_s)
+        else:
+            noise = _speed_noise(t, p) if len(t) == len(p) else 0.0
+            if noise > 0.1:
+                warnings.warn(f"the positions jitter: speeds taken from neighbouring samples are off by about {noise:.2g} m/s. "
+                              f"Pass smooth_s (for a car, 0.3 to 0.5 s) to fit a smooth path through them", stacklevel=3)
+        self.pos = _Hermite(t, p, v)
+        self.att = None if a is None else _Hermite(t, a, da)
 
     def __call__(self, t):
         p, v, a = self.pos(t)
@@ -490,12 +539,16 @@ class Platform:
         return cls(motion, label="ship", **mount)
 
     @classmethod
-    def from_samples(cls, times, positions, attitudes_deg=None, velocities=None, **mount) -> "Platform":
+    def from_samples(cls, times, positions, attitudes_deg=None, velocities=None, smooth_s: float | None = None, **mount) -> "Platform":
         """A measured track (GPS/IMU log): positions (N, 3) at ``times``, optional attitudes
         (N, 3) as yaw, pitch, roll in degrees, optional measured velocities. Smooth cubic
         (Hermite) interpolation between samples; without attitudes the body points along
-        the velocity."""
-        return cls(_Sampled(times, positions, velocities, attitudes_deg), label="sampled", **mount)
+        the velocity.
+
+        Real logs jitter, and speed is a difference of positions: 1 cm of rounding between samples 10 ms apart is 1 m/s. ``smooth_s`` (seconds) fits a parabola through
+        the samples (and measured velocities) within a window that long around each sample first. Longer windows average more jitter away but round off
+        quick changes. Without it a warning says when the jitter matters."""
+        return cls(_Sampled(times, positions, velocities, attitudes_deg, smooth_s), label="sampled", **mount)
 
     @classmethod
     def from_track(cls, track, **mount) -> "Platform":

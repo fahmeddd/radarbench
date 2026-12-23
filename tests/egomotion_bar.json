@@ -1,0 +1,42 @@
+{
+ "what": "Pass marks for the radar's own speed from its detections (radarbench.egomotion), a re-audit of a stable entry whose boxes were open (docs/validation.md section 22).",
+ "set": "2026-12-22 (CST); the commit time is the record",
+ "split": "the same recordings as tests/moving_radar_bar.json",
+ "settings": "estimate_ego_velocity with its default method. Car: one radar, one scan, 2-D, velocity_std 0.1, angle_std_deg 1. Rig: points_3d, one frame, 3-D, velocity_std 0.04, angle_std_deg 2. Frozen.",
+ "rules": {
+  "error_high": 0.05,
+  "chance_over_error_low": 10.0,
+  "bias": 0.02,
+  "usable_low": 0.9,
+  "off_by_half_mps_high": 0.01,
+  "still_low": 0.85,
+  "moving_low": 0.95,
+  "error_each": 0.08,
+  "rig_usable_low": 0.9,
+  "rig_over_chance": 0.5,
+  "rig_rmse": {
+   "forward": 0.135,
+   "sideways": 0.159,
+   "up": 0.249
+  }
+ },
+ "why": {
+  "rig_rmse": "Published on the same rig and radar: RANSAC with least squares, arXiv 2406.18850 Table III, 0.061 to 0.135 (forward), 0.085 to 0.159 (sideways), 0.174 to 0.249 m/s (vertical) over three sequences. The limit is the worst of the three, because the recordings are not the same ones.",
+  "moving_low": "labelled moving points faster than 1 m/s over ground"
+ },
+ "tuning_scores": {
+  "error": 0.026,
+  "chance": 4.8,
+  "usable": 0.99,
+  "off_by_half": 0.0005,
+  "still": 0.92,
+  "moving": 0.998,
+  "rig_rmse": {
+   "forward": 0.078,
+   "sideways": 0.091,
+   "up": 0.136
+  }
+ },
+ "verdict": "Held-out must meet every rule, then the exam once. If missed, the entry goes down to beta.",
+ "scope_if_passed": "A radar's own velocity from one scan with stationary surroundings in view: car-mounted 77 GHz radars above 1 m/s, 2-D; a hand-carried TI AWR1843 at walking pace, 3-D."
+}

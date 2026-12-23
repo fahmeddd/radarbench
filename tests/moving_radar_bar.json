@@ -1,0 +1,105 @@
+{
+ "what": "Pass marks for radarbench.platform on real moving radars (docs/validation.md section 22).",
+ "set": "2026-12-22 (CST); the commit time is the record",
+ "split": {
+  "set": "2026-12-22 (CST), before any of these was downloaded for this purpose",
+  "tuning": {
+   "car": [
+    "sequence_1",
+    "sequence_10",
+    "sequence_100"
+   ],
+   "rig": [
+    "12_21_2020_arpg_lab_run0",
+    "2_23_2021_edgar_army_run5",
+    "2_28_2021_outdoors_run0",
+    "2_24_2021_aspen_run0"
+   ]
+  },
+  "held_out": {
+   "car": [
+    "sequence_13",
+    "sequence_37",
+    "sequence_61",
+    "sequence_86",
+    "sequence_110",
+    "sequence_133"
+   ],
+   "rig": [
+    "12_21_2020_arpg_lab_run2",
+    "2_23_2021_edgar_army_run1",
+    "2_23_2021_edgar_classroom_run2",
+    "2_24_2021_aspen_run2",
+    "2_28_2021_outdoors_run2"
+   ]
+  },
+  "exam": {
+   "car": [
+    "sequence_6",
+    "sequence_24",
+    "sequence_48",
+    "sequence_63",
+    "sequence_79",
+    "sequence_93",
+    "sequence_111",
+    "sequence_135",
+    "sequence_148"
+   ],
+   "rig": [
+    "12_21_2020_arpg_lab_run3",
+    "12_21_2020_ec_hallways_run2",
+    "2_23_2021_edgar_army_run3",
+    "2_23_2021_edgar_classroom_run3",
+    "2_24_2021_aspen_run10",
+    "2_28_2021_outdoors_run8"
+   ]
+  },
+  "how_chosen": "From numbers alone. Car: the dataset's 130 training recordings in order, every 20th from the 11th (held-out); its 28 validation recordings, every third from the second (exam). Rig: in each place the unopened run with the lowest number (held-out) and the highest (exam); the corridors had one unopened run left, which is exam.",
+  "seen_before": "Car: the moving points of all these recordings were used for road-user classification (section 20). Their stationary points and odometry, which are what is scored here, were never looked at. Rig: never opened."
+ },
+ "settings": "Platform.from_samples(smooth_s=0.5) for both logs; car odometry read 0.12 s earlier (found on the tuning recordings long before). Frozen.",
+ "rules": {
+  "car": {
+   "error_high": 0.06,
+   "chance_over_error_low": 10.0,
+   "bias": 0.02,
+   "arm_ratio_low": 2.0,
+   "error_each": 0.08,
+   "over_dataset": 1.0,
+   "place_median_m": 0.01,
+   "place_p99_m": 0.05
+  },
+  "rig": {
+   "error_high": 0.08,
+   "chance_over_error_low": 3.0,
+   "bias": 0.03,
+   "arm_ratio_low": 1.05,
+   "error_each": 0.11,
+   "surface_minus_chance_low": 0.15,
+   "range_p99_m": 0.05,
+   "direction_p99_deg": 1.5
+  }
+ },
+ "why": {
+  "error": "Of the order of commercial car radars' stated speed accuracy (0.03 to 0.04 m/s, section 21), plus the error of the logs.",
+  "over_dataset": "No worse than the compensation that the dataset's authors ship.",
+  "arm": "The mounting offset must be needed: without it the error in turns at least doubles (car), and grows by 5 % for the rig's 17 cm.",
+  "chance": "The same detections with the motion of another moment."
+ },
+ "tuning_scores": {
+  "car": {
+   "error": 0.034,
+   "chance": 1.88,
+   "arm_ratio": 12.8,
+   "dataset": 0.049
+  },
+  "rig": {
+   "error": 0.048,
+   "chance": 0.42,
+   "arm_ratio": 1.3,
+   "surface_minus_chance": 0.32
+  }
+ },
+ "verdict": "Held-out must meet every rule, then the exam is scored once and must meet every rule. Otherwise the entry stays beta.",
+ "scope_if_passed": "radarbench.platform: positions, directions and radial speeds of stationary things for a radar with logged motion, on a car (2-D motion) and hand-carried (3-D motion). Not covered: aircraft and ships, occlusion, moving targets, and radarbench.scanning (rotating beams), which becomes an entry of its own and stays beta."
+}
