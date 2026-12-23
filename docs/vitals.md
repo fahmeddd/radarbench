@@ -6,7 +6,7 @@ This guide explains, from the ground up, how a radar measures breathing and
 heart rate without touching anyone, and how RadarBench does it
 (module `radarbench.vitals`). Try it hands-on in
 [Tutorial 13](tutorials/13_vital_signs.md); see how it does on real people on
-the [validation page](validation.md#4-vital-signs-24-ghz-cw-radar-vs-ecg-and-impedance).
+the [validation page](validation/04_vital_signs.md#4-vital-signs-24-ghz-cw-radar-vs-ecg-and-impedance).
 
 ## 1. Why the phase moves when the chest moves
 
@@ -230,7 +230,7 @@ radar agrees within ±2 /min with a reference estimate from thoracic impedance
 in 93 % of windows, but the reference rate itself changes with the method used
 to measure it on 4 of the 10 volunteers. Beat-to-beat intervals: RMS error 60 ms (as low as 13-15 ms
 for some volunteers and over 100 ms for others). The
-[validation page](validation.md#4-vital-signs-24-ghz-cw-radar-vs-ecg-and-impedance)
+[validation page](validation/04_vital_signs.md#4-vital-signs-24-ghz-cw-radar-vs-ecg-and-impedance)
 has every subject, the breath-hold recordings, and the failures.
 
 ## References

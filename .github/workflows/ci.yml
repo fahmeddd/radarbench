@@ -55,7 +55,7 @@ jobs:
           python -m pip install -e ".[test,studio,hdf5]"
 
       - name: Run test suite
-        run: python -m pytest -q -p no:cacheprovider -rfE --durations=15 tests
+        run: python -m pytest -q -p no:cacheprovider -n auto -rfE --durations=15 tests
 
   test-numba:
     name: test (ubuntu, py3.12, Numba backend)
@@ -84,7 +84,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[test,fast,trees]"
       - name: Run test suite on the Numba backend
-        run: python -m pytest -q -p no:cacheprovider tests
+        run: python -m pytest -q -p no:cacheprovider -n auto tests
 
   studio-smoke:
     name: Studio offscreen smoke test (${{ matrix.os }})

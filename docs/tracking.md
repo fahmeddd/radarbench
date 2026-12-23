@@ -355,7 +355,7 @@ On real data (RadarScenes, CARRADA, TI AWR1843) these two, with 4-of-5
 confirmation (`radarbench.validation.carrada.PRIORITY_TRACKING`), raised
 coverage for every class and cut false tracks on RadarScenes, while CARRADA's
 false-track rate stayed the same; see
-[RadarBench on real data, section 10](validation.md#confirmation-and-reporting-rules-december-2026).
+[RadarBench on real data, section 10](validation/10_tracking.md#confirmation-and-reporting-rules-december-2026).
 
 **Confirmation by track score, and weak parts (opt-in, December 2026).**
 
@@ -432,7 +432,7 @@ and 41 %). The bar, set before the results, asked for 40 % on both, so **these o
 default**. Its coverage, delay and velocity checks passed, but its coverage check asks only whether *any* track is
 near an object, so it could not see the lost neighbours above. The score test alone gives nearly all of the cut in
 short-lived tracks (29 %); the weak-part rule gives the cut in duplicates, part of which may be real neighbours
-([RadarBench on real data, section 14](validation.md#14-track-confirmation-under-realistic-error-bars)).
+([RadarBench on real data, section 14](validation/14_track_confirmation_under_realistic_error_bars.md#14-track-confirmation-under-realistic-error-bars)).
 `GNNTracker` takes the same three options as an opt-in layer; with them off it is the verified Stone Soup
 port, unchanged.
 
@@ -697,7 +697,7 @@ cars into two or more groups. `cluster_detections(dets, space="xy", xy_gap=3.0)`
 the ground in metres (plus Doppler). `noise_sigmas=k` widens each pair's gap by k standard deviations
 of their own position errors, because two echoes can only be judged as close as they are measured.
 On the TI AWR1843 car this lifted coverage from 30 % to 67 %. Numbers for every dataset are in
-[RadarBench on real data, section 10](validation.md#round-2-16-december-2026-grouping-and-parity-with-stone-soup-gnn).
+[RadarBench on real data, section 10](validation/10_tracking.md#round-2-16-december-2026-grouping-and-parity-with-stone-soup-gnn).
 
 ## 11c. Parts, ghosts and spurs
 
@@ -742,7 +742,7 @@ CARRADA sequences (from 0.21–0.61) and to 0.33–0.66 per scan on RadarScenes 
 1.8–2.3). The price is coverage: for several pedestrian and cyclist sequences
 the tracker follows the object in only 61–71 % of the frames where the detector
 sees it. Details, and the failures, in
-[RadarBench on real data](validation.md#10-tracking-on-carrada-ti-awr1843-and-radarscenes).
+[RadarBench on real data](validation/10_tracking.md#10-tracking-on-carrada-ti-awr1843-and-radarscenes).
 The settings used there are `radarbench.validation.carrada.ROBUST_TRACKING`.
 
 ## 11d. Optional Stone Soup backend
@@ -783,14 +783,14 @@ together as one long object, such as the front and rear of a car) and *sidelobe
 blanking* (not starting a track from an echo much weaker than another at the
 same Doppler, which is usually a leak of that stronger echo). The side-by-side
 numbers are in
-[RadarBench on real data, section 10](validation.md#10-tracking-on-carrada-ti-awr1843-and-radarscenes).
+[RadarBench on real data, section 10](validation/10_tracking.md#10-tracking-on-carrada-ti-awr1843-and-radarscenes).
 
 **The bar for stable is parity with Stone Soup GNN.** Since 16 December 2026 the tracker is judged
 against Stone Soup GNN on identical detections, on every held-out dataset and on the final exam:
 coverage per class within 0.02 of Stone Soup's (or better), false tracks at most 1.10 × and GOSPA at
 most 1.05 × Stone Soup's, tracks per object at most 0.05 more, and velocity bias no more than 0.05 m/s
 worse. The absolute bars (90 % coverage, 0.1 false tracks per frame) are still reported. Details in
-[RadarBench on real data, section 10](validation.md#the-bar-for-stable-parity-with-stone-soup-gnn-set-16-december-2026-before-the-parity-results).
+[RadarBench on real data, section 10](validation/10_tracking.md#the-bar-for-stable-parity-with-stone-soup-gnn-set-16-december-2026-before-the-parity-results).
 
 ## 11e. The GNN tracker ported from Stone Soup (the default)
 
@@ -851,7 +851,7 @@ exactly where Stone Soup wraps it.
 trackers were fed identical detections and compared frame by frame. Every track, every assignment,
 every state and every covariance matched exactly (the bar allowed 1e-6), so every score is identical. It
 runs 18-37 times faster than Stone Soup. Details in
-[RadarBench on real data, section 10](validation.md#a-port-of-stone-soups-gnn-tracker-the-equivalence-bar-set-16-december-2026-before-any-comparison).
+[RadarBench on real data, section 10](validation/10_tracking.md#a-port-of-stone-soups-gnn-tracker-the-equivalence-bar-set-16-december-2026-before-any-comparison).
 
 **Which tracker should I use?** The GNN tracker (the default) keeps hold of more objects, people
 especially, but makes more fake tracks. RadarBench's tracker makes fewer fake tracks and duplicates but

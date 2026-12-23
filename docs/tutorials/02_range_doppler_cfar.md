@@ -336,7 +336,7 @@ for k in (4, orad.cfar.estimate_n_integrated(smooth)):
 
 On real 77 GHz maps from the CARRADA dataset this measures 23–24 looks (not
 the radar's 8 channels), and with that K the CFAR false-alarms at 0.82–1.06x
-its design rate of 1e-2 (stricter settings could not be tested there). See [RadarBench on real data](../validation.md#7-cfar-false-alarms-and-false-tracks-carrada-77-ghz-maps).
+its design rate of 1e-2 (stricter settings could not be tested there). See [RadarBench on real data](../validation/07_cfar_false_alarms_and_false_tracks.md#7-cfar-false-alarms-and-false-tracks-carrada-77-ghz-maps).
 
 ### When the noise floor is not flat across range
 
@@ -384,7 +384,7 @@ default 1e-6; with `equalise=True` CA, OS and log-CFAR read 1.13–1.15x and 1.8
 not within 2x at 1e-6, and 1e-6 was reachable on one radar only, so CFAR stays beta. Detection
 of real targets with `equalise=True` has not been checked on real data yet (only on synthetic
 data). In `RadarPipeline`, turn it on with `PipelineSettings(cfar_equalise=True)`. See
-[RadarBench on real data](../validation.md#8-cfar-on-real-receiver-noise-ti-awr1843-and-kthsaab).
+[RadarBench on real data](../validation/08_cfar_on_real_receiver_noise.md#8-cfar-on-real-receiver-noise-ti-awr1843-and-kthsaab).
 Use `equalise=True` on real data whose Doppler axis has 16 rows or more; when you measure
 `n_integrated` from such maps, use `estimate_n_integrated(maps, equalise=True)` so both see the
 same flattened map.

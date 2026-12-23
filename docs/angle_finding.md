@@ -257,7 +257,7 @@ On real recordings of two people or cyclists closer than a beamwidth (TI AWR1843
 split starts took IAA + ML from 11 % to 64 % of pairs with both angles within 3°. That needs a
 channel phase calibration and snapshots from 27 range-Doppler cells around the detection; with the
 pipeline's default 3 × 3 cells it reaches 35 %. This part is still beta: see
-[RadarBench on real data](validation.md#9-two-objects-closer-than-a-beamwidth-ti-awr1843-camera-truth).
+[RadarBench on real data](validation/09_two_objects_closer_than_a_beamwidth.md#9-two-objects-closer-than-a-beamwidth-ti-awr1843-camera-truth).
 
 ## 6. The Cramér–Rao bound: the best anyone can do
 
@@ -352,7 +352,7 @@ checked against its library's own output (to 1e-9 on spectra and 1e-6° on angle
 **Two of them lean on one end of the array.** `"min_norm"` fixes the weight of the *first* antenna to 1, and least-squares ESPRIT (`"doatools_esprit"`, `"esprit"`)
 puts all the error on one of its two halves. So with two or more objects their answers can change when the same antennas are listed from the other end.
 Neither order is better on average, but on one board, with unequal channel strengths, the difference for Min-Norm can be large
-([section 18 of the real-data page](validation.md#why-reading-a-line-of-antennas-from-the-other-end-changes-some-methods)).
+([section 18 of the real-data page](validation/18_left_and_right.md#why-reading-a-line-of-antennas-from-the-other-end-changes-some-methods)).
 
 `radarbench.angle_doatools` also holds doatools' Cramér–Rao bounds; RadarBench's own
 `crb_angle_deg` (an independent derivation) agrees with them to 1e-9.

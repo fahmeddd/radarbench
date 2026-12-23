@@ -260,7 +260,7 @@ it happens to land near the truth (as at 0 dB here: luck, not skill).
 
 ## 7. Real people
 
-The [validation page](../validation.md#4-vital-signs-24-ghz-cw-radar-vs-ecg-and-impedance)
+The [validation page](../validation/04_vital_signs.md#4-vital-signs-24-ghz-cw-radar-vs-ecg-and-impedance)
 runs the same code on a published clinical dataset (24 GHz radar, ten
 volunteers, synchronised ECG and thoracic impedance). At rest the heart rate
 lands within ±5 beats/min of the ECG in 91 % of 20 s windows. Breathing has

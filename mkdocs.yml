@@ -70,7 +70,30 @@ nav:
       - Vital signs: vitals.md
       - "What's proven, and what's not yet": maturity.md
       - RadarSimPy simulations: radarsimpy.md
-      - RadarBench on real data: validation.md
+      - RadarBench on real data:
+          - Overview: validation.md
+          - "1. People, birds and small multirotor aircraft": validation/01_people_birds_multirotors.md
+          - "2. Everyday human activities": validation/02_everyday_human_activities.md
+          - "3. A moving car": validation/03_a_moving_car.md
+          - "4. Vital signs": validation/04_vital_signs.md
+          - "5. The full chain on raw ADC data": validation/05_the_full_chain_on_raw_adc.md
+          - "6. Angle methods, calibration, and one track per object": validation/06_angle_methods.md
+          - "7. CFAR false alarms and false tracks": validation/07_cfar_false_alarms_and_false_tracks.md
+          - "8. CFAR on real receiver noise": validation/08_cfar_on_real_receiver_noise.md
+          - "9. Two objects closer than a beamwidth": validation/09_two_objects_closer_than_a_beamwidth.md
+          - "10. Tracking on CARRADA, TI AWR1843 and RadarScenes": validation/10_tracking.md
+          - "11. Verified ports of published angle methods (doatools, Acoular, pyroomacoustics)": validation/11_ported_angle_methods.md
+          - "12. Single-target filters": validation/12_single_target_filters.md
+          - "13. Per-detection uncertainty": validation/13_per_detection_uncertainty.md
+          - "14. Track confirmation under realistic error bars": validation/14_track_confirmation_under_realistic_error_bars.md
+          - "15. From raw data to points": validation/15_from_raw_data_to_points.md
+          - "16. False points at 0 m, and how to remove them": validation/16_false_points_at_0_m.md
+          - "17. 3-D points from a moving radar": validation/17_points_from_a_moving_radar_round_1.md
+          - "18. Left and right": validation/18_left_and_right.md
+          - "19. 3-D points from a moving radar, second round": validation/19_points_from_a_moving_radar_round_2.md
+          - "20. Naming road users, with groups found automatically": validation/20_naming_road_users.md
+          - "21. 3-D points from a moving radar, third round": validation/21_points_from_a_moving_radar_round_3.md
+          - "22. A radar that moves": validation/22_a_radar_that_moves.md
       - Detection theory: detection_theory.md
       - Waveforms and pulse compression: waveforms.md
       - Angle finding (first principles): angle_finding.md
@@ -128,3 +151,9 @@ extra_javascript:
   - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
 extra_css:
   - stylesheets/blip.css
+
+# a link to a heading that does not exist fails the strict build
+validation:
+  anchors: warn
+  links:
+    not_found: warn
