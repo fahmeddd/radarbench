@@ -8,7 +8,13 @@ only fix bugs.
 
 ## [Unreleased]
 
-### Fixed
+## [0.4.0] - 2026-12-22
+
+First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and
+Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install from source with
+`pip install "git+https://github.com/fahmeddd/radarbench@v0.4.0"`.
+
+### Fixed (jittery position logs, 22 Dec 2026)
 - `Platform.from_samples` took speeds from neighbouring samples, so jitter in a real position log became large speed errors (1 cm of rounding every 10 ms: up to 1 m/s; 0.26 m/s median on a real car's log). The new `smooth_s` fits a
   parabola through a window of samples (0.034 m/s on the same log), and a warning says when a log needs it. Results without `smooth_s` are unchanged. **If you built a platform from a position log of 8 Hz or more, pass `smooth_s=0.5`.** It is not for a GPS fix every second, and says so.
 
@@ -21,13 +27,8 @@ only fix bugs.
 - `points3d.points_3d`: 54 to 23 ms per frame on one core of a small machine, same points. `roadusers.prepare`: about 5 times, same features to 1e-16 (128 of the exam's 642,140 points change class, scores move by 0.0001).
 
 ### Changed (layout, for contributors)
+- One results page per section under `docs/validation/`, and `docs/architecture.md`, a map of the code for contributors. Imports sorted, lines limited, both checked by `ruff`. Tests can use every core (`-n auto`): about 8 minutes instead of 20 on two.
 - Pass marks and results moved from `tests/` to `tests/evidence/<topic>/`; `tests/evidence/README.md` explains them. The ColoRadar scoring is a package of five short modules (same imports), and `radarbench.validation.evidence` holds the shared pass/fail helper.
-
-## [0.4.0] - 2026-12-22
-
-First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and
-Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install from source with
-`pip install "git+https://github.com/fahmeddd/radarbench@v0.4.0"`.
 
 ### Changed (3-D points from a moving radar are stable, 22 Dec 2026; docs/validation.md section 21)
 - `points3d.points_3d` now uses `points3d.TWO_CHECKS` by default: a point must be strong enough (18 dB over the noise) *and* its antennas must agree (6.5 dB), instead of one limit on the
