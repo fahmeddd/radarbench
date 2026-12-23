@@ -35,6 +35,10 @@ The steps
    A strong cell whose antennas do not agree on any direction (several reflectors, or a sidelobe) has a large E and is
    dropped; a CFAR alone would keep it.
 
+Q adds two different questions, so a faint echo fails even if all antennas agree on it. That costs surfaces outdoors, where ground and plants
+echo weakly (docs/validation.md, section 19). :data:`TWO_CHECKS` asks the two questions separately: P/N at least 18 dB *and* P/E at least 6.5 dB. It was
+chosen on recordings that had all been used before and has not been tested on new ones.
+
 Range and speed come from a parabola through the peak and its neighbours, not from the bin centre.
 """
 from __future__ import annotations
@@ -62,9 +66,15 @@ class Points3DSettings:
     max_sources: int = 2  # reflectors per range-Doppler cell
     min_share: float = 0.1  # a further reflector needs this share of the strongest one's power
     min_quality_db: float = 42.0  # Q above
+    min_snr_db: float | None = None  # with min_fit_db: two separate limits, P/N and P/E, instead of the one on their sum Q
+    min_fit_db: float | None = None
     min_range: float | None = None  # m; None = half a range bin
     max_range: float | None = None
     n_refits: int = 4
+
+
+#: Two separate limits instead of the one on Q: finds more weak surfaces, at slightly more unsupported points. Not yet tested on untouched recordings.
+TWO_CHECKS = Points3DSettings(min_snr_db=18.0, min_fit_db=6.5)
 
 
 @dataclass
@@ -226,6 +236,8 @@ def points_3d(raw: np.ndarray, wf, settings: Points3DSettings | None = None, t: 
         raise ValueError(f"raw shape {raw.shape} != (n_rx, n_chirps, n_samples) {wf.raw_shape}")
     if s.max_sources < 1:
         raise ValueError("max_sources must be at least 1")
+    if (s.min_snr_db is None) != (s.min_fit_db is None):
+        raise ValueError("set min_snr_db and min_fit_db together, or neither")
     _check_enough_antennas(wf, s.max_sources)
     bad = raw.size - int(np.count_nonzero(np.isfinite(raw)))
     if bad:  # one NaN spreads over a whole range row or Doppler column in the FFTs and empties the cloud
@@ -257,7 +269,8 @@ def points_3d(raw: np.ndarray, wf, settings: Points3DSettings | None = None, t: 
     p = m * np.abs(a) ** 2
     snr = 10 * np.log10(np.maximum(p, 1e-300) / noise[r][:, None])
     quality = snr + 10 * np.log10(np.maximum(p, 1e-300) / np.maximum(left, 1e-12 * power[d, r])[:, None])
-    i, j = np.nonzero(on & (quality >= s.min_quality_db))
+    keep = quality >= s.min_quality_db if s.min_snr_db is None else (snr >= s.min_snr_db) & (quality - snr >= s.min_fit_db)
+    i, j = np.nonzero(on & keep)
     db = 10 * np.log10(np.maximum(power, 1e-300))
     v = va[d] + _parabola(db[(d - 1) % n_d, r], db[d, r], db[(d + 1) % n_d, r]) * dv
     rng = ra[r] + _parabola(db[d, np.maximum(r - 1, 0)], db[d, r], db[d, r + 1]) * dr

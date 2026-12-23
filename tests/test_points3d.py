@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 import radarbench as rb
-from radarbench.points3d import Points3DSettings, _gamma_quantile, noise_per_range, points_3d, relax_directions
+from radarbench.points3d import TWO_CHECKS, Points3DSettings, _gamma_quantile, noise_per_range, points_3d, relax_directions
 from radarbench.ti_style import COLORADAR_BOARD, second_direction_bin, ti_style_points
 from radarbench.validation import point_cloud_coloradar as cr
 
@@ -183,3 +183,21 @@ def test_board_settings_limit_and_order():
     assert min(d.velocity for d in cut) >= -0.03  # the list starts with Doppler bin 0 and counts up: receding first
     with pytest.raises(ValueError, match="grouping"):
         ti_style_points(raw, wf, replace(COLORADAR_BOARD, grouping="x"))
+
+
+def test_two_checks_keep_a_faint_clean_echo_and_drop_noise():
+    """An echo about 14 dB over the noise per antenna (25 dB over all 12) fails the limit on the sum Q = 42 dB, though its antennas agree; two separate limits keep it,
+    in the right place. On noise alone they give almost nothing."""
+    wf = cr.waveform()
+    r, v, az, el = 6.0, 0.8, 20.0, 15.0
+    found = {"sum": 0, "two": 0}
+    for seed in range(8):
+        raw = rb.simulate_frame(wf, _targets([(r, v, az, el, 14.0)]), rng=np.random.default_rng(seed))
+        for name, s in (("sum", Points3DSettings()), ("two", TWO_CHECKS)):
+            c = points_3d(raw, wf, s).cloud
+            found[name] += bool(np.any((np.abs(c.range - r) < 0.1) & (np.abs(c.azimuth_deg - az) < 6) & (np.abs(c.elevation_deg - el) < 12)))
+    assert found["two"] >= 7 > 2 >= found["sum"], found
+    noise = sum(len(points_3d(rb.simulate_frame(wf, [], rng=np.random.default_rng(k)), wf, TWO_CHECKS).cloud) for k in range(5))
+    assert noise <= 2
+    with pytest.raises(ValueError, match="together"):
+        points_3d(np.zeros(wf.raw_shape, complex), wf, Points3DSettings(min_snr_db=18.0))

@@ -8,6 +8,11 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added
+- `points3d.TWO_CHECKS` (opt-in): a point must be strong enough (18 dB over the noise) *and* its antennas must agree (6.5 dB), instead of one limit on the sum. On
+  the ten ColoRadar recordings used so far it finds 1.01 to 1.39 times the surface cells of the TI board's own points, outdoors included (default: 0.55 to 1.31),
+  with fewer unsupported points than the board. Chosen on those same recordings, so this is not evidence yet; the default is unchanged.
+
 ## [0.4.0] - 2026-12-22
 
 First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and
