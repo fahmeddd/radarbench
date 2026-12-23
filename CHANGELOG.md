@@ -8,24 +8,24 @@ only fix bugs.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and
+Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install from source with
+`pip install "git+https://github.com/fahmeddd/radarbench@v0.4.0"`.
+
 ### Added (road-user classification, stable, 22 Dec 2026; docs/validation.md section 20)
 - `radarbench.roadusers`: finds moving groups of radar points by itself, follows them, and names them (car, large vehicle, two-wheeler, pedestrian,
   pedestrian group). Opt-in, needs `pip install "radarbench[trees]"`. You train it on your own recordings: no trained model is included, because
   RadarScenes is licensed for non-commercial use.
-- Final exam on 28 RadarScenes recordings never opened before: F1 averaged over five moving classes 0.774 [0.725, 0.797], 0.767 on the 22 recordings
-  of published scores (published methods 0.49 to 0.76). 81 % of objects named correctly (always "car": 57 %).
+- Final exam on 28 RadarScenes recordings never opened before: F1 averaged over five moving classes 0.774 [0.725, 0.797]. Published
+  methods on this dataset reach 0.49 to 0.78, the best one above RadarBench. 81 % of objects named correctly (always "car": 57 %).
 - `radarbench.validation.radarscenes_auto`: the scoring. `radarbench.microdoppler` and `radarbench.ml` stay beta.
 
 ### Changed (3-D points from a moving radar stay beta, 22 Dec 2026; docs/validation.md section 19)
 - The height rule missed on 21 Dec was replaced, before any new recording was opened, by one that does not depend on the rig's logged speed. `points_3d` itself
   is unchanged. Two new held-out recordings met all 72 rules. **The final exam missed 4 of 98**: outdoors `points_3d` finds only 0.55 and 0.61 times
   the surface cells of the TI board's own points (limit 0.90), because its fixed quality limit, chosen indoors, drops weak echoes.
-
-## [0.4.0] - 2026-12-22
-
-First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and
-Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install from source with
-`pip install "git+https://github.com/fahmeddd/radarbench@v0.4.0"`.
 
 ### Fixed (towards and away swapped in the Glasgow loader, 22 Dec 2026)
 - `radarbench.validation.glasgow.slow_time_signal` left out a complex conjugate, so in `take_spectrogram` and `body_velocity_track` a person walking away

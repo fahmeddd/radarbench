@@ -70,6 +70,17 @@ def test_nothing_from_the_future_is_used():
     np.testing.assert_array_equal(ru.smooth(lp[:n], full.track[:n]), ru.smooth(lp, full.track)[:n])
 
 
+def test_bad_values_and_an_untrained_model_are_handled():
+    p, _ = scene(3)
+    p["x"][5] = np.nan
+    assert ru.moving_clusters(p).of_point[5] == -1
+    with pytest.raises(RuntimeError, match="not trained"):
+        ru.RoadUserClassifier().predict(p)
+    p["time"][0] = np.nan
+    with pytest.raises(ValueError, match="time"):
+        ru.moving_clusters(p)
+
+
 def test_macro_f1_counts_every_moving_class_the_same():
     m = np.zeros((6, 6))
     m[0, 0], m[1, 1], m[2, 2], m[3, 3], m[4, 3], m[5, 5] = 1000, 10, 10, 10, 10, 1e6

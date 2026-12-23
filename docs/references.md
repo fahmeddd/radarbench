@@ -582,7 +582,9 @@ Used in: `radarbench.roadusers`, `radarbench.validation.radarscenes_auto` and [s
   Set for Automotive Applications", FUSION 2021, arXiv:2104.02493; data https://zenodo.org/records/4559821 (CC BY-NC-SA 4.0): the recordings, the
   official split, and the class-averaged F1 per point.
 - M. Zeller, J. Behley, M. Heidingsfeld and C. Stachniss, "Gaussian Radar Transformer for Semantic Segmentation in Noisy Radar Data", arXiv:2212.03690:
-  the published scores used as reference (Table I).
+  published scores used as reference (Table I).
+- J. Kopp, D. Kellner, A. Piroli, V. Dallabetta and K. Dietmayer, "Simultaneous Clutter Detection and Semantic Segmentation of Moving
+  Objects for Automotive Radar Data", 2023, arXiv:2311.07247: published scores on RadarScenes used as reference (Table II), the best found.
 - N. Scheiner, N. Appenrodt, J. Dickmann and B. Sick, "Radar-based Feature Design and Multiclass Classification for Road User Recognition",
   arXiv:1905.11256: clusters, hand-made features and a classifier, the approach followed here.
 - G. Ke et al., "LightGBM: A Highly Efficient Gradient Boosting Decision Tree", NIPS 2017 (software: MIT licence).

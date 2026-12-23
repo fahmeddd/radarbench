@@ -460,10 +460,10 @@ _ENTRIES = [
     Maturity(
         "Road-user classification (automatic clusters, tracks and trees)", "radarbench.roadusers", STABLE,
         "Bar committed 22 Dec 2026 before any exam recording was downloaded (tests/roadusers_bar.json; docs/validation.md section 20). "
-        "RadarScenes, 28 untouched recordings, scored once, 23 of 23 rules met. Per point, F1 averaged over five moving classes 0.774 "
-        "[0.725, 0.797] (everything that moves is a car: 0.10; logistic regression: 0.45); on the 22 recordings of published scores 0.767 "
-        "(published 0.49 to 0.76). Objects named correctly 81 % [77, 84] of 935 (always car: 57 %), averaged over classes 71 % [63, 79] "
-        "(chance 20 %). Doppler speed against position change: median difference 0.25 m/s [0.19, 0.33], same sign 98.7 %.",
+        "RadarScenes, 28 untouched recordings, scored once, 23 of 23 rules met (15 test the classifier; 5 count objects and 3 check the input speeds). Per point, F1 averaged over five moving classes 0.774 "
+        "[0.725, 0.797] (everything that moves is a car: 0.10; logistic regression: 0.45); published methods on this dataset 0.49 to 0.78, "
+        "the best one above RadarBench. Objects named correctly 81 % [77, 84] of 935 (always car: 57 %), averaged over classes 71 % [63, 79] "
+        "(chance 20 %). The dataset's Doppler speeds against position change: median difference 0.25 m/s [0.19, 0.33], same sign 98.7 %.",
         scope="Moving road users in five classes, seen by car-mounted 77 GHz radars with the car's own motion removed, after training on "
               "recordings from the same kind of radar.",
         bar="tests/roadusers_bar.json: macro F1 at least 0.70 on the published 22 recordings and lower interval end at least 0.62 on all 28, "
@@ -471,9 +471,11 @@ _ENTRIES = [
             "20 objects and 50 % precision per class, speed within 0.35 m/s (median, upper end).",
         datasets=("RadarScenes 77 GHz (130 training, 28 exam recordings)",),
         final_exam="The dataset's 28 validation recordings, downloaded after the bar and the model were fixed, scored once on 22 Dec 2026.",
-        reviewed="SEPCHECK",
+        reviewed="Separate check 22 Dec 2026: every headline number re-derived with separate scoring code, no leakage found; corrections to the "
+                 "published comparison and the wording were asked for and made.",
         not_covered="Parked or standing road users, animals, other radars, other regions, night and bad weather separately. Weak spots: 11 of 46 "
-                    "two-wheelers called cars, one pedestrian in five called background. No trained model is shipped (the recordings are "
+                    "two-wheelers called cars, one pedestrian in five called background (slower than 0.3 m/s along the line of sight). The exam "
+                    "recordings come from the same drives as the training ones, so new roads may score lower. No trained model is shipped (the recordings are "
                     "licensed for non-commercial use). Micro-Doppler classification is a separate, beta entry.",
         evidence_test="tests/test_roadusers.py", evidence_type=REAL_DATA),
     Maturity(

@@ -4745,7 +4745,7 @@ order only.
 
 **Outcome: beta stays.** Two new held-out recordings met all 72 rules. The final exam met 94 of 98 and missed four, all for one
 reason: outdoors, `points_3d` finds too few of the surfaces. What it does report was right more often than the TI board's own points
-in every recording.
+in every recording. RadarBench's own TI-style chain also beat it there on surfaces found (37.4 against 28.4 cells per frame) and Chamfer distance (1.84 against 1.96 m).
 
 ### What published work measures
 
@@ -4826,10 +4826,10 @@ always answering "car" (80 %), and only 11 % of its "two-wheeler" answers were r
 
 * **F1, averaged over classes.** For one class, *precision* is the share of its answers that are right and *recall* the share of its true points that are
   found; \(F_1 = 2PR/(P+R)\) is high only if both are. The authors of RadarScenes [ask for](https://arxiv.org/abs/2104.02493) the plain average over the classes,
-  counted per radar point, so that the many cars do not hide the few cyclists.
-* **Five moving classes.** Published averages often include the background, whose F1 of 0.99 lifts them. Here it is left out.
-* **The reference is what published methods reach** on the same recordings
-  ([Zeller et al.](https://arxiv.org/abs/2212.03690), Table I, 22 of the 28 recordings).
+  counted per radar point, so that the many cars do not hide the few cyclists. They count six classes, the static background included.
+* **Five moving classes** are averaged here. The background's F1 of 0.99 lifts every score; with it, `roadusers` has 0.811 on all 28 recordings and 0.805 on 22.
+* **The reference is what published methods reach** on this dataset: Table I of [Zeller et al.](https://arxiv.org/abs/2212.03690) (22 of the 28 recordings) and
+  Table II of [Kopp et al.](https://arxiv.org/abs/2311.07247) ("the validation set").
 * **Whole objects** as well, because a user cares about "that is a cyclist", not about points.
 
 ### The chain
@@ -4846,17 +4846,27 @@ cross-validation over whole recordings among the 130 training recordings: 0.74 t
 
 ### Result on the 28 untouched recordings
 
-| macro F1, five moving classes, per point | the 22 published recordings |
-|---|---|
-| **RadarBench `roadusers`** | **0.767** |
-| Gaussian Radar Transformer | 0.758 |
-| RadarPNv2 | 0.702 |
-| RadarPNv1 | 0.692 |
-| Point Transformer | 0.618 |
-| Point Voxel Transformer | 0.489 |
+| method | macro F1, five moving classes, per point | scored on |
+|---|---|---|
+| Kopp et al. 2023, best | **0.782** | the validation set |
+| **RadarBench `roadusers`** | 0.774 [0.725, 0.797] | all 28 |
+| **RadarBench `roadusers`** | 0.767 [0.70, 0.79] | the 22 of Zeller et al. |
+| Gaussian Radar Transformer | 0.758 | the 22 |
+| Kopp et al. 2023, single-task network | 0.754 | the validation set |
+| RadarPNv2 | 0.702 | a different subset of the data (see below) |
+| RadarPNv1 | 0.692 | a different subset of the data |
+| Point Transformer | 0.618 | the 22 |
+| Point Voxel Transformer | 0.490 | the 22 |
 
-This is "level with", not "better than": 0.009 is far less than the uncertainty, the published numbers come without intervals, and the inputs differ. RadarBench looks back
-along each track, while the two transformers with the scores 0.758 and 0.618 use a single scan.
+The five-class averages are worked out here from the per-class values that the papers print. This is **level with the good published methods, not better**: the differences are far smaller than the
+uncertainty, and the best one found is above RadarBench. The inputs differ too. RadarBench looks back along each track; the three transformers use one scan from each of the four
+sensors. Animals and "other" objects are left out of the scores, as is usual; the model calls most of their points a road user, and counting them as background would give 0.768 instead of 0.774.
+
+**A mistake in the bar's reasoning.** The bar explains its limit of 0.70 by the two RadarPN scores "on the same recordings". They are not: Zeller et al. took them from the original authors'
+confusion matrices, made on a different subset, and warn that an exact comparison is difficult. The bar also prints 0.489 where the last value is 0.490. The file is left as it was committed; the limit was met either way.
+
+**What "23 of 23" means.** 15 of the rules test the classifier. Five count whether there are enough objects of each class, and three check the dataset's Doppler speeds (below), so the
+classifier could not have failed those eight.
 
 All 28 recordings (642,140 moving points; 95 % intervals over recordings):
 
@@ -4866,7 +4876,7 @@ All 28 recordings (642,140 moving points; 95 % intervals over recordings):
 | car / large vehicle | 0.82 / 0.77 | |
 | two-wheeler | 0.88 [0.68, 0.93] | |
 | pedestrian / pedestrian group | 0.63 / 0.77 | |
-| objects named correctly (935) | **81 %** [77, 84] | always "car": 57 % |
+| objects named correctly (the 935 with at least 20 points; 117 smaller ones are left out) | **81 %** [77, 84] | always "car": 57 % |
 | average over classes of objects named correctly | 71 % [63, 79] | guessing: 20 % |
 
 | objects: truth ↓, answer → | car | large vehicle | two-wheeler | pedestrian | group | background | precision |
@@ -4877,10 +4887,11 @@ All 28 recordings (642,140 moving points; 95 % intervals over recordings):
 | pedestrian (154) | 0 | 0 | 0 | 103 | 17 | 34 | 91 % |
 | pedestrian group (147) | 0 | 0 | 0 | 10 | 110 | 27 | 85 % |
 
-**Its weak spots.** 11 of 46 two-wheelers were called cars. 34 of 154 pedestrians were called background; slow movement, or movement across the line of sight,
-where Doppler shows little, is a likely reason but was not checked. Precision here counts only answers given to real objects; background points that were called a road user are in the point scores.
+**Its weak spots.** 11 of 46 two-wheelers were called cars. 34 of 154 pedestrians were called background. The 0.3 m/s limit of step 1 is the main cause:
+8,044 of 9,964 missed pedestrian points and 37,300 of 41,395 missed group points move slower than that along the line of sight. Two-wheelers occur in only 8 of the 28 recordings, and two of those hold 61 % of their
+points, hence the wide interval. Precision here counts only answers given to real objects; it does not count road users that are not there: 70,101 background points were given a class. Per point, precision is 82 % for cars, 75 % for large vehicles and 60 % for pedestrians.
 
-**Speed.** Doppler speed against how fast the object's position changes along the line of sight (12,130 object-seconds): median difference 0.25 m/s [0.19, 0.33],
+**Speed.** This checks the measurements that go in, not the classifier: the dataset's Doppler speed (car motion removed) on the labelled objects against how fast the object's position changes along the line of sight (12,130 object-seconds): median difference 0.25 m/s [0.19, 0.33],
 no bias (−0.01 m/s), same direction in 98.7 % of cases above 1 m/s. People 0.09, cyclists 0.18, cars 0.40, large vehicles 0.67 m/s. For large vehicles the *positions* are the poor
 truth: the echoes wander along the vehicle.
 
@@ -4894,14 +4905,17 @@ truth: the echoes wander along the vehicle.
 | 4. Held-out scoring | choices made on the 130 training recordings only |
 | 5. Untouched final exam, once | the 28 official validation recordings |
 | 6. Counts and 95 % intervals | over whole recordings |
-| 7. Velocity against truth | against position change |
+| 7. Velocity against truth | the input speeds, against position change |
 | 8. A test that re-runs the evidence | `tests/test_roadusers.py` (training included) |
-| 9. Independent review | SEPCHECK |
+| 9. Independent review | separate check, 22 Dec 2026: every number above re-derived with separate scoring code; no leakage found; the text corrections it asked for are made |
 | 10. Stated scope | next paragraph |
 
 **Scope.** Moving road users seen by car-mounted 77 GHz radars, with the car's own motion removed, after training on recordings from the same kind of radar. **Not covered:** parked or
 standing road users, other radars, animals, other regions, night and bad weather separately, and micro-Doppler classification of drones, birds and human activities
 (`radarbench.microdoppler`, still beta).
+
+**How independent is the exam?** No recording, time span or point is shared with the training set. But this is the dataset's own split, and its exam recordings were cut from the same drives: ten of the 28 begin or end within
+13 s of a training recording. Scores on new roads may be lower.
 
 **No trained model is included.** RadarScenes is licensed for non-commercial use only (CC BY-NC-SA 4.0), so a model trained on it is not shipped with an MIT-licensed library. Train
 your own with `RoadUserClassifier().fit(recordings, labels)`.
@@ -4921,6 +4935,7 @@ your own with `RoadUserClassifier().fit(recordings, labels)`.
 | ego speed, one radar, one scan | RadarScenes | median 1–2 cm/s; 0.01–0.17 % of scans off by > 0.5 m/s |
 | ego speed, four radars combined | RadarScenes | median 0.9–1.6 cm/s (with 120 ms lag fix), 0 scans off by > 0.5 m/s |
 | stationary/moving per detection | RadarScenes | 97–99 % agreement with the dataset's compensation |
+| road users with automatic groups (`roadusers`, stable), 28 untouched recordings | RadarScenes | macro F1 over 5 moving classes 0.774 [0.725, 0.797] per point (published 0.49 to 0.78; all cars 0.10); 81 % of objects named correctly (always car 57 %) |
 | five road-user classes, object-disjoint | RadarScenes | balanced acc. 0.73 (two-wheeler precision 0.11) |
 | heart rate at rest, 20 s windows vs ECG | clinical 24 GHz CW | 91 % within ±5 /min, MAE 1.8 /min, no 2x errors |
 | beat-to-beat intervals at rest vs ECG | clinical 24 GHz CW | RMSE 60 ms (13–105 ms per person), 92 % within 50 ms |
@@ -4948,7 +4963,7 @@ your own with `RoadUserClassifier().fit(recordings, labels)`.
 | the same points as the TI-style chain, held-out (beta) | TI AWR1843 77 GHz | **no**: 17 % of RadarBench's points and 86 % of the TI-style ones have a partner (bar 90 %); in simulation 99.6–100 % |
 | point error vs camera, held-out: RadarBench / TI-style (beta) | TI AWR1843 77 GHz | range 0.20 / 0.22 m, azimuth 1.5 / 1.5°, radial velocity 0.29 / 0.31 m/s (all classes pooled; cars alone miss the limits); height not tested |
 | false points at 0 m, `chirp_offset="mean"` (opt-in) against the default | TI AWR1843 77 GHz | held-out 4.9 → 0 per frame, exam 5.9 → 0; object found, range, azimuth and radial velocity (0.29 and 0.35 m/s) unchanged. Last range bin 1.7 → 0.1 and 3.2 → 0.4, but most of those left are new ghosts of ordinary echoes. Misses the bar as first written |
-| 3-D points from a hand-carried radar vs lidar, held-out: `points_3d` / the TI board's own points (beta: 61 of 62 rules met, exam not opened) | ColoRadar AWR1843 77 GHz | lidar surface there 0.82 / 0.74 (chance 0.29); speed error 0.061 / 0.081 m/s (chance 0.39); height above level right 0.79 / 0.68 (mirrored 0.60, flat 0.61) |
+| 3-D points from a hand-carried radar vs lidar, held-out: `points_3d` / the TI board's own points (first round, beta: 61 of 62 rules met; second round in section 19: 72 of 72 held-out, final exam missed, 94 of 98) | ColoRadar AWR1843 77 GHz | lidar surface there 0.82 / 0.74 (chance 0.29); speed error 0.061 / 0.081 m/s (chance 0.39); height above level right 0.79 / 0.68 (mirrored 0.60, flat 0.61) |
 | the TI board's own point list, reproduced from raw samples | ColoRadar AWR1843 77 GHz | 99.6 % of its range-Doppler cells, 92 % of its points (chance 7 %) |
 
 Reproduce: every number on this page comes from `radarbench.validation`.

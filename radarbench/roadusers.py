@@ -85,11 +85,15 @@ class Clusters:
 
 def moving_clusters(points: dict, window_s: float = 0.2, eps: float = 1.5, speed_scale: float = 1.0, gate: float = 0.3) -> Clusters:
     """Steps 1 to 3. ``points`` holds :data:`COLUMNS`: time (s), sensor number, range (m), bearing (rad, of the line of sight, in any frame that turns
-    little during a window), RCS (dBsm), speed (m/s over ground, along the line of sight), x and y (m, in a frame fixed to the ground)."""
+    little during a window), RCS (dBsm), speed (m/s over ground, along the line of sight), x and y (m, in a frame fixed to the ground). Windows are
+    counted from the first point, so starting a recording a moment later regroups the points and changes some answers. Points with a value that is not
+    finite are background."""
     p = {k: np.asarray(points[k], float) for k in COLUMNS}
     t = p["time"]
+    if not np.all(np.isfinite(t)):
+        raise ValueError("points['time'] has values that are not finite")
     win = np.floor((t - (t.min() if len(t) else 0.0)) / window_s + 1e-9).astype(int)
-    use = np.abs(p["speed"]) >= gate
+    use = (np.abs(p["speed"]) >= gate) & np.all([np.isfinite(p[k]) for k in COLUMNS], axis=0)
     of = np.full(len(t), -1)
     order = np.argsort(win, kind="stable")
     cuts = np.flatnonzero(np.diff(win[order])) + 1
@@ -225,6 +229,8 @@ class RoadUserClassifier:
         return self
 
     def predict_clusters(self, q: Prepared) -> np.ndarray:
+        if self.model is None:
+            raise RuntimeError("the classifier is not trained: call fit(recordings, labels) or load(path) first")
         if not len(q.x):
             return np.zeros(0, int)
         return smooth(np.log(np.clip(self.model.predict(q.x), 1e-4, 1)), q.track).argmax(axis=1)
