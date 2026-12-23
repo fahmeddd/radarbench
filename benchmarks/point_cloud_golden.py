@@ -1,4 +1,4 @@
-"""Write ``tests/point_cloud_golden.json``: OpenRadar's outputs on two small simulated scenes.
+"""Write ``tests/evidence/point_cloud/golden.json``: OpenRadar's outputs on two small simulated scenes.
 
 The scenes are stored as whole-number samples (like a real converter's), so every platform starts from
 exactly the same input. ``tests/test_point_cloud_chain.py`` runs RadarBench on them and compares, without
@@ -19,7 +19,7 @@ import numpy as np
 from radarbench import RadarPipeline, Target, simulate_frame, ti_style
 from radarbench.validation import point_cloud_chain as pc
 
-OUT = Path(__file__).resolve().parents[1] / "tests" / "point_cloud_golden.json"
+OUT = Path(__file__).resolve().parents[1] / "tests" / "evidence/point_cloud/golden.json"
 
 
 def scene(name):

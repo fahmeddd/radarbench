@@ -1,5 +1,5 @@
 """Scoring for the track-confirmation re-tune (docs/validation.md section 14; bar in
-``tests/confirmation_retune_bar.json``).
+``tests/evidence/track_confirmation/bar.json``).
 
 First principles
 ----------------

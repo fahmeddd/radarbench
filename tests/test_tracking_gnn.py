@@ -1,8 +1,8 @@
 """The port of Stone Soup's GNN tracker (radarbench.tracking_gnn), checked without Stone Soup installed.
 
-* Golden reference: ``tests/gnn_port_golden.json`` holds real Stone Soup 1.9.1 output (written by
+* Golden reference: ``tests/evidence/gnn_port/golden.json`` holds real Stone Soup 1.9.1 output (written by
   ``benchmarks/gnn_port_golden.py``) on three short synthetic scenarios and 30 frames of a TI AWR1843
-  recording; the port must reproduce it to the bar of ``tests/gnn_port_equivalence_bar.json``.
+  recording; the port must reproduce it to the bar of ``tests/evidence/gnn_port/equivalence_bar.json``.
 * Unit tests: the EKF Jacobian against analytic and central differences, bearing wrapping, gating on
   ``missed_distance`` and the global assignment, initiator promotion and deleter timing.
 """
@@ -20,8 +20,8 @@ from radarbench.tracking_gnn import (GNNTracker, _Track, analytic_jacobian, bear
 from radarbench.validation.gnn_equivalence import compare_snapshots
 
 ROOT = Path(__file__).resolve().parents[1]
-GOLD = json.loads((ROOT / "tests" / "gnn_port_golden.json").read_text())
-BAR = json.loads((ROOT / "tests" / "gnn_port_equivalence_bar.json").read_text())["tolerances"]
+GOLD = json.loads((ROOT / "tests" / "evidence/gnn_port/golden.json").read_text())
+BAR = json.loads((ROOT / "tests" / "evidence/gnn_port/equivalence_bar.json").read_text())["tolerances"]
 # The equivalence bar (1e-6) is for the port against live Stone Soup on the SAME machine, where the result is
 # bit-exact. The golden file was written on one machine and is replayed on others (Windows, macOS, other
 # BLAS/NumPy builds). Last-digit floating-point differences there are amplified by the EKF's finite-difference

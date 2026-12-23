@@ -236,7 +236,7 @@ def radarscenes_track_scores(seq_dirs, tracking: dict | None = None, *, tracker_
     """Track each of the four radars of one or more RadarScenes sequences in its own frame and score the
     tracks, pooled over the sequences (``seq_dirs``: one folder or a list).
 
-    The scoring that ``tests/tracking_final_exam_settings.json`` freezes.
+    The scoring that ``tests/evidence/tracking/settings.json`` freezes.
 
     * Detections whose ego-compensated radial velocity (``vr_compensated``) is above ``moving_mps``
       are tracked with their range, azimuth and measured Doppler; ``tracking`` defaults to

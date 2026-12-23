@@ -3,7 +3,7 @@
 * ``test_port_scores_*`` re-run the port's real-data numbers (CARRADA held-out and round-3 exam, TI
   AWR1843). They need the data only, not Stone Soup.
 * ``test_port_equals_stonesoup_*`` run the port and real Stone Soup in lockstep on identical detections
-  (radarbench.validation.gnn_equivalence) and require the bar of tests/gnn_port_equivalence_bar.json:
+  (radarbench.validation.gnn_equivalence) and require the bar of tests/evidence/gnn_port/equivalence_bar.json:
   no frame with a different track count, assignment, state or covariance. They need Stone Soup and the
   data; the full sweep (all 21 CARRADA sequences, 3 TI recordings x 2 groupings, RadarScenes 1, 10 and
   100, about 3 hours on 2 CPU cores) runs with RADARBENCH_RUN_LONG=1.
@@ -133,7 +133,7 @@ def test_port_equals_stonesoup_everywhere():
             _assert_equal(made)
     import json
     from pathlib import Path
-    frozen = json.loads((Path(__file__).parent / "tracking_final_exam_settings.json").read_text())
+    frozen = json.loads((Path(__file__).parent / "evidence/tracking/settings.json").read_text())
     for seqs, cl in ((["sequence_1"], frozen["cluster"]), (["sequence_10", "sequence_100"], frozen["cluster"]),
                      (["sequence_10", "sequence_100"], XY)):
         dirs = [TS.radarscenes_dir(s) for s in seqs]

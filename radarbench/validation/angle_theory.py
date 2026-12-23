@@ -1,7 +1,7 @@
 """Angle estimators against theory: RMSE against the Cramer-Rao bound, and resolution of two sources.
 
 Two questions, both on simulated data from an 8-element half-wavelength uniform linear array (the
-TI AWR1843's virtual array), as set in ``tests/beamforming_bar.json`` before the results:
+TI AWR1843's virtual array), as set in ``tests/evidence/beamforming/bar.json`` before the results:
 
 1. **How close to the best possible accuracy?** The Cramer-Rao bound (CRB) is the smallest error
    variance any unbiased method can have. :func:`rmse_study` measures each estimator's root-mean-square

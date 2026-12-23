@@ -1,5 +1,5 @@
 """Right is right: the TI AWR1843 helper of the validation recordings puts a target on the side it is on
-(docs/validation.md section 18; pass rule in ``tests/left_right_bar.json``).
+(docs/validation.md section 18; pass rule in ``tests/evidence/left_right/bar.json``).
 
 Simulating with a waveform and processing with the same waveform cannot show a mirror: a wrong antenna list cancels
 itself. So the echo here is written from the distance to each antenna, with TI's own antenna positions, and never
@@ -85,7 +85,7 @@ def test_the_default_tracker_has_no_preferred_side():
     from radarbench.detection import Detection
     from radarbench.tracking_gnn import GNNTracker
 
-    gold = json.loads((HERE / "gnn_port_golden.json").read_text())
+    gold = json.loads((HERE / "evidence/gnn_port/golden.json").read_text())
     case, fields = gold["cases"]["ti_pms1000_first30"], gold["detection_fields"]
     kw = {k: v for k, v in case["settings"].items() if k not in ("association", "filter")}
     a, b = GNNTracker(**kw), GNNTracker(**kw)
@@ -177,9 +177,9 @@ def test_coloradar_the_same_board_numbered_from_right_to_left():
 
 
 def test_stored_comparison_of_both_orders():
-    """``left_right_results.json``: detections keep range, speed and found share and flip azimuth; the walker's narrow pass is
+    """``evidence/left_right/results.json``: detections keep range, speed and found share and flip azimuth; the walker's narrow pass is
     a pass; of the tracker scores one does not overlap, as section 18 says."""
-    res = json.loads((HERE / "left_right_results.json").read_text())
+    res = json.loads((HERE / "evidence/left_right/results.json").read_text())
     for name, v in res["sections_5_and_6"].items():
         if name.endswith("/detections"):
             assert all(v[q]["old"] == v[q]["new"] for q in ("found", "range_error_median", "velocity_error_median"))

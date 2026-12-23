@@ -12,11 +12,11 @@ returns*. This module makes that check repeatable:
 * :func:`run` runs one family with either library: ``run(sc, port)`` needs only RadarBench,
   ``run(sc, filterpy)`` needs FilterPy. FilterPy's EKF predicts linearly; for the turning model its
   documented route (override ``predict_x``) is taken, which is what the port's ``fx``/``FJacobian`` do.
-* :func:`compare` applies the tolerances of ``tests/filters_filterpy_bar.json``.
+* :func:`compare` applies the tolerances of ``tests/evidence/filters_filterpy/bar.json``.
 * :func:`ours_vs_filterpy` drives RadarBench's own Tracker filter steps (plain EKF and IMM), its
   AlphaBetaFilter, ``_cv_q`` and ``nees`` against FilterPy on the same inputs.
 
-``tests/filters_filterpy_golden.json`` (written by ``benchmarks/filters_filterpy_golden.py``) stores the
+``tests/evidence/filters_filterpy/golden.json`` (written by ``benchmarks/filters_filterpy_golden.py``) stores the
 inputs and FilterPy's outputs for :data:`GOLDEN_SEEDS`, so ``tests/test_filters_filterpy.py`` checks the
 port without FilterPy. An independent reviewer runs :func:`lockstep` with seeds of their own: the
 untouched test of the port claim.
@@ -33,13 +33,13 @@ import numpy as np
 from .. import filters_filterpy as port
 from .. import tracking as trk
 
-#: Same-machine tolerances (tests/filters_filterpy_bar.json, section 1).
+#: Same-machine tolerances (tests/evidence/filters_filterpy/bar.json, section 1).
 TOL = {"state": 1e-9, "cov": 1e-9, "loglik": 1e-9, "mu": 1e-9, "gh": 1e-12, "Q": 1e-15}
 #: Cross-platform tolerances of the golden-file test (stored reference written on another machine).
 PORTABLE_TOL = {"state": 1e-6, "cov": 1e-6, "loglik": 1e-6, "mu": 1e-6, "gh": 1e-9, "Q": 1e-12}
 GOLDEN_SEEDS = (1, 2)
 GOLDEN_STEPS = 25
-GOLDEN_PATH = Path(__file__).resolve().parents[2] / "tests" / "filters_filterpy_golden.json"
+GOLDEN_PATH = Path(__file__).resolve().parents[2] / "tests" / "evidence/filters_filterpy/golden.json"
 SIGMA_RADAR = (0.1, math.radians(1.0), 0.1)  # range m, azimuth rad, radial velocity m/s
 
 

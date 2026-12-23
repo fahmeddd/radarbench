@@ -1,8 +1,8 @@
 """The ported angle methods (doatools.py, Acoular, pyroomacoustics) against their libraries.
 
 * ``test_ports_match_golden``: every port against the libraries' stored outputs
-  (``tests/angle_ports_golden.json``, written by ``benchmarks/angle_ports_golden.py``); runs without
-  the libraries. Tolerances from ``tests/beamforming_bar.json``.
+  (``tests/evidence/angle_ports/golden.json``, written by ``benchmarks/angle_ports_golden.py``); runs without
+  the libraries. Tolerances from ``tests/evidence/beamforming/bar.json``.
 * ``test_ports_match_libraries_live``: the same on fresh random scenarios, calling the libraries;
   skipped unless doatools.py, Acoular and pyroomacoustics are importable.
 * ``test_doatools_esprit_row_weight_fix``: the one deliberate difference from doatools (a bug in its
@@ -20,7 +20,7 @@ from radarbench import angle
 from radarbench import angle_doatools as dt
 from radarbench.validation import angle_ports as ap
 
-BAR = json.loads((Path(__file__).parent / "beamforming_bar.json").read_text())
+BAR = json.loads((Path(__file__).parent / "evidence/beamforming/bar.json").read_text())
 GOLDEN = ap.load_golden()
 LIBS = ap.reference_available()
 ALL_LIBS = all(LIBS.values())
@@ -34,7 +34,7 @@ def test_tolerances_are_the_bar():
     assert "1e-6 relative" in tol["clean_sc_acoular"] and ap.TOL["cleansc_rel"] == 1e-6
 
 
-# Why this test is looser than the bar (tests/beamforming_bar.json). The golden reference was written on one
+# Why this test is looser than the bar (tests/evidence/beamforming/bar.json). The golden reference was written on one
 # machine; this test runs everywhere (Windows, macOS, other BLAS builds). Last-digit differences in BLAS and
 # libm between platforms are amplified by optimisers and eigensolvers: the independent review (16 Dec 2026)
 # perturbed the inputs by one ulp and measured CML moving by 3.2e-6 deg (and its success flag flipping), WSF by

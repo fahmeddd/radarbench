@@ -1,7 +1,7 @@
 r"""Raw samples to 3-D points on ColoRadar: beside a lidar, the rig's own motion, and the TI board's own points.
 
-Docs: docs/validation.md, section 17. Split: ``tests/point_cloud_coloradar_split.json``; bar:
-``tests/point_cloud_coloradar_bar.json``.
+Docs: docs/validation.md, section 17. Split: ``tests/evidence/points3d/split.json``; bar:
+``tests/evidence/points3d/bar.json``.
 
 ColoRadar (Kramer et al., IJRR 2022, https://arpg.colorado.edu/coloradar/, Apache-2.0) is a rig carried by hand
 through buildings and outdoors. This module uses four of its streams: the raw samples of a TI AWR1843, the points
@@ -42,7 +42,7 @@ C = 299792458.0
 CHIRP = {"start_hz": 77.0e9, "slope": 100e12, "adc_start_s": 7e-6, "ramp_end_s": 20e-6, "idle_s": 110e-6,
          "sample_rate": 10.666e6, "samples": 128, "loops": 128, "rx": 4, "tx": 3, "design_hz": 76.8e9}
 BOARD_LAG = 2           # board cloud = the one nearest in time to the samples' stamp, plus this many frames
-SPLIT_FILE = "tests/point_cloud_coloradar_split.json"
+SPLIT_FILE = "tests/evidence/points3d/split.json"
 
 
 @dataclass(frozen=True)
@@ -840,7 +840,7 @@ def speed_check_of_heights(recs: list, collected: list, n_boot: int = N_BOOT) ->
 
 # ------------------------------------------------------------------------------------------------ the verdict
 
-BAR_FILE = "tests/point_cloud_coloradar_bar.json"
+BAR_FILE = "tests/evidence/points3d/bar.json"
 
 
 def bar(path=None) -> dict:
@@ -947,7 +947,7 @@ def judge(result: dict, rules: dict | None = None) -> list[tuple[str, bool, floa
 
 # --------------------------------------------------------------------------------- round 2 (docs, section 19)
 
-BAR2_FILE = "tests/point_cloud_coloradar_bar2.json"
+BAR2_FILE = "tests/evidence/points3d/bar2.json"
 GAP_MPS = 0.05  # mirroring must move the predicted speed by at least this much, or the check has nothing to measure
 
 
@@ -1124,7 +1124,7 @@ def judge_round2(result: dict, bar2: dict | None = None) -> list[tuple[str, bool
 
 # --------------------------------------------------------------------------------- round 3 (docs, section 21)
 
-BAR3_FILE = "tests/point_cloud_coloradar_bar3.json"
+BAR3_FILE = "tests/evidence/points3d/bar3.json"
 
 
 def chains_round3(wf=None) -> dict:

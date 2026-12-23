@@ -1,4 +1,4 @@
-"""Write the golden reference for the FilterPy port: ``tests/filters_filterpy_golden.json``.
+"""Write the golden reference for the FilterPy port: ``tests/evidence/filters_filterpy/golden.json``.
 
 Runs live FilterPy on every scenario of ``radarbench.validation.filters_ports.GOLDEN_SEEDS`` (shortened
 to ``GOLDEN_STEPS`` steps) and stores its outputs together with the scenario's inputs (measurements,

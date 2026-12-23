@@ -2165,7 +2165,7 @@ CARRADA's false tracks and GOSPA where they were. On TI AWR1843 it gives slightl
 and a higher GOSPA. **It does not reach the bars**: coverage is still below 90 % for CARRADA pedestrians
 and cyclists, the TI car and every RadarScenes class, and false tracks are still above 0.1 per frame on
 CARRADA (0.12) and RadarScenes (0.48). It is **not the default**: the frozen final exam
-(`tests/tracking_final_exam_settings.json`) fixes the robust settings, and switching would need a new
+(`tests/evidence/tracking/settings.json`) fixes the robust settings, and switching would need a new
 untouched exam frozen for the new settings first. Held-out data were scored once for this change set
 (robust and priority in the same run); `tests/test_validation_tracking_priority.py` re-runs every number in
 this subsection.
@@ -2175,7 +2175,7 @@ this subsection.
 A *final exam* is a dataset scored once, with settings frozen beforehand, and never used for any
 choice. It is to be RadarScenes sequences 2, 77 and 131, with the settings and the scoring function
 (`radarbench.validation.tracking_scores.radarscenes_track_scores`) frozen in
-`tests/tracking_final_exam_settings.json` before any attempt. The download was refused (HTTP 403) on
+`tests/evidence/tracking/settings.json` before any attempt. The download was refused (HTTP 403) on
 every try, and no other untouched data was at hand, so it has **not been run**. Retried on 16 December
 2026: Zenodo still answers 403 ("access restricted due to unusual traffic from your network") from the
 machine these checks run on, and the dataset's own website links only to Zenodo, so there is no official
@@ -2192,7 +2192,7 @@ mirror to use. The exam is ready to run as soon as sequences 2, 77 and 131 are p
 - **The range-rate test never fired on real data**, so it is checked in simulation only.
 - **Objects crossing in front of the radar** still vanish into the zero-velocity rows (section 7).
 - **The final exam has not been run** (download blocked; settings frozen in
-  `tests/tracking_final_exam_settings.json`).
+  `tests/evidence/tracking/settings.json`).
 - **CARRADA held-out false tracks are 0.119 per frame**, above the 0.1 bar (0.122 with
   `PRIORITY_TRACKING`); RadarScenes 0.62 per scan (0.48).
 - **No confirmation rule found reaches both bars at once** on these detections (previous subsection).
@@ -2213,7 +2213,7 @@ was computed. The absolute bars stay in this section and keep being reported.
 
 On **every held-out dataset** (CARRADA held-out, TI AWR1843, RadarScenes sequences 10 and 100) **and on the
 RadarScenes final exam** once it can run, the default tracker (the settings frozen in
-`tests/tracking_final_exam_settings.json`) against Stone Soup GNN, on identical detections:
+`tests/evidence/tracking/settings.json`) against Stone Soup GNN, on identical detections:
 
 | metric | pass when |
 |---|---|
@@ -2277,7 +2277,7 @@ without using held-out data for choices.
 **A parity candidate.** Scored against Stone Soup GNN on the tuning data only, 3-of-5 confirmation with
 `confirmed_first` and `report_misses=1` (`carrada.PARITY_TRACKING`) passed every parity test on CARRADA
 tuning and every test on RadarScenes sequence_1 except "other"-class coverage (0.839 vs limit 0.872; 3
-objects). It was frozen in `tests/tracking_final_exam_settings_parity.json` before any held-out scoring.
+objects). It was frozen in `tests/evidence/tracking/settings_parity.json` before any held-out scoring.
 
 **Parity on held-out data, identical detections.** *Default* = the settings frozen for the final exam;
 *candidate* = `PARITY_TRACKING`; Stone Soup GNN with confirmation after 5 updates
@@ -2403,7 +2403,7 @@ were tried on the tuning data only, scoring parity against Stone Soup GNN after 
 iterations, recorded): 5 hits + `confirmed_first`; 4 hits + `confirmed_first`; the same with
 `report_misses=1`. The second passed every CARRADA tuning test and 13 of 14 on RadarScenes sequence_1
 (it fails "other"-class coverage, 3 objects). It was frozen as `carrada.ANYWINDOW_TRACKING` in
-`tests/tracking_final_exam_settings_r3.json` before being scored anywhere else.
+`tests/evidence/tracking/settings_r3.json` before being scored anywhere else.
 
 Tuning data, before → after (Stone Soup GNN in brackets):
 
@@ -2455,7 +2455,7 @@ blocked for the final exam (retried once more, 403).
 pipeline that the parity runs above use (`StoneSoupTracker(association="gnn", filter="ekf")` on the
 Stone Soup tracking framework, version 1.9.1). Its claim is narrow: **it reproduces Stone Soup**. This
 bar was written down and committed before the port was compared with Stone Soup on any data
-(machine-readable copy: `tests/gnn_port_equivalence_bar.json`).
+(machine-readable copy: `tests/evidence/gnn_port/equivalence_bar.json`).
 
 Both trackers get identical detections, frame by frame. Every track alive in either one (held
 tentative tracks and confirmed tracks) is matched by its birth: the frame and the detection that
@@ -2598,7 +2598,7 @@ load from other jobs on 2 cores):
 
 Reproduce: `tests/test_validation_tracking_gnn.py` (port scores: data only; lockstep with Stone Soup on
 one CARRADA sequence and one TI recording; the full sweep with `RADARBENCH_RUN_LONG=1`) and
-`tests/test_tracking_gnn.py` (golden Stone Soup output in `tests/gnn_port_golden.json`, written by
+`tests/test_tracking_gnn.py` (golden Stone Soup output in `tests/evidence/gnn_port/golden.json`, written by
 `benchmarks/gnn_port_golden.py`; runs without Stone Soup or data).
 
 **The boxes for the port** (claim: "stable as a verified port of Stone Soup's GNN tracker; real-data
@@ -2687,7 +2687,7 @@ A few words first (each is explained further in [angle finding](angle_finding.md
 
 ### The bar (set 16 December 2026, committed 17:32:56 CST, before any comparison)
 
-Machine-readable copy: `tests/beamforming_bar.json` (committed before any port was compared with its
+Machine-readable copy: `tests/evidence/beamforming/bar.json` (committed before any port was compared with its
 library and before any ported method ran on real data).
 
 **Sources and licences.**
@@ -2900,7 +2900,7 @@ What this shows, plainly:
 
 ### Default-switch decision
 
-Applied exactly as written (`tests/angle_ports_results.json`, "decision"): **no ported method
+Applied exactly as written (`tests/evidence/angle_ports/results.json`, "decision"): **no ported method
 qualifies, and the default stays root-MUSIC.** Every candidate is worse than the default on the
 single-object error or on the separation rate (or both), except doatools' root-MUSIC, which is the
 same method and ties to 2e-14 (so it is not strictly better). CLEAN-SC has the fewest false peaks
@@ -2963,7 +2963,7 @@ answers; at the CRB in simulation; real data reported):
 
 | box | status |
 |---|---|
-| 1. Bar before results | met: `tests/beamforming_bar.json`, committed 16 Dec 2026 17:32:56 CST (the bar file says 17:35, a slip; the commit time is the record) before any comparison |
+| 1. Bar before results | met: `tests/evidence/beamforming/bar.json`, committed 16 Dec 2026 17:32:56 CST (the bar file says 17:35, a slip; the commit time is the record) before any comparison |
 | 2. Real data, independent truth | met: the libraries' own outputs (on synthetic and on 246 real TI snapshots); real accuracy against the camera |
 | 3. Chance levels | met: beside every real-data score |
 | 4. Held-out scoring | met: nothing tuned; decision on 7 held-out recordings |
@@ -3044,7 +3044,7 @@ A few words first ([tracking guide, sections 6, 7, 10 and 10b](tracking.md) expl
 
 ### The bar (set 16 December 2026, committed 19:15:50 CST, before any comparison; amended 19:29:48 CST before any held-out scoring; amendment confirmed by the owner on 16 Dec 2026, after the independent review)
 
-Machine-readable copy: `tests/filters_filterpy_bar.json` (commit 9ac7c60, before any port was compared
+Machine-readable copy: `tests/evidence/filters_filterpy/bar.json` (commit 9ac7c60, before any port was compared
 with FilterPy, before any theory check and before any filter ran on the real data named there), and its
 amendment 1 (commit 1a02d20, after the development results, before any held-out or final-exam scoring).
 
@@ -3210,7 +3210,7 @@ Held-out, **comparison A** (as registered: per-detection noise; NIS 570-75,000 w
 RadarBench's default diverges (median position error 15 m [3.6, 704]); the FilterPy EKF and UKF and
 RadarBench's plain EKF reach 1.8-1.9 m, radial velocity 0.297-0.298 m/s, 2-D velocity 2.9-3.1 m/s; the
 IMMs 2.1 m; all far worse than the raw detections (0.41 m). Development data agree in both comparisons
-(`tests/filters_filterpy_results.json`).
+(`tests/evidence/filters_filterpy/results.json`).
 
 ### Default-switch decision
 
@@ -3278,7 +3278,7 @@ reported):
 
 | box | status |
 |---|---|
-| 1. Bar before results | met for the port and theory claims (`tests/filters_filterpy_bar.json`, commit 9ac7c60, 19:15:50 CST, before any comparison); the real-data part was amended after the development results (the B tie was on disk) and before held-out scoring (commit 1a02d20, 19:29:48 CST); amendment 1 confirmed by the owner on 16 Dec 2026, after the independent review |
+| 1. Bar before results | met for the port and theory claims (`tests/evidence/filters_filterpy/bar.json`, commit 9ac7c60, 19:15:50 CST, before any comparison); the real-data part was amended after the development results (the B tie was on disk) and before held-out scoring (commit 1a02d20, 19:29:48 CST); amendment 1 confirmed by the owner on 16 Dec 2026, after the independent review |
 | 2. Real data, independent truth | met: FilterPy's own outputs (synthetic and 28,098 real steps); real accuracy against the camera |
 | 3. Chance levels | met: beside every real-data score |
 | 4. Held-out scoring | met: nothing tuned; decision on 7 held-out recordings (29 objects) |
@@ -3329,7 +3329,7 @@ when nothing stopped it (15 m held-out, 36 m on the exam).
 
 ### The bar (set 17 December 2026, committed before any calibration statistic, floor or new tracker result)
 
-Machine-readable copy: `tests/detection_uncertainty_bar.json`.
+Machine-readable copy: `tests/evidence/detection_uncertainty/bar.json`.
 
 * **Samples.** Exactly section 12's measurement sequences: in each frame of each single-object segment
   of the TI AWR1843 recordings, the strongest detection within ±1 m and ±8° of the camera truth.
@@ -3462,7 +3462,7 @@ extra tracks (bm1s007: 0.59). **CARRADA**: its detections are cut from the datas
 and its tracks are range-Doppler only (no iterated update), so nothing changes; the stored CARRADA scores of
 the GNN port and the RadarBench tracker reproduce exactly.
 
-All numbers: `tests/detection_uncertainty_results.json`; harness `radarbench.validation.detection_uncertainty`
+All numbers: `tests/evidence/detection_uncertainty/results.json`; harness `radarbench.validation.detection_uncertainty`
 (`samples`, `calibration`, `by_class`, `tuned_floors`, `passes`), `filters_real.collect` with
 `pipeline_detections(seq, settings=PipelineSettings())` and the filter `radarbench_ekf_guarded`, and
 `tracking_scores.ti_scores(rec, dict(ROBUST_TRACKER, iteration_guard=True), settings=PipelineSettings())`.
@@ -3553,7 +3553,7 @@ huge gate is weak evidence. That is the idea this section tests.
 
 ### The bar (set 21 December 2026, 15:21 CST, committed before any candidate was run or any score of this study computed)
 
-Machine-readable copy: `tests/confirmation_retune_bar.json`; scoring: `radarbench.validation.confirmation_retune`.
+Machine-readable copy: `tests/evidence/track_confirmation/bar.json`; scoring: `radarbench.validation.confirmation_retune`.
 
 * **Trackers.** Today's RadarBench tracker (TI noise settings plus `raw_adc_awr1843.ROBUST_TRACKER`, guard on;
   section 13's gated table) and today's GNN (`tracking_scores.gnn_factory("ti")`). **The GNN's default stays
@@ -3647,7 +3647,7 @@ $\beta$ below are design inputs, not measured error rates):
 On tuning it passed every check: moving short-lived off-object tracks 0.584 → 0.195 per frame (−67 %),
 duplicates 0.212 → 0.055 per object (−74 %), coverage per class within +0.004, time to confirm unchanged,
 velocity slightly better, GOSPA 3.92 → 3.03; CARRADA tuning unchanged. The iterations stopped there, as the
-bar says, and the candidate was frozen (commit 42eef3d, `tests/confirmation_retune_frozen.json`) before any
+bar says, and the candidate was frozen (commit 42eef3d, `tests/evidence/track_confirmation/frozen.json`) before any
 held-out score.
 
 ### Results: held-out recordings (the decision) and exam
@@ -3733,7 +3733,7 @@ weak-part rule alone gives the P2 gain, with it:
 | duplicates per object | 0.333 | 0.346 | 0.188 | 0.191 |
 
 These checks were made after the scoring and are not part of the bar; the recorded results above are unchanged
-(`tests/confirmation_retune_close_pairs.json`, `confirmation_retune.close_pairs`).
+(`tests/evidence/track_confirmation/close_pairs.json`, `confirmation_retune.close_pairs`).
 
 **Without angle the weak-part rule does nothing.** As first scored it compared range alone there, so it could
 delete an object many metres away across the beam (simulated: a pedestrian 15 m from a car at the same range lost
@@ -3764,7 +3764,7 @@ read a few points' difference in one recording as real. Two limits. The jitter t
 uncertainty from having just seven recordings is in the intervals above. The exam's P1 change (−41 %) is within about
 one point of the bar. Jittered later, [it does flip](#sections-13-to-16): −39 % to −42 %, on both sides of the limit.
 
-All runs: `tests/confirmation_retune_sensitivity.json`.
+All runs: `tests/evidence/track_confirmation/sensitivity.json`.
 
 ### Why P1 fell short, and the GNN
 
@@ -3782,10 +3782,10 @@ more on tuning); they get a hit almost every frame and so pass any persistence t
 
 **The GNN's port claim is untouched.** The three options default to `None`; with them off, `GNNTracker` runs the
 same code as before (the option branches are skipped). The tests that hold the claim pass unchanged: the golden
-Stone Soup 1.9.1 output (`tests/gnn_port_golden.json`, recorded before this change), and the frame-by-frame
+Stone Soup 1.9.1 output (`tests/evidence/gnn_port/golden.json`, recorded before this change), and the frame-by-frame
 lockstep against real Stone Soup 1.9.1 on a CARRADA sequence and a TI recording (`tests/test_validation_tracking_gnn.py`).
 
-All numbers: `tests/confirmation_retune_results.json`; harness `radarbench.validation.confirmation_retune`
+All numbers: `tests/evidence/track_confirmation/results.json`; harness `radarbench.validation.confirmation_retune`
 (`detections`, `truth`, `run`, `records`, `pooled`, `passes`). Evidence test:
 `tests/test_validation_confirmation_retune.py`; simulation tests `tests/test_tracking_confirmation.py`.
 
@@ -3836,7 +3836,7 @@ training slides ([SLYP721](https://www.ti.com/lit/ml/slyp721/slyp721.pdf)).
 
 ### The bar (set 21 December 2026, committed before either chain was run on the same input)
 
-Machine-readable copy: `tests/point_cloud_bar.json`. Three separate claims:
+Machine-readable copy: `tests/evidence/point_cloud/bar.json`. Three separate claims:
 
 * **(a) Steps with one right answer** (virtual-antenna order, range FFT, Doppler FFT, TDM phase
   compensation, angle FFT, conversion to \(x, y, z\)). Same input, same window, after undoing documented
@@ -4114,7 +4114,7 @@ noise also depends on speed.
 
 | box | status |
 |---|---|
-| 1. Bar before results | met: `tests/point_cloud_bar.json`, committed 21 December 2026 16:19:40 CST; first comparison afterwards |
+| 1. Bar before results | met: `tests/evidence/point_cloud/bar.json`, committed 21 December 2026 16:19:40 CST; first comparison afterwards |
 | 2. Real data, independent truth | met for people and cyclists: range, azimuth and speed in the horizontal plane (camera). Cars have the same truth but miss the limits; **not** met for height |
 | 3. Chance levels | met |
 | 4. Held-out scoring | met: nothing tuned; stage swaps on tuning recordings only |
@@ -4130,7 +4130,7 @@ Status: **beta**, as before. Part (b) of the bar is also not met on real data, a
 Reproduce: clone OpenRadar at commit 65bcd62, set `RADARBENCH_OPENRADAR_DIR` to it and `RADARBENCH_DATA_DIR` to the data, then
 `RADARBENCH_RUN_LONG=1 python -m pytest tests/test_validation_point_cloud.py` (about half an hour). In code:
 `point_cloud_chain.collect`, `hit_table`, `score`, `difference`, `partner_share` and `stage_differences`. Numbers:
-`tests/point_cloud_results.json`.
+`tests/evidence/point_cloud/results.json`.
 
 ---
 
@@ -4143,7 +4143,7 @@ This section finds where they come from and compares two ways to remove them.
 
 ### The bar (set 21 December 2026, committed before any candidate was scored)
 
-Machine-readable copy: `tests/zero_range_bar.json`. Two ideas are compared, alone and together:
+Machine-readable copy: `tests/evidence/zero_range/bar.json`. Two ideas are compared, alone and together:
 
 * **Subtract each chirp's mean** (or its straight-line trend) from the raw samples before the range FFT. An echo from
   range \(R\) is a tone that turns through \(R/\Delta R\) full circles during the chirp (\(\Delta R\): one range bin). A
@@ -4247,7 +4247,7 @@ noise that follows the measured 1/f law, a target at 0.3 m/s is found in 90 % of
 
 That is 2 to 7.6 dB better (0.7 to 3.1 dB at 1 m/s). Slow targets near the radar were being masked, and a minimum range does not help them.
 A first version of this test, with simulated noise only about half as strong as the recordings', showed less than 1 dB; the noise was then
-set to the measured law and the test repeated. The choice was frozen (`tests/zero_range_frozen.json`) before held-out.
+set to the measured law and the test repeated. The choice was frozen (`tests/evidence/zero_range/frozen.json`) before held-out.
 
 ### Results: held-out and exam (each scored once, frozen option against today's default)
 
@@ -4360,7 +4360,7 @@ not "0 m". No golden file changes.
 - **One target near 0 m is assumed** by the range fit. Two echoes within the first two bins at the same speed would be read as one.
 
 Reproduce: `tests/test_zero_range.py` (no data needed) and `tests/test_validation_zero_range.py` (recordings; all of them with
-`RADARBENCH_RUN_LONG=1`). In code: `radarbench.validation.zero_range`. Numbers: `tests/zero_range_results.json`.
+`RADARBENCH_RUN_LONG=1`). In code: `radarbench.validation.zero_range`. Numbers: `tests/evidence/zero_range/results.json`.
 
 ---
 
@@ -4516,7 +4516,7 @@ second held-out set and the exam (outdoors and a motion-capture hall) were kept 
 
 | box | status |
 |---|---|
-| 1. Bar before results | met: `tests/point_cloud_coloradar_bar.json`, committed before any held-out recording was downloaded |
+| 1. Bar before results | met: `tests/evidence/points3d/bar.json`, committed before any held-out recording was downloaded |
 | 2. Real data, independent truth | met: lidar and rig motion. The mount's angles were corrected using radar data (see above) |
 | 3. Chance levels | met |
 | 4. Held-out scoring | done, **one rule of 62 missed** |
@@ -4527,10 +4527,10 @@ second held-out set and the exam (outdoors and a motion-capture hall) were kept 
 | 9. Independent review | **not met** |
 | 10. Stated scope | walking speed, static surroundings, 1 to 12 m, TI AWR1843 with 3 × 4 antennas |
 
-**Reproduce.** Download `<sequence>.zip` files and `calib.zip` from the dataset page (`tests/point_cloud_coloradar_split.json` names them), put
+**Reproduce.** Download `<sequence>.zip` files and `calib.zip` from the dataset page (`tests/evidence/points3d/split.json` names them), put
 them in `$RADARBENCH_DATA_DIR/coloradar/` (unpack `calib/` there; `point_cloud_coloradar.cut_copy` makes a 150 MB copy of the frames used), then
 `RADARBENCH_RUN_LONG=1 python -m pytest tests/test_validation_point_cloud_coloradar.py`. In code: `collect`, `evaluate`, `judge`. All
-numbers: `tests/point_cloud_coloradar_results.json`.
+numbers: `tests/evidence/points3d/results.json`.
 
 ---
 
@@ -4562,7 +4562,7 @@ labels too. Two mirrors cancel, so the scores looked right while every azimuth h
 
 ### The pass rule (set 22 December 2026, committed before the correction and before any score with it)
 
-Machine-readable copy: `tests/left_right_bar.json`.
+Machine-readable copy: `tests/evidence/left_right/bar.json`.
 
 * **Must not change:** the number of detections, their range and radial velocity (1e-9), and the size of every azimuth error (medians
   within 0.001°).
@@ -4626,7 +4626,7 @@ The default, root-MUSIC, did not move, but some of the others did:
 
 The work stopped there. **The project owner then accepted the new numbers, after seeing them.** That is a decision made after the result, not a pass of the original rule. The reasons:
 this entry *reports* real-data scores and does not claim them; what it does claim, that the ports give their libraries' answers, still holds on the same 246 pair frames
-(8,364 of 8,364 comparisons); and by the bar's own rule still no ported method becomes the default. `tests/angle_ports_results.json` now holds the new numbers with the old ones beside
+(8,364 of 8,364 comparisons); and by the bar's own rule still no ported method becomes the default. `tests/evidence/angle_ports/results.json` now holds the new numbers with the old ones beside
 them, and the test compares with the new ones at the same 1e-4. One figure in another entry moves with them, because it comes from the same scores:
 in "separating objects closer than a beamwidth" (beta), ESPRIT goes from 0.79 to 0.78, accepted later the same day. So were 15 scores of the comparison
 chains in the point-cloud entry (beta), [below](#sections-13-to-16). No other entry was changed this way.
@@ -4662,7 +4662,7 @@ another local optimum in a few frames.
 
 ### Is one order better? A simulation
 
-The design was fixed before it was run (`tests/left_right_bar.json`): two equal targets 3 to 9° apart, 8 antennas, 27 snapshots, 2,000 trials per case, both orders
+The design was fixed before it was run (`tests/evidence/left_right/bar.json`): two equal targets 3 to 9° apart, 8 antennas, 27 snapshots, 2,000 trials per case, both orders
 on the *same* samples (`benchmarks/read_order_study.py`). Share of pairs with both angles within 3°, left to right / right to left, and the difference with its 95 % interval:
 
 | channels | SNR | Min-Norm | ESPRIT, least squares (doatools) | root-MUSIC, TLS ESPRIT |
@@ -4689,7 +4689,7 @@ added after the first results, to look for the cause; it is an explanation, not 
 
 ### RadarBench's own Tracker: no effect beyond rounding
 
-Six runs with each order (one plain, five with 0.00002° of random jitter). The full list is in `tests/left_right_results.json`. Examples, plain run and [range of the six]:
+Six runs with each order (one plain, five with 0.00002° of random jitter). The full list is in `tests/evidence/left_right/results.json`. Examples, plain run and [range of the six]:
 
 | score | old order | new order |
 |---|---|---|
@@ -4720,7 +4720,7 @@ Two stored tracker scores had to change beyond the track rows of section 5, both
   0.378 → 0.374 m/s, points elsewhere 2.272 → 2.278 per frame, and with them the pooled exam numbers (points elsewhere 4.041 → 4.043). The cause is known. That chain's last angle bin means +90° and −90° at once and is always reported as −90°, whichever way the antennas
   are listed; 265 of its 43,797 points sit there, and they are the only ones not mirrored. In five exam frames a cyclist at 83° had been "found" by such a point only because the picture was mirrored. No verdict
   changes (bar 90 %, still missed; the entry stays beta). The rule stays missed. **The project owner accepted the new scores afterwards, after seeing them**: the cause is known, the old
-  ones held frames "found" only through the mirror, and RadarBench's own points did not move. `tests/point_cloud_results.json` now holds the 15 new values with their intervals and counts. The differences between chains were updated to match (middle values move by up to 0.007; every limit is still met). The full list is in `tests/left_right_results.json`.
+  ones held frames "found" only through the mirror, and RadarBench's own points did not move. `tests/evidence/point_cloud/results.json` now holds the 15 new values with their intervals and counts. The differences between chains were updated to match (middle values move by up to 0.007; every limit is still met). The full list is in `tests/evidence/left_right/results.json`.
 * **Section 16 (points at 0 m):** the same scores before the tracker (points at 0 m, found, range, azimuth, radial velocity), the same verdicts.
 
 In the stored results of sections 15 and 16 only the signs of the signed azimuth medians were turned round. A real run gives the same values within the pass rule's 0.001°, except one, which misses it for the reason
@@ -4770,7 +4770,7 @@ points of the same frame, from \(v_r = -\mathbf u \cdot \mathbf v\), and the oth
 leave the smaller error? Chance is one half. A cloud with every height upside down would fool this check, so a second rule asks whether the fitted vertical
 speed has the poses' sign.
 
-This rule replaced one that had been missed, after seeing opened recordings. So it was committed (`tests/point_cloud_coloradar_bar2.json`) before any of the
+This rule replaced one that had been missed, after seeing opened recordings. So it was committed (`tests/evidence/points3d/bar2.json`) before any of the
 six new recordings was downloaded, the algorithm was not touched, and the other 60 rules stayed. A range rule without section 17's 0.4 m cut, the Chamfer distance and the F-score were
 added.
 
@@ -4807,7 +4807,7 @@ the data; the fixed limit throws it away.
 The next step was a better limit (section 21). It had to be proven on recordings that have not been opened: these ten are now used. Narrowing the claim to indoor scenes after seeing the exam would be choosing the question to fit the answer, so that is not done either.
 
 **Reproduce.** As in section 17, with `RADARBENCH_RUN_LONG=1 python -m pytest tests/test_validation_point_cloud_coloradar.py -k round_2`. In code:
-`evaluate_round2`, `judge_round2`. All numbers: `tests/point_cloud_coloradar_results.json`, round 2.
+`evaluate_round2`, `judge_round2`. All numbers: `tests/evidence/points3d/results.json`, round 2.
 
 ---
 
@@ -4898,7 +4898,7 @@ truth: the echoes wander along the vehicle.
 
 | box | status |
 |---|---|
-| 1. Bar before results | `tests/roadusers_bar.json`, committed before any of the 28 was downloaded |
+| 1. Bar before results | `tests/evidence/roadusers/bar.json`, committed before any of the 28 was downloaded |
 | 2. Real data, independent truth | labels drawn by people who saw camera images |
 | 3. Chance levels | beside every score above |
 | 4. Held-out scoring | choices made on the 130 training recordings only |
@@ -4929,7 +4929,7 @@ others, each opened once. The first try missed a held-out rule (section 17) and 
 ### Why a third try, and what keeps it fair
 
 The second bar said there would be no third round on ColoRadar. The project owner reversed that after the miss. Trying again until something passes would prove
-nothing, so (`tests/point_cloud_coloradar_bar3.json`, committed before any of the twelve recordings was downloaded):
+nothing, so (`tests/evidence/points3d/bar3.json`, committed before any of the twelve recordings was downloaded):
 
 * **No limit was loosened from the second bar.** The two missed there, surfaces found and Chamfer distance, stay as they were. (The second bar had itself replaced two height rules of the first, one of
   them missed: section 19.)
@@ -5011,7 +5011,7 @@ The two numbers were chosen on the ten recordings of rounds 1 and 2.
 
 | box | status |
 |---|---|
-| 1. Bar before results | `tests/point_cloud_coloradar_bar3.json` |
+| 1. Bar before results | `tests/evidence/points3d/bar3.json` |
 | 2. Real data, independent truth | lidar and rig motion (the mount's angles were corrected using radar data, section 17) |
 | 3. Chance levels | above |
 | 4. Held-out scoring | six recordings |
@@ -5060,8 +5060,8 @@ Without it, a warning says when jitter matters. **Anyone who built a platform fr
 
 ### The missed rule
 
-The first bar (`tests/moving_radar_bar.json`) allowed the car a median error of 0.06 m/s, upper interval end. Held-out gave 0.062. The limit was fixed, and had been set from recordings at 8 m/s or less. The error grows with speed, from 0.019 m/s at 2.4 m/s to 0.078 at 17.5, because the
-check uses the radar's own angles: an angle error of \(\delta\) becomes up to \(v\,\delta\). The second bar (`tests/moving_radar_bar2.json`) asks for the error relative to
+The first bar (`tests/evidence/moving_radar/bar.json`) allowed the car a median error of 0.06 m/s, upper interval end. Held-out gave 0.062. The limit was fixed, and had been set from recordings at 8 m/s or less. The error grows with speed, from 0.019 m/s at 2.4 m/s to 0.078 at 17.5, because the
+check uses the radar's own angles: an angle error of \(\delta\) becomes up to \(v\,\delta\). The second bar (`tests/evidence/moving_radar/bar2.json`) asks for the error relative to
 
 $$
 0.03\ \text{m/s} + v \cdot 0.3^\circ \quad (0.3^\circ \text{ in radians}),
@@ -5104,7 +5104,7 @@ The rig's limits are the worst of three recordings that [Štironja et al.](https
 
 | box | status |
 |---|---|
-| 1. Bar before results | `tests/moving_radar_bar.json`, `tests/moving_radar_bar2.json`, `tests/egomotion_bar.json` |
+| 1. Bar before results | `tests/evidence/moving_radar/bar.json`, `tests/evidence/moving_radar/bar2.json`, `tests/evidence/moving_radar/egomotion_bar.json` |
 | 2. Real data, independent truth | car odometry; rig poses; lidar |
 | 3. Chance levels | above |
 | 4. Held-out scoring | 12 car and 5 rig recordings |

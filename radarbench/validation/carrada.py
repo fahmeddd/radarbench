@@ -304,19 +304,19 @@ ROUND3_EXAM_SEQUENCES = ("2020-02-28-12-13-54", "2020-02-28-12-20-22", "2020-02-
 #: chosen on the tuning data only): ROBUST_TRACKING plus track-priority association
 #: (``confirmed_first``), confirmed tracks reported for at most one missed frame (``report_misses``) and
 #: 4-of-5 confirmation. Scored once on the held-out data (docs/validation.md, section 10). Not the default:
-#: the frozen final exam (tests/tracking_final_exam_settings.json) fixes ROBUST_TRACKING.
+#: the frozen final exam (tests/evidence/tracking/settings.json) fixes ROBUST_TRACKING.
 PRIORITY_TRACKING = {"tracker": {**ROBUST_TRACKING["tracker"], "confirm_hits": 4, "confirm_window": 5,
                                  "confirmed_first": True, "report_misses": 1},
                      "cluster": dict(ROBUST_TRACKING["cluster"])}
 #: Candidate for the parity bar (docs/validation.md, section 10): ROBUST_TRACKING with 3-of-5 confirmation,
 #: ``confirmed_first`` and ``report_misses=1``, chosen against Stone Soup GNN on the tuning data only and
-#: frozen in tests/tracking_final_exam_settings_parity.json before any held-out scoring. Not the default.
+#: frozen in tests/evidence/tracking/settings_parity.json before any held-out scoring. Not the default.
 PARITY_TRACKING = {"tracker": {**ROBUST_TRACKING["tracker"], "confirm_hits": 3, "confirm_window": 5,
                                "confirmed_first": True, "report_misses": 1},
                    "cluster": dict(ROBUST_TRACKING["cluster"])}
 #: Round-3 candidate (docs/validation.md, section 10): ROBUST_TRACKING with 4 hits at any time
 #: (``confirm_window=None``) and ``confirmed_first``; chosen against Stone Soup GNN on the tuning data only and
-#: frozen in tests/tracking_final_exam_settings_r3.json before it was scored. Not the default.
+#: frozen in tests/evidence/tracking/settings_r3.json before it was scored. Not the default.
 ANYWINDOW_TRACKING = {"tracker": {**ROBUST_TRACKING["tracker"], "confirm_hits": 4, "confirm_window": None,
                                   "confirmed_first": True},
                       "cluster": dict(ROBUST_TRACKING["cluster"])}

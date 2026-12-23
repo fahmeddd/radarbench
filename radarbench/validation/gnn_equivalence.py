@@ -1,6 +1,6 @@
 """Check :class:`radarbench.tracking_gnn.GNNTracker` against real Stone Soup, frame by frame.
 
-The bar (``tests/gnn_port_equivalence_bar.json``, docs/validation.md section 10) was set before any
+The bar (``tests/evidence/gnn_port/equivalence_bar.json``, docs/validation.md section 10) was set before any
 comparison: with identical detections, the same tracks (confirmed and held) every frame, the same
 detection on the same track, states within 1e-6 m and m/s and covariances within 1e-6 relative.
 

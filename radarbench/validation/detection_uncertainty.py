@@ -1,6 +1,6 @@
 """Are the per-detection error bars honest? TI AWR1843 detections against camera truth.
 
-What this checks, and why (docs/validation.md, section 13; bar in ``tests/detection_uncertainty_bar.json``)
+What this checks, and why (docs/validation.md, section 13; bar in ``tests/evidence/detection_uncertainty/bar.json``)
 --------------------------------------------------------------------------------------------------------
 Every detection carries error bars (``range_std``, ``velocity_std``, ``angle_std_deg``): the chain's own
 estimate of how far off its range, Doppler and azimuth may be. A tracker uses them as its measurement noise,
@@ -148,7 +148,7 @@ def chance(smp, floors: dict | None = None) -> dict:
 
 
 def passes(cal: dict) -> dict:
-    """The bar (``tests/detection_uncertainty_bar.json``, section 1) for range and velocity."""
+    """The bar (``tests/evidence/detection_uncertainty/bar.json``, section 1) for range and velocity."""
     res = {}
     for q in ("range", "velocity"):
         c = cal[q]

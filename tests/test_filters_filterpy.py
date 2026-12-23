@@ -1,11 +1,11 @@
 """The FilterPy port (radarbench.filters_filterpy) and RadarBench's own filters, against FilterPy.
 
 * ``test_port_matches_golden`` / ``test_ours_match_golden``: the stored inputs of
-  ``tests/filters_filterpy_golden.json`` (written by ``benchmarks/filters_filterpy_golden.py`` with
+  ``tests/evidence/filters_filterpy/golden.json`` (written by ``benchmarks/filters_filterpy_golden.py`` with
   FilterPy 2.0.0) through the port, and through RadarBench's own Tracker filter steps, AlphaBetaFilter,
   ``_cv_q`` and ``nees``, against FilterPy's stored outputs. Runs without FilterPy.
 * ``test_*_live``: the same on fresh seeded scenarios against live FilterPy (skipped without it), at the
-  bar's same-machine tolerances (tests/filters_filterpy_bar.json).
+  bar's same-machine tolerances (tests/evidence/filters_filterpy/bar.json).
 * Theory (bar section 2): Kalata's steady-state alpha-beta gains, Kalman-filter consistency (NEES/NIS),
   an independent textbook IMM, and the IMM switching numbers.
 * The intentional differences, each shown.
@@ -26,7 +26,7 @@ from radarbench import tracking as trk
 from radarbench.validation import filters_ports as fp
 from radarbench.validation import filters_theory as th
 
-BAR = json.loads((Path(__file__).parent / "filters_filterpy_bar.json").read_text())
+BAR = json.loads((Path(__file__).parent / "evidence/filters_filterpy/bar.json").read_text())
 GOLDEN = fp.load_golden()
 LIVE = fp.reference_available()
 

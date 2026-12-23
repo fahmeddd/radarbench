@@ -1,6 +1,6 @@
 """Scoring for the false points in range bin 0 ("0 m") on the TI AWR1843 recordings.
 
-Docs: docs/validation.md, section 16. Bar: ``tests/zero_range_bar.json``.
+Docs: docs/validation.md, section 16. Bar: ``tests/evidence/zero_range/bar.json``.
 
 First principles
 ----------------
@@ -13,7 +13,7 @@ Two ways to deal with it are compared (:data:`CANDIDATES`): subtract every chirp
 before the range FFT, which takes the offset out of the data, and report nothing closer than half a range bin,
 which leaves it there and drops its points. ``mean+half_bin`` is ``PipelineSettings(chirp_offset="mean")``.
 A third, each chirp's straight line, missed the bar and is not offered; its scores are kept in
-``tests/zero_range_results.json``.
+``tests/evidence/zero_range/results.json``.
 
 Recordings: :func:`run` (points and tracks per frame), :func:`point_scores`, :func:`kept`, :func:`objects_lost`,
 :func:`track_scores`. Simulation: :func:`close_targets`, :func:`noise_rates`. Cause: :func:`receiver_correlation`.

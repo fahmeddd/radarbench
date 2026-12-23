@@ -1,4 +1,4 @@
-"""Moving radars and the radar's own speed on real recordings (docs/validation.md, section 22; bars ``tests/moving_radar_bar*.json`` and ``tests/egomotion_bar.json``)."""
+"""Moving radars and the radar's own speed on real recordings (docs/validation.md, section 22; bars ``tests/evidence/moving_radar/bar*.json`` and ``tests/evidence/moving_radar/egomotion_bar.json``)."""
 from __future__ import annotations
 
 import json
@@ -10,7 +10,7 @@ import pytest
 
 from radarbench.validation import moving_radar as mr
 
-RESULTS = json.loads((Path(__file__).parent / "moving_radar_results.json").read_text())
+RESULTS = json.loads((Path(__file__).parent / "evidence/moving_radar/results.json").read_text())
 
 
 def test_the_verdicts_follow_from_the_stored_scores():

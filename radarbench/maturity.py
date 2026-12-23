@@ -164,12 +164,12 @@ _ENTRIES = [
         evidence_type=REAL_DATA),
     Maturity(
         "Ego-motion (the radar's own speed)", "radarbench.egomotion", STABLE,
-        "Re-audited against a bar committed 22 Dec 2026 before its recordings were downloaded (tests/egomotion_bar.json; docs/validation.md section 22): 20 of 20 rules on held-out and in "
+        "Re-audited against a bar committed 22 Dec 2026 before its recordings were downloaded (tests/evidence/moving_radar/egomotion_bar.json; docs/validation.md section 22): 20 of 20 rules on held-out and in "
         "the final exam. Exam: speed from one scan of one car radar within 0.032 m/s [0.021, 0.049] (median; chance 4.8), 0.03 % of scans off by more than 0.5 m/s, 95 % of stationary and "
         "99.9 % of moving points recognised (9 RadarScenes recordings); 3-D velocity of a hand-carried radar within 0.10, 0.11 and 0.13 m/s forward, sideways and up (root mean square; "
         "chance 0.77, 0.50, 0.31; 6 ColoRadar recordings).",
         scope="Stationary surroundings in view: car-mounted 77 GHz radars in traffic above 1 m/s (2-D), and a TI AWR1843 carried at walking pace (3-D).",
-        bar="tests/egomotion_bar.json: car median error at most 0.05 m/s (upper interval end), usable in 90 % of scans, at most 1 % off by 0.5 m/s, 85 % of stationary and 95 % of moving points "
+        bar="tests/evidence/moving_radar/egomotion_bar.json: car median error at most 0.05 m/s (upper interval end), usable in 90 % of scans, at most 1 % off by 0.5 m/s, 85 % of stationary and 95 % of moving points "
             "recognised; rig per axis no worse than published for the same radar and rig (0.135, 0.159, 0.249 m/s).",
         datasets=("RadarScenes 77 GHz (3 tuning, 6 held-out, 9 exam recordings)", "ColoRadar AWR1843 (4 tuning, 5 held-out, 6 exam recordings)"),
         final_exam="Nine RadarScenes and six ColoRadar recordings chosen by number beforehand, scored once on 22 Dec 2026.",
@@ -415,7 +415,7 @@ _ENTRIES = [
     Maturity(
         "Angle: verified ports of published methods (doatools, Acoular, pyroomacoustics)",
         "radarbench.angle_doatools / radarbench.angle_cleansc / radarbench.angle_srp", STABLE,
-        "Bar committed 16 Dec 2026 17:32:56 CST before any comparison (tests/beamforming_bar.json). Equivalence: 0 "
+        "Bar committed 16 Dec 2026 17:32:56 CST before any comparison (tests/evidence/beamforming/bar.json). Equivalence: 0 "
         "mismatches in 406 comparisons on 12 seeded scenarios (4-10 elements, 1-3 sources, 1-100 snapshots, "
         "coherent and not) and 8,364 comparisons on all 246 real TI pair snapshots; doatools spectra, angles, "
         "smoothing, MDL/AIC, CML/AML/WSF and the three CRBs bit-identical, pyroomacoustics SRP-PHAT 2e-15 and MUSIC "
@@ -465,14 +465,14 @@ _ENTRIES = [
         evidence_test="tests/test_beamforming.py", evidence_type=SIMULATION),
     Maturity(
         "Road-user classification (automatic clusters, tracks and trees)", "radarbench.roadusers", STABLE,
-        "Bar committed 22 Dec 2026 before any exam recording was downloaded (tests/roadusers_bar.json; docs/validation.md section 20). "
+        "Bar committed 22 Dec 2026 before any exam recording was downloaded (tests/evidence/roadusers/bar.json; docs/validation.md section 20). "
         "RadarScenes, 28 untouched recordings, scored once, 23 of 23 rules met (15 test the classifier; 5 count objects and 3 check the input speeds). Per point, F1 averaged over five moving classes 0.774 "
         "[0.725, 0.797] (everything that moves is a car: 0.10; logistic regression: 0.45); published methods on this dataset 0.49 to 0.78, "
         "the best one above RadarBench. Objects named correctly 81 % [77, 84] of 935 (always car: 57 %), averaged over classes 71 % [63, 79] "
         "(chance 20 %). The dataset's Doppler speeds against position change: median difference 0.25 m/s [0.19, 0.33], same sign 98.7 %.",
         scope="Moving road users in five classes, seen by car-mounted 77 GHz radars with the car's own motion removed, after training on "
               "recordings from the same kind of radar.",
-        bar="tests/roadusers_bar.json: macro F1 at least 0.70 on the published 22 recordings and lower interval end at least 0.62 on all 28, "
+        bar="tests/evidence/roadusers/bar.json: macro F1 at least 0.70 on the published 22 recordings and lower interval end at least 0.62 on all 28, "
             "every class at least 0.45, better than a simple classifier, objects at least 10 points above the commonest class, at least "
             "20 objects and 50 % precision per class, speed within 0.35 m/s (median, upper end).",
         datasets=("RadarScenes 77 GHz (130 training, 28 exam recordings)",),
@@ -486,7 +486,7 @@ _ENTRIES = [
         evidence_test="tests/test_roadusers.py", evidence_type=REAL_DATA),
     Maturity(
         "3-D point clouds from a moving radar", "radarbench.points3d", STABLE,
-        "Third bar, committed 22 Dec 2026 before any of its recordings was downloaded (tests/point_cloud_coloradar_bar3.json; docs/validation.md section 21); "
+        "Third bar, committed 22 Dec 2026 before any of its recordings was downloaded (tests/evidence/points3d/bar3.json; docs/validation.md section 21); "
         "the first two tries were missed (sections 17 and 19), no limit was loosened since the second bar (which had replaced two height rules), three were tightened. ColoRadar, against a lidar and the TI board's "
         "own points: 124 of 124 rules on six held-out recordings and on a final exam of six others. Exam: a lidar surface at 0.75 [0.74, 0.77] of the points inside the lidar's view (board 0.71, "
         "chance 0.29); median speed error 0.050 m/s [0.046, 0.055] (board 0.067, chance 0.32); 1.13 [1.10, 1.17] times the board's surface cells, but 1.00 in frames "
@@ -494,7 +494,7 @@ _ENTRIES = [
         "Chamfer distance 0.91 [0.89, 0.93] times the board's; heights fit the speed better than mirrored ones for 0.83 of claims above and 0.77 below level (chance 0.5).",
         scope="points_3d with its default settings: static surroundings 1 to 12 m away, indoors and outdoors, a 77 GHz TI AWR1843 (3 x 4 antennas) on one rig, carried at "
               "walking pace, in the dataset's six places.",
-        bar="tests/point_cloud_coloradar_bar3.json (with the kept rules of bars 1 and 2): 124 rules, among them at least 0.90 of the TI board's surface cells in every "
+        bar="tests/evidence/points3d/bar3.json (with the kept rules of bars 1 and 2): 124 rules, among them at least 0.90 of the TI board's surface cells in every "
             "recording, no higher share of unsupported points, Chamfer distance and F-score no worse, median range error within 0.15 m near a surface, speed within 0.10 m/s.",
         datasets=("ColoRadar single-chip AWR1843 (10 tuning, 6 held-out, 6 exam recordings)",),
         final_exam="Six ColoRadar recordings chosen by name before any was opened, downloaded after held-out had passed, scored once on 22 Dec 2026.",
@@ -505,7 +505,7 @@ _ENTRIES = [
         evidence_test="tests/test_validation_point_cloud_coloradar.py", evidence_type=REAL_DATA),
     Maturity(
         "Point clouds of moving objects from raw data", "radarbench.pointcloud / radarbench.ti_style", BETA,
-        "Bar committed 21 Dec 2026 before any comparison (tests/point_cloud_bar.json; docs/validation.md section 15). "
+        "Bar committed 21 Dec 2026 before any comparison (tests/evidence/point_cloud/bar.json; docs/validation.md section 15). "
         "Step by step beside OpenRadar, a third-party re-creation of TI's documented mmWave chain (its defects "
         "repaired and listed): antenna order, range, Doppler and angle FFTs, TDM correction and x, y, z agree within "
         "1e-6 or better, and match exact truth in simulation. The detected points do not agree on real data: "
@@ -521,7 +521,7 @@ _ENTRIES = [
                  "the absolute zero of azimuth (a corner reflector at a measured place). An independent review.",
         scope="Range, azimuth and radial velocity of single moving people and cyclists, 77 GHz TDM-MIMO FMCW, two "
               "transmitters and a horizontal line of virtual antennas. Cars, trucks and buses are reported, not claimed.",
-        bar="tests/point_cloud_bar.json: (a) every deterministic step within its tolerance (met); (b) 95 % of points "
+        bar="tests/evidence/point_cloud/bar.json: (a) every deterministic step within its tolerance (met); (b) 95 % of points "
             "partnered in simulation (met) and 90 % on real data (not met); (c) accuracy against the camera: no worse than "
             "the TI-style chain (met), and within 0.5 m, 3 deg and 0.5 m/s (passes pooled; people and cyclists together also "
             "pass; cars alone do not; the bar did not specify pooled or per class).",
@@ -594,7 +594,7 @@ _ENTRIES = [
             "absolute coverage and false-track limits for tracking only, every other box still applies). On "
             "every held-out dataset (CARRADA held-out, TI AWR1843, RadarScenes sequences 10 and 100) and on "
             "the RadarScenes final exam, the default tracker (the settings frozen in "
-            "tests/tracking_final_exam_settings.json) against Stone Soup GNN on identical detections: "
+            "tests/evidence/tracking/settings.json) against Stone Soup GNN on identical detections: "
             "coverage per class at least Stone Soup's minus 0.02; false tracks per frame/scan at most 1.10 x "
             "Stone Soup's; tracks per object at most Stone Soup's + 0.05; GOSPA at most 1.05 x Stone Soup's; "
             "velocity bias against the truth no worse than Stone Soup's by more than 0.05 m/s; coverage well "
@@ -619,7 +619,7 @@ _ENTRIES = [
     Maturity(
         "Single-target filters: verified port of FilterPy (Kalman, EKF, UKF, IMM, alpha-beta)",
         "radarbench.filters_filterpy", STABLE,
-        "Bar committed 16 Dec 2026 19:15:50 CST before any comparison (tests/filters_filterpy_bar.json); real-data "
+        "Bar committed 16 Dec 2026 19:15:50 CST before any comparison (tests/evidence/filters_filterpy/bar.json); real-data "
         "part amended 19:29:48 CST after the development results, before any held-out scoring (a fixed-noise "
         "comparison B added; a switch needs A and B; the development tie under B was on disk when it was written; confirmed by the owner on 16 Dec 2026, after the independent review). Equivalence with live FilterPy 2.0.0: 0 mismatches in 4,400 "
         "outputs (60,000 filter steps: Kalman, EKF, UKF, 2- and 3-model IMM, g-h, g-h-k, Q and gain helpers, "
@@ -683,7 +683,7 @@ _ENTRIES = [
         "GNN tracker (port of Stone Soup's GNN; the default tracker)", "radarbench.tracking_gnn", STABLE,
         "The default tracker since 16 December 2026 (bench, Studio, make_tracker), with the defaults verified "
         "below. Equivalence bar (set 16 December 2026 and committed before any comparison, "
-        "tests/gnn_port_equivalence_bar.json): with identical detections, the same tracks, assignments, "
+        "tests/evidence/gnn_port/equivalence_bar.json): with identical detections, the same tracks, assignments, "
         "states (1e-6 m, m/s) and covariances (1e-6 relative) as real Stone Soup 1.9.1 every frame. Met with "
         "no mismatch at all, to the last bit: 21 CARRADA sequences (tuning, held-out, round-3 tuning and exam; "
         "8,304 frames), 3 TI AWR1843 recordings with two groupings (5,386 frames) and RadarScenes sequences 1, "
@@ -705,7 +705,7 @@ _ENTRIES = [
               "Mahalanobis gating, GNNWith2DAssignment, MultiMeasurementInitiator, UpdateTimeStepsDeleter.",
         datasets=("CARRADA 77 GHz", "TI AWR1843 raw ADC, Gao et al. (camera truth)", "RadarScenes 77 GHz",
                   "Stone Soup 1.9.1 (reference output)"),
-        bar="Equivalence with Stone Soup 1.9.1 on identical detections (tests/gnn_port_equivalence_bar.json, set "
+        bar="Equivalence with Stone Soup 1.9.1 on identical detections (tests/evidence/gnn_port/equivalence_bar.json, set "
             "before any comparison): identical track count and assignments every frame, states within 1e-6 m "
             "and m/s, covariances within 1e-6 relative, on every CARRADA, TI and RadarScenes sequence of the "
             "parity runs; scores then equal to Stone Soup's. Real-data performance reported against the "
@@ -765,12 +765,12 @@ _ENTRIES = [
         evidence_test="tests/test_interference.py", evidence_type=SIMULATION),
     Maturity(
         "Moving radars (platform motion and geometry)", "radarbench.platform", STABLE,
-        "Second bar, committed 22 Dec 2026 before its held-out and exam recordings were scored (tests/moving_radar_bar2.json; docs/validation.md section 22); the first was missed by one of 25 "
+        "Second bar, committed 22 Dec 2026 before its held-out and exam recordings were scored (tests/evidence/moving_radar/bar2.json; docs/validation.md section 22); the first was missed by one of 25 "
         "rules, whose fixed limit was replaced by one that grows with speed. Final exam, 26 of 26 rules: the apparent speed of stationary things, predicted from the logged motion, within "
         "0.051 m/s [0.039, 0.065] on a car (median; the dataset's own compensation 0.056, chance 2.6; 9 recordings) and 0.053 [0.043, 0.070] on a hand-carried rig in 3-D (chance 0.37; 6 recordings). "
         "Without the mounting offset the car's error in turns is 11 times as large.",
         scope="Positions, directions and radial speeds of stationary things for a radar with logged motion: a car in traffic (2-D) and a radar carried at walking pace (3-D).",
-        bar="tests/moving_radar_bar2.json: car, median error at most 0.03 m/s + speed x 0.3 deg (upper interval end) and no worse than the dataset's own compensation; rig at most 0.08 m/s; "
+        bar="tests/evidence/moving_radar/bar2.json: car, median error at most 0.03 m/s + speed x 0.3 deg (upper interval end) and no worse than the dataset's own compensation; rig at most 0.08 m/s; "
             "the mounting offset must matter; positions within 1 cm (car) and directions within 1.5 deg (rig, 99 %) of separate code.",
         datasets=("RadarScenes 77 GHz (3 tuning, 6 + 6 held-out, 9 exam recordings)", "ColoRadar AWR1843 (4 tuning, 5 held-out, 6 exam recordings)"),
         final_exam="Nine RadarScenes and six ColoRadar recordings chosen by number beforehand, scored once on 22 Dec 2026.",

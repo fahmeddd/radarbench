@@ -8,9 +8,9 @@ return what the library returns*. This module makes that check repeatable:
 * :func:`port_outputs` runs every port on it (needs only RadarBench);
 * :func:`reference_outputs` runs the libraries on the same inputs (needs doatools.py, Acoular and
   pyroomacoustics importable; doatools.py is not on PyPI, so put its source folder on ``sys.path``);
-* :func:`compare` applies the tolerances of ``tests/beamforming_bar.json`` and lists every mismatch.
+* :func:`compare` applies the tolerances of ``tests/evidence/beamforming/bar.json`` and lists every mismatch.
 
-``tests/angle_ports_golden.json`` holds the libraries' outputs for :data:`GOLDEN_SCENARIOS`
+``tests/evidence/angle_ports/golden.json`` holds the libraries' outputs for :data:`GOLDEN_SCENARIOS`
 (written by ``benchmarks/angle_ports_golden.py``), so ``tests/test_angle_ports.py`` checks the ports
 without the libraries. An independent reviewer runs :func:`lockstep` with a fresh seed and layout of
 their own choosing: that is the untouched test of the port claim.
@@ -28,7 +28,7 @@ from pathlib import Path
 
 import numpy as np
 
-#: Tolerances (tests/beamforming_bar.json).
+#: Tolerances (tests/evidence/beamforming/bar.json).
 TOL = {"spectrum_rel": 1e-9, "angle_deg": 1e-6, "crb_rel": 1e-9, "cov_rel": 1e-12, "cleansc_rel": 1e-6}
 
 #: Scenarios of the golden file: (seed, n_elements, n_sources, n_snapshots, snr_db, coherent).
@@ -39,7 +39,7 @@ GOLDEN_SCENARIOS = (
 )
 DOATOOLS_GRID_SIZE = 90
 ACOUSTIC_GRID_DEG = np.arange(-60.0, 60.0 + 1e-9, 1.0)
-GOLDEN_PATH = Path(__file__).resolve().parents[2] / "tests" / "angle_ports_golden.json"
+GOLDEN_PATH = Path(__file__).resolve().parents[2] / "tests" / "evidence/angle_ports/golden.json"
 
 
 def make_scenario(seed: int, n_elements: int = 8, n_sources: int = 2, n_snapshots: int = 27, snr_db=10.0,

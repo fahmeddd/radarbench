@@ -2,7 +2,7 @@
 
 Re-runs: the cause table and component swaps on the 12 CARRADA tuning sequences
 (``benchmarks/tracking_gap_study.py``), the tuning parity of the frozen candidate
-(``carrada.ANYWINDOW_TRACKING``, tests/tracking_final_exam_settings_r3.json), and its single scoring on the
+(``carrada.ANYWINDOW_TRACKING``, tests/evidence/tracking/settings_r3.json), and its single scoring on the
 untouched round-3 CARRADA exam set and the TI held-out recordings. The round-3 CARRADA sequences are looked
 up by name under $RADARBENCH_DATA_DIR/carrada/Carrada and, if set, $RADARBENCH_CARRADA_EXTRA_DIR/carrada/Carrada.
 Skipped without Stone Soup or the data. The RadarScenes parts (Stone Soup takes about an hour) are in
@@ -22,7 +22,7 @@ from radarbench.validation import raw_adc_awr1843 as G  # noqa: E402
 from radarbench.validation import tracking_scores as TS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-R3 = json.loads((ROOT / "tests" / "tracking_final_exam_settings_r3.json").read_text())
+R3 = json.loads((ROOT / "tests" / "evidence/tracking/settings_r3.json").read_text())
 CAND = {"tracker": R3["tracker"], "cluster": R3["cluster"]}
 _roots = [None] + [r for r in (os.environ.get("RADARBENCH_CARRADA_EXTRA_DIR"),) if r]
 SEQ = {p.name: p for root in _roots for p in CA.sequences(root)}

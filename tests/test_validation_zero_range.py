@@ -1,9 +1,9 @@
 """Real-data evidence for removing the false points at 0 m (docs/validation.md, section 16; bar in
-``tests/zero_range_bar.json``): TI AWR1843 raw samples with camera truth.
+``tests/evidence/zero_range/bar.json``): TI AWR1843 raw samples with camera truth.
 
 Needs the Gao et al. recordings under ``RADARBENCH_DATA_DIR``. The quick tests use one tuning and two short held-out
 recordings; ``RADARBENCH_RUN_LONG=1`` re-runs every held-out and exam recording and checks
-``tests/zero_range_results.json`` (about half an hour each).
+``tests/evidence/zero_range/results.json`` (about half an hour each).
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from radarbench.validation import filters_real as fr
 from radarbench.validation import zero_range as zr
 
 HERE = Path(__file__).parent
-RESULTS = json.loads((HERE / "zero_range_results.json").read_text())
+RESULTS = json.loads((HERE / "evidence/zero_range/results.json").read_text())
 LONG = os.environ.get("RADARBENCH_RUN_LONG") == "1"
 PAIR = ("base", "mean+half_bin")
 

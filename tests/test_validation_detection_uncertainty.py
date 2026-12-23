@@ -1,5 +1,5 @@
 """Evidence for the per-detection error bars (docs/validation.md section 13; bar in
-tests/detection_uncertainty_bar.json, results in tests/detection_uncertainty_results.json).
+tests/evidence/detection_uncertainty/bar.json, results in tests/evidence/detection_uncertainty/results.json).
 
 The first tests need no data: the stored results satisfy the bar, the floors in the pipeline are the ones
 fitted on the tuning recordings, and the split is section 12's. With the TI AWR1843 recordings under
@@ -21,8 +21,8 @@ from radarbench.validation import detection_uncertainty as du
 from radarbench.validation import filters_real as fr
 
 HERE = Path(__file__).parent
-BAR = json.loads((HERE / "detection_uncertainty_bar.json").read_text())
-RES = json.loads((HERE / "detection_uncertainty_results.json").read_text())
+BAR = json.loads((HERE / "evidence/detection_uncertainty/bar.json").read_text())
+RES = json.loads((HERE / "evidence/detection_uncertainty/results.json").read_text())
 ROOT = os.environ.get("RADARBENCH_DATA_DIR", "")
 LONG = os.environ.get("RADARBENCH_RUN_LONG") == "1"
 FLOORS = {"range": P.RANGE_STD_FLOOR, "velocity": P.VELOCITY_STD_FLOOR, "angle": P.ANGLE_STD_FLOOR_DEG}

@@ -1,4 +1,4 @@
-"""Write the golden reference for the ported angle methods: ``tests/angle_ports_golden.json``.
+"""Write the golden reference for the ported angle methods: ``tests/evidence/angle_ports/golden.json``.
 
 Runs the reference libraries (doatools.py, Acoular, pyroomacoustics) on every scenario of
 ``radarbench.validation.angle_ports.GOLDEN_SCENARIOS`` and stores their outputs, together with

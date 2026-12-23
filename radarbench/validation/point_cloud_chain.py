@@ -1,6 +1,6 @@
 """Raw samples to points: RadarBench's chain beside the mmWave chain TI documents.
 
-Docs: docs/validation.md, section 15. Bar: ``tests/point_cloud_bar.json`` (written first).
+Docs: docs/validation.md, section 15. Bar: ``tests/evidence/point_cloud/bar.json`` (written first).
 
 Three chains run on the same raw frames:
 
@@ -603,7 +603,7 @@ def truth_partners(truth, rows, wf) -> np.ndarray:
 
 
 def golden_waveform(name: str):
-    """The two small waveforms of ``tests/point_cloud_golden.json``: 2 transmitters with an odd number of loops
+    """The two small waveforms of ``tests/evidence/point_cloud/golden.json``: 2 transmitters with an odd number of loops
     (33, as the recordings have 255) and 3 transmitters with an elevated row, antennas numbered right to left."""
     from ..waveforms import FMCW, TDMMIMO
 

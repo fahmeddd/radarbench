@@ -1,7 +1,7 @@
 """Parity with Stone Soup GNN on held-out data (the tracking bar for stable, docs/validation.md section 10).
 
-Re-runs the parity tables: the default tracker (frozen in tests/tracking_final_exam_settings.json), the
-candidate ``carrada.PARITY_TRACKING`` (frozen in tests/tracking_final_exam_settings_parity.json) and Stone
+Re-runs the parity tables: the default tracker (frozen in tests/evidence/tracking/settings.json), the
+candidate ``carrada.PARITY_TRACKING`` (frozen in tests/evidence/tracking/settings_parity.json) and Stone
 Soup GNN, on identical detections, then applies ``tracking_scores.parity_check``. Also the ground-plane
 grouping (``cluster_detections(space="xy")``) fed to both trackers on the TI recordings.
 
@@ -21,7 +21,7 @@ from radarbench.validation import raw_adc_awr1843 as G  # noqa: E402
 from radarbench.validation import tracking_scores as TS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-FROZEN = json.loads((ROOT / "tests" / "tracking_final_exam_settings.json").read_text())
+FROZEN = json.loads((ROOT / "tests" / "evidence/tracking/settings.json").read_text())
 HELD = [p for p in CA.sequences() if p.name in CA.HELD_OUT_SEQUENCES]
 GSEQ = {p.name: p for p in G.sequences()}
 XY = {"uncertainty": "spread", "space": "xy", "method": "seeded", "xy_gap": 3.0}

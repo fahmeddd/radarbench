@@ -43,7 +43,7 @@ def test_final_exam_settings_match_the_committed_scoring():
 
     from radarbench.validation import carrada as CA
 
-    cfg = json.loads((Path(__file__).parent / "tracking_final_exam_settings.json").read_text())
+    cfg = json.loads((Path(__file__).parent / "evidence/tracking/settings.json").read_text())
     mod, _, fn = cfg["scoring_function"].rpartition(".")
     f = getattr(importlib.import_module(mod), fn)
     assert f is TS.radarscenes_track_scores

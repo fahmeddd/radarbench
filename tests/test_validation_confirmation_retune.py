@@ -1,5 +1,5 @@
-"""Evidence for the confirmation re-tune (docs/validation.md section 14; bar tests/confirmation_retune_bar.json,
-frozen candidate tests/confirmation_retune_frozen.json, results tests/confirmation_retune_results.json).
+"""Evidence for the confirmation re-tune (docs/validation.md section 14; bar tests/evidence/track_confirmation/bar.json,
+frozen candidate tests/evidence/track_confirmation/frozen.json, results tests/evidence/track_confirmation/results.json).
 
 Without data: the bar's split is section 12's, the stored results give the recorded decision when the bar's
 rule is applied to them (passed on tuning, failed on held-out on P1 only), and because it failed, the
@@ -21,11 +21,11 @@ from radarbench.validation import confirmation_retune as CR
 from radarbench.validation import filters_real as fr
 
 HERE = Path(__file__).parent
-BAR = json.loads((HERE / "confirmation_retune_bar.json").read_text())
-FROZEN = json.loads((HERE / "confirmation_retune_frozen.json").read_text())
-RES = json.loads((HERE / "confirmation_retune_results.json").read_text())
+BAR = json.loads((HERE / "evidence/track_confirmation/bar.json").read_text())
+FROZEN = json.loads((HERE / "evidence/track_confirmation/frozen.json").read_text())
+RES = json.loads((HERE / "evidence/track_confirmation/results.json").read_text())
 ROOT = os.environ.get("RADARBENCH_DATA_DIR", "")
-CLOSE = json.loads((HERE / "confirmation_retune_close_pairs.json").read_text())
+CLOSE = json.loads((HERE / "evidence/track_confirmation/close_pairs.json").read_text())
 OPTIONS = ("confirm_score", "delete_score", "part_range")
 
 
@@ -103,7 +103,7 @@ def test_stored_close_pairs_show_the_part_rule_loss_and_not_the_score_test():
 
 def test_the_decision_does_not_hang_on_rounding():
     """Stored runs with +-2e-5 deg of angle jitter: P1 fails and everything else passes, for every seed."""
-    runs = json.loads((HERE / "confirmation_retune_sensitivity.json").read_text())["runs"]
+    runs = json.loads((HERE / "evidence/track_confirmation/sensitivity.json").read_text())["runs"]
     assert [r["seed"] for r in runs] == [None, 0, 1, 2, 3, 4]
     recorded = RES["ti"]["held_out"]
     for name, key in (("today", "radarbench_today"), ("candidate", "radarbench_candidate")):

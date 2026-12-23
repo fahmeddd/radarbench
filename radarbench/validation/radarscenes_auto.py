@@ -1,7 +1,7 @@
 """Naming moving radar points on RadarScenes with clusters found automatically (:mod:`radarbench.roadusers`).
 
-Docs: docs/validation.md, section 20. Bar: ``tests/roadusers_bar.json`` (committed before any of the 28 official validation recordings was
-downloaded). Results: ``tests/roadusers_results.json``.
+Docs: docs/validation.md, section 20. Bar: ``tests/evidence/roadusers/bar.json`` (committed before any of the 28 official validation recordings was
+downloaded). Results: ``tests/evidence/roadusers/results.json``.
 
 RadarScenes (Schumann et al. 2021, https://zenodo.org/records/4559821, CC BY-NC-SA 4.0) names 130 recordings for training and 28 for validation. The
 labels were drawn by people who saw camera images. Every recording is reduced to the points that move at 0.2 m/s or more or carry an object's label
@@ -20,7 +20,7 @@ from .. import roadusers as ru
 CLASS_OF_LABEL = np.array([0, 1, 1, 1, 1, 2, 2, 3, 4, -1, -1, 5])
 #: The authors of arXiv 2212.03690 keep these six of the 28 for choosing settings and report scores on the other 22.
 PUBLISHED_VALIDATION = tuple(f"sequence_{i}" for i in (6, 42, 58, 85, 99, 122))
-BAR_FILE = "tests/roadusers_bar.json"
+BAR_FILE = "tests/evidence/roadusers/bar.json"
 KEEP = ("range_sc", "azimuth_sc", "rcs", "vr", "vr_compensated", "x_cc", "y_cc", "x_seq", "y_seq")
 
 

@@ -1,6 +1,6 @@
 """Removing the receivers' offset before the range FFT (``PipelineSettings.chirp_offset``), without recorded data.
 
-Docs: docs/validation.md, section 16. Bar: ``tests/zero_range_bar.json``. The recordings are scored in
+Docs: docs/validation.md, section 16. Bar: ``tests/evidence/zero_range/bar.json``. The recordings are scored in
 ``tests/test_validation_zero_range.py``."""
 from __future__ import annotations
 
@@ -134,11 +134,11 @@ def test_chirp_hopping_radar_takes_the_option():
 
 
 def test_recorded_results_meet_the_bar():
-    """``zero_range_results.json`` against ``zero_range_bar.json``: held-out and exam, and the close-range simulation."""
+    """``evidence/zero_range/results.json`` against ``evidence/zero_range/bar.json``: held-out and exam, and the close-range simulation."""
     here = Path(__file__).parent
-    bar = json.loads((here / "zero_range_bar.json").read_text())
-    res = json.loads((here / "zero_range_results.json").read_text())
-    lim, name = bar["pass_real"], json.loads((here / "zero_range_frozen.json").read_text())["candidate"]
+    bar = json.loads((here / "evidence/zero_range/bar.json").read_text())
+    res = json.loads((here / "evidence/zero_range/results.json").read_text())
+    lim, name = bar["pass_real"], json.loads((here / "evidence/zero_range/frozen.json").read_text())["candidate"]
     for part in ("tuning", "held_out", "exam"):
         r = res[part]
         p, s = r["points"], r["points"]["score"]

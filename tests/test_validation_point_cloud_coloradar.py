@@ -1,10 +1,10 @@
 """Real-data evidence for 3-D point clouds (docs/validation.md, section 17; bar in
-``tests/point_cloud_coloradar_bar.json``): ColoRadar, raw AWR1843 samples beside a lidar, the rig's poses and the
+``tests/evidence/points3d/bar.json``): ColoRadar, raw AWR1843 samples beside a lidar, the rig's poses and the
 board's own points.
 
 Needs ``coloradar/<sequence>.zip`` and ``coloradar/calib/`` under ``RADARBENCH_DATA_DIR``. The quick test scores a third of
 the blocks of one held-out recording; ``RADARBENCH_RUN_LONG=1`` re-runs all tuning and held-out recordings (about 13
-minutes) and must give the numbers of ``tests/point_cloud_coloradar_results.json``, the missed rule included.
+minutes) and must give the numbers of ``tests/evidence/points3d/results.json``, the missed rule included.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import pytest
 
 from radarbench.validation import point_cloud_coloradar as cr
 
-ROUNDS = json.loads((Path(__file__).parent / "point_cloud_coloradar_results.json").read_text())["rounds"]
+ROUNDS = json.loads((Path(__file__).parent / "evidence/points3d/results.json").read_text())["rounds"]
 RESULTS = ROUNDS["1"]
 LONG = os.environ.get("RADARBENCH_RUN_LONG") == "1"
 

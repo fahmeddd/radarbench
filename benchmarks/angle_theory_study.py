@@ -1,4 +1,4 @@
-"""Run the CRB and resolution studies of tests/beamforming_bar.json and write the results as JSON.
+"""Run the CRB and resolution studies of tests/evidence/beamforming/bar.json and write the results as JSON.
 
 Usage::
 

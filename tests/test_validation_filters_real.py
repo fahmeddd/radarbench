@@ -1,9 +1,9 @@
 """Real-data evidence for the single-target filters (docs/validation.md, section 12; bar in
-tests/filters_filterpy_bar.json, with amendment 1): TI AWR1843 raw ADC with camera truth.
+tests/evidence/filters_filterpy/bar.json, with amendment 1): TI AWR1843 raw ADC with camera truth.
 
 Needs the Gao et al. recordings under ``RADARBENCH_DATA_DIR``. The quick tests use the two short held-out
 recordings (cm1s000, cm1s014); ``RADARBENCH_RUN_LONG=1`` re-runs the full held-out comparison (A and B)
-and checks the headline numbers and the decision in ``tests/filters_filterpy_results.json``. With FilterPy
+and checks the headline numbers and the decision in ``tests/evidence/filters_filterpy/results.json``. With FilterPy
 importable, the port is also compared with FilterPy on the real measurement sequences.
 """
 from __future__ import annotations
@@ -20,8 +20,8 @@ from radarbench.validation import filters_real as fr
 
 ROOT = os.environ.get("RADARBENCH_DATA_DIR", "")
 HERE = Path(__file__).parent
-RESULTS = json.loads((HERE / "filters_filterpy_results.json").read_text())
-BAR = json.loads((HERE / "filters_filterpy_bar.json").read_text())
+RESULTS = json.loads((HERE / "evidence/filters_filterpy/results.json").read_text())
+BAR = json.loads((HERE / "evidence/filters_filterpy/bar.json").read_text())
 LONG = os.environ.get("RADARBENCH_RUN_LONG") == "1"
 SHORT = ("2019_04_30_cm1s000", "2019_05_29_cm1s014")
 

@@ -1,9 +1,9 @@
 """Real-data evidence for the point-cloud chain (docs/validation.md, section 15; bar in
-``tests/point_cloud_bar.json``): TI AWR1843 raw samples with camera truth.
+``tests/evidence/point_cloud/bar.json``): TI AWR1843 raw samples with camera truth.
 
 Needs the Gao et al. recordings under ``RADARBENCH_DATA_DIR``. The quick tests use the shortest held-out
 recordings; ``RADARBENCH_RUN_LONG=1`` re-runs all held-out and exam recordings (about half an hour) and checks
-``tests/point_cloud_results.json``. The reference is OpenRadar when ``RADARBENCH_OPENRADAR_DIR`` names a clone, else
+``tests/evidence/point_cloud/results.json``. The reference is OpenRadar when ``RADARBENCH_OPENRADAR_DIR`` names a clone, else
 RadarBench's own version of the same chain, which gives the same points.
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ from radarbench.validation import filters_real as fr
 from radarbench.validation import point_cloud_chain as pc
 from radarbench.validation import raw_adc_awr1843 as gao
 
-RESULTS = json.loads((Path(__file__).parent / "point_cloud_results.json").read_text())
+RESULTS = json.loads((Path(__file__).parent / "evidence/point_cloud/results.json").read_text())
 LONG = os.environ.get("RADARBENCH_RUN_LONG") == "1"
 
 
@@ -92,7 +92,7 @@ def test_live_openradar_on_recorded_frames():
         pytest.skip("needs a clone of OpenRadar (RADARBENCH_OPENRADAR_DIR)")
     from radarbench.ti_style import ti_style_points
 
-    tol = json.loads((Path(__file__).parent / "point_cloud_bar.json").read_text())["a_deterministic_stages"]["tolerances"]
+    tol = json.loads((Path(__file__).parent / "evidence/point_cloud/bar.json").read_text())["a_deterministic_stages"]["tolerances"]
     op, wf = pc.load_openradar(), gao.waveform()
     for name in ("2019_04_09_pms1000", "2019_04_30_mlms001"):
         (path,) = _need(name)

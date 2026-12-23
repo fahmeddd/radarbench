@@ -1,5 +1,5 @@
 """Road users (radarbench.roadusers): the steps on made-up points with known answers, and the evidence on RadarScenes
-(docs/validation.md, section 20; bar in ``tests/roadusers_bar.json``)."""
+(docs/validation.md, section 20; bar in ``tests/evidence/roadusers/bar.json``)."""
 from __future__ import annotations
 
 import json
@@ -104,7 +104,7 @@ def test_learns_and_saves(tmp_path):
 
 def test_the_verdict_follows_from_the_stored_scores():
     """No data needed: the stored exam scores against the committed bar."""
-    d = json.loads((HERE / "roadusers_results.json").read_text())
+    d = json.loads((HERE / "evidence/roadusers/results.json").read_text())
     got = rs.judge(d["exam"])
     assert len(got) == d["rules"] == 23 and not d["failed"]
     assert all(v[1] for v in got), [v for v in got if not v[1]]
@@ -147,7 +147,7 @@ def test_train_on_130_and_score_the_28():
     for s in exam:
         d = rs.load(path(s))
         scored[s] = rs.score_recording(d, m.predict(rs.points(d, sensors)), sensors)
-    got, want = rs.summary(scored, n_boot=200), json.loads((HERE / "roadusers_results.json").read_text())["exam"]
+    got, want = rs.summary(scored, n_boot=200), json.loads((HERE / "evidence/roadusers/results.json").read_text())["exam"]
     assert got["objects"] == want["objects"] and got["points"] == want["points"]
     assert got["macro_f1"]["value"] == pytest.approx(want["macro_f1"]["value"], abs=0.02)
     assert got["f1"]["value"] == pytest.approx(want["f1"]["value"], abs=0.04)

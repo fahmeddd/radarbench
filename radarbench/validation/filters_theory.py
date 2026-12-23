@@ -1,4 +1,4 @@
-"""Theory checks for the single-target filters, in simulation (``tests/filters_filterpy_bar.json``, section 2).
+"""Theory checks for the single-target filters, in simulation (``tests/evidence/filters_filterpy/bar.json``, section 2).
 
 * :func:`kalata_check`: a Kalman filter for the discretised white-noise-acceleration model settles to
   fixed gains ``[alpha, beta / T]``; Kalata's tracking index predicts them in closed form

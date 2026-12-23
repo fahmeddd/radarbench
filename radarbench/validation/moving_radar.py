@@ -1,7 +1,7 @@
 """Moving radars on real recordings: does :mod:`radarbench.platform` predict what a radar that moves should see, and does
 :mod:`radarbench.egomotion` find the radar's own speed?
 
-Docs: docs/validation.md, section 22. Bars: ``tests/moving_radar_bar.json`` and ``tests/egomotion_bar.json``. Results: ``tests/moving_radar_results.json``.
+Docs: docs/validation.md, section 22. Bars: ``tests/evidence/moving_radar/bar.json`` and ``tests/evidence/moving_radar/egomotion_bar.json``. Results: ``tests/evidence/moving_radar/results.json``.
 
 Two vehicles
 ------------
@@ -29,7 +29,7 @@ CAR_LAG_S = -0.12  # RadarScenes: the odometry runs behind the radars by about t
 MOVING_MPS = 1.0  # car: only scans above this speed are scored
 TURNING_DEG_S = 5.0
 SPEED_ERROR, ANGLE_ERROR_DEG = 0.03, 0.3  # what car radars' data sheets state (section 21): allowed error = 0.03 m/s + speed x 0.3 deg in radians
-BARS = {"platform": "tests/moving_radar_bar.json", "ego": "tests/egomotion_bar.json", "platform2": "tests/moving_radar_bar2.json"}
+BARS = {"platform": "tests/evidence/moving_radar/bar.json", "ego": "tests/evidence/moving_radar/egomotion_bar.json", "platform2": "tests/evidence/moving_radar/bar2.json"}
 COLS = ("timestamp", "sensor_id", "range_sc", "azimuth_sc", "vr", "vr_compensated", "x_seq", "y_seq", "label_id")
 
 

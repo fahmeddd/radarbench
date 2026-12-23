@@ -162,7 +162,7 @@ def test_committed_results_match_the_verdict():
     rule. Round 2 has its own bar and test (tests/test_validation_point_cloud_coloradar.py)."""
     from pathlib import Path
 
-    r = json.loads((Path(__file__).parent / "point_cloud_coloradar_results.json").read_text())["rounds"]
+    r = json.loads((Path(__file__).parent / "evidence/points3d/results.json").read_text())["rounds"]
     assert list(r) == ["1", "2", "3"]
     assert set(r["1"]) == {"candidate_commit", "tuning", "held_out", "held_out_after_scoring"}
     assert all(v["passed"] for v in r["1"]["held_out_after_scoring"]["prechecks"].values())

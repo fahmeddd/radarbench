@@ -1,6 +1,6 @@
 """Angle methods on real TI AWR1843 data with camera truth: single objects, pairs, and their speeds.
 
-This is the real-data part of the bar in ``tests/beamforming_bar.json`` (docs/validation.md, section
+This is the real-data part of the bar in ``tests/evidence/beamforming/bar.json`` (docs/validation.md, section
 11). It reuses the reader, conventions, pair rule, snapshot choice, channel phase correction and
 camera-to-radar map of :mod:`radarbench.validation.two_target_angle` (commit a29ca90) unchanged, and
 adds:

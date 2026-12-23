@@ -1,10 +1,10 @@
 """Real-data evidence for the ported angle methods (docs/validation.md, section 11; bar in
-tests/beamforming_bar.json): TI AWR1843 raw ADC with camera truth.
+tests/evidence/beamforming/bar.json): TI AWR1843 raw ADC with camera truth.
 
 Needs the Gao et al. recordings under ``RADARBENCH_DATA_DIR`` (``gao_rawadc``, ``gao_exam2``,
 ``gao_exam3``). The quick tests use the shortest recordings; ``RADARBENCH_RUN_LONG=1`` re-runs the full
 held-out comparison and the a29ca90 pairs and checks the headline numbers in
-``tests/angle_ports_results.json``. With the reference libraries importable (doatools.py, Acoular,
+``tests/evidence/angle_ports/results.json``. With the reference libraries importable (doatools.py, Acoular,
 pyroomacoustics), the ports are also compared with them on real pair snapshots.
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ from radarbench.validation import angle_real as ar
 from radarbench.validation import two_target_angle as tta
 
 ROOT = os.environ.get("RADARBENCH_DATA_DIR", "")
-RESULTS = json.loads((Path(__file__).parent / "angle_ports_results.json").read_text())
+RESULTS = json.loads((Path(__file__).parent / "evidence/angle_ports/results.json").read_text())
 LONG = os.environ.get("RADARBENCH_RUN_LONG") == "1"
 
 
@@ -47,7 +47,7 @@ def cal():
 
 
 def test_results_file_matches_the_bar():
-    bar = json.loads((Path(__file__).parent / "beamforming_bar.json").read_text())
+    bar = json.loads((Path(__file__).parent / "evidence/beamforming/bar.json").read_text())
     assert RESULTS["held_out"]["recordings"] == bar["3_real_data"]["held_out"]
     assert RESULTS["final_exam"]["recordings"] == bar["3_real_data"]["final_exam"]
     assert RESULTS["decision"]["switched"] is False

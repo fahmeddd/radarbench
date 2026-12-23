@@ -1,6 +1,6 @@
 """Single-target filters on real radar data: TI AWR1843 single objects with camera truth.
 
-This is the real-data part of ``tests/filters_filterpy_bar.json`` (docs/validation.md, section 12).
+This is the real-data part of ``tests/evidence/filters_filterpy/bar.json`` (docs/validation.md, section 12).
 It asks only how well each *filter* turns a sequence of detections of one object into position and
 velocity, so association is taken out of the question:
 

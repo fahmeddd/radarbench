@@ -1,5 +1,5 @@
 """Raw samples to points beside OpenRadar's re-creation of TI's chain (docs/validation.md, section 15; bar in
-``tests/point_cloud_bar.json``).
+``tests/evidence/point_cloud/bar.json``).
 
 * Golden tests: OpenRadar's stored outputs on two scenes stored sample by sample; OpenRadar is not needed.
 * Theory: both chains against the exact truth of simulated targets, and TI's two-row height formula.
@@ -23,8 +23,8 @@ from radarbench.simulate import Target, simulate_frame
 from radarbench.validation import point_cloud_chain as pc
 
 HERE = Path(__file__).parent
-BAR = json.loads((HERE / "point_cloud_bar.json").read_text())
-GOLDEN = json.loads((HERE / "point_cloud_golden.json").read_text())
+BAR = json.loads((HERE / "evidence/point_cloud/bar.json").read_text())
+GOLDEN = json.loads((HERE / "evidence/point_cloud/golden.json").read_text())
 SCENES = {s["name"]: s for s in GOLDEN["scenes"]}
 live = pytest.mark.skipif(pc.openradar_dir() is None, reason="needs a clone of OpenRadar (RADARBENCH_OPENRADAR_DIR)")
 
@@ -246,7 +246,7 @@ def test_partner_limits():
 def test_results_file_uses_the_bar_and_its_split():
     from radarbench.validation import filters_real as fr
 
-    res = json.loads((HERE / "point_cloud_results.json").read_text())
+    res = json.loads((HERE / "evidence/point_cloud/results.json").read_text())
     assert res["partners_bar_met"] is False  # stated as found: the chains do not give the same points on real data
     assert res["recordings"] == {"held_out": list(fr.HELD_OUT), "final_exam": list(fr.FINAL_EXAM)}
     for part in ("held_out", "final_exam"):

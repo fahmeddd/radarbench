@@ -1,4 +1,4 @@
-"""Write the golden reference for the Stone Soup GNN port: ``tests/gnn_port_golden.json``.
+"""Write the golden reference for the Stone Soup GNN port: ``tests/evidence/gnn_port/golden.json``.
 
 Runs the real Stone Soup (``radarbench.tracking_stonesoup.StoneSoupTracker``, GNN + EKF, which needs the
 optional ``stonesoup`` package) on
@@ -30,7 +30,7 @@ from radarbench.tracking_stonesoup import StoneSoupTracker
 from radarbench.validation.gnn_equivalence import stonesoup_snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "tests" / "gnn_port_golden.json"
+OUT = ROOT / "tests" / "evidence/gnn_port/golden.json"
 FIELDS = [f.name for f in dataclasses.fields(Detection)]
 
 

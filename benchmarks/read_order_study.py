@@ -1,6 +1,6 @@
 """Does it matter from which end a line of antennas is read? Simulation for docs/validation.md, section 18.
 
-The design was set beforehand (``tests/left_right_bar.json``, "simulation_of_the_read_order"). Two sources, 8 antennas half
+The design was set beforehand (``tests/evidence/left_right/bar.json``, "simulation_of_the_read_order"). Two sources, 8 antennas half
 a wavelength apart, 27 snapshots. Every method answers the *same* samples twice: with the antennas listed from left to
 right, and from right to left (then the answer's sign is flipped back). A pair counts as resolved if both angles are
 within 3 degrees and at least half the true separation apart (``two_target_angle.resolved``).
