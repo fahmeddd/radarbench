@@ -64,6 +64,53 @@ def test_weaken_lowers_the_echo_and_keeps_the_noise():
     assert q[0, 0] == pytest.approx(10 * np.log10(10**-1 + 10**1), abs=1e-6)
 
 
+def test_fading_lowers_the_blades_and_keeps_the_body():
+    noise = np.full((512, 512), 5.0)
+    p = np.full((512, 512), 5.0)
+    p[300], p[360] = 40.0, 25.0  # body, blades
+    q = db.fade_blades(p, 10.0, noise)
+    assert q[300, 0] == pytest.approx(40.0) and q[360, 0] == pytest.approx(15.4, abs=0.1)
+    assert q[0, 0] == pytest.approx(5.0)  # the noise does not give the fading away
+    np.testing.assert_allclose(db.fade_blades(p, 0.0, noise), p)
+
+
+def test_whole_flying_sessions_stay_in_one_fold():
+    s = load(f"{sa.EVIDENCE}/split.json")
+    recs = s["24GHz"]["practice"] + s["24GHz"]["exam"] + s["94GHz"]["practice"]
+    moving = set(s["moving"]["24GHz"]) | set(s["moving"]["94GHz"])
+    session, fold = sa.flights(recs), sa.flight_folds(recs, moving)
+    assert len(set(session.values())) == 20 and set(fold.values()) == set(range(5))
+    for number in set(session.values()):
+        assert len({fold[r] for r in session if session[r] == number}) == 1
+    assert len({fold[r] for r in s["moving"]["24GHz"]}) == 1  # one six-minute session
+
+
+def test_cross_validation_never_trains_on_the_scored_fold(monkeypatch):
+    seen = []
+
+    class Fake:
+        def __init__(self, seeds):
+            pass
+
+        def fit(self, x, y, w):
+            seen.append(set(x[:, 0]))
+            return self
+
+        def score(self, x):
+            assert not seen[-1] & set(x[:, 0])
+            return x[:, 0]
+
+    monkeypatch.setattr(sa.db, "DroneClassifier", Fake)
+    t = dict(
+        features=np.arange(6.0)[:, None],
+        recording=np.array(list("aabbcc")),
+        radar=np.full(6, "24GHz"),
+        is_drone=np.array([1, 1, 0, 0, 1, 1], bool),
+    )
+    (out,) = sa.cross_validate([t], [1.0], dict(a=0, b=1, c=2))
+    np.testing.assert_array_equal(out, np.arange(6.0))
+
+
 def test_slip_columns_are_redrawn():
     """A line across all speeds every 64 sweeps disappears; the rest stays."""
     rows = np.full((64, 512), 5.0)
@@ -154,6 +201,14 @@ def test_the_dependence_on_shared_flights_stays_on_record():
     alone = r["also without the flying session shared with the exam"]
     assert r["exam_recordings_filmed_together_with_94GHz_training"] == 44
     assert alone["exam_weaker"]["called_drone"]["moving drone"] == pytest.approx(0.416, abs=0.001)
+
+
+def test_fading_helps_on_flights_not_trained_on():
+    r = load(f"{sa.EVIDENCE}/fading.json")
+    before, after = (r[k]["24GHz weakened"]["called_drone"]["moving drone"] for k in ("without fading", "with fading"))
+    gain = r["gain_moving_24GHz"]["weakened"]
+    assert after > before and gain["interval"][0] > 0
+    assert gain["mean"] == pytest.approx(after - before, abs=0.001)
 
 
 def test_a_single_miss_fails_the_bar():

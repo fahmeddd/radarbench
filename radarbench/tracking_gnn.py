@@ -98,6 +98,7 @@ The returned tracks are :class:`GNNTrack` objects with the same fields as
 the same code. Only the GNN + EKF configuration is ported (not JPDA or the unscented filter). It needs
 NumPy only; SciPy, when installed, solves the assignment exactly as Stone Soup does.
 """
+
 from __future__ import annotations
 
 import math
@@ -121,6 +122,7 @@ def solve_assignment(cost: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         from scipy.optimize import linear_sum_assignment
     except ImportError:
         from .bench import _hungarian
+
         finite = cost[np.isfinite(cost)]
         big = 1.0 + (cost.shape[0] + 1) * (float(np.abs(finite).max()) if finite.size else 1.0)
         pairs = _hungarian(np.where(np.isfinite(cost), cost, big))
@@ -144,20 +146,21 @@ def time_us(t: float) -> int:
 
 # ------------------------------------------------------------------------------- models (Stone Soup)
 
+
 def cv_matrices(dt: float, q: float, n_axes: int) -> tuple[np.ndarray, np.ndarray]:
     """Transition matrix ``F`` and process noise ``Q`` of ``n_axes`` stacked ``ConstantVelocity``
     models (``CombinedLinearGaussianTransitionModel``), state ``[p1, v1, p2, v2, ...]``; ``q`` is
     ``sigma_a**2`` (Stone Soup's ``noise_diff_coeff``)."""
     f1 = np.eye(2)
-    f1[0, 1] = (dt ** 1) / math.factorial(1)
+    f1[0, 1] = (dt**1) / math.factorial(1)
     a = abs(dt)
-    q1 = np.array([[a ** 3 / 3, a ** 2 / 2], [a ** 2 / 2, a]])
+    q1 = np.array([[a**3 / 3, a**2 / 2], [a**2 / 2, a]])
     q1 *= q
     F = np.zeros((2 * n_axes, 2 * n_axes))
     Q = np.zeros((2 * n_axes, 2 * n_axes))
     for k in range(n_axes):
-        F[2 * k:2 * k + 2, 2 * k:2 * k + 2] = f1
-        Q[2 * k:2 * k + 2, 2 * k:2 * k + 2] = q1
+        F[2 * k : 2 * k + 2, 2 * k : 2 * k + 2] = f1
+        Q[2 * k : 2 * k + 2, 2 * k : 2 * k + 2] = q1
     return F, Q
 
 
@@ -167,7 +170,7 @@ def bearing_range_rate(X: np.ndarray) -> np.ndarray:
     rows [bearing (wrapped), range, range rate]."""
     X = np.asarray(X, float)
     b, s, vb, vs = X[0], X[2], X[1], X[3]
-    rho = np.sqrt(b ** 2 + s ** 2)
+    rho = np.sqrt(b**2 + s**2)
     phi = np.arctan2(s, b)
     rr = (b * vb + s * vs) / np.sqrt(b * b + s * s)
     return np.vstack([mod_bearing(0.0 + phi), rho, rr])
@@ -195,12 +198,17 @@ def analytic_jacobian(x: np.ndarray) -> np.ndarray:
     r2 = b * b + s * s
     r = math.sqrt(r2)
     rr = (b * vb + s * vs) / r
-    return np.array([[-s / r2, 0.0, b / r2, 0.0],
-                     [b / r, 0.0, s / r, 0.0],
-                     [(vb - rr * b / r) / r, b / r, (vs - rr * s / r) / r, s / r]])
+    return np.array(
+        [
+            [-s / r2, 0.0, b / r2, 0.0],
+            [b / r, 0.0, s / r, 0.0],
+            [(vb - rr * b / r) / r, b / r, (vs - rr * s / r) / r, s / r],
+        ]
+    )
 
 
 # ------------------------------------------------------------------------------------- tracks
+
 
 @dataclass
 class GNNTrack:
@@ -228,19 +236,32 @@ class _Track:
     """Internal track: the last state, what the deleter and initiator need from the history, and its
     birth (time in microseconds, index of the detection that started it)."""
 
-    __slots__ = ("x", "P", "t", "n_states", "n_updates", "tail", "birth", "first_x", "det", "confirmed", "uid",
-                 "score", "power_db")
+    __slots__ = (
+        "x",
+        "P",
+        "t",
+        "n_states",
+        "n_updates",
+        "tail",
+        "birth",
+        "first_x",
+        "det",
+        "confirmed",
+        "uid",
+        "score",
+        "power_db",
+    )
     _next_uid = 0
 
     def __init__(self, x, P, t, birth):
         _Track._next_uid += 1
         self.uid = _Track._next_uid
         self.x, self.P, self.t = x, P, t
-        self.n_states = self.n_updates = 1   # the first state is a GaussianStateUpdate
-        self.tail = [t]                      # timestamps from the last update on
+        self.n_states = self.n_updates = 1  # the first state is a GaussianStateUpdate
+        self.tail = [t]  # timestamps from the last update on
         self.birth, self.first_x = birth, tuple(float(v) for v in x)
         self.det, self.confirmed = birth[1], False
-        self.score, self.power_db = 0.0, float("nan")   # used only by the opt-in confirmation test
+        self.score, self.power_db = 0.0, float("nan")  # used only by the opt-in confirmation test
 
     def append(self, x, P, t, det):
         """Add a state (``det`` = detection index for an update, None for a prediction)."""
@@ -305,21 +326,41 @@ class GNNTracker:
     See docs/validation.md section 14 (reported, not claimed).
     """
 
-    def __init__(self, sigma_a: float = 2.0, range_std: float = 0.1, angle_std_deg: float = 1.0,
-                 velocity_std: float = 0.1, *, association: str = "gnn", filter: str = "ekf",
-                 use_angle: bool = True, gate: float = 11.34, min_points: int = 5, init_max_misses: int = 2,
-                 max_misses: int = 3, cross_velocity_std: float = 15.0, confirm_score: float | None = None,
-                 delete_score: float | None = None, part_range: float | None = None, part_db: float = 6.0,
-                 pd: float = 0.9, clutter_density: float = 1e-3):
+    def __init__(
+        self,
+        sigma_a: float = 2.0,
+        range_std: float = 0.1,
+        angle_std_deg: float = 1.0,
+        velocity_std: float = 0.1,
+        *,
+        association: str = "gnn",
+        filter: str = "ekf",
+        use_angle: bool = True,
+        gate: float = 11.34,
+        min_points: int = 5,
+        init_max_misses: int = 2,
+        max_misses: int = 3,
+        cross_velocity_std: float = 15.0,
+        confirm_score: float | None = None,
+        delete_score: float | None = None,
+        part_range: float | None = None,
+        part_db: float = 6.0,
+        pd: float = 0.9,
+        clutter_density: float = 1e-3,
+    ):
         if association != "gnn":
             raise ValueError("GNNTracker ports Stone Soup's GNN only (association='gnn')")
         if filter != "ekf":
             raise ValueError("GNNTracker ports the extended Kalman filter only (filter='ekf')")
         self.sigma_a, self.range_std, self.angle_std, self.velocity_std = (
-            sigma_a, range_std, math.radians(angle_std_deg), velocity_std)
+            sigma_a,
+            range_std,
+            math.radians(angle_std_deg),
+            velocity_std,
+        )
         self.use_angle, self.gate, self.min_points = use_angle, gate, min_points
         self.init_max_misses, self.max_misses, self.cross_velocity_std = init_max_misses, max_misses, cross_velocity_std
-        self.q = sigma_a ** 2
+        self.q = sigma_a**2
         # opt-in, not part of the Stone Soup port (all None = the verified port, bit for bit)
         self.confirm_score, self.delete_score, self.part_range = confirm_score, delete_score, part_range
         self.part_db, self.pd, self.clutter_density = float(part_db), float(pd), float(clutter_density)
@@ -328,8 +369,8 @@ class GNNTracker:
             raise ValueError("use_angle must be True, False or 'auto'")
         if use_angle != "auto":
             self._set_angle(use_angle)
-        self.tracks: list[_Track] = []      # confirmed
-        self.holding: list[_Track] = []     # held (tentative)
+        self.tracks: list[_Track] = []  # confirmed
+        self.holding: list[_Track] = []  # held (tentative)
         self._ids: dict[int, int] = {}
         self._frames = 0
         self.last_assignments: dict = {}
@@ -354,16 +395,16 @@ class GNNTracker:
                     continue
                 a = math.radians(d.angle_std_deg) if d.angle_std_deg else self.angle_std
                 z = np.array([mod_bearing(math.radians(d.angle_deg)), d.range, d.velocity], float)
-                R = np.diag([a ** 2, rs ** 2, vs ** 2])
+                R = np.diag([a**2, rs**2, vs**2])
             else:
                 z = np.array([d.range, d.velocity], float)
-                R = np.diag([rs ** 2, vs ** 2])
+                R = np.diag([rs**2, vs**2])
             out.append((i, z, R, d))
         return out
 
     # ---- predict, gate, assign (DistanceHypothesiser + GNNWith2DAssignment) ----------------------
     def _predict(self, tr: _Track, t: int):
-        dt = (t - tr.t) / 10 ** 6       # timedelta.total_seconds()
+        dt = (t - tr.t) / 10**6  # timedelta.total_seconds()
         F, Q = cv_matrices(dt, self.q, 2 if self.use_angle else 1)
         return F @ tr.x, F @ tr.P @ F.T + Q
 
@@ -435,7 +476,7 @@ class GNNTracker:
         """Blackman and Popoli's sequential log-likelihood-ratio track score (as :class:`radarbench.Tracker`'s
         ``Track.score``) and the running echo power, kept only when an opt-in test is on."""
         if j is None:
-            p_gate = chi2_cdf(self.gate, 3) if self.use_angle else chi2_cdf(self.missed_distance ** 2, 2)
+            p_gate = chi2_cdf(self.gate, 3) if self.use_angle else chi2_cdf(self.missed_distance**2, 2)
             tr.score += math.log(max(1.0 - self.pd * p_gate, 1e-300))
             return
         S, y = mp["S"][j], mp["y"][j]
@@ -471,7 +512,7 @@ class GNNTracker:
         rs = d.range_std if d.range_std else self.range_std
         vs = d.velocity_std if d.velocity_std else self.velocity_std
         if not self.use_angle:
-            x, p = np.array([d.range, d.velocity], float), np.diag([rs ** 2, vs ** 2])
+            x, p = np.array([d.range, d.velocity], float), np.diag([rs**2, vs**2])
         else:
             a = math.radians(d.angle_std_deg) if d.angle_std_deg else self.angle_std
             th = math.radians(d.angle_deg)
@@ -479,9 +520,9 @@ class GNNTracker:
             w = np.array([-math.sin(th), math.cos(th)])
             pos, vel = d.range * u, d.velocity * u
             jp = np.column_stack([u, d.range * w])
-            pp = jp @ np.diag([rs ** 2, a ** 2]) @ jp.T
+            pp = jp @ np.diag([rs**2, a**2]) @ jp.T
             uw = np.column_stack([u, w])
-            pv = uw @ np.diag([vs ** 2, self.cross_velocity_std ** 2]) @ uw.T
+            pv = uw @ np.diag([vs**2, self.cross_velocity_std**2]) @ uw.T
             x = np.array([pos[0], vel[0], pos[1], vel[1]], float)
             p = np.zeros((4, 4))
             p[np.ix_([0, 2], [0, 2])] = pp
@@ -492,7 +533,7 @@ class GNNTracker:
     def update(self, detections, t: float) -> list[GNNTrack]:
         """Advance to time ``t`` (s), ingest ``detections``, return the confirmed tracks."""
         now = time_us(t)
-        if self.use_angle == "auto":   # decided once, by the first frame with a usable detection
+        if self.use_angle == "auto":  # decided once, by the first frame with a usable detection
             usable = [d for d in detections if math.isfinite(d.range) and math.isfinite(d.velocity)]
             if not usable:
                 return []
@@ -524,7 +565,7 @@ class GNNTracker:
                     sure.append(tr)
                 else:
                     keep.append(tr)
-            if self._scored:   # opt-in tests (not part of the port): decided once every held track is updated
+            if self._scored:  # opt-in tests (not part of the port): decided once every held track is updated
                 ready = [tr for tr in self.holding if tr.n_updates >= self.min_points and self._score_ok(tr)]
                 for tr in self.holding:
                     if tr in ready and not self._weak_part(tr, self.tracks + ready):
@@ -532,12 +573,15 @@ class GNNTracker:
                         sure.append(tr)
                     else:
                         keep.append(tr)
-            self.holding = [tr for tr in keep if not tr.stale(self.init_max_misses)
-                            and not (self.delete_score is not None and tr.score < self.delete_score)]
+            self.holding = [
+                tr
+                for tr in keep
+                if not tr.stale(self.init_max_misses)
+                and not (self.delete_score is not None and tr.score < self.delete_score)
+            ]
         self.holding += [self._start(m[3], m[0], now) for k, m in enumerate(rest) if k not in taken]
         self.tracks += sure
-        self.last_assignments = {tr.birth: (tr.det if tr.t == now else None)
-                                 for tr in self.tracks + self.holding}
+        self.last_assignments = {tr.birth: (tr.det if tr.t == now else None) for tr in self.tracks + self.holding}
         return [self._view(tr) for tr in self._ordered()]
 
     @property
@@ -549,8 +593,16 @@ class GNNTracker:
         index of the starting detection), ``confirmed``, ``det`` (index of the detection that updated it
         in the last frame, or None), ``x`` and ``P`` in the internal order ([boresight, its rate, side,
         its rate], or [range, range rate]). For checking the port against Stone Soup."""
-        return [{"birth": tr.birth, "confirmed": tr.confirmed, "det": self.last_assignments.get(tr.birth),
-                 "x": tr.x.copy(), "P": tr.P.copy()} for tr in self.tracks + self.holding]
+        return [
+            {
+                "birth": tr.birth,
+                "confirmed": tr.confirmed,
+                "det": self.last_assignments.get(tr.birth),
+                "x": tr.x.copy(),
+                "P": tr.P.copy(),
+            }
+            for tr in self.tracks + self.holding
+        ]
 
     def _ordered(self) -> list:
         """Confirmed tracks in the order ``StoneSoupTracker._ordered`` uses (first time, first state,
@@ -563,15 +615,25 @@ class GNNTracker:
             self._ids[key] = len(self._ids) + 1
         p = np.asarray(tr.P, float)
         if not self.use_angle:
-            return GNNTrack(self._ids[key], float(tr.x[0]), float(tr.x[1]), float("nan"), np.full(4, np.nan),
-                            p, tr.n_states, kind="range", source=tr)
+            return GNNTrack(
+                self._ids[key],
+                float(tr.x[0]),
+                float(tr.x[1]),
+                float("nan"),
+                np.full(4, np.nan),
+                p,
+                tr.n_states,
+                kind="range",
+                source=tr,
+            )
         b, vb, s, vs = (float(v) for v in tr.x)
         r = math.hypot(b, s)
         rv = float((b * vb + s * vs) / max(r, 1e-9))
         state = np.array([s, b, vs, vb])
         perm = [2, 0, 3, 1]
-        return GNNTrack(self._ids[key], r, rv, math.degrees(math.atan2(s, b)), state,
-                        p[np.ix_(perm, perm)], tr.n_states, source=tr)
+        return GNNTrack(
+            self._ids[key], r, rv, math.degrees(math.atan2(s, b)), state, p[np.ix_(perm, perm)], tr.n_states, source=tr
+        )
 
 
 #: Tracker names accepted by :func:`make_tracker` (and ``tracker=`` in the bench and Studio): ``"gnn"``,
@@ -591,9 +653,12 @@ def make_tracker(tracker: str = DEFAULT_TRACKER, **kwargs):
         try:
             return GNNTracker(**kwargs)
         except TypeError as e:
-            raise TypeError(f"{e}. GNNTracker (the default tracker) does not take these settings; for "
-                            "RadarBench's own tracker pass tracker='radarbench'") from None
+            raise TypeError(
+                f"{e}. GNNTracker (the default tracker) does not take these settings; for "
+                "RadarBench's own tracker pass tracker='radarbench'"
+            ) from None
     if name == "radarbench":
         from .tracking import Tracker
+
         return Tracker(**kwargs)
     raise ValueError(f"tracker must be one of {TRACKERS}, not {tracker!r}")

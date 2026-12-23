@@ -4,6 +4,7 @@ Everything visual comes from the tokens below, so the window, the plots and the 
 consistent. Sizes are in points (pt) or device-independent pixels, so they scale correctly on
 high-DPI screens (Windows at 125 % / 150 %, Retina Macs, 4K monitors).
 """
+
 from __future__ import annotations
 
 # ---------------------------------------------------------------- tokens
@@ -14,20 +15,20 @@ from __future__ import annotations
 THEMES: dict[str, dict] = {
     "modern": dict(
         LABEL="Modern",
-        BG="#0d1016",          # window background, behind the cards
-        SURFACE="#141821",     # cards, panels, plots
-        SURFACE_2="#1b2029",   # inputs, table headers, hover
-        SURFACE_3="#232937",   # pressed / selected
+        BG="#0d1016",  # window background, behind the cards
+        SURFACE="#141821",  # cards, panels, plots
+        SURFACE_2="#1b2029",  # inputs, table headers, hover
+        SURFACE_3="#232937",  # pressed / selected
         BORDER="#252b37",
         BORDER_STRONG="#353d4d",
         TEXT="#e6e9ef",
         MUTED="#9aa3b4",
         FAINT="#6a7284",
-        ACCENT="#36d6f2",      # RadarBench cyan (the brand colour)
+        ACCENT="#36d6f2",  # RadarBench cyan (the brand colour)
         ACCENT_HOVER="#5fe2f7",
         ACCENT_DIM="#177a8c",  # progress fill: white text stays readable on it
         ACCENT_TEXT="#04212a",  # text on an accent-filled button
-        GOOD_BG="#173a26",     # "better" cells in the A/B tables
+        GOOD_BG="#173a26",  # "better" cells in the A/B tables
         GOOD_TEXT="#7ee2a1",
         WARN_BG="#3a2f12",
         WARN_TEXT="#ffd27a",
@@ -35,8 +36,10 @@ THEMES: dict[str, dict] = {
         ERROR_TEXT="#ffb4a8",
         OVERLAY=(20, 24, 33, 225),  # translucent card for messages drawn on top of plots
         RADIUS=8,
-        FONT_STACK=('"Inter", "Segoe UI Variable Text", "Segoe UI", "SF Pro Text", ".AppleSystemUIFont", '
-                    '"Helvetica Neue", "Ubuntu", "Noto Sans", "DejaVu Sans", sans-serif'),
+        FONT_STACK=(
+            '"Inter", "Segoe UI Variable Text", "Segoe UI", "SF Pro Text", ".AppleSystemUIFont", '
+            '"Helvetica Neue", "Ubuntu", "Noto Sans", "DejaVu Sans", sans-serif'
+        ),
         FONT_SIZE="10pt",
         TABLE_FONT_SIZE="10pt",
         TITLE="RadarBench Studio",
@@ -64,7 +67,7 @@ THEMES: dict[str, dict] = {
         ACCENT_HOVER="#8dff8d",
         ACCENT_DIM="#145c14",
         ACCENT_TEXT="#000000",
-        GOOD_BG="#33ff33",     # inverse video, the Apple II's own way of highlighting
+        GOOD_BG="#33ff33",  # inverse video, the Apple II's own way of highlighting
         GOOD_TEXT="#000000",
         WARN_BG="#0a2c0a",
         WARN_TEXT="#c8ff5a",
@@ -72,13 +75,15 @@ THEMES: dict[str, dict] = {
         ERROR_TEXT="#000000",
         OVERLAY=(0, 0, 0, 235),
         RADIUS=0,
-        FONT_STACK=('"Print Char 21", "PR Number 3", "Apple II", "VT323", "Menlo", "Monaco", "Consolas", '
-                    '"Lucida Console", "DejaVu Sans Mono", monospace'),
+        FONT_STACK=(
+            '"Print Char 21", "PR Number 3", "Apple II", "VT323", "Menlo", "Monaco", "Consolas", '
+            '"Lucida Console", "DejaVu Sans Mono", monospace'
+        ),
         FONT_SIZE="10pt",
         TABLE_FONT_SIZE="9pt",  # a terminal font is wide; keeps "0.818 (72/88)" whole in narrow columns
         TITLE="]RADARBENCH STUDIO",
         SUBTITLE="A/B TEST YOUR RADAR PROCESSING CHAIN - ALPHA",
-        CURSOR="\u2588",       # full block, blinks like the Apple II prompt
+        CURSOR="\u2588",  # full block, blinks like the Apple II prompt
         RD_CMAP="phosphor",
         SAR_CMAP="phosphor",
         SCANLINES=True,
@@ -134,10 +139,10 @@ def use(name: str) -> None:
     PLOT_BG, PLOT_FG = THEMES[name]["SURFACE"], THEMES[name]["MUTED"]
 
 
-
 def colormap(kind: str = "rd"):
     """The colour map for range-Doppler ("rd") or SAR ("sar") images in the current look."""
     import pyqtgraph as pg
+
     name = RD_CMAP if kind == "rd" else SAR_CMAP
     if name == "phosphor":  # black -> dim green -> phosphor green -> the white-hot centre of a bright dot
         return pg.ColorMap([0.0, 0.45, 0.8, 1.0], ["#000000", "#0b4d0b", "#33ff33", "#e6ffe6"])
@@ -147,20 +152,21 @@ def colormap(kind: str = "rd"):
 def overlay_css(padding: int = 8) -> str:
     """Style for a message label drawn on top of a plot."""
     r, g, b, a = OVERLAY
-    return (f"color: {TEXT}; background: rgba({r},{g},{b},{a}); padding: {padding}px; "
-            f"border: 1px solid {BORDER_STRONG}; border-radius: {RADIUS}px;")
+    return (
+        f"color: {TEXT}; background: rgba({r},{g},{b},{a}); padding: {padding}px; "
+        f"border: 1px solid {BORDER_STRONG}; border-radius: {RADIUS}px;"
+    )
 
 
 def chain_css(color: str) -> str:
     """A chain's settings card: its colour shows as a stripe and in the title."""
-    return (f"QGroupBox {{ border-left: 3px solid {color}; }}"
-            f"QGroupBox::title {{ color: {color}; }}")
+    return f"QGroupBox {{ border-left: 3px solid {color}; }}QGroupBox::title {{ color: {color}; }}"
 
 
 def stylesheet() -> str:
     """The application-wide Qt stylesheet."""
     r = RADIUS
-    rs = min(r, 6)          # small controls
+    rs = min(r, 6)  # small controls
     rc = r + 2 if r else 0  # cards
     return f"""
 * {{ font-family: {FONT_STACK}; }}
@@ -284,14 +290,23 @@ def apply(app) -> None:
 def palette():
     """A QPalette in the current look's colours (Qt draws some details from the palette)."""
     from PySide6 import QtGui
+
     pal = QtGui.QPalette()
-    for role, col in ((QtGui.QPalette.Window, BG), (QtGui.QPalette.WindowText, TEXT),
-                      (QtGui.QPalette.Base, SURFACE_2), (QtGui.QPalette.AlternateBase, SURFACE),
-                      (QtGui.QPalette.Text, TEXT), (QtGui.QPalette.Button, SURFACE_2),
-                      (QtGui.QPalette.ButtonText, TEXT), (QtGui.QPalette.Highlight, ACCENT),
-                      (QtGui.QPalette.HighlightedText, ACCENT_TEXT), (QtGui.QPalette.ToolTipBase, SURFACE_2),
-                      (QtGui.QPalette.ToolTipText, TEXT), (QtGui.QPalette.PlaceholderText, FAINT),
-                      (QtGui.QPalette.Link, ACCENT)):
+    for role, col in (
+        (QtGui.QPalette.Window, BG),
+        (QtGui.QPalette.WindowText, TEXT),
+        (QtGui.QPalette.Base, SURFACE_2),
+        (QtGui.QPalette.AlternateBase, SURFACE),
+        (QtGui.QPalette.Text, TEXT),
+        (QtGui.QPalette.Button, SURFACE_2),
+        (QtGui.QPalette.ButtonText, TEXT),
+        (QtGui.QPalette.Highlight, ACCENT),
+        (QtGui.QPalette.HighlightedText, ACCENT_TEXT),
+        (QtGui.QPalette.ToolTipBase, SURFACE_2),
+        (QtGui.QPalette.ToolTipText, TEXT),
+        (QtGui.QPalette.PlaceholderText, FAINT),
+        (QtGui.QPalette.Link, ACCENT),
+    ):
         pal.setColor(role, QtGui.QColor(col))
     for role in (QtGui.QPalette.ButtonText, QtGui.QPalette.Text, QtGui.QPalette.WindowText):
         pal.setColor(QtGui.QPalette.Disabled, role, QtGui.QColor(FAINT))
@@ -302,11 +317,13 @@ def configure_high_dpi() -> None:
     """Call before the QApplication exists: keep fractional scale factors (125 %, 150 %) exact
     instead of rounding them, so text and plots are not blurry or oversized on laptops."""
     from PySide6 import QtCore, QtGui, QtWidgets
+
     if QtWidgets.QApplication.instance() is not None:
         return
     try:
         QtGui.QGuiApplication.setHighDpiScaleFactorRoundingPolicy(
-            QtCore.Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
+            QtCore.Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
+        )
     except (AttributeError, RuntimeError):  # older Qt: rounding is the only option
         pass
 
@@ -314,6 +331,7 @@ def configure_high_dpi() -> None:
 def style_plot(pw, grid: bool = True) -> None:
     """Give a pyqtgraph PlotWidget the Studio look: card-coloured background, quiet axes, faint grid."""
     import pyqtgraph as pg
+
     pw.setBackground(PLOT_BG)
     pi = pw.getPlotItem()
     font = plot_font()
@@ -335,6 +353,7 @@ def style_plot(pw, grid: bool = True) -> None:
 def plot_font():
     """The current look's font for plot axes (the first family in FONT_STACK that is installed)."""
     from PySide6 import QtGui
+
     fams = [f.strip().strip('"') for f in FONT_STACK.split(",")]
     font = QtGui.QFont()
     font.setFamilies([f for f in fams if f not in ("sans-serif", "monospace")])
@@ -346,6 +365,7 @@ def plot_font():
 
 def legend_brush():
     import pyqtgraph as pg
+
     r, g, b, a = OVERLAY
     return pg.mkBrush(r, g, b, a)
 
@@ -355,12 +375,15 @@ def blip_css() -> dict[str, str]:
     r = min(RADIUS, 8)
     return {
         "body": f"QWidget#blip_body {{ background: {BG}; }}",
-        "bubble": (f"QLabel {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {ACCENT}; "
-                   f"border-radius: {r}px; padding: 8px 10px; font-size: 9.5pt; }}"),
+        "bubble": (
+            f"QLabel {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {ACCENT}; "
+            f"border-radius: {r}px; padding: 8px 10px; font-size: 9.5pt; }}"
+        ),
         "scroll": f"QScrollArea {{ background: {BG}; border: none; }}",
-        "button": (f"QPushButton {{ padding: 3px 10px; font-size: 9pt; color: {ACCENT}; background: {SURFACE}; "
-                   f"border: 1px solid {BORDER_STRONG}; border-radius: {min(r, 6)}px; }}"
-                   f"QPushButton:hover {{ border-color: {ACCENT}; }}"),
-        "dialog": (f"QDialog {{ background: {BG}; }} QLabel {{ color: {TEXT}; }} "
-                   f"QCheckBox {{ color: {TEXT}; }}"),
+        "button": (
+            f"QPushButton {{ padding: 3px 10px; font-size: 9pt; color: {ACCENT}; background: {SURFACE}; "
+            f"border: 1px solid {BORDER_STRONG}; border-radius: {min(r, 6)}px; }}"
+            f"QPushButton:hover {{ border-color: {ACCENT}; }}"
+        ),
+        "dialog": (f"QDialog {{ background: {BG}; }} QLabel {{ color: {TEXT}; }} QCheckBox {{ color: {TEXT}; }}"),
     }

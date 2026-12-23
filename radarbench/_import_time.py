@@ -4,6 +4,7 @@ The detection cache (:mod:`radarbench.validation._cache`) hashes the package's s
 That describes the code in memory only if no file changed after this moment, so the cache switches
 itself off when one did.
 """
+
 import time
 
 IMPORT_TIME_NS = time.time_ns()

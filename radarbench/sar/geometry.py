@@ -68,19 +68,18 @@ class Track:
     def rail(cls, x_positions, y: float = 0.0, z: float = 0.0, dwell_s: float = 1.0) -> "Track":
         """A stop-and-go rail along x (the coffee-can geometry); one position every ``dwell_s``."""
         x = np.asarray(x_positions, dtype=float)
-        return cls(np.column_stack([x, np.full_like(x, y), np.full_like(x, z)]),
-                   np.arange(len(x)) * dwell_s, "rail")
+        return cls(np.column_stack([x, np.full_like(x, y), np.full_like(x, z)]), np.arange(len(x)) * dwell_s, "rail")
 
     @classmethod
     def linear(cls, start, velocity, n: int, pri: float) -> "Track":
         """Straight flight ``p(t) = start + velocity * t``, one pulse every ``pri`` seconds."""
         t = np.arange(n) * pri
-        return cls(np.asarray(start, float)[None, :] + t[:, None] * np.asarray(velocity, float)[None, :],
-                   t, "linear")
+        return cls(np.asarray(start, float)[None, :] + t[:, None] * np.asarray(velocity, float)[None, :], t, "linear")
 
     @classmethod
-    def circular(cls, centre, radius: float, height: float, n: int, pri: float,
-                 start_deg: float = -90.0, span_deg: float = 360.0) -> "Track":
+    def circular(
+        cls, centre, radius: float, height: float, n: int, pri: float, start_deg: float = -90.0, span_deg: float = 360.0
+    ) -> "Track":
         """Circle of ``radius`` at ``height`` around ``centre``; angle 0 deg is +x, -90 deg is -y
         (straight in front of a scene at +y). ``span_deg`` < 360 gives an arc."""
         t = np.arange(n) * pri
@@ -96,8 +95,9 @@ class Track:
         so lever arm, attitude and turns are all in the track."""
         return platform.to_track(times, label)
 
-    def perturbed(self, sigma_m: float = 0.0, quadratic_m: float = 0.0, axis: int = 1,
-                  corr_pulses: float = 0.0, rng=None) -> "Track":
+    def perturbed(
+        self, sigma_m: float = 0.0, quadratic_m: float = 0.0, axis: int = 1, corr_pulses: float = 0.0, rng=None
+    ) -> "Track":
         """The *true* path of a platform that meant to fly this track but wandered.
 
         ``quadratic_m`` is a smooth bow (peak deviation at the ends, zero mid-track),
@@ -173,9 +173,12 @@ class Track:
             return False
         d = np.diff(self.positions, axis=0)
         step = np.mean(d[:, 0])
-        return bool(abs(step) > 0 and np.all(np.abs(d[:, 0] - step) < tol * abs(step))
-                    and np.ptp(self.positions[:, 1]) < tol * abs(step) * 10
-                    and np.ptp(self.positions[:, 2]) < tol * abs(step) * 10)
+        return bool(
+            abs(step) > 0
+            and np.all(np.abs(d[:, 0] - step) < tol * abs(step))
+            and np.ptp(self.positions[:, 1]) < tol * abs(step) * 10
+            and np.ptp(self.positions[:, 2]) < tol * abs(step) * 10
+        )
 
     def position_at(self, t) -> np.ndarray:
         """Position at arbitrary times (linear interpolation / extrapolation), shape ``t.shape + (3,)``."""
@@ -273,8 +276,9 @@ def as_scatterers(scatterers) -> list[CartesianTarget]:
     return out
 
 
-def extended_target(kind: str, centre, size, snr_db: float, spacing: float, rng=None,
-                    random_phase: bool = True) -> list[CartesianTarget]:
+def extended_target(
+    kind: str, centre, size, snr_db: float, spacing: float, rng=None, random_phase: bool = True
+) -> list[CartesianTarget]:
     """An extended object as many point scatterers ('facets') spaced ``spacing`` apart.
 
     Real surfaces are made of countless small reflectors. Packed closer than a
@@ -291,8 +295,11 @@ def extended_target(kind: str, centre, size, snr_db: float, spacing: float, rng=
         pts = [(cx + x, cy) for x in xs]
     elif kind == "rect":
         wx, wy = size
-        pts = [(cx + x, cy + y) for x in np.arange(-wx / 2, wx / 2 + 1e-9, spacing)
-               for y in np.arange(-wy / 2, wy / 2 + 1e-9, spacing)]
+        pts = [
+            (cx + x, cy + y)
+            for x in np.arange(-wx / 2, wx / 2 + 1e-9, spacing)
+            for y in np.arange(-wy / 2, wy / 2 + 1e-9, spacing)
+        ]
     elif kind == "disk":
         g = np.arange(-size, size + 1e-9, spacing)
         pts = [(cx + x, cy + y) for x in g for y in g if x * x + y * y <= size * size]

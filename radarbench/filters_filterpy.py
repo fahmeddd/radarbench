@@ -61,6 +61,7 @@ FilterPy calls SciPy, the port calls NumPy's equivalent (``inv``, ``cholesky``, 
 round differently in the last bit. ``ExtendedKalmanFilter.predict_update`` is not ported: it
 evaluates the measurement Jacobian at the state *before* the prediction.
 """
+
 from __future__ import annotations
 
 import math
@@ -69,11 +70,30 @@ from copy import deepcopy
 
 import numpy as np
 
-__all__ = ["KalmanFilter", "ExtendedKalmanFilter", "UnscentedKalmanFilter", "MerweScaledSigmaPoints",
-           "unscented_transform", "IMMEstimator", "GHFilter", "GHKFilter", "Q_discrete_white_noise",
-           "Q_continuous_white_noise", "order_by_derivative", "block_diag", "optimal_noise_smoothing",
-           "least_squares_parameters", "critical_damping_parameters", "benedict_bornder_constants",
-           "kalata_gains", "tracking_index", "logpdf", "NEES", "NIS", "FILTERPY_VERSION"]
+__all__ = [
+    "KalmanFilter",
+    "ExtendedKalmanFilter",
+    "UnscentedKalmanFilter",
+    "MerweScaledSigmaPoints",
+    "unscented_transform",
+    "IMMEstimator",
+    "GHFilter",
+    "GHKFilter",
+    "Q_discrete_white_noise",
+    "Q_continuous_white_noise",
+    "order_by_derivative",
+    "block_diag",
+    "optimal_noise_smoothing",
+    "least_squares_parameters",
+    "critical_damping_parameters",
+    "benedict_bornder_constants",
+    "kalata_gains",
+    "tracking_index",
+    "logpdf",
+    "NEES",
+    "NIS",
+    "FILTERPY_VERSION",
+]
 
 #: The FilterPy release this port follows.
 FILTERPY_VERSION = "2.0.0"
@@ -84,6 +104,7 @@ _LOG_TINY = math.log(sys.float_info.min)
 # =============================================================================================
 # stats (filterpy.stats)
 # =============================================================================================
+
 
 def logpdf(x, mean=None, cov=1, allow_singular=True) -> float:
     """``filterpy.stats.logpdf``: log of the Gaussian density ``N(mean, cov)`` at ``x``.
@@ -126,8 +147,10 @@ def NIS(ys, ss) -> list:
     """Normalised innovation squared ``y^T S^-1 y`` per step (not a FilterPy function; Bar-Shalom
     et al. 2001, sec. 5.4.2). Chi-square with as many degrees of freedom as the measurement has
     entries when the filter is consistent; unlike NEES it needs no truth."""
-    return [float(np.dot(np.asarray(y, float), np.linalg.solve(np.asarray(s, float), np.asarray(y, float))))
-            for y, s in zip(ys, ss)]
+    return [
+        float(np.dot(np.asarray(y, float), np.linalg.solve(np.asarray(s, float), np.asarray(y, float))))
+        for y, s in zip(ys, ss)
+    ]
 
 
 def _likelihood(log_likelihood: float) -> float:
@@ -139,6 +162,7 @@ def _likelihood(log_likelihood: float) -> float:
 # process noise (filterpy.common.discretization)
 # =============================================================================================
 
+
 def block_diag(*blocks) -> np.ndarray:
     """``scipy.linalg.block_diag`` for 2-D blocks (FilterPy uses SciPy's)."""
     blocks = [np.atleast_2d(np.asarray(b, dtype=float)) for b in blocks]
@@ -147,7 +171,7 @@ def block_diag(*blocks) -> np.ndarray:
     out = np.zeros((n, m))
     r = c = 0
     for b in blocks:
-        out[r:r + b.shape[0], c:c + b.shape[1]] = b
+        out[r : r + b.shape[0], c : c + b.shape[1]] = b
         r, c = r + b.shape[0], c + b.shape[1]
     return out
 
@@ -160,7 +184,7 @@ def order_by_derivative(Q, dim, block_size) -> np.ndarray:
     for i, x in enumerate(Q.ravel()):
         f = np.eye(block_size) * x
         ix, iy = (i // dim) * block_size, (i % dim) * block_size
-        D[ix:ix + block_size, iy:iy + block_size] = f
+        D[ix : ix + block_size, iy : iy + block_size] = f
     return D
 
 
@@ -172,17 +196,16 @@ def Q_discrete_white_noise(dim, dt=1.0, var=1.0, block_size=1, order_by_dim=True
     if dim not in (2, 3, 4):
         raise ValueError("dim must be between 2 and 4")
     if dim == 2:
-        Q = [[.25 * dt**4, .5 * dt**3],
-             [.5 * dt**3, dt**2]]
+        Q = [[0.25 * dt**4, 0.5 * dt**3], [0.5 * dt**3, dt**2]]
     elif dim == 3:
-        Q = [[.25 * dt**4, .5 * dt**3, .5 * dt**2],
-             [.5 * dt**3, dt**2, dt],
-             [.5 * dt**2, dt, 1]]
+        Q = [[0.25 * dt**4, 0.5 * dt**3, 0.5 * dt**2], [0.5 * dt**3, dt**2, dt], [0.5 * dt**2, dt, 1]]
     else:
-        Q = [[(dt**6) / 36, (dt**5) / 12, (dt**4) / 6, (dt**3) / 6],
-             [(dt**5) / 12, (dt**4) / 4, (dt**3) / 2, (dt**2) / 2],
-             [(dt**4) / 6, (dt**3) / 2, dt**2, dt],
-             [(dt**3) / 6, (dt**2) / 2, dt, 1.]]
+        Q = [
+            [(dt**6) / 36, (dt**5) / 12, (dt**4) / 6, (dt**3) / 6],
+            [(dt**5) / 12, (dt**4) / 4, (dt**3) / 2, (dt**2) / 2],
+            [(dt**4) / 6, (dt**3) / 2, dt**2, dt],
+            [(dt**3) / 6, (dt**2) / 2, dt, 1.0],
+        ]
     if order_by_dim:
         return block_diag(*[Q] * block_size) * var
     return order_by_derivative(np.array(Q), dim, block_size) * var
@@ -199,17 +222,20 @@ def Q_continuous_white_noise(dim, dt=1.0, spectral_density=1.0, block_size=1, or
     if dim not in (2, 3, 4):
         raise ValueError("dim must be between 2 and 4")
     if dim == 2:
-        Q = [[(dt**3) / 3., (dt**2) / 2.],
-             [(dt**2) / 2., dt]]
+        Q = [[(dt**3) / 3.0, (dt**2) / 2.0], [(dt**2) / 2.0, dt]]
     elif dim == 3:
-        Q = [[(dt**5) / 20., (dt**4) / 8., (dt**3) / 6.],
-             [(dt**4) / 8., (dt**3) / 3., (dt**2) / 2.],
-             [(dt**3) / 6., (dt**2) / 2., dt]]
+        Q = [
+            [(dt**5) / 20.0, (dt**4) / 8.0, (dt**3) / 6.0],
+            [(dt**4) / 8.0, (dt**3) / 3.0, (dt**2) / 2.0],
+            [(dt**3) / 6.0, (dt**2) / 2.0, dt],
+        ]
     else:
-        Q = [[(dt**7) / 252., (dt**6) / 72., (dt**5) / 30., (dt**4) / 24.],
-             [(dt**6) / 72., (dt**5) / 20., (dt**4) / 8., (dt**3) / 6.],
-             [(dt**5) / 30., (dt**4) / 8., (dt**3) / 3., (dt**2) / 2.],
-             [(dt**4) / 24., (dt**3) / 6., (dt**2 / 2.), dt]]
+        Q = [
+            [(dt**7) / 252.0, (dt**6) / 72.0, (dt**5) / 30.0, (dt**4) / 24.0],
+            [(dt**6) / 72.0, (dt**5) / 20.0, (dt**4) / 8.0, (dt**3) / 6.0],
+            [(dt**5) / 30.0, (dt**4) / 8.0, (dt**3) / 3.0, (dt**2) / 2.0],
+            [(dt**4) / 24.0, (dt**3) / 6.0, (dt**2 / 2.0), dt],
+        ]
     if order_by_dim:
         return block_diag(*[Q] * block_size) * spectral_density
     return order_by_derivative(np.array(Q), dim, block_size) * spectral_density
@@ -218,6 +244,7 @@ def Q_continuous_white_noise(dim, dt=1.0, spectral_density=1.0, block_size=1, or
 # =============================================================================================
 # Kalman filter (filterpy.kalman.KalmanFilter)
 # =============================================================================================
+
 
 def _reshape_z(z, dim_z):
     z = np.atleast_2d(np.asarray(z, dtype=float))
@@ -309,13 +336,13 @@ class KalmanFilter:
 
     @property
     def alpha(self) -> float:
-        return self._alpha_sq ** .5
+        return self._alpha_sq**0.5
 
     @alpha.setter
     def alpha(self, value):
         if not np.isscalar(value) or value < 1:
             raise ValueError("alpha must be a float greater than 1")
-        self._alpha_sq = value ** 2
+        self._alpha_sq = value**2
 
     @property
     def log_likelihood(self) -> float:
@@ -342,6 +369,7 @@ class KalmanFilter:
 # =============================================================================================
 # extended Kalman filter (filterpy.kalman.ExtendedKalmanFilter)
 # =============================================================================================
+
 
 class ExtendedKalmanFilter:
     """``filterpy.kalman.ExtendedKalmanFilter`` (``predict`` and ``update``).
@@ -373,8 +401,8 @@ class ExtendedKalmanFilter:
         self._mahalanobis = None
         self.x_prior, self.P_prior = self.x.copy(), self.P.copy()
         self.x_post, self.P_post = self.x.copy(), self.P.copy()
-        self.fx = None          # RadarBench: optional non-linear motion (the predict_x override)
-        self.FJacobian = None   # RadarBench: its Jacobian at the state before moving
+        self.fx = None  # RadarBench: optional non-linear motion (the predict_x override)
+        self.FJacobian = None  # RadarBench: its Jacobian at the state before moving
 
     def update(self, z, HJacobian, Hx, R=None, args=(), hx_args=(), residual=np.subtract) -> None:
         """Posterior: ``H = HJacobian(x)``, ``S = H P H^T + R``, ``K = P H^T S^-1``,
@@ -445,6 +473,7 @@ class ExtendedKalmanFilter:
 # unscented_transform)
 # =============================================================================================
 
+
 def _cholesky_upper(a):
     """``scipy.linalg.cholesky(a)`` (upper triangle ``U`` with ``U^T U = a``), from NumPy's lower one."""
     return np.linalg.cholesky(a).T
@@ -486,7 +515,7 @@ class MerweScaledSigmaPoints:
     def _compute_weights(self) -> None:
         n = self.n
         lambda_ = self.alpha**2 * (n + self.kappa) - n
-        c = .5 / (n + lambda_)
+        c = 0.5 / (n + lambda_)
         self.Wc = np.full(2 * n + 1, c)
         self.Wm = np.full(2 * n + 1, c)
         self.Wc[0] = lambda_ / (n + lambda_) + (1 - self.alpha**2 + self.beta)
@@ -517,8 +546,21 @@ class UnscentedKalmanFilter:
     angles; ``z_mean_fn`` can average angles properly (sum of unit vectors) when they sit near +-180 deg.
     """
 
-    def __init__(self, dim_x, dim_z, dt, hx, fx, points, sqrt_fn=None, x_mean_fn=None, z_mean_fn=None,
-                 residual_x=None, residual_z=None, state_add=None):
+    def __init__(
+        self,
+        dim_x,
+        dim_z,
+        dt,
+        hx,
+        fx,
+        points,
+        sqrt_fn=None,
+        x_mean_fn=None,
+        z_mean_fn=None,
+        residual_x=None,
+        residual_z=None,
+        state_add=None,
+    ):
         self.x = np.zeros(dim_x)
         self.P = np.eye(dim_x)
         self.x_prior, self.P_prior = np.copy(self.x), np.copy(self.P)
@@ -619,6 +661,7 @@ class UnscentedKalmanFilter:
 # IMM (filterpy.kalman.IMMEstimator)
 # =============================================================================================
 
+
 class IMMEstimator:
     """``filterpy.kalman.IMMEstimator``: interacting multiple models (Blom and Bar-Shalom 1988).
 
@@ -708,6 +751,7 @@ class IMMEstimator:
 # g-h filters (filterpy.gh)
 # =============================================================================================
 
+
 class GHFilter:
     """``filterpy.gh.GHFilter``: the alpha-beta filter (``g`` = alpha, ``h`` = beta), fixed time step.
 
@@ -719,7 +763,7 @@ class GHFilter:
         self.x, self.dx, self.dt, self.g, self.h = x, dx, dt, g, h
         self.dx_prediction, self.x_prediction = self.dx, self.x
         if np.ndim(x) == 0:
-            self.y, self.z = 0., 0.
+            self.y, self.z = 0.0, 0.0
         else:
             self.y, self.z = np.zeros(len(x)), np.zeros(len(x))
 
@@ -746,7 +790,7 @@ class GHKFilter:
         self.x_prediction, self.dx_prediction, self.ddx_prediction = self.x, self.dx, self.ddx
         self.dt, self.g, self.h, self.k = dt, g, h, k
         if np.ndim(x) == 0:
-            self.y, self.z = 0., 0.
+            self.y, self.z = 0.0, 0.0
         else:
             self.y, self.z = np.zeros(len(x)), np.zeros(len(x))
 
@@ -758,7 +802,7 @@ class GHKFilter:
         dt_sqr = dt**2
         self.ddx_prediction = self.ddx
         self.dx_prediction = self.dx + self.ddx * dt
-        self.x_prediction = self.x + self.dx * dt + .5 * self.ddx * (dt_sqr)
+        self.x_prediction = self.x + self.dx * dt + 0.5 * self.ddx * (dt_sqr)
         self.y = z - self.x_prediction
         self.ddx = self.ddx_prediction + 2 * k * self.y / dt_sqr
         self.dx = self.dx_prediction + h * self.y / dt
@@ -769,7 +813,7 @@ class GHKFilter:
 def optimal_noise_smoothing(g):
     """``filterpy.gh.optimal_noise_smoothing``: g-h-k gains for best noise smoothing at a given ``g``
     (Polge and Bhagavan 1975)."""
-    h = ((2 * g**3 - 4 * g**2) + (4 * g**6 - 64 * g**5 + 64 * g**4) ** .5) / (8 * (1 - g))
+    h = ((2 * g**3 - 4 * g**2) + (4 * g**6 - 64 * g**5 + 64 * g**4) ** 0.5) / (8 * (1 - g))
     k = (h * (2 - g) - g**2) / g
     return g, h, k
 
@@ -789,9 +833,9 @@ def critical_damping_parameters(theta, order=2):
     if theta < 0 or theta > 1:
         raise ValueError("theta must be between 0 and 1")
     if order == 2:
-        return 1. - theta**2, (1. - theta)**2
+        return 1.0 - theta**2, (1.0 - theta) ** 2
     if order == 3:
-        return 1. - theta**3, 1.5 * (1. - theta**2) * (1. - theta), .5 * (1 - theta)**3
+        return 1.0 - theta**3, 1.5 * (1.0 - theta**2) * (1.0 - theta), 0.5 * (1 - theta) ** 3
     raise ValueError(f"bad order specified: {order}")
 
 
@@ -800,13 +844,14 @@ def benedict_bornder_constants(g, critical=False):
     transient error; FilterPy's spelling of the name is kept)."""
     g_sqr = g**2
     if critical:
-        return g, 0.8 * (2. - g_sqr - 2 * (1 - g_sqr) ** .5) / g_sqr
-    return g, g_sqr / (2. - g)
+        return g, 0.8 * (2.0 - g_sqr - 2 * (1 - g_sqr) ** 0.5) / g_sqr
+    return g, g_sqr / (2.0 - g)
 
 
 # =============================================================================================
 # Kalata's tracking index (Bar-Shalom et al. 2001, sec. 6.5; not in FilterPy)
 # =============================================================================================
+
 
 def tracking_index(sigma_v: float, dt: float, sigma_w: float) -> float:
     """Kalata's tracking index ``lambda = sigma_v dt^2 / sigma_w``: how far the target can wander by

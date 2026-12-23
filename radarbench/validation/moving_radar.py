@@ -18,7 +18,7 @@ The check
 Everything that stands still must show the radial speed :math:`v_r = -\\mathbf v_{ant}\\cdot\\mathbf u`. The platform
 gives :math:`\\mathbf v_{ant}` from the logged motion, the mounting angles and the arm; the direction :math:`\\mathbf
 u` is the radar's own. The difference to the measured Doppler is the score. Chance: the same detections with the
-motion of another moment. """
+motion of another moment."""
 
 from __future__ import annotations
 

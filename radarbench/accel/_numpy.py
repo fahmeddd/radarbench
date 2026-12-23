@@ -125,7 +125,7 @@ def backproject_sum(rc, r0, dr, positions, pts, weights, *, fc, slope, phase_kin
     out = np.zeros(len(pts), dtype=complex)
     step = max(1, int(chunk_elems // n_p))
     for s in range(0, len(pts), step):
-        p = pts[s: s + step]
+        p = pts[s : s + step]
         diff = p[None, :, :] - a[:, None, :]  # (n_p, m, 3)
         r = np.sqrt(np.sum(diff * diff, axis=-1))
         u = (r - r0) / dr
@@ -135,5 +135,5 @@ def backproject_sum(rc, r0, dr, positions, pts, weights, *, fc, slope, phase_kin
         i0c = np.clip(i0, 0, n_r - 2)
         v = (1 - frac) * flat[base + i0c] + frac * flat[base + i0c + 1]
         ph = np.exp(1j * phase(2 * r / C, fc, slope, phase_kind))
-        out[s: s + step] = np.sum(np.where(ok, v * ph, 0) * w[:, None], axis=0)
+        out[s : s + step] = np.sum(np.where(ok, v * ph, 0) * w[:, None], axis=0)
     return out

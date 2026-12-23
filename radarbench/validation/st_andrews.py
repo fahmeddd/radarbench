@@ -59,23 +59,26 @@ def pictures(radar: str, recordings) -> list[Path]:
     return sorted(p for p in (folder() / radar).glob("*/*/*/*.png") if p.parent.name in keep)
 
 
+def _some_noise(files, rng):
+    n = read_picture(files[rng.integers(len(files))])
+    n = np.roll(np.roll(n, rng.integers(db.SIZE), 1), rng.integers(db.SIZE), 0)
+    return n[:, ::-1] if rng.random() < 0.5 else n
+
+
 def _measure(job):
-    path, radar, seed, noise = job
+    path, radar, seed, noise, fade = job
     try:
         a = read_picture(path)
     except OSError:
         return None  # a picture cut short by an interrupted download
     if seed is not None:
         rng = np.random.default_rng(seed)
-        fade = rng.uniform(5, 25)
-        n = read_picture(noise[rng.integers(len(noise))])
-        n = np.roll(np.roll(n, rng.integers(SHIFT), 1), rng.integers(SHIFT), 0)
-        a = db.weaken(a, fade, n[:, ::-1] if rng.random() < 0.5 else n)
+        if fade:
+            a = db.fade_blades(a, rng.uniform(0, 12), _some_noise(noise, rng))
+        if not fade or rng.random() < 0.7:
+            a = db.weaken(a, rng.uniform(0, 20) if fade else rng.uniform(5, 25), _some_noise(noise, rng))
     f, speed, strength = db.look_features(a, *RADARS[radar])
     return path.parts[-4], path.parts[-2], int(path.stem), f, speed, strength
-
-
-SHIFT = db.SIZE
 
 
 def noise_pictures(radar: str, recordings) -> list[Path]:
@@ -89,11 +92,12 @@ def noise_pictures(radar: str, recordings) -> list[Path]:
     return out
 
 
-def table(radar: str, recordings, weak_noise=None, workers: int = 4) -> dict:
+def table(radar: str, recordings, weak_noise=None, fade: bool = False, workers: int = 4) -> dict:
     """Features of every picture of ``recordings``, in track order. ``weak_noise``: pictures from
-    :func:`noise_pictures`; then every picture is made 5 to 25 dB weaker first."""
+    :func:`noise_pictures`; then every picture is made 5 to 25 dB weaker first. With ``fade`` as well, the blades are
+    made 0 to 12 dB weaker instead, and then most pictures 0 to 20 dB weaker as a whole."""
     files = pictures(radar, recordings)
-    jobs = [(p, radar, i if weak_noise else None, weak_noise) for i, p in enumerate(files)]
+    jobs = [(p, radar, i + 10**6 * fade if weak_noise else None, weak_noise, fade) for i, p in enumerate(files)]
     with ProcessPoolExecutor(workers) as pool:
         rows = [r for r in pool.map(_measure, jobs, chunksize=40) if r]
     if not rows:
@@ -106,6 +110,7 @@ def table(radar: str, recordings, weak_noise=None, workers: int = 4) -> dict:
     key = np.char.add(np.char.add(t["kind"], "/"), t["recording"])
     new = (key[1:] != key[:-1]) | (np.diff(t["number"]) != 1) | (np.abs(np.diff(t["speed"])) > 1.5)
     t["track"], t["is_drone"], t["key"] = np.cumsum(np.r_[True, new]), t["kind"] == "drone", key
+    t["radar"] = np.full(len(key), radar)
     return t
 
 
@@ -120,12 +125,78 @@ def train(sets, seeds: int = 3) -> db.DroneClassifier:
     return db.DroneClassifier(seeds).fit(np.vstack(x), np.concatenate(y), np.concatenate(w))
 
 
+#: Weights of the three kinds of training copies: as recorded, weakened, blades faded.
+FADING = (0.4, 0.25, 0.35)
+
+
+def join(tables) -> dict:
+    """Several tables (radars) as one; tracks stay apart."""
+    out = {k: np.concatenate([t[k] for t in tables]) for k in tables[0] if k != "track"}
+    ends = np.cumsum([0] + [t["track"].max() + 1 for t in tables[:-1]])
+    out["track"] = np.concatenate([t["track"] + e for t, e in zip(tables, ends)])
+    return out
+
+
+def flights(recordings, gap: float = 120.0) -> dict:
+    """Number of the flying session of each recording: a new one starts after ``gap`` seconds without a start."""
+    out, session, last = {}, -1, None
+    for r in sorted(set(recordings)):
+        h, m, s = (int(v) for v in r[11:].split("-"))
+        now = (r[:10], 3600 * h + 60 * m + s)
+        if last is None or now[0] != last[0] or now[1] - last[1] > gap:
+            session += 1
+        out[r], last = session, now
+    return out
+
+
+def flight_folds(recordings, moving, folds: int = 5) -> dict:
+    """Fold of each recording. Whole sessions stay together, over both radars; sessions with moving drones, other
+    drone sessions and bird-day sessions are each spread evenly."""
+    session = flights(recordings)
+    kinds: dict[tuple, dict[int, int]] = {}
+    for s in sorted(set(session.values())):
+        mine = [r for r in session if session[r] == s]
+        kinds.setdefault((mine[0].startswith("2024-03"), any(r in moving for r in mine)), {})[s] = len(mine)
+    fold = {}
+    for kind in ((True, True), (True, False), (False, False)):
+        load = [0] * folds
+        for s in sorted(kinds.get(kind, {}), key=lambda s: -kinds[kind][s]):
+            fold[s] = int(np.argmin(load))
+            load[fold[s]] += kinds[kind][s]
+    return {r: fold[s] for r, s in session.items()}
+
+
+def cross_validate(copies, shares, fold_of: dict, seeds: int = 2) -> list:
+    """Scores of every look by classifiers that never saw its flying session. ``copies``: the same pictures as
+    recorded, weakened, faded (joined tables in the same order); the first ``len(shares)`` are trained on."""
+    first = copies[0]
+    fold = np.array([fold_of[r] for r in first["recording"]])
+    out = [np.zeros(len(fold)) for _ in copies]
+    for f in np.unique(fold):
+        k = fold != f
+        w = db.fair_weights(first["is_drone"][k], np.char.add(first["radar"], first["recording"])[k])
+        used = copies[: len(shares)]
+        clf = db.DroneClassifier(seeds).fit(
+            np.vstack([t["features"][k] for t in used]),
+            np.tile(first["is_drone"][k], len(used)),
+            np.concatenate([w * s for s in shares]),
+        )
+        for t, o in zip(copies, out):
+            o[~k] = clf.score(t["features"][~k])
+    return out
+
+
 def exam(classifier, t: dict, moving, draws: int = 4000, seed: int = 0) -> dict:
-    """Scores of a table, averaged over recordings: 50 % is what guessing gives for ``balanced``."""
-    called = db.track_scores(classifier.score(t["features"]), t["track"]) > 0
-    rates = {str(k): float(called[t["key"] == k].mean()) for k in np.unique(t["key"])}
+    """:func:`rates` of what ``classifier`` says about ``t``."""
+    return rates(classifier.score(t["features"]), t, moving, draws, seed)
+
+
+def rates(scores, t: dict, moving, draws: int = 4000, seed: int = 0) -> dict:
+    """Scores of the looks of one radar, averaged over recordings: 50 % is what guessing gives for ``balanced``."""
+    called = db.track_scores(scores, t["track"]) > 0
+    share = {str(k): float(called[t["key"] == k].mean()) for k in np.unique(t["key"])}
     groups: dict[str, list] = {}
-    for k, v in rates.items():
+    for k, v in share.items():
         kind, rec = k.split("/")
         name = ("moving drone" if rec in moving else "hovering drone") if kind == "drone" else kind
         groups.setdefault(name, []).append(v)
@@ -141,7 +212,7 @@ def exam(classifier, t: dict, moving, draws: int = 4000, seed: int = 0) -> dict:
         other_recordings=len(left),
         pictures=len(y),
         called_drone={k: float(np.mean(v)) for k, v in sorted(groups.items())},
-        by_recording=rates,
+        by_recording=share,
     )
 
 

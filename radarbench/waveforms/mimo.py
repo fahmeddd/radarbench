@@ -72,7 +72,7 @@ class TDMMIMO(Waveform):
         if self.tx_positions is not None:
             return np.asarray(self.tx_positions, dtype=float).reshape(-1, 2)
         rx = self.base.positions
-        step = (np.ptp(rx[:, 0]) + self.base.element_spacing)  # one physical aperture
+        step = np.ptp(rx[:, 0]) + self.base.element_spacing  # one physical aperture
         return np.column_stack([np.arange(self.n_tx) * step, np.zeros(self.n_tx)])
 
     @property
@@ -165,8 +165,11 @@ class TDMMIMO(Waveform):
         return (self.base.n_rx, self.base.n_chirps, self.base.n_samples)
 
     def _summary_rows(self):
-        return [("Transmitters", f"{self.n_tx} (TDM)"), ("Physical receivers", f"{self.base.n_rx}"),
-                ("Virtual channels", f"{self.n_rx}")] + self.base._summary_rows()
+        return [
+            ("Transmitters", f"{self.n_tx} (TDM)"),
+            ("Physical receivers", f"{self.base.n_rx}"),
+            ("Virtual channels", f"{self.n_rx}"),
+        ] + self.base._summary_rows()
 
     # ---- MIMO-specific processing ----------------------------------------------
     def to_virtual(self, raw: np.ndarray) -> np.ndarray:

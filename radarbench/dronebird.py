@@ -15,8 +15,9 @@ The steps
 4. **Average** the scores of the last 12 looks of the track, about 2 s (:func:`track_scores`). Nothing from the
    future is used.
 
-Train it on recordings of *your* radar, and add weakened copies of them (:func:`weaken`): as a drone flies away its
-blade flashes sink into the noise before its body does, and a classifier that never saw this calls it "not a drone".
+Train it on recordings of *your* radar, and add two kinds of altered copies. Weakened ones (:func:`weaken`): as a drone
+flies away its blade flashes sink into the noise before its body does. And ones with fainter blades beside the same
+body (:func:`fade_blades`), as seen in flight. A classifier that never saw either calls such echoes "not a drone".
 
 Beta: tested on public recordings from one site and two days; faint drones in motion are not solved (docs/validation.md,
 section 23). Needs LightGBM (``pip install radarbench[trees]``)."""
@@ -80,6 +81,20 @@ def weaken(picture, db: float, noise):
     """The same object ``db`` dB fainter, as if farther away: ``noise`` is a Doppler picture of empty air from the
     same radar, added in power."""
     p = 10 ** ((np.asarray(picture, float) - db) / 10) + 10 ** (np.asarray(noise, float) / 10)
+    return np.clip(10 * np.log10(p), 0, 50)
+
+
+def fade_blades(picture, db: float, noise):
+    """The same object with everything away from its body line ``db`` dB weaker, and the noise kept.
+
+    In flight a drone's blades stand 3 to 8 dB lower beside an equally strong body than when it hovers (measured on
+    two models). Training on such copies teaches that without recordings of drones in flight. Do it to birds and all
+    other objects too, or the fading itself gives the answer away."""
+    a = np.asarray(picture, float)
+    body = int((10 ** (a / 10)).mean(1).argmax())
+    away = np.abs((np.arange(SIZE) - body + SIZE // 2) % SIZE - SIZE // 2)
+    keep = 10 ** (-np.interp(away, [20, 36], [0, db]) / 10)[:, None]
+    p = 10 ** (a / 10) * keep + 10 ** (np.asarray(noise, float) / 10) * (1 - keep)
     return np.clip(10 * np.log10(p), 0, 50)
 
 

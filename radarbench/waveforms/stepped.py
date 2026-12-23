@@ -207,9 +207,10 @@ class SteppedFrequency(Waveform):
         return np.clip(1.0 - np.abs(2 * np.asarray(r, float) / C - self.gate_delay) / self.tau_p, 0.0, None)
 
     def _summary_rows(self):
-        return [("Steps x step", f"{self.n_steps} x {self.freq_step / 1e6:.3f} MHz"),
-                ("Synthetic bandwidth", f"{self.synthetic_bandwidth / 1e6:.1f} MHz"),
-                ("Profile window", f"{self.window_start:.1f} ... {self.max_range:.1f} m"),
-                ("Pulse width", f"{self.tau_p * 1e6:.3f} us"),
-                ("Burst time", f"{self.pri * 1e6:.1f} us")]
-
+        return [
+            ("Steps x step", f"{self.n_steps} x {self.freq_step / 1e6:.3f} MHz"),
+            ("Synthetic bandwidth", f"{self.synthetic_bandwidth / 1e6:.1f} MHz"),
+            ("Profile window", f"{self.window_start:.1f} ... {self.max_range:.1f} m"),
+            ("Pulse width", f"{self.tau_p * 1e6:.3f} us"),
+            ("Burst time", f"{self.pri * 1e6:.1f} us"),
+        ]

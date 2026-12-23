@@ -54,17 +54,42 @@ First principles, briefly (``docs/angle_finding.md`` explains each in full)
 * **CRB** (``crb_sto_farfield_1d`` and friends): the smallest error variance any unbiased method can
   have.
 """
+
 from __future__ import annotations
 
 import numpy as np
 
 __all__ = [
-    "steering_matrix", "f_bartlett", "f_mvdr", "f_music", "get_noise_subspace", "min_norm_vector",
-    "min_norm_spectrum", "search_grid", "refined_axes", "spectrum_estimate", "root_music_1d",
-    "esprit_default_row_weights", "esprit_1d", "spatial_smooth", "ld_stat", "aic", "mdl",
-    "projm", "cml_objective", "aml_objective", "wsf_weight_matrix", "wsf_objective", "ml_estimate",
-    "cml_estimate", "aml_estimate", "wsf_estimate", "crb_sto_farfield_1d", "crb_det_farfield_1d",
-    "crb_stouc_farfield_1d", "ula_locations",
+    "steering_matrix",
+    "f_bartlett",
+    "f_mvdr",
+    "f_music",
+    "get_noise_subspace",
+    "min_norm_vector",
+    "min_norm_spectrum",
+    "search_grid",
+    "refined_axes",
+    "spectrum_estimate",
+    "root_music_1d",
+    "esprit_default_row_weights",
+    "esprit_1d",
+    "spatial_smooth",
+    "ld_stat",
+    "aic",
+    "mdl",
+    "projm",
+    "cml_objective",
+    "aml_objective",
+    "wsf_weight_matrix",
+    "wsf_objective",
+    "ml_estimate",
+    "cml_estimate",
+    "aml_estimate",
+    "wsf_estimate",
+    "crb_sto_farfield_1d",
+    "crb_det_farfield_1d",
+    "crb_stouc_farfield_1d",
+    "ula_locations",
 ]
 
 #: Valid range of a 1-D far-field angle in radians (doatools ``FarField1DSourcePlacement.VALID_RANGES``).
@@ -100,8 +125,11 @@ def steering_matrix(positions, wavelength: float, angles_rad, derivatives: bool 
         DD = s * np.outer(loc, np.cos(locations)) if derivatives else None
     else:
         D = s * (np.outer(loc[:, 0], np.sin(locations)) + np.outer(loc[:, 1], np.cos(locations)))
-        DD = s * (np.outer(loc[:, 0], np.cos(locations)) - np.outer(loc[:, 1], np.sin(locations))) \
-            if derivatives else None
+        DD = (
+            s * (np.outer(loc[:, 0], np.cos(locations)) - np.outer(loc[:, 1], np.sin(locations)))
+            if derivatives
+            else None
+        )
     A = np.exp(1j * D)
     if derivatives:
         return A, A * (1j * DD)
@@ -144,7 +172,7 @@ def min_norm_spectrum(A, R, k):
     """Min-Norm pseudo-spectrum ``1 / |d^H a|^2`` (doatools ``MinNorm``)."""
     d = min_norm_vector(R, k)
     x = d @ A
-    return np.reciprocal(x.real ** 2 + x.imag ** 2)
+    return np.reciprocal(x.real**2 + x.imag**2)
 
 
 # --------------------------------------------------------------------------- grid search
@@ -167,8 +195,17 @@ def _find_peaks_simple(x):
     return find_peaks(x)[0]
 
 
-def spectrum_estimate(f_sp, positions, wavelength, k, grid=None, refine_estimates: bool = False,
-                      refinement_density: int = 10, refinement_iters: int = 3, return_spectrum: bool = False):
+def spectrum_estimate(
+    f_sp,
+    positions,
+    wavelength,
+    k,
+    grid=None,
+    refine_estimates: bool = False,
+    refinement_density: int = 10,
+    refinement_iters: int = 3,
+    return_spectrum: bool = False,
+):
     """Peak search on a spectrum (doatools ``SpectrumBasedEstimatorBase._estimate``).
 
     ``f_sp(A) -> spectrum`` is evaluated on the steering matrix of ``grid`` (radians; default
@@ -266,8 +303,7 @@ def esprit_default_row_weights(m: int) -> np.ndarray:
     return np.sqrt(w)
 
 
-def esprit_1d(R, k, wavelength, d0=None, displacement: int = 1, formulation: str = "ls",
-              row_weights="default"):
+def esprit_1d(R, k, wavelength, d0=None, displacement: int = 1, formulation: str = "ls", row_weights="default"):
     """ESPRIT for a uniform linear array (doatools ``Esprit1D.estimate``).
 
     ``formulation`` is ``"ls"`` (least squares, doatools' default) or ``"tls"`` (total least squares);
@@ -343,9 +379,9 @@ def spatial_smooth(R, l, fb: bool = False):
     m = R.shape[0]
     if l < 1 or l > m:
         raise ValueError(f"The number of subarrays must be within [1, {m}].")
-    Rf = R[:m - l + 1, :m - l + 1].copy()
+    Rf = R[: m - l + 1, : m - l + 1].copy()
     for i in range(1, l):
-        Rf += R[i:i + m - l + 1, i:i + m - l + 1]
+        Rf += R[i : i + m - l + 1, i : i + m - l + 1]
     Rf /= l
     if not fb:
         return Rf
@@ -451,8 +487,9 @@ def ml_estimate(objective, R, x0_rad, positions, wavelength, **kwargs):
     k = x0.size
     if k > R.shape[0] - 1:
         raise ValueError(f"Too many sources. Maximum number of resolvable sources is {R.shape[0] - 1}")
-    res = minimize(lambda x: objective(x, R, positions, wavelength), x0, method="L-BFGS-B",
-                   bounds=[VALID_RANGE] * k, **kwargs)
+    res = minimize(
+        lambda x: objective(x, R, positions, wavelength), x0, method="L-BFGS-B", bounds=[VALID_RANGE] * k, **kwargs
+    )
     if res.success:
         return True, res.x.copy()
     return False, None
@@ -472,8 +509,7 @@ def wsf_estimate(R, x0_rad, positions, wavelength, **kwargs):
     """Weighted subspace fitting (doatools ``WSFEstimator``)."""
     k = np.asarray(x0_rad).size
     M = wsf_weight_matrix(R, k)
-    return ml_estimate(lambda x, _R, p, w: wsf_objective(x, M, p, w), R, x0_rad, positions, wavelength,
-                       **kwargs)
+    return ml_estimate(lambda x, _R, p, w: wsf_objective(x, M, p, w), R, x0_rad, positions, wavelength, **kwargs)
 
 
 # --------------------------------------------------------------------------- Cramer-Rao bounds
@@ -559,10 +595,12 @@ def crb_stouc_farfield_1d(positions, angles_rad, wavelength, p, sigma, n_snapsho
     FIM_tp = 2.0 * (DRA.conj() * (p[:, np.newaxis] * ARA)).real
     FIM_ts = 2.0 * (p * np.sum(DA.conj() * (R_inv2 @ A), axis=0)).real[:, np.newaxis]
     FIM_ps = np.sum(A.conj() * (R_inv2 @ A), axis=0).real[:, np.newaxis]
-    FIM = np.block([
-        [FIM_tt, FIM_tp, FIM_ts],
-        [FIM_tp.conj().T, FIM_pp, FIM_ps],
-        [FIM_ts.conj().T, FIM_ps.conj().T, FIM_ss],
-    ])
+    FIM = np.block(
+        [
+            [FIM_tt, FIM_tp, FIM_ts],
+            [FIM_tp.conj().T, FIM_pp, FIM_ps],
+            [FIM_ts.conj().T, FIM_ps.conj().T, FIM_ss],
+        ]
+    )
     CRB = np.linalg.inv(FIM)[:k, :k] / n_snapshots
     return 0.5 * (CRB + CRB.T)

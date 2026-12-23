@@ -280,7 +280,8 @@ class TIConfig:
             if len(b) != 1:
                 raise NotImplementedError(
                     f"chirp {i} enables transmitters {[x + 1 for x in b]} at once (beamforming/BPM); "
-                    "radarbench's TDMMIMO needs one transmitter per chirp")
+                    "radarbench's TDMMIMO needs one transmitter per chirp"
+                )
             seq.append(b[0])
         return seq
 
@@ -311,11 +312,17 @@ class TIConfig:
     def _l_profile(self) -> ProfileCfg:
         fs = 100e6 / self._l("chirpComnCfg", 0)
         skip = self._l("chirpTimingCfg", 1, 0.0)
-        return ProfileCfg(profile_id=0, start_freq_ghz=self._l("chirpTimingCfg", 4),
-                          idle_us=self._l("chirpTimingCfg", 0), adc_start_us=skip / fs * 1e6,
-                          ramp_end_us=self._l("chirpComnCfg", 5), slope_mhz_us=self._l("chirpTimingCfg", 3),
-                          tx_start_us=self._l("chirpTimingCfg", 2, 0.0), n_adc_samples=int(self._l("chirpComnCfg", 3)),
-                          sample_rate_ksps=fs / 1e3)
+        return ProfileCfg(
+            profile_id=0,
+            start_freq_ghz=self._l("chirpTimingCfg", 4),
+            idle_us=self._l("chirpTimingCfg", 0),
+            adc_start_us=skip / fs * 1e6,
+            ramp_end_us=self._l("chirpComnCfg", 5),
+            slope_mhz_us=self._l("chirpTimingCfg", 3),
+            tx_start_us=self._l("chirpTimingCfg", 2, 0.0),
+            n_adc_samples=int(self._l("chirpComnCfg", 3)),
+            sample_rate_ksps=fs / 1e3,
+        )
 
     # ---- timing -------------------------------------------------------------
     @property
@@ -425,9 +432,14 @@ class TIConfig:
         return out
 
     # ---- waveform --------------------------------------------------------------
-    def waveform(self, geometry: str | dict | None = None, azimuth_sign: int = 1,
-                 complex_adc: bool | None = None, design_freq: float | None = None,
-                 reverse_chirps: bool = False):
+    def waveform(
+        self,
+        geometry: str | dict | None = None,
+        azimuth_sign: int = 1,
+        complex_adc: bool | None = None,
+        design_freq: float | None = None,
+        reverse_chirps: bool = False,
+    ):
         """The radarbench waveform for this configuration.
 
         Parameters
@@ -460,33 +472,49 @@ class TIConfig:
         dur = ramp - adc_start
         n = self.n_samples
         if n / fs > dur * (1 + 1e-9):
-            raise ValueError(f"ADC window ({n} samples at {fs / 1e6:g} Msps = {n / fs * 1e6:.2f} us) "
-                             f"ends after the ramp (rampEnd - adcStart = {dur * 1e6:.2f} us)")
+            raise ValueError(
+                f"ADC window ({n} samples at {fs / 1e6:g} Msps = {n / fs * 1e6:.2f} us) "
+                f"ends after the ramp (rampEnd - adcStart = {dur * 1e6:.2f} us)"
+            )
         n_tx = self.n_tx
         slow = self.slow_time_period
         idle = slow / n_tx - dur  # keeps the per-transmitter repetition exact
         if self.sdk == "mmwave-l-sdk":
             per_burst = int(self._l("frameCfg", 0))
             if per_burst != n_tx and int(self._l("frameCfg", 3)) != 1:
-                raise NotImplementedError("L-SDK frames with several loops per burst and several bursts "
-                                          "have non-uniform chirp timing")
+                raise NotImplementedError(
+                    "L-SDK frames with several loops per burst and several bursts have non-uniform chirp timing"
+                )
             if per_burst != n_tx:
                 idle = self.chirp_period - dur
                 slow = n_tx * self.chirp_period
             elif abs(slow - n_tx * self.chirp_period) > 1e-9:
-                warnings.warn("burst period > n_tx * chirp period: radarbench models the TX slots as evenly "
-                              "spaced over the burst period, which only affects TDM motion compensation",
-                              stacklevel=2)
+                warnings.warn(
+                    "burst period > n_tx * chirp period: radarbench models the TX slots as evenly "
+                    "spaced over the burst period, which only affects TDM motion compensation",
+                    stacklevel=2,
+                )
             if self._l("frameCfg", 1, 0) not in (0, 0.0):
-                warnings.warn("NumOfChirpsAccum > 0: the chip averages chirps; timing model is approximate",
-                              stacklevel=2)
+                warnings.warn(
+                    "NumOfChirpsAccum > 0: the chip averages chirps; timing model is approximate", stacklevel=2
+                )
         fc = self.fc
         cadc = self.complex_adc if complex_adc is None else bool(complex_adc)
         lam_d = C / (design_freq or fc)
         rx_pos, tx_pos = self._geometry(geometry, lam_d / 2, azimuth_sign)
-        base = FMCW(fc=fc, bandwidth=self.slope * dur, chirp_duration=dur, sample_rate=fs,
-                    n_samples=n, n_chirps=self.n_loops * n_tx, idle_time=max(idle, 0.0),
-                    n_rx=self.n_rx, rx_positions=rx_pos, complex_adc=cadc, chirps_reversed=bool(reverse_chirps))
+        base = FMCW(
+            fc=fc,
+            bandwidth=self.slope * dur,
+            chirp_duration=dur,
+            sample_rate=fs,
+            n_samples=n,
+            n_chirps=self.n_loops * n_tx,
+            idle_time=max(idle, 0.0),
+            n_rx=self.n_rx,
+            rx_positions=rx_pos,
+            complex_adc=cadc,
+            chirps_reversed=bool(reverse_chirps),
+        )
         if n_tx == 1:
             return base
         return TDMMIMO(base=base, tx_positions=tx_pos[::-1] if reverse_chirps else tx_pos)
@@ -518,15 +546,22 @@ class TIConfig:
         return rx_pos, tx_pos
 
     def summary(self) -> str:
-        rows = [("Receivers", f"{self.n_rx} {[r + 1 for r in self.rx_channels]}"),
-                ("TDM transmitter order", f"{[t + 1 for t in self.tx_sequence]}"),
-                ("Loops (chirps per TX)", f"{self.n_loops}"),
-                ("Samples per chirp", f"{self.n_samples} @ {self.sample_rate / 1e6:g} Msps "
-                                      f"({'complex' if self.complex_adc else 'real'})"),
-                ("Slope", f"{self.slope / 1e12:g} MHz/us"), ("fc (first sample)", f"{self.fc / 1e9:.4f} GHz"),
-                ("Range resolution", f"{self.range_resolution:.4f} m"), ("Max range", f"{self.max_range:.2f} m"),
-                ("Velocity resolution", f"{self.velocity_resolution:.4f} m/s"),
-                ("Max |velocity|", f"{self.max_velocity:.3f} m/s"), ("Frame period", f"{self.frame_period * 1e3:g} ms")]
+        rows = [
+            ("Receivers", f"{self.n_rx} {[r + 1 for r in self.rx_channels]}"),
+            ("TDM transmitter order", f"{[t + 1 for t in self.tx_sequence]}"),
+            ("Loops (chirps per TX)", f"{self.n_loops}"),
+            (
+                "Samples per chirp",
+                f"{self.n_samples} @ {self.sample_rate / 1e6:g} Msps ({'complex' if self.complex_adc else 'real'})",
+            ),
+            ("Slope", f"{self.slope / 1e12:g} MHz/us"),
+            ("fc (first sample)", f"{self.fc / 1e9:.4f} GHz"),
+            ("Range resolution", f"{self.range_resolution:.4f} m"),
+            ("Max range", f"{self.max_range:.2f} m"),
+            ("Velocity resolution", f"{self.velocity_resolution:.4f} m/s"),
+            ("Max |velocity|", f"{self.max_velocity:.3f} m/s"),
+            ("Frame period", f"{self.frame_period * 1e3:g} ms"),
+        ]
         w = max(len(k) for k, _ in rows)
         return "\n".join(f"{k:<{w}}  {v}" for k, v in rows)
 
@@ -571,8 +606,7 @@ def parse_cfg(source) -> TIConfig:
         elif name == "chirpCfg":
             cfg.chirps.append(ChirpCfg(int(vals[0]), int(vals[1]), int(vals[2]), *vals[3:7], int(vals[7])))
         elif name == "frameCfg" and len(vals) >= 7 and "chirpComnCfg" not in cfg.commands:
-            cfg.frame = FrameCfg(int(vals[0]), int(vals[1]), int(vals[2]), int(vals[3]), vals[4],
-                                 int(vals[5]), vals[6])
+            cfg.frame = FrameCfg(int(vals[0]), int(vals[1]), int(vals[2]), int(vals[3]), vals[4], int(vals[5]), vals[6])
         elif name == "antGeometry0":
             cfg.ant_geometry0 = tuple(vals)
         elif name == "antGeometry1":
@@ -587,8 +621,11 @@ def parse_cfg(source) -> TIConfig:
         cfg.sdk = "mmwave-l-sdk"
         cfg.frame = None
     if cfg.dfe_mode == 3:
-        warnings.warn("advanced frame config (dfeDataOutputMode 3): radarbench uses the first subframe only "
-                      "(from subFrameCfg when frameCfg is absent)", stacklevel=2)
+        warnings.warn(
+            "advanced frame config (dfeDataOutputMode 3): radarbench uses the first subframe only "
+            "(from subFrameCfg when frameCfg is absent)",
+            stacklevel=2,
+        )
         if cfg.frame is None and "subFrameCfg" in cfg.commands:
             s = cfg.commands["subFrameCfg"][0]  # subFrameNum forceProfile chirpStart numChirps numLoops burstPer...
             cfg.frame = FrameCfg(int(s[2]), int(s[2] + s[3] - 1), int(s[4]), 0, s[9] if len(s) > 9 else 0.0)
@@ -649,14 +686,29 @@ HEADER_LEN = struct.calcsize(HEADER_FMT)  # numDetectedObj, numTLVs, subFrameNum
 HEADER_FMT_V1 = "<8s7I"  # SDK 1.x: no subFrameNumber (36 bytes)
 
 TLV_NAMES = {
-    1: "DETECTED_POINTS", 2: "RANGE_PROFILE", 3: "NOISE_PROFILE", 4: "AZIMUTH_STATIC_HEATMAP",
-    5: "RANGE_DOPPLER_HEATMAP", 6: "STATS", 7: "DETECTED_POINTS_SIDE_INFO",
-    8: "AZIMUTH_ELEVATION_STATIC_HEATMAP", 9: "TEMPERATURE_STATS",
-    301: "EXT_DETECTED_POINTS", 302: "EXT_RANGE_PROFILE_MAJOR", 303: "EXT_RANGE_PROFILE_MINOR",
-    304: "EXT_RANGE_AZIMUTH_HEATMAP_MAJOR", 305: "EXT_RANGE_AZIMUTH_HEATMAP_MINOR", 306: "EXT_STATS",
-    307: "EXT_PRESENCE", 308: "EXT_TARGET_LIST", 309: "EXT_TARGET_INDEX",
-    1010: "TRACKER_3D_TARGET_LIST", 1011: "TRACKER_TARGET_INDEX", 1012: "TRACKER_TARGET_HEIGHT",
-    1020: "COMPRESSED_POINTS", 1021: "PRESENCE_INDICATION",
+    1: "DETECTED_POINTS",
+    2: "RANGE_PROFILE",
+    3: "NOISE_PROFILE",
+    4: "AZIMUTH_STATIC_HEATMAP",
+    5: "RANGE_DOPPLER_HEATMAP",
+    6: "STATS",
+    7: "DETECTED_POINTS_SIDE_INFO",
+    8: "AZIMUTH_ELEVATION_STATIC_HEATMAP",
+    9: "TEMPERATURE_STATS",
+    301: "EXT_DETECTED_POINTS",
+    302: "EXT_RANGE_PROFILE_MAJOR",
+    303: "EXT_RANGE_PROFILE_MINOR",
+    304: "EXT_RANGE_AZIMUTH_HEATMAP_MAJOR",
+    305: "EXT_RANGE_AZIMUTH_HEATMAP_MINOR",
+    306: "EXT_STATS",
+    307: "EXT_PRESENCE",
+    308: "EXT_TARGET_LIST",
+    309: "EXT_TARGET_INDEX",
+    1010: "TRACKER_3D_TARGET_LIST",
+    1011: "TRACKER_TARGET_INDEX",
+    1012: "TRACKER_TARGET_HEIGHT",
+    1020: "COMPRESSED_POINTS",
+    1021: "PRESENCE_INDICATION",
 }
 _TARGET_FMT = "<I9f16f2f"  # tid, pos xyz, vel xyz, acc xyz, ec[16], g, confidence  (112 bytes)
 _TARGET_LEN = struct.calcsize(_TARGET_FMT)
@@ -689,12 +741,25 @@ class TIFrame:
 
 def _empty_points(n=0):
     nan = np.full(n, np.nan)
-    return {"x": np.zeros(n), "y": np.zeros(n), "z": np.zeros(n), "doppler": np.zeros(n),
-            "snr_db": nan.copy(), "noise_db": nan.copy()}
+    return {
+        "x": np.zeros(n),
+        "y": np.zeros(n),
+        "z": np.zeros(n),
+        "doppler": np.zeros(n),
+        "snr_db": nan.copy(),
+        "noise_db": nan.copy(),
+    }
 
 
-def _decode_tlvs(pkt: memoryview, hdr_len: int, n_tlv: int, n_det: int, cfg: TIConfig | None,
-                 side_info_lsb_db: float, version: int = 0) -> tuple[dict, list, dict]:
+def _decode_tlvs(
+    pkt: memoryview,
+    hdr_len: int,
+    n_tlv: int,
+    n_det: int,
+    cfg: TIConfig | None,
+    side_info_lsb_db: float,
+    version: int = 0,
+) -> tuple[dict, list, dict]:
     pts: dict = {}
     extras: dict = {}
     types = []
@@ -707,16 +772,22 @@ def _decode_tlvs(pkt: memoryview, hdr_len: int, n_tlv: int, n_det: int, cfg: TIC
         off += 8
         if off + ln > len(pkt):
             raise ValueError(f"TLV type {t} length {ln} past end of packet")
-        body = bytes(pkt[off: off + ln])
+        body = bytes(pkt[off : off + ln])
         off += ln
         types.append(t)
         if t == 1:
-            legacy = (version >> 24) in (1, 2) and ln >= 4 and (ln - 4) % 12 == 0 \
+            legacy = (
+                (version >> 24) in (1, 2)
+                and ln >= 4
+                and (ln - 4) % 12 == 0
                 and struct.unpack_from("<H", body, 0)[0] * 12 + 4 == ln
+            )
             if not legacy and ln % 16 == 0:  # SDK 3.x / L-SDK: float x, y, z, velocity
                 if ln != 16 * n_det:
-                    warnings.warn(f"numDetectedObj={n_det} but point TLV holds {ln // 16} points; "
-                                  "using the TLV length", stacklevel=2)
+                    warnings.warn(
+                        f"numDetectedObj={n_det} but point TLV holds {ln // 16} points; using the TLV length",
+                        stacklevel=2,
+                    )
                 a = np.frombuffer(body, "<f4").reshape(-1, 4).astype(float)
                 pts = _empty_points(len(a))
                 pts.update(x=a[:, 0], y=a[:, 1], z=a[:, 2], doppler=a[:, 3])
@@ -724,13 +795,24 @@ def _decode_tlvs(pkt: memoryview, hdr_len: int, n_tlv: int, n_det: int, cfg: TIC
                 n, q = struct.unpack_from("<2H", body, 0)
                 if 4 + 12 * n != ln:
                     raise ValueError("legacy point TLV length mismatch")
-                rec = np.frombuffer(body, dtype=np.dtype([("r", "<u2"), ("d", "<i2"), ("p", "<u2"),
-                                                          ("x", "<i2"), ("y", "<i2"), ("z", "<i2")]),
-                                    count=n, offset=4)
-                s = 2.0 ** -q
+                rec = np.frombuffer(
+                    body,
+                    dtype=np.dtype(
+                        [("r", "<u2"), ("d", "<i2"), ("p", "<u2"), ("x", "<i2"), ("y", "<i2"), ("z", "<i2")]
+                    ),
+                    count=n,
+                    offset=4,
+                )
+                s = 2.0**-q
                 pts = _empty_points(n)
-                pts.update(x=rec["x"] * s, y=rec["y"] * s, z=rec["z"] * s, range_idx=rec["r"].astype(int),
-                           doppler_idx=rec["d"].astype(int), peak=rec["p"].astype(float))
+                pts.update(
+                    x=rec["x"] * s,
+                    y=rec["y"] * s,
+                    z=rec["z"] * s,
+                    range_idx=rec["r"].astype(int),
+                    doppler_idx=rec["d"].astype(int),
+                    peak=rec["p"].astype(float),
+                )
                 if cfg is not None:
                     nd = cfg.doppler_fft_size
                     di = rec["d"].astype(int)
@@ -745,23 +827,37 @@ def _decode_tlvs(pkt: memoryview, hdr_len: int, n_tlv: int, n_det: int, cfg: TIC
         elif t == 301:  # L-SDK fixed point: units + per point int16 xyz,doppler uint8 snr,noise
             xyz_u, dop_u, snr_u, noi_u, n_maj, n_min = struct.unpack_from("<4f2H", body, 0)
             n = n_maj + n_min
-            rec = np.frombuffer(body, dtype=np.dtype([("x", "<i2"), ("y", "<i2"), ("z", "<i2"),
-                                                      ("d", "<i2"), ("s", "u1"), ("n", "u1")]),
-                                count=n, offset=20)
-            pts = {"x": rec["x"] * float(xyz_u), "y": rec["y"] * float(xyz_u), "z": rec["z"] * float(xyz_u),
-                   "doppler": rec["d"] * float(dop_u), "snr_db": rec["s"] * float(snr_u),
-                   "noise_db": rec["n"] * float(noi_u)}
+            rec = np.frombuffer(
+                body,
+                dtype=np.dtype([("x", "<i2"), ("y", "<i2"), ("z", "<i2"), ("d", "<i2"), ("s", "u1"), ("n", "u1")]),
+                count=n,
+                offset=20,
+            )
+            pts = {
+                "x": rec["x"] * float(xyz_u),
+                "y": rec["y"] * float(xyz_u),
+                "z": rec["z"] * float(xyz_u),
+                "doppler": rec["d"] * float(dop_u),
+                "snr_db": rec["s"] * float(snr_u),
+                "noise_db": rec["n"] * float(noi_u),
+            }
             extras["num_points_major_minor"] = (n_maj, n_min)
         elif t == 1020:  # compressed spherical points
             el_u, az_u, dop_u, rng_u, snr_u = struct.unpack_from("<5f", body, 0)
-            rec = np.frombuffer(body, dtype=np.dtype([("e", "i1"), ("a", "i1"), ("d", "<i2"),
-                                                      ("r", "<u2"), ("s", "<u2")]), offset=20)
+            rec = np.frombuffer(
+                body, dtype=np.dtype([("e", "i1"), ("a", "i1"), ("d", "<i2"), ("r", "<u2"), ("s", "<u2")]), offset=20
+            )
             r = rec["r"] * float(rng_u)
             az = rec["a"] * float(az_u)
             el = rec["e"] * float(el_u)
-            pts = {"x": r * np.cos(el) * np.sin(az), "y": r * np.cos(el) * np.cos(az), "z": r * np.sin(el),
-                   "doppler": rec["d"] * float(dop_u), "snr_db": rec["s"] * float(snr_u),
-                   "noise_db": np.full(len(r), np.nan)}
+            pts = {
+                "x": r * np.cos(el) * np.sin(az),
+                "y": r * np.cos(el) * np.cos(az),
+                "z": r * np.sin(el),
+                "doppler": rec["d"] * float(dop_u),
+                "snr_db": rec["s"] * float(snr_u),
+                "noise_db": np.full(len(r), np.nan),
+            }
             extras["compressed_snr_is_ratio"] = True
         elif t in (2, 3):
             v = np.frombuffer(body, "<u2").astype(float)
@@ -778,33 +874,66 @@ def _decode_tlvs(pkt: memoryview, hdr_len: int, n_tlv: int, n_det: int, cfg: TIC
             z = iq[1::2] + 1j * iq[0::2]  # stored imag first, then real
             extras["azimuth_heatmap" if t == 4 else "azimuth_elevation_heatmap"] = z
         elif t in (304, 305):
-            extras["range_azimuth_heatmap_" + ("major" if t == 304 else "minor")] = \
-                np.frombuffer(body, "<u4").astype(float)
+            extras["range_azimuth_heatmap_" + ("major" if t == 304 else "minor")] = np.frombuffer(body, "<u4").astype(
+                float
+            )
         elif t == 6 and ln == 24:
-            k = ("inter_frame_processing_time_us", "transmit_output_time_us", "inter_frame_processing_margin_us",
-                 "inter_chirp_processing_margin_us", "active_frame_cpu_load_pct", "inter_frame_cpu_load_pct")
+            k = (
+                "inter_frame_processing_time_us",
+                "transmit_output_time_us",
+                "inter_frame_processing_margin_us",
+                "inter_chirp_processing_margin_us",
+                "active_frame_cpu_load_pct",
+                "inter_frame_cpu_load_pct",
+            )
             extras["stats"] = dict(zip(k, struct.unpack("<6I", body)))
         elif t == 306 and ln >= 24:
             a = struct.unpack_from("<2I4H4h", body, 0)
-            extras["stats"] = {"inter_frame_processing_time_us": a[0], "transmit_output_time_us": a[1],
-                               "power_measured_100uW": a[2:6], "temperature_c": a[6:10]}
+            extras["stats"] = {
+                "inter_frame_processing_time_us": a[0],
+                "transmit_output_time_us": a[1],
+                "power_measured_100uW": a[2:6],
+                "temperature_c": a[6:10],
+            }
         elif t == 9 and ln == 28:
             a = struct.unpack("<2I10H", body)
-            extras["temperature"] = {"valid": a[0], "time_ms": a[1], "rx_c": a[2:6], "tx_c": a[6:9],
-                                     "pm_c": a[9], "dig_c": a[10:12]}
+            extras["temperature"] = {
+                "valid": a[0],
+                "time_ms": a[1],
+                "rx_c": a[2:6],
+                "tx_c": a[6:9],
+                "pm_c": a[9],
+                "dig_c": a[10:12],
+            }
         elif t in (308, 1010):
             n = ln // _TARGET_LEN
             tr = []
             for i in range(n):
                 a = struct.unpack_from(_TARGET_FMT, body, i * _TARGET_LEN)
-                tr.append({"id": a[0], "x": a[1], "y": a[2], "z": a[3], "vx": a[4], "vy": a[5], "vz": a[6],
-                           "ax": a[7], "ay": a[8], "az": a[9], "ec": a[10:26], "g": a[26], "confidence": a[27]})
+                tr.append(
+                    {
+                        "id": a[0],
+                        "x": a[1],
+                        "y": a[2],
+                        "z": a[3],
+                        "vx": a[4],
+                        "vy": a[5],
+                        "vz": a[6],
+                        "ax": a[7],
+                        "ay": a[8],
+                        "az": a[9],
+                        "ec": a[10:26],
+                        "g": a[26],
+                        "confidence": a[27],
+                    }
+                )
             extras["targets"] = tr
         elif t in (309, 1011):
             extras["target_index"] = np.frombuffer(body, "u1").astype(int)
         elif t == 1012:
-            extras["target_height"] = [dict(zip(("id", "max_z", "min_z"), struct.unpack_from("<I2f", body, i * 12)))
-                                       for i in range(ln // 12)]
+            extras["target_height"] = [
+                dict(zip(("id", "max_z", "min_z"), struct.unpack_from("<I2f", body, i * 12))) for i in range(ln // 12)
+            ]
         elif t in (307, 1021):
             extras["presence"] = body if t == 307 else struct.unpack("<I", body[:4])[0]
         else:
@@ -819,8 +948,9 @@ def _decode_tlvs(pkt: memoryview, hdr_len: int, n_tlv: int, n_det: int, cfg: TIC
     return pts, types, extras
 
 
-def decode_packet(pkt: bytes, cfg: TIConfig | None = None, header_len: int | str = "auto",
-                  side_info_lsb_db: float = 0.1) -> TIFrame:
+def decode_packet(
+    pkt: bytes, cfg: TIConfig | None = None, header_len: int | str = "auto", side_info_lsb_db: float = 0.1
+) -> TIFrame:
     """Decode one complete packet (starting with the magic word). Raises ValueError if malformed."""
     mv = memoryview(pkt)
     if bytes(mv[:8]) != MAGIC:
@@ -867,8 +997,9 @@ class TLVStreamParser:
     one byte after its magic word. Counters: ``bytes_skipped``, ``bad_packets``.
     """
 
-    def __init__(self, cfg: TIConfig | None = None, max_packet: int = 1 << 20, header_len="auto",
-                 side_info_lsb_db: float = 0.1):
+    def __init__(
+        self, cfg: TIConfig | None = None, max_packet: int = 1 << 20, header_len="auto", side_info_lsb_db: float = 0.1
+    ):
         self.cfg = parse_cfg(cfg) if cfg is not None else None
         self.max_packet = max_packet
         self.header_len = header_len
@@ -936,7 +1067,7 @@ class TLVStreamParser:
         if len(self.buf) < j + tot:
             return False if final else None
         try:
-            self._decode(bytes(self.buf[j: j + tot]))
+            self._decode(bytes(self.buf[j : j + tot]))
             return True
         except ValueError:
             return False
@@ -971,8 +1102,10 @@ def iter_uart_frames(source, cfg=None, chunk: int = 65536, **kw) -> Iterator[TIF
             fh.close()
 
 
-DEVICE_CONVENTION_UART = ("TI UART: x lateral, y boresight, z up (m); doppler m/s, sign not stated in TI docs "
-                          "(visualizers treat + as moving away); radarbench: x right, + = receding")
+DEVICE_CONVENTION_UART = (
+    "TI UART: x lateral, y boresight, z up (m); doppler m/s, sign not stated in TI docs "
+    "(visualizers treat + as moving away); radarbench: x right, + = receding"
+)
 
 
 def to_pointcloud(fr: TIFrame, t: float = 0.0, doppler_sign: int = 1, x_sign: int = 1) -> PointCloud:
@@ -983,10 +1116,18 @@ def to_pointcloud(fr: TIFrame, t: float = 0.0, doppler_sign: int = 1, x_sign: in
     z = np.asarray(p["z"], float)
     n = len(x)
     r = np.sqrt(x * x + y * y + z * z)
-    return PointCloud(x=x, y=y, z=z, range=r, velocity=np.asarray(p["doppler"], float) * doppler_sign,
-                      azimuth_deg=np.degrees(np.arctan2(x, y)), elevation_deg=np.degrees(np.arctan2(z, np.hypot(x, y))),
-                      snr_db=np.asarray(p["snr_db"], float), frame=np.full(n, fr.frame_number, dtype=int),
-                      time=np.full(n, t, dtype=float))
+    return PointCloud(
+        x=x,
+        y=y,
+        z=z,
+        range=r,
+        velocity=np.asarray(p["doppler"], float) * doppler_sign,
+        azimuth_deg=np.degrees(np.arctan2(x, y)),
+        elevation_deg=np.degrees(np.arctan2(z, np.hypot(x, y))),
+        snr_db=np.asarray(p["snr_db"], float),
+        frame=np.full(n, fr.frame_number, dtype=int),
+        time=np.full(n, t, dtype=float),
+    )
 
 
 def _snr_db_is(fr: TIFrame) -> str | None:
@@ -1004,8 +1145,14 @@ def _snr_db_is(fr: TIFrame) -> str | None:
 
 
 def _frame_from_tiframe(fr: TIFrame, cfg, t, doppler_sign, x_sign) -> Frame:
-    meta = {"frame_number": fr.frame_number, "subframe": fr.subframe, "sdk_version": fr.sdk_version,
-            "platform": hex(fr.platform), "tlv_types": fr.tlv_types, "device_convention": DEVICE_CONVENTION_UART}
+    meta = {
+        "frame_number": fr.frame_number,
+        "subframe": fr.subframe,
+        "sdk_version": fr.sdk_version,
+        "platform": hex(fr.platform),
+        "tlv_types": fr.tlv_types,
+        "device_convention": DEVICE_CONVENTION_UART,
+    }
     meta.update({k: v for k, v in fr.extras.items() if k != "targets"})
     snr_is = _snr_db_is(fr)
     if snr_is:  # contract v3: say so whenever PointCloud.snr_db is not a true SNR in dB
@@ -1023,8 +1170,9 @@ def _frame_from_tiframe(fr: TIFrame, cfg, t, doppler_sign, x_sign) -> Frame:
     tracks = None
     if "targets" in fr.extras:
         tracks = [dict(d, x=d["x"] * x_sign, vx=d["vx"] * x_sign, ax=d["ax"] * x_sign) for d in fr.extras["targets"]]
-    return Frame(t=t, points=to_pointcloud(fr, t, doppler_sign, x_sign), rd=rd, rd_axes=rd_axes,
-                 tracks=tracks, meta=meta)
+    return Frame(
+        t=t, points=to_pointcloud(fr, t, doppler_sign, x_sign), rd=rd, rd_axes=rd_axes, tracks=tracks, meta=meta
+    )
 
 
 @register_device
@@ -1044,8 +1192,16 @@ class TIUart(Adapter):
     file_patterns = ("*.tlv", "*.uart", "*uart*.bin", "*uart*.dat")
     vendor_docs = DOCS_UART
 
-    def open(self, path, cfg=None, doppler_sign: int = 1, x_sign: int = 1, side_info_lsb_db: float = 0.1,
-             frame_period: float | None = None, **_):
+    def open(
+        self,
+        path,
+        cfg=None,
+        doppler_sign: int = 1,
+        x_sign: int = 1,
+        side_info_lsb_db: float = 0.1,
+        frame_period: float | None = None,
+        **_,
+    ):
         c = parse_cfg(cfg) if cfg is not None else None
         fp = frame_period if frame_period is not None else (c.frame_period if c is not None else 0.0)
         first = None
@@ -1091,8 +1247,10 @@ def send_cfg(port: str, cfg_text: str, baudrate: int = 115200, delay: float = 0.
 # ===========================================================================
 # 4. DCA1000 raw capture
 # ===========================================================================
-DEVICE_CONVENTION_RAW = ("TI DCA1000 complex int16 (I0 I1 Q0 Q1 groups, 2 LVDS lanes), chirps in firing order; "
-                         "positive beat frequency -> radarbench FMCW model directly (+ velocity = receding)")
+DEVICE_CONVENTION_RAW = (
+    "TI DCA1000 complex int16 (I0 I1 Q0 Q1 groups, 2 LVDS lanes), chirps in firing order; "
+    "positive beat frequency -> radarbench FMCW model directly (+ velocity = receding)"
+)
 
 
 @register_device
@@ -1120,8 +1278,18 @@ class TIDCA1000(Adapter):
     file_patterns = ("adc_data*.bin",)
     vendor_docs = DOCS_CFG + ("https://github.com/PreSenseRadar/OpenRadar",)
 
-    def open(self, path, cfg=None, geometry=None, azimuth_sign: int = 1, conjugate: bool = False,
-             doppler_sign: int = 1, max_frames: int | None = None, design_freq: float | None = None, **_):
+    def open(
+        self,
+        path,
+        cfg=None,
+        geometry=None,
+        azimuth_sign: int = 1,
+        conjugate: bool = False,
+        doppler_sign: int = 1,
+        max_frames: int | None = None,
+        design_freq: float | None = None,
+        **_,
+    ):
         """Frames of ``(n_rx, n_tx * n_loops, n_samples)`` with the cfg's waveform.
 
         ``design_freq`` (Hz): frequency at which your board's antenna spacing is
@@ -1139,15 +1307,24 @@ class TIDCA1000(Adapter):
         cal = c.channel_calibration()
         if flip and cal is not None and c.n_tx > 1:  # virtual channels are TX-slot major
             cal = cal[: c.n_tx * c.n_rx].reshape(c.n_tx, c.n_rx)[::-1].ravel()
-        for k, raw in enumerate(read_ti_dca1000(str(path), c.n_samples, c.n_loops, c.n_rx, c.n_tx,
-                                                max_frames=max_frames, layout="physical")):
+        for k, raw in enumerate(
+            read_ti_dca1000(str(path), c.n_samples, c.n_loops, c.n_rx, c.n_tx, max_frames=max_frames, layout="physical")
+        ):
             if conjugate:
                 raw = np.conj(raw)
             if flip:  # phase(j) = const - 2 pi fd j over global chirp index j -> fd negated
                 raw = raw[:, ::-1, :]
-            yield Frame(t=k * (c.frame_period if math.isfinite(c.frame_period) else 0.0), raw=raw, waveform=wf,
-                        meta={"frame_number": k, "device_convention": DEVICE_CONVENTION_RAW,
-                              "channel_calibration": cal, "cfg": c})
+            yield Frame(
+                t=k * (c.frame_period if math.isfinite(c.frame_period) else 0.0),
+                raw=raw,
+                waveform=wf,
+                meta={
+                    "frame_number": k,
+                    "device_convention": DEVICE_CONVENTION_RAW,
+                    "channel_calibration": cal,
+                    "cfg": c,
+                },
+            )
 
 
 def encode_dca1000(cube_physical: np.ndarray, n_tx: int) -> np.ndarray:
@@ -1164,6 +1341,22 @@ def encode_dca1000(cube_physical: np.ndarray, n_tx: int) -> np.ndarray:
     return g.ravel()
 
 
-__all__ = ["parse_cfg", "TIConfig", "ProfileCfg", "ChirpCfg", "FrameCfg", "GEOMETRY_PRESETS", "MAGIC",
-           "TLVStreamParser", "TIFrame", "decode_packet", "iter_uart_frames", "to_pointcloud", "TIUart",
-           "TIDCA1000", "encode_dca1000", "open_serial", "send_cfg"]
+__all__ = [
+    "parse_cfg",
+    "TIConfig",
+    "ProfileCfg",
+    "ChirpCfg",
+    "FrameCfg",
+    "GEOMETRY_PRESETS",
+    "MAGIC",
+    "TLVStreamParser",
+    "TIFrame",
+    "decode_packet",
+    "iter_uart_frames",
+    "to_pointcloud",
+    "TIUart",
+    "TIDCA1000",
+    "encode_dca1000",
+    "open_serial",
+    "send_cfg",
+]

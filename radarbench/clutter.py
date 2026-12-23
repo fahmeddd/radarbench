@@ -83,12 +83,19 @@ LAND_GAMMA_DB = {
 
 #: Representative wind speed (m/s) for each Douglas / WMO sea state: the middle of
 #: Nathanson's tabulated wind band for that state (approximate).
-SEA_STATE_WIND_MPS = {0: 0.0, 1: 3 * KNOT, 2: 9.5 * KNOT, 3: 14 * KNOT, 4: 17.5 * KNOT,
-                      5: 21 * KNOT, 6: 26.5 * KNOT, 7: 33 * KNOT}
+SEA_STATE_WIND_MPS = {
+    0: 0.0,
+    1: 3 * KNOT,
+    2: 9.5 * KNOT,
+    3: 14 * KNOT,
+    4: 17.5 * KNOT,
+    5: 21 * KNOT,
+    6: 26.5 * KNOT,
+    7: 33 * KNOT,
+}
 
 #: NRL sea-clutter coefficients (Gregers-Hansen & Mital 2012, Table 2).
-_NRL = {"H": (-73.0, 20.78, 7.351, 25.65, 0.0054),
-        "V": (-50.79, 25.93, 0.7093, 21.58, 0.00211)}
+_NRL = {"H": (-73.0, 20.78, 7.351, 25.65, 0.0054), "V": (-50.79, 25.93, 0.7093, 21.58, 0.00211)}
 
 
 # ---------------------------------------------------------------------------
@@ -182,21 +189,29 @@ class RingGrid:
     """
 
     range: np.ndarray
-    azimuth: np.ndarray       # rad, positive to the right of boresight
-    elevation: np.ndarray     # rad, negative = below the horizontal
-    grazing: np.ndarray       # rad
-    area: np.ndarray          # m^2
-    ring: np.ndarray          # int ring index per patch
-    ring_range: np.ndarray    # m, one per ring
+    azimuth: np.ndarray  # rad, positive to the right of boresight
+    elevation: np.ndarray  # rad, negative = below the horizontal
+    grazing: np.ndarray  # rad
+    area: np.ndarray  # m^2
+    ring: np.ndarray  # int ring index per patch
+    ring_range: np.ndarray  # m, one per ring
 
     @property
     def n_patches(self) -> int:
         return len(self.range)
 
 
-def ring_grid(r_min: float, r_max: float, ring_spacing: float, radar_height: float,
-              azimuth_span_deg: float = 120.0, n_azimuth: int = 16, earth="flat",
-              jitter: bool = True, rng=None) -> RingGrid:
+def ring_grid(
+    r_min: float,
+    r_max: float,
+    ring_spacing: float,
+    radar_height: float,
+    azimuth_span_deg: float = 120.0,
+    n_azimuth: int = 16,
+    earth="flat",
+    jitter: bool = True,
+    rng=None,
+) -> RingGrid:
     """Tile the ground between ``r_min`` and ``r_max`` into rings x azimuth patches.
 
     Rings are ``ring_spacing`` apart in slant range (use half a range bin or less
@@ -222,8 +237,15 @@ def ring_grid(r_min: float, r_max: float, ring_spacing: float, radar_height: flo
     ring = np.repeat(np.arange(r.size), n_azimuth)
     rr = r[ring]
     gg = psi[ring]
-    return RingGrid(range=rr, azimuth=az.ravel(), elevation=-depression_angle(rr, radar_height, earth),
-                    grazing=gg, area=patch_area(rr, ring_spacing, daz, gg), ring=ring, ring_range=r)
+    return RingGrid(
+        range=rr,
+        azimuth=az.ravel(),
+        elevation=-depression_angle(rr, radar_height, earth),
+        grazing=gg,
+        area=patch_area(rr, ring_spacing, daz, gg),
+        ring=ring,
+        ring_range=r,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -254,8 +276,13 @@ def sigma0_nrl_sea(grazing_rad, frequency_hz: float, sea_state: float, polarizat
     p = np.degrees(np.asarray(grazing_rad, dtype=float))
     f = frequency_hz / 1e9
     with np.errstate(divide="ignore", invalid="ignore"):
-        s_db = (c1 + c2 * np.log10(np.sin(np.radians(p))) + (27.5 + c3 * p) * math.log10(f) / (1 + 0.95 * p)
-                + c4 * (sea_state + 1) ** (1.0 / (2.0 + 0.085 * p + 0.033 * sea_state)) + c5 * p**2)
+        s_db = (
+            c1
+            + c2 * np.log10(np.sin(np.radians(p)))
+            + (27.5 + c3 * p) * math.log10(f) / (1 + 0.95 * p)
+            + c4 * (sea_state + 1) ** (1.0 / (2.0 + 0.085 * p + 0.033 * sea_state))
+            + c5 * p**2
+        )
     return 10 ** (s_db / 10)
 
 
@@ -286,8 +313,9 @@ def _ar1_gaussian(shape, axis_rho: dict, rng) -> np.ndarray:
     return g
 
 
-def correlated_gamma_texture(nu: float, shape, rho: dict | None = None, rng=None,
-                             gaussian: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+def correlated_gamma_texture(
+    nu: float, shape, rho: dict | None = None, rng=None, gaussian: np.ndarray | None = None
+) -> tuple[np.ndarray, np.ndarray]:
     """Gamma texture (mean 1, shape ``nu``) that is correlated between neighbours.
 
     Method (Gaussian copula by ranking): make a Gaussian field whose neighbours
@@ -331,35 +359,57 @@ def sample_amplitude(distribution: str, size, shape: float | None = None, rng=No
         return s * rng.weibull(c, size) * phase
     if d == "lognormal":
         sig = float(shape)
-        return np.exp(rng.normal(-sig**2, sig, size)) * phase  # E[a^2] = exp(2mu + 2sig^2) = 1
+        return np.exp(rng.normal(-(sig**2), sig, size)) * phase  # E[a^2] = exp(2mu + 2sig^2) = 1
     if d == "k":
         tex = gamma_texture(float(shape), size, rng)
         return np.sqrt(tex) * (rng.standard_normal(size) + 1j * rng.standard_normal(size)) / math.sqrt(2)
     raise ValueError("distribution must be 'rayleigh', 'weibull', 'lognormal' or 'k'")
 
 
-
 def _ndtri(p):
     """Inverse standard-normal CDF (Acklam's rational approximation, |error| < 1.2e-9)."""
     p = np.clip(np.asarray(p, dtype=float), 1e-300, 1 - 1e-16)
-    a = (-3.969683028665376e01, 2.209460984245205e02, -2.759285104469687e02, 1.383577518672690e02,
-         -3.066479806614716e01, 2.506628277459239e00)
-    b = (-5.447609879822406e01, 1.615858368580409e02, -1.556989798598866e02, 6.680131188771972e01,
-         -1.328068155288572e01)
-    c = (-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e00, -2.549732539343734e00,
-         4.374664141464968e00, 2.938163982698783e00)
+    a = (
+        -3.969683028665376e01,
+        2.209460984245205e02,
+        -2.759285104469687e02,
+        1.383577518672690e02,
+        -3.066479806614716e01,
+        2.506628277459239e00,
+    )
+    b = (
+        -5.447609879822406e01,
+        1.615858368580409e02,
+        -1.556989798598866e02,
+        6.680131188771972e01,
+        -1.328068155288572e01,
+    )
+    c = (
+        -7.784894002430293e-03,
+        -3.223964580411365e-01,
+        -2.400758277161838e00,
+        -2.549732539343734e00,
+        4.374664141464968e00,
+        2.938163982698783e00,
+    )
     d = (7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e00, 3.754408661907416e00)
     out = np.empty_like(p)
     lo, hi = p < 0.02425, p > 1 - 0.02425
     mid = ~(lo | hi)
     q = p[mid] - 0.5
     r = q * q
-    out[mid] = (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / \
-        (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1)
+    out[mid] = (
+        (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5])
+        * q
+        / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1)
+    )
     for m, sgn, pp in ((lo, 1.0, p[lo]), (hi, -1.0, 1 - p[hi])):
         q = np.sqrt(-2 * np.log(pp))
-        out[m] = sgn * (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / \
-            ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1)
+        out[m] = (
+            sgn
+            * (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5])
+            / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1)
+        )
     return out
 
 
@@ -378,8 +428,9 @@ def amplitude_transform(rayleigh_amplitude, distribution: str, shape: float):
         return a2 ** (1 / c) / math.sqrt(math.gamma(1 + 2 / c))
     if distribution == "lognormal":
         sig = float(shape)
-        return np.exp(-sig**2 + sig * _ndtri(-np.expm1(-a2)))
+        return np.exp(-(sig**2) + sig * _ndtri(-np.expm1(-a2)))
     raise ValueError("distribution must be 'weibull' or 'lognormal' here")
+
 
 def _digamma(x):
     """Digamma psi(x) for x > 0 (recurrence up to 6, then the asymptotic series)."""
@@ -520,8 +571,9 @@ def sigma_v_from_wind(wind_mps: float, surface: str = "land") -> float:
     return math.sqrt(2) / billingsley_beta(wind_mps)
 
 
-def spectrum_width_pulse_pair(slow_time, pri: float, wavelength: float, axis: int = -1,
-                              lag: int | None = None) -> float:
+def spectrum_width_pulse_pair(
+    slow_time, pri: float, wavelength: float, axis: int = -1, lag: int | None = None
+) -> float:
     """Velocity spread (m/s) from the pulse-to-pulse correlation (pulse-pair estimator).
 
     For a Gaussian spectrum of width ``sigma_f`` the correlation between samples
@@ -549,9 +601,17 @@ def spectrum_width_pulse_pair(slow_time, pri: float, wavelength: float, axis: in
     return sf * wavelength / 2
 
 
-def slow_time_process(n_patches: int, n_pulses: int, pri: float, wavelength: float,
-                      sigma_v: float, mean_v=0.0, spectrum: str = "gaussian", wind_mps: float = 5.0,
-                      rng=None) -> np.ndarray:
+def slow_time_process(
+    n_patches: int,
+    n_pulses: int,
+    pri: float,
+    wavelength: float,
+    sigma_v: float,
+    mean_v=0.0,
+    spectrum: str = "gaussian",
+    wind_mps: float = 5.0,
+    rng=None,
+) -> np.ndarray:
     """Pulse-to-pulse complex amplitudes ``(n_patches, n_pulses)`` with mean power 1.
 
     'gaussian' (width ``sigma_v``): white complex noise is multiplied by a square
@@ -573,8 +633,11 @@ def slow_time_process(n_patches: int, n_pulses: int, pri: float, wavelength: flo
     v = fd * wavelength / 2  # velocity of each FFT bin (shift applied as a phase ramp below)
     if spectrum == "gaussian":
         if sigma_v <= 0:
-            out = np.ones((n_patches, 1)) * (rng.standard_normal((n_patches, 1))
-                                              + 1j * rng.standard_normal((n_patches, 1))) / math.sqrt(2)
+            out = (
+                np.ones((n_patches, 1))
+                * (rng.standard_normal((n_patches, 1)) + 1j * rng.standard_normal((n_patches, 1)))
+                / math.sqrt(2)
+            )
             out = np.broadcast_to(out, (n_patches, n_pulses)).copy()
         else:
             # exact: colour white noise with the square root of the pulse-to-pulse
@@ -671,8 +734,7 @@ def resolution_volume(range_m, az_beamwidth_rad: float, el_beamwidth_rad: float,
     return math.pi / (8 * math.log(2)) * np.asarray(range_m) ** 2 * az_beamwidth_rad * el_beamwidth_rad * d_range
 
 
-def rain_sigma_v(range_m, el_beamwidth_rad: float, shear_mps_per_km: float = 4.0,
-                 turbulence_mps: float = 1.0):
+def rain_sigma_v(range_m, el_beamwidth_rad: float, shear_mps_per_km: float = 4.0, turbulence_mps: float = 1.0):
     """Rain velocity spread (m/s): turbulence and wind shear across the beam, added in quadrature.
 
     Shear: the wind speed changes with height by ``k`` m/s per metre, and inside
@@ -695,9 +757,17 @@ def _per_sample_cnr(wf, hardware, rcs, range_m):
     return per_sample_snr(wf, hardware, rcs, range_m)
 
 
-def surface_cnr_db(wf, hardware, range_m, radar_height: float, sigma0_fn, range_cell: float | None = None,
-                   azimuth_beamwidth_deg: float | None = None, azimuth_span_deg: float = 120.0,
-                   earth="flat"):
+def surface_cnr_db(
+    wf,
+    hardware,
+    range_m,
+    radar_height: float,
+    sigma0_fn,
+    range_cell: float | None = None,
+    azimuth_beamwidth_deg: float | None = None,
+    azimuth_span_deg: float = 120.0,
+    earth="flat",
+):
     """Predicted clutter-to-noise ratio per range cell after range compression, dB.
 
     ``sigma_cell = sigma0(psi) * R dR / cos(psi) * W_az`` where ``W_az`` is the
@@ -727,8 +797,7 @@ def surface_cnr_db(wf, hardware, range_m, radar_height: float, sigma0_fn, range_
         return 10 * np.log10(_per_sample_cnr(wf, hardware, sig, r) * wf.compression_gain(None))
 
 
-def rain_cnr_db(wf, hardware, range_m, rain_rate_mm_h: float, az_beamwidth_deg: float,
-                el_beamwidth_deg: float):
+def rain_cnr_db(wf, hardware, range_m, rain_rate_mm_h: float, az_beamwidth_deg: float, el_beamwidth_deg: float):
     """Predicted rain clutter-to-noise ratio per range cell after range compression, dB.
 
     ``sigma_cell = eta * V`` with the Gaussian-beam resolution volume; window-independent,
@@ -736,8 +805,7 @@ def rain_cnr_db(wf, hardware, range_m, rain_rate_mm_h: float, az_beamwidth_deg: 
     """
     r = np.asarray(range_m, dtype=float)
     eta = rain_eta(rain_reflectivity_z(rain_rate_mm_h), wf.wavelength)
-    vol = resolution_volume(r, math.radians(az_beamwidth_deg), math.radians(el_beamwidth_deg),
-                            wf.range_resolution)
+    vol = resolution_volume(r, math.radians(az_beamwidth_deg), math.radians(el_beamwidth_deg), wf.range_resolution)
     with np.errstate(divide="ignore", invalid="ignore"):  # range 0 -> inf/NaN
         return 10 * np.log10(_per_sample_cnr(wf, hardware, eta * vol, r) * wf.compression_gain(None))
 
@@ -770,8 +838,9 @@ def _rows(wf) -> tuple[int, float]:
     return int(wf.raw_shape[1]), float(base.pri)
 
 
-def synthesize_patches(wf, ring_range, ring, azimuth, elevation, slow, extra_velocity=None,
-                       t0: float = 0.0) -> np.ndarray:
+def synthesize_patches(
+    wf, ring_range, ring, azimuth, elevation, slow, extra_velocity=None, t0: float = 0.0
+) -> np.ndarray:
     """Echo cube ``(n_rx, n_pulses, n_fast)`` from patches grouped on range rings.
 
     ``slow`` is ``(n_patches, n_pulses)``: each patch's complex amplitude at each
@@ -804,7 +873,7 @@ def synthesize_patches(wf, ring_range, ring, azimuth, elevation, slow, extra_vel
     rx = base.positions
     tx = getattr(wf, "tx_pos", None)
     if tx is not None and hasattr(wf, "n_tx"):
-        tx_path = (tx[m % wf.n_tx] @ np.vstack([u_h, u_v]))  # (n_pulses, P) metres
+        tx_path = tx[m % wf.n_tx] @ np.vstack([u_h, u_v])  # (n_pulses, P) metres
         a = a * np.exp(-1j * k * tx_path.T / C)
     rx_path = rx @ np.vstack([u_h, u_v])  # (n_rx, P) metres
     srx = np.exp(-1j * k * rx_path / C)
@@ -920,8 +989,17 @@ class SurfaceClutter:
         """Radar-equation clutter-to-noise ratio per range cell (dB) at ``range_m`` (default: every bin)."""
         hw = hardware or self.hardware
         r = wf.range_axis() if range_m is None else range_m
-        return surface_cnr_db(wf, hw, r, self.radar_height, lambda p: self.sigma0(p, C / wf.wavelength),
-                              None, self.azimuth_beamwidth_deg, self.azimuth_span_deg, self.earth)
+        return surface_cnr_db(
+            wf,
+            hw,
+            r,
+            self.radar_height,
+            lambda p: self.sigma0(p, C / wf.wavelength),
+            None,
+            self.azimuth_beamwidth_deg,
+            self.azimuth_span_deg,
+            self.earth,
+        )
 
     # --- grid and texture (fixed map, evolving texture) --------------------
     def _grid(self, wf):
@@ -932,16 +1010,31 @@ class SurfaceClutter:
             if not math.isfinite(r1):
                 raise ValueError("set r_max for a waveform without a maximum range")
             dr = wf.range_resolution / self.rings_per_cell
-            grid = ring_grid(r0, r1, dr, self.radar_height, self.azimuth_span_deg, self.n_azimuth,
-                             self.earth, self.jitter, np.random.default_rng(self.seed))
+            grid = ring_grid(
+                r0,
+                r1,
+                dr,
+                self.radar_height,
+                self.azimuth_span_deg,
+                self.n_azimuth,
+                self.earth,
+                self.jitter,
+                np.random.default_rng(self.seed),
+            )
             fc = C / wf.wavelength
             g2 = 1.0
             if self.azimuth_beamwidth_deg is not None:
                 g2 = gaussian_pattern(grid.azimuth, math.radians(self.azimuth_beamwidth_deg)) ** 2
             rcs = self.sigma0(grid.grazing, fc) * grid.area * g2
-            self._state = {"key": key, "grid": grid, "rcs": rcs, "gauss": None, "t": None,
-                           "cell_size": wf.range_resolution,
-                           "rng": np.random.default_rng(None if self.seed is None else self.seed + 1)}
+            self._state = {
+                "key": key,
+                "grid": grid,
+                "rcs": rcs,
+                "gauss": None,
+                "t": None,
+                "cell_size": wf.range_resolution,
+                "rng": np.random.default_rng(None if self.seed is None else self.seed + 1),
+            }
         return self._state
 
     def _texture(self, st, t0, n_cells):
@@ -990,8 +1083,17 @@ class SurfaceClutter:
         grid = st["grid"]
         cnr = _per_sample_cnr(wf, hw, st["rcs"], grid.range)
         amp = np.sqrt(cnr if wf.complex_adc else 2 * cnr)
-        slow = amp[:, None] * slow_time_process(grid.n_patches, _rows(wf)[0], _rows(wf)[1], wf.wavelength,
-                                                self.velocity_spread(), 0.0, self.spectrum, self.wind_mps, rng)
+        slow = amp[:, None] * slow_time_process(
+            grid.n_patches,
+            _rows(wf)[0],
+            _rows(wf)[1],
+            wf.wavelength,
+            self.velocity_spread(),
+            0.0,
+            self.spectrum,
+            self.wind_mps,
+            rng,
+        )
         d = (self.distribution or "rayleigh").lower()
         if d != "rayleigh":
             cell = np.rint(grid.range / st["cell_size"]).astype(int)  # cells centred on bins
@@ -1013,14 +1115,20 @@ class SurfaceClutter:
             # laid in the level frame (y = boresight's compass direction, z = up), so express the
             # antenna velocity there.
             v_lvl = np.einsum("ji,j->i", plat.level_rotation(t_mid), plat.antenna_velocity(t_mid))
-            u = np.stack([np.sin(grid.azimuth) * np.cos(grid.elevation),
-                          np.cos(grid.azimuth) * np.cos(grid.elevation), np.sin(grid.elevation)], axis=-1)
+            u = np.stack(
+                [
+                    np.sin(grid.azimuth) * np.cos(grid.elevation),
+                    np.cos(grid.azimuth) * np.cos(grid.elevation),
+                    np.sin(grid.elevation),
+                ],
+                axis=-1,
+            )
             v_extra = v_extra - u @ v_lvl
         elif self.platform_velocity:
             v_extra = v_extra - self.platform_velocity * np.cos(grid.azimuth) * np.cos(grid.elevation)
-        return synthesize_patches(wf, grid.ring_range, grid.ring, grid.azimuth, grid.elevation,
-                                  slow, v_extra if np.any(v_extra) else None, t0)
-
+        return synthesize_patches(
+            wf, grid.ring_range, grid.ring, grid.azimuth, grid.elevation, slow, v_extra if np.any(v_extra) else None, t0
+        )
 
 
 @dataclass
@@ -1051,8 +1159,9 @@ class RainClutter:
     def predicted_cnr_db(self, wf, hardware=None, range_m=None):
         """Radar-equation rain-to-noise ratio per range cell (dB) at ``range_m`` (default: every bin)."""
         r = wf.range_axis() if range_m is None else range_m
-        return rain_cnr_db(wf, hardware or self.hardware, r, self.rain_rate_mm_h, self.az_beamwidth_deg,
-                           self.el_beamwidth_deg)
+        return rain_cnr_db(
+            wf, hardware or self.hardware, r, self.rain_rate_mm_h, self.az_beamwidth_deg, self.el_beamwidth_deg
+        )
 
     def echo(self, wf, t0: float = 0.0, targets=None, hardware=None, rng=None) -> np.ndarray:
         """Rain echo cube ``(n_rx, n_pulses, n_fast)``, complex, no noise (amplitudes as simulate_frame)."""
@@ -1076,12 +1185,22 @@ class RainClutter:
         rcs = eta * resolution_volume(r, th_a, th_e, dr) / n
         cnr = _per_sample_cnr(wf, hw, rcs, r)
         amp = np.sqrt(cnr if wf.complex_adc else 2 * cnr)
-        sv = self.sigma_v if self.sigma_v is not None else float(
-            np.mean(rain_sigma_v(r, th_e, self.shear_mps_per_km, self.turbulence_mps)))
+        sv = (
+            self.sigma_v
+            if self.sigma_v is not None
+            else float(np.mean(rain_sigma_v(r, th_e, self.shear_mps_per_km, self.turbulence_mps)))
+        )
         slow = slow_time_process(r.size, _rows(wf)[0], _rows(wf)[1], wf.wavelength, sv, 0.0, "gaussian", rng=rng)
-        return synthesize_patches(wf, rr, ring, az, el, amp[:, None] * slow,
-                                  np.full(r.size, float(self.wind_radial)) if self.wind_radial else None, t0)
-
+        return synthesize_patches(
+            wf,
+            rr,
+            ring,
+            az,
+            el,
+            amp[:, None] * slow,
+            np.full(r.size, float(self.wind_radial)) if self.wind_radial else None,
+            t0,
+        )
 
 
 def clutter_frame(wf, effects, hardware=None, t0: float = 0.0, noise: bool = True, rng=None) -> np.ndarray:

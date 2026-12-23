@@ -36,45 +36,80 @@ def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="radarbench-studio",
         description="RadarBench Studio: compare two radar processing chains (A = baseline, B = candidate) "
-                    "on the same data.",
+        "on the same data.",
         epilog="Example: radarbench-studio --batch --scenario crowded_street_77ghz "
-               "--plugin examples/plugins/trimmed_mean_cfar.py --b cfar=trimmed_mean")
+        "--plugin examples/plugins/trimmed_mean_cfar.py --b cfar=trimmed_mean",
+    )
     ap.add_argument("--batch", action="store_true", help="no window: run A vs B and print the metrics table")
     ap.add_argument("--scenario", help="scenario name (see --list)")
-    ap.add_argument("--plugin", action="append", default=[], metavar="FILE",
-                    help="plugin .py file to load (repeatable)")
-    ap.add_argument("--plugin-dir", type=Path, default=None,
-                    help="plugin folder (default ~/.radarbench/plugins)")
+    ap.add_argument(
+        "--plugin", action="append", default=[], metavar="FILE", help="plugin .py file to load (repeatable)"
+    )
+    ap.add_argument("--plugin-dir", type=Path, default=None, help="plugin folder (default ~/.radarbench/plugins)")
     ap.add_argument("--a", default="", metavar="SPEC", help="chain A settings, e.g. cfar=ca,pfa=1e-6")
     ap.add_argument("--b", default="", metavar="SPEC", help="chain B settings, e.g. cfar=trimmed_mean")
-    ap.add_argument("--file", metavar="PATH", help="compare on a recording instead of a scenario (read through the radarbench.devices "
-                         "adapters); works in batch mode, in the window and with --screenshot")
+    ap.add_argument(
+        "--file",
+        metavar="PATH",
+        help="compare on a recording instead of a scenario (read through the radarbench.devices "
+        "adapters); works in batch mode, in the window and with --screenshot",
+    )
     ap.add_argument("--device", default=None, help="adapter name for --file (default: guess from the file name)")
-    ap.add_argument("--device-params", default="", metavar="SPEC",
-                    help="adapter settings for --file, e.g. n_rx=4,n_chirps=128")
-    ap.add_argument("--doppler-sign", type=int, choices=(1, -1), default=1,
-                    help="-1 flips the velocity sign of a recording whose receiver mirrors the spectrum "
-                         "(check with someone walking away: their velocity must read positive)")
-    ap.add_argument("--max-regression", default="5", metavar="PCT",
-                    help="batch quality gate: exit with code 3 if B is worse than A by more than PCT %% on pd, "
-                         "false alarms, or range / velocity / angle RMSE (default 5; 'off' disables)")
-    ap.add_argument("--fa-margin", type=float, default=0.1, metavar="N",
-                    help="extra false alarms per frame B may have before the gate fails (default 0.1): false "
-                         "alarms are rare random events, so a short run can differ by chance")
-    ap.add_argument("--max-slowdown", default=None, metavar="PCT",
-                    help="also fail if B is more than PCT %% slower per frame (off by default: timing depends on "
-                         "machine load)")
-    ap.add_argument("--sar-scene", metavar="NAME", help="SAR imaging A/B on a simulated SAR scene (see --list); "
-                    "--a/--b then take sar_image=, window=, upsample=, autofocus=")
+    ap.add_argument(
+        "--device-params", default="", metavar="SPEC", help="adapter settings for --file, e.g. n_rx=4,n_chirps=128"
+    )
+    ap.add_argument(
+        "--doppler-sign",
+        type=int,
+        choices=(1, -1),
+        default=1,
+        help="-1 flips the velocity sign of a recording whose receiver mirrors the spectrum "
+        "(check with someone walking away: their velocity must read positive)",
+    )
+    ap.add_argument(
+        "--max-regression",
+        default="5",
+        metavar="PCT",
+        help="batch quality gate: exit with code 3 if B is worse than A by more than PCT %% on pd, "
+        "false alarms, or range / velocity / angle RMSE (default 5; 'off' disables)",
+    )
+    ap.add_argument(
+        "--fa-margin",
+        type=float,
+        default=0.1,
+        metavar="N",
+        help="extra false alarms per frame B may have before the gate fails (default 0.1): false "
+        "alarms are rare random events, so a short run can differ by chance",
+    )
+    ap.add_argument(
+        "--max-slowdown",
+        default=None,
+        metavar="PCT",
+        help="also fail if B is more than PCT %% slower per frame (off by default: timing depends on machine load)",
+    )
+    ap.add_argument(
+        "--sar-scene",
+        metavar="NAME",
+        help="SAR imaging A/B on a simulated SAR scene (see --list); "
+        "--a/--b then take sar_image=, window=, upsample=, autofocus=",
+    )
     ap.add_argument("--sar-file", metavar="WAV", help="SAR imaging A/B on a coffee-can SAR-mode recording (no truth)")
     ap.add_argument("--frames", type=int, default=None, help="number of frames (default: scenario's own)")
     ap.add_argument("--screenshot", metavar="PATH", help="render the window offscreen after a run, save PNG, exit")
     ap.add_argument("--frame", type=int, default=None, help="frame to show in the screenshot (default: middle)")
-    ap.add_argument("--size", default="1680x1050", metavar="WxH",
-                    help="window size for --screenshot, e.g. 1280x800 (default 1680x1050)")
+    ap.add_argument(
+        "--size",
+        default="1680x1050",
+        metavar="WxH",
+        help="window size for --screenshot, e.g. 1280x800 (default 1680x1050)",
+    )
     ap.add_argument("--list", action="store_true", help="list scenarios and registered stages, then exit")
-    ap.add_argument("--theme", choices=("modern", "apple2"), default=None,
-                    help="window look: modern (default) or apple2, a green-phosphor Apple II terminal")
+    ap.add_argument(
+        "--theme",
+        choices=("modern", "apple2"),
+        default=None,
+        help="window look: modern (default) or apple2, a green-phosphor Apple II terminal",
+    )
     return ap
 
 
@@ -119,15 +154,19 @@ def main(argv=None) -> int:
 
     if args.batch and sar_mode:
         try:
-            gate = None if str(args.max_regression).lower() in ("off", "none", "no") \
+            gate = (
+                None
+                if str(args.max_regression).lower() in ("off", "none", "no")
                 else float(args.max_regression) / 100.0
+            )
             slow = None if args.max_slowdown is None else float(args.max_slowdown) / 100.0
         except ValueError:
             print("error: --max-regression / --max-slowdown take a number of percent (or 'off')", file=sys.stderr)
             return 2
         try:
-            pm = core.PluginManager(args.plugin_dir if args.plugin_dir is not None else core.default_plugin_dir(),
-                                    args.plugin)
+            pm = core.PluginManager(
+                args.plugin_dir if args.plugin_dir is not None else core.default_plugin_dir(), args.plugin
+            )
             for line in pm.reload():
                 if "does not exist yet" not in line or args.plugin_dir is not None:
                     print(line)
@@ -135,6 +174,7 @@ def main(argv=None) -> int:
                 raise RuntimeError("a plugin given with --plugin failed to load (see message above)")
             if args.sar_file:
                 from .. import sar
+
                 scene = sar.load_coffeecan_sar(args.sar_file)
             else:
                 scene = core.get_sar_scene(args.sar_scene)
@@ -168,23 +208,34 @@ def main(argv=None) -> int:
             print("error: --batch needs --scenario NAME (see --list) or --file PATH", file=sys.stderr)
             return 2
         try:
-            gate = None if str(args.max_regression).lower() in ("off", "none", "no") \
+            gate = (
+                None
+                if str(args.max_regression).lower() in ("off", "none", "no")
                 else float(args.max_regression) / 100.0
+            )
             slow = None if args.max_slowdown is None else float(args.max_slowdown) / 100.0
         except ValueError:
             print("error: --max-regression / --max-slowdown take a number of percent (or 'off')", file=sys.stderr)
             return 2
         if args.doppler_sign == -1 and not args.file:
-            print("error: --doppler-sign applies to recordings (--file); simulated scenarios have a known sign",
-                  file=sys.stderr)
+            print(
+                "error: --doppler-sign applies to recordings (--file); simulated scenarios have a known sign",
+                file=sys.stderr,
+            )
             return 2
         try:
             source = None
             if args.file:
-                source = core.make_device_source(args.file, args.device, core.parse_params(args.device_params),
-                                                 args.frames, doppler_sign=args.doppler_sign)
-            res = core.run_batch(args.scenario, spec_a, spec_b, args.plugin, args.frames, args.plugin_dir,
-                                 source=source)
+                source = core.make_device_source(
+                    args.file,
+                    args.device,
+                    core.parse_params(args.device_params),
+                    args.frames,
+                    doppler_sign=args.doppler_sign,
+                )
+            res = core.run_batch(
+                args.scenario, spec_a, spec_b, args.plugin, args.frames, args.plugin_dir, source=source
+            )
         except Exception as exc:
             msg = str(exc) if isinstance(exc, core.PluginRunError) else f"{type(exc).__name__}: {exc}"
             print(f"error: {msg}", file=sys.stderr)
@@ -206,9 +257,12 @@ def main(argv=None) -> int:
     try:
         from . import app
     except ImportError as exc:
-        print(f"error: the Studio window needs PySide6 and pyqtgraph ({exc}).\n"
-              'Install them with:  pip install "radarbench[studio]"   (or: pip install PySide6 pyqtgraph)\n'
-              "Batch mode (--batch) works without them.", file=sys.stderr)
+        print(
+            f"error: the Studio window needs PySide6 and pyqtgraph ({exc}).\n"
+            'Install them with:  pip install "radarbench[studio]"   (or: pip install PySide6 pyqtgraph)\n'
+            "Batch mode (--batch) works without them.",
+            file=sys.stderr,
+        )
         return 1
 
     recording = None
@@ -217,23 +271,40 @@ def main(argv=None) -> int:
             print("error: give either --scenario or --file, not both", file=sys.stderr)
             return 2
         try:
-            recording = core.FileParams(kind="device", path=str(args.file), doppler_sign=args.doppler_sign,
-                                        extra={"device": args.device or "",
-                                               "params": core.parse_params(args.device_params)})
+            recording = core.FileParams(
+                kind="device",
+                path=str(args.file),
+                doppler_sign=args.doppler_sign,
+                extra={"device": args.device or "", "params": core.parse_params(args.device_params)},
+            )
         except ValueError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
     if sar_mode:
-        kw = dict(plugins=args.plugin, plugin_dir=args.plugin_dir,
-                  sar=dict(scene=args.sar_scene, file=args.sar_file, spec_a=spec_a, spec_b=spec_b))
+        kw = dict(
+            plugins=args.plugin,
+            plugin_dir=args.plugin_dir,
+            sar=dict(scene=args.sar_scene, file=args.sar_file, spec_a=spec_a, spec_b=spec_b),
+        )
     else:
-        kw = dict(scenario=args.scenario, plugins=args.plugin, spec_a=spec_a, spec_b=spec_b,
-                  n_frames=args.frames, plugin_dir=args.plugin_dir, recording=recording)
+        kw = dict(
+            scenario=args.scenario,
+            plugins=args.plugin,
+            spec_a=spec_a,
+            spec_b=spec_b,
+            n_frames=args.frames,
+            plugin_dir=args.plugin_dir,
+            recording=recording,
+        )
     if args.theme:
         kw["ui_theme"] = args.theme
     if args.screenshot:
-        if not os.environ.get("QT_QPA_PLATFORM") and sys.platform.startswith("linux") \
-                and not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
+        if (
+            not os.environ.get("QT_QPA_PLATFORM")
+            and sys.platform.startswith("linux")
+            and not os.environ.get("DISPLAY")
+            and not os.environ.get("WAYLAND_DISPLAY")
+        ):
             os.environ["QT_QPA_PLATFORM"] = "offscreen"
         # Exit straight after saving only when run as a real command (argv from the shell),
         # never when main() is called from Python (tests, scripts), so the caller survives.

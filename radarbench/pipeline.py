@@ -190,8 +190,14 @@ def noise_correlation(wf, settings, range_window, max_lag: int = 32, invalid_row
     """
     from .simulate import simulate_frame
 
-    key = (repr(wf), str(range_window), str(settings.doppler_window), settings.range_fft_size,
-           settings.doppler_fft_size, max_lag)
+    key = (
+        repr(wf),
+        str(range_window),
+        str(settings.doppler_window),
+        settings.range_fft_size,
+        settings.doppler_fft_size,
+        max_lag,
+    )
     if key in _CORR_CACHE:
         return _CORR_CACHE[key]
     raw = simulate_frame(wf, [], rng=np.random.default_rng(20261213))
@@ -207,16 +213,18 @@ def noise_correlation(wf, settings, range_window, max_lag: int = 32, invalid_row
         if lag >= n_d or not pair.any():
             return 0.0
         a, b = rd[:, pair, :], np.roll(rd, -lag, axis=1)[:, pair, :]
-        r = np.vdot(b.ravel(), a.ravel()) / np.sqrt(np.vdot(a.ravel(), a.ravel()).real
-                                                    * np.vdot(b.ravel(), b.ravel()).real)
+        r = np.vdot(b.ravel(), a.ravel()) / np.sqrt(
+            np.vdot(a.ravel(), a.ravel()).real * np.vdot(b.ravel(), b.ravel()).real
+        )
         return max(0.0, abs(r) ** 2 - 1.0 / a.size)
 
     def corr_range(lag):
         if lag >= n_r:
             return 0.0
         a, b = rd[:, ok, : n_r - lag], rd[:, ok, lag:]
-        r = np.vdot(b.ravel(), a.ravel()) / np.sqrt(np.vdot(a.ravel(), a.ravel()).real
-                                                    * np.vdot(b.ravel(), b.ravel()).real)
+        r = np.vdot(b.ravel(), a.ravel()) / np.sqrt(
+            np.vdot(a.ravel(), a.ravel()).real * np.vdot(b.ravel(), b.ravel()).real
+        )
         return max(0.0, abs(r) ** 2 - 1.0 / a.size)
 
     rho_d = np.array([1.0] + [corr_doppler(l) for l in range(1, max_lag + 1)])
@@ -228,8 +236,7 @@ def noise_correlation(wf, settings, range_window, max_lag: int = 32, invalid_row
 _OS_EFF_CACHE: dict = {}
 
 
-def os_train_efficiency(wf, settings, range_window, guard, train, invalid_rows=None,
-                        min_cells: int = 40000) -> float:
+def os_train_efficiency(wf, settings, range_window, guard, train, invalid_rows=None, min_cells: int = 40000) -> float:
     """N_eff / N for the built-in OS-CFAR, calibrated on this radar's own processed noise.
 
     Why OS needs its own number: :func:`radarbench.cfar.effective_cells` matches the
@@ -250,9 +257,18 @@ def os_train_efficiency(wf, settings, range_window, guard, train, invalid_rows=N
     from .simulate import simulate_frame
 
     s = settings
-    key = (repr(wf), str(range_window), str(s.doppler_window), s.range_fft_size, s.doppler_fft_size,
-           tuple(guard), tuple(train), float(s.pfa), float(s.os_k_frac),
-           None if invalid_rows is None else np.flatnonzero(invalid_rows).tobytes())
+    key = (
+        repr(wf),
+        str(range_window),
+        str(s.doppler_window),
+        s.range_fft_size,
+        s.doppler_fft_size,
+        tuple(guard),
+        tuple(train),
+        float(s.pfa),
+        float(s.os_k_frac),
+        None if invalid_rows is None else np.flatnonzero(invalid_rows).tobytes(),
+    )
     if key in _OS_EFF_CACHE:
         return _OS_EFF_CACHE[key]
     K = wf.n_rx
@@ -266,8 +282,9 @@ def os_train_efficiency(wf, settings, range_window, guard, train, invalid_rows=N
         raw = simulate_frame(wf, [], rng=rng)
         if hasattr(wf, "to_virtual"):
             raw = wf.to_virtual(raw)
-        rd = doppler_process(wf.range_compress(raw, range_window, s.range_fft_size), s.doppler_window,
-                             s.doppler_fft_size or wf.n_pulses)
+        rd = doppler_process(
+            wf.range_compress(raw, range_window, s.range_fft_size), s.doppler_window, s.doppler_fft_size or wf.n_pulses
+        )
         p = noncoherent_power(rd)
         n_d, n_r = p.shape
         ok = np.ones(n_d, bool) if invalid_rows is None else ~np.asarray(invalid_rows, bool)
@@ -286,7 +303,7 @@ def os_train_efficiency(wf, settings, range_window, guard, train, invalid_rows=N
             col_ok &= np.roll(live, -dr)
         col_ok[:orr] = False
         if orr:
-            col_ok[n_r - orr:] = False
+            col_ok[n_r - orr :] = False
         cols = np.flatnonzero(col_ok)
         if rows.size == 0 or cols.size == 0:
             break
@@ -378,8 +395,10 @@ class RadarPipeline:
         if s.chirp_offset not in CHIRP_OFFSETS:
             raise ValueError(f"chirp_offset must be one of {CHIRP_OFFSETS}, got {s.chirp_offset!r}")
         if s.chirp_offset != "keep" and not isinstance(getattr(waveform, "base", waveform), FMCW):
-            raise ValueError(f"chirp_offset={s.chirp_offset!r} needs an FMCW waveform (only there is a constant "
-                             f"offset '0 m'), got {type(waveform).__name__}")
+            raise ValueError(
+                f"chirp_offset={s.chirp_offset!r} needs an FMCW waveform (only there is a constant "
+                f"offset '0 m'), got {type(waveform).__name__}"
+            )
         self.range_window = waveform.default_range_window if s.range_window == "default" else s.range_window
         self.range_axis = waveform.range_axis(s.range_fft_size)
         if s.chirp_offset != "keep":
@@ -421,23 +440,30 @@ class RadarPipeline:
         chirp = getattr(wf, "base", wf)
         n = chirp.n_samples
         n_fft = int(s.range_fft_size or n)
-        cell = n_fft / n                                   # FFT bins per range resolution cell
+        cell = n_fft / n  # FFT bins per range resolution cell
         if int(5 * cell) >= len(self.range_axis):
-            raise ValueError(f"chirp_offset={s.chirp_offset!r}: too few samples per chirp ({n}). It compares echoes near "
-                             "0 m over 5 range bins, which takes about 6 I/Q or 12 real samples; use chirp_offset='keep'")
+            raise ValueError(
+                f"chirp_offset={s.chirp_offset!r}: too few samples per chirp ({n}). It compares echoes near "
+                "0 m over 5 range bins, which takes about 6 I/Q or 12 real samples; use chirp_offset='keep'"
+            )
         left = chirp_offset_noise(self.range_window, n, n_fft)[: len(self.range_axis)]
         self._offset_gain = np.where(left > 0.05, 1 / np.sqrt(np.maximum(left, 0.05)), 1.0)
-        pos = np.arange(0.1, 4.0, 0.02)                    # candidate ranges, in resolution cells
+        pos = np.arange(0.1, 4.0, 0.02)  # candidate ranges, in resolution cells
         bins = np.arange(-int(2 * cell) if chirp.complex_adc else 0, int(5 * cell) + 1)
         tones = np.exp(2j * np.pi * pos[:, None] * np.arange(n) / n)
         if not chirp.complex_adc:
-            tones = np.stack([tones.real, tones.imag])     # a real tone's phase matters: keep both quadratures
+            tones = np.stack([tones.real, tones.imag])  # a real tone's phase matters: keep both quadratures
         # the plain FMCW range FFT: a subclass's own may expect one row per chirp of a whole frame
         g = FMCW.range_compress(chirp, remove_chirp_offset(tones), self.range_window, s.range_fft_size)
         g = (g * self._offset_gain)[..., bins]
-        self._near_zero = {"last": int(2.5 * cell) if n >= 16 else -1, "bins": bins, "cell": cell, "pos": pos,
-                           "tones": g if chirp.complex_adc else None}
-        if not chirp.complex_adc:                          # orthonormal pair per candidate
+        self._near_zero = {
+            "last": int(2.5 * cell) if n >= 16 else -1,
+            "bins": bins,
+            "cell": cell,
+            "pos": pos,
+            "tones": g if chirp.complex_adc else None,
+        }
+        if not chirp.complex_adc:  # orthonormal pair per candidate
             self._near_zero["pairs"] = np.linalg.qr(np.transpose(g, (1, 2, 0)))[0]
 
     def _range_near_zero(self, x) -> float:
@@ -451,7 +477,7 @@ class RadarPipeline:
         else:
             score = np.sum(np.abs(np.einsum("pbq,cb->pcq", np.conj(z["pairs"]), y)) ** 2, axis=(1, 2))
         j = int(np.argmax(score))
-        step = parabolic_offset(*score[j - 1:j + 2]) if 0 < j < len(score) - 1 else 0.0
+        step = parabolic_offset(*score[j - 1 : j + 2]) if 0 < j < len(score) - 1 else 0.0
         return float(z["pos"][j] + step * (z["pos"][1] - z["pos"][0])) * z["cell"]
 
     @staticmethod
@@ -462,15 +488,26 @@ class RadarPipeline:
             return None
         nb = np.asarray(nb, dtype=bool)
         if nb.shape != (n_doppler,):
-            raise ValueError(f"{type(wf).__name__}.invalid_doppler_bins returned shape {nb.shape}, "
-                             f"expected ({n_doppler},)")
+            raise ValueError(
+                f"{type(wf).__name__}.invalid_doppler_bins returned shape {nb.shape}, expected ({n_doppler},)"
+            )
         return nb if nb.any() else None
 
     def _context(self) -> registry.StageContext:
         s = self.settings
-        return registry.StageContext(self.wf, s, self.range_axis, self.velocity_axis, self.wf.n_rx,
-                                     self._notch, None, self.frame_index, tuple(s.cfar_guard),
-                                     tuple(s.cfar_train), invalid_bins=self._invalid)
+        return registry.StageContext(
+            self.wf,
+            s,
+            self.range_axis,
+            self.velocity_axis,
+            self.wf.n_rx,
+            self._notch,
+            None,
+            self.frame_index,
+            tuple(s.cfar_guard),
+            tuple(s.cfar_train),
+            invalid_bins=self._invalid,
+        )
 
     def process(self, raw: np.ndarray) -> FrameResult:
         wf, s = self.wf, self.settings
@@ -488,11 +525,16 @@ class RadarPipeline:
 
         # ---- clutter stage (slow-time filtering of the raw cube) ----
         x = np.asarray(self.clutter_fn(raw, ctx))
-        if x.ndim != 3 or x.shape[0] != raw.shape[0] or x.shape[2] != raw.shape[2] \
-                or not 1 <= x.shape[1] <= raw.shape[1]:
+        if (
+            x.ndim != 3
+            or x.shape[0] != raw.shape[0]
+            or x.shape[2] != raw.shape[2]
+            or not 1 <= x.shape[1] <= raw.shape[1]
+        ):
             raise ValueError(
                 f"clutter stage {registry.stage_name(s.clutter_stage)!r} returned shape {x.shape}; it must keep "
-                f"n_rx={raw.shape[0]} and n_fast={raw.shape[2]} and have 1..{raw.shape[1]} pulses")
+                f"n_rx={raw.shape[0]} and n_fast={raw.shape[2]} and have 1..{raw.shape[1]} pulses"
+            )
 
         self._n_slow = x.shape[1]  # pulses left after the clutter stage (MTI drops some)
         # ---- range compression + Doppler FFT ----
@@ -521,8 +563,10 @@ class RadarPipeline:
             out = self.beamform_fn(rd, ctx)
             rd_det = np.asarray(getattr(out, "cube", out))
             if rd_det.ndim != 3 or rd_det.shape[1:] != rd.shape[1:] or rd_det.shape[0] < 1:
-                raise ValueError(f"beamform stage {registry.stage_name(s.beamform)!r} returned a cube of shape "
-                                 f"{rd_det.shape}; expected (n_out, {rd.shape[1]}, {rd.shape[2]})")
+                raise ValueError(
+                    f"beamform stage {registry.stage_name(s.beamform)!r} returned a cube of shape "
+                    f"{rd_det.shape}; expected (n_out, {rd.shape[1]}, {rd.shape[2]})"
+                )
             ctx.beamform = out
             ctx.n_integrated = rd_det.shape[0]
         power = noncoherent_power(rd_det)
@@ -570,18 +614,32 @@ class RadarPipeline:
             if out is None or isinstance(out, (str, bytes)) or not hasattr(out, "__iter__"):
                 raise ValueError(
                     f"detection_filter {registry.stage_name(s.detection_filter)!r} returned {type(out).__name__}; "
-                    "it must return a list of Detection objects (did you forget `return`?)")
+                    "it must return a list of Detection objects (did you forget `return`?)"
+                )
             dets = list(out)
             if not all(isinstance(d, Detection) for d in dets):
-                raise ValueError(f"detection_filter {registry.stage_name(s.detection_filter)!r} must return "
-                                 "Detection objects only")
+                raise ValueError(
+                    f"detection_filter {registry.stage_name(s.detection_filter)!r} must return Detection objects only"
+                )
         self.frame_index += 1
-        return FrameResult(rd, power, res.threshold, res.noise, mask, dets, self.range_axis,
-                           self.velocity_axis, {"cfar_alpha": res.alpha, "cfar_n_train": res.n_train,
-                                                "notch_bins": self._notch,
-                                                "invalid_bins": self._invalid,
-                                                "notch_refined": refined,
-                                                "beamform": ctx.beamform})
+        return FrameResult(
+            rd,
+            power,
+            res.threshold,
+            res.noise,
+            mask,
+            dets,
+            self.range_axis,
+            self.velocity_axis,
+            {
+                "cfar_alpha": res.alpha,
+                "cfar_n_train": res.n_train,
+                "notch_bins": self._notch,
+                "invalid_bins": self._invalid,
+                "notch_refined": refined,
+                "beamform": ctx.beamform,
+            },
+        )
 
     def _measured_looks(self, cube, power, ctx):
         """``(power, looks)`` for ``cfar_looks="measured"`` / ``"balanced"`` (see :class:`PipelineSettings`).
@@ -637,8 +695,9 @@ class RadarPipeline:
             wf, va = self.wf, self.velocity_axis
             v0 = 0.3 * float(np.max(va))
             m = np.arange(wf.n_pulses)
-            spec = doppler_process(np.exp(1j * 4 * np.pi * v0 * m * wf.pri / wf.wavelength)[None, :, None],
-                                   "rect", len(va))
+            spec = doppler_process(
+                np.exp(1j * 4 * np.pi * v0 * m * wf.pri / wf.wavelength)[None, :, None], "rect", len(va)
+            )
             self._tone_sign = 1.0 if abs(va[int(np.argmax(np.abs(spec[0, :, 0])))] - v0) < abs(v0) else -1.0
         return self._tone_sign
 
@@ -698,8 +757,12 @@ class RadarPipeline:
         the low SNR that is left, and the reported std can be optimistic by ~20 %.
         """
         wf, va = self.wf, self.velocity_axis
-        if (not dets or self.clutter_fn is not registry._BUILTINS["clutter"]["notch"].func
-                or not getattr(wf, "complex_adc", True) or len(va) < 8):
+        if (
+            not dets
+            or self.clutter_fn is not registry._BUILTINS["clutter"]["notch"].func
+            or not getattr(wf, "complex_adc", True)
+            or len(va) < 8
+        ):
             return dets, []
         vres = wf.velocity_resolution
         near = [i for i, d in enumerate(dets) if abs(d.velocity) < 3 * vres]
@@ -726,16 +789,17 @@ class RadarPipeline:
             tones = np.exp(sgn * 1j * 4 * np.pi * cand[:, None] * m[None, :] * wf.pri / wf.wavelength)
             bins = (d.doppler_bin + np.arange(-half, half + 1)) % n_fft
             # (n_cand, n_bins): the notched tones' Doppler spectra, read only at the fitted bins
-            G = _doppler_bins(np.asarray(self.clutter_fn(tones[:, :, None], ctx)), bins, self.settings.doppler_window,
-                             n_fft)[:, :, 0]
+            G = _doppler_bins(
+                np.asarray(self.clutter_fn(tones[:, :, None], ctx)), bins, self.settings.doppler_window, n_fft
+            )[:, :, 0]
             y = rd[:, bins, d.range_bin]  # (n_ch, n_bins)
             norm = np.sum(np.abs(G) ** 2, axis=1)
             ok = norm > 1e-9 * norm.max()  # only exactly v = 0 (fully removed) is undefined
             score = np.where(ok, np.sum(np.abs(np.conj(G) @ y.T) ** 2, axis=1) / np.maximum(norm, 1e-30), -np.inf)
             j = int(np.argmax(score))
             v_hat = float(cand[j])
-            if 0 < j < len(cand) - 1 and np.all(np.isfinite(score[j - 1:j + 2])):
-                v_hat += parabolic_offset(*score[j - 1:j + 2]) * (cand[1] - cand[0])
+            if 0 < j < len(cand) - 1 and np.all(np.isfinite(score[j - 1 : j + 2])):
+                v_hat += parabolic_offset(*score[j - 1 : j + 2]) * (cand[1] - cand[0])
             # Honest uncertainty. Linearise the model around the fit: y_ch = A_ch (g + dv g') + n_ch,
             # g' = dg/dv. The least-squares fit above estimates
             #   dv = sum_ch Re(A_ch^* (P g')^H n_ch) / (sum_ch |A_ch|^2 |P g'|^2),
@@ -754,7 +818,7 @@ class RadarPipeline:
             sigma2 = floor[d.range_bin] / max(1, ctx.n_integrated)  # noise power per cell, per channel
             pdg2 = float(np.vdot(pdg, pdg).real)
             quad = sigma2 / cell_gain * float(np.sum(np.abs(np.conj(h_notch[:, bins]) @ pdg) ** 2))  # (Pg')^H C (Pg')
-            den = 2 * float(np.sum(amp2)) * pdg2 ** 2
+            den = 2 * float(np.sum(amp2)) * pdg2**2
             std = float(np.sqrt(quad / den)) if den > 0 and quad > 0 else float("inf")
             if self.settings.uncertainty_model == "extended":
                 std = with_floor(std, self.settings.velocity_std_floor)
@@ -766,8 +830,13 @@ class RadarPipeline:
             if a in drop:
                 continue
             for b in refined:
-                if b != a and b not in drop and abs(out[b].range_bin - out[a].range_bin) <= 1 \
-                        and abs(out[b].velocity - out[a].velocity) < 0.5 * vres and out[b].power <= out[a].power:
+                if (
+                    b != a
+                    and b not in drop
+                    and abs(out[b].range_bin - out[a].range_bin) <= 1
+                    and abs(out[b].velocity - out[a].velocity) < 0.5 * vres
+                    and out[b].power <= out[a].power
+                ):
                     drop.add(b)
         keep = [k for k in range(len(out)) if k not in drop]
         return [out[k] for k in keep], [keep.index(k) for k in refined if k not in drop]
@@ -795,8 +864,9 @@ class RadarPipeline:
         n_slow = getattr(self, "_n_slow", wf.n_pulses)
         v_std = r_std = None
         if dv and np.isfinite(snr):
-            sb = interpolation_std(s.doppler_window, n_slow, len(self.velocity_axis) * n_slow / wf.n_pulses,
-                                   v_off, k * snr)
+            sb = interpolation_std(
+                s.doppler_window, n_slow, len(self.velocity_axis) * n_slow / wf.n_pulses, v_off, k * snr
+            )
             v_std = float(sb * abs(dv)) if np.isfinite(sb) else None
         if wf.measures_range and dr and np.isfinite(snr):
             q = wf.range_resolution / abs(dr)  # range bins per resolution cell (zero-padding factor)
@@ -819,17 +889,24 @@ class RadarPipeline:
         out = self.cfar_fn(power, ctx)
         if isinstance(out, CFARResult):
             if np.shape(out.mask) != power.shape:
-                raise ValueError(f"cfar stage {name!r} returned a mask of shape {np.shape(out.mask)}, "
-                                 f"expected the power map's shape {power.shape}")
+                raise ValueError(
+                    f"cfar stage {name!r} returned a mask of shape {np.shape(out.mask)}, "
+                    f"expected the power map's shape {power.shape}"
+                )
             thr = np.broadcast_to(np.asarray(out.threshold, dtype=float), power.shape)
             noise = out.noise
-            noise = _noise_from_mask(power, np.asarray(out.mask, bool)) if noise is None else \
-                np.broadcast_to(np.asarray(noise, dtype=float), power.shape)
+            noise = (
+                _noise_from_mask(power, np.asarray(out.mask, bool))
+                if noise is None
+                else np.broadcast_to(np.asarray(noise, dtype=float), power.shape)
+            )
             return CFARResult(np.asarray(out.mask, dtype=bool), thr, noise, out.alpha, out.n_train)
         m = np.asarray(out)
         if m.shape != power.shape:
-            raise ValueError(f"cfar stage {name!r} must return a CFARResult or a bool mask shaped like the "
-                             f"power map {power.shape}; got {type(out).__name__} with shape {m.shape}")
+            raise ValueError(
+                f"cfar stage {name!r} must return a CFARResult or a bool mask shaped like the "
+                f"power map {power.shape}; got {type(out).__name__} with shape {m.shape}"
+            )
         m = m.astype(bool)
         return CFARResult(m, np.full(power.shape, np.nan), _noise_from_mask(power, m), None, None)
 
@@ -878,14 +955,29 @@ class RadarPipeline:
                 try:
                     az, el = (float(a) for a in ang)
                 except (TypeError, ValueError):
-                    raise ValueError(f"angle stage {name!r} must return (az_deg, el_deg) or az_deg; "
-                                     f"got {ang!r}") from None
+                    raise ValueError(
+                        f"angle stage {name!r} must return (az_deg, el_deg) or az_deg; got {ang!r}"
+                    ) from None
             local = float(10 * np.log10(max(power[d, r], 1e-30) / max(noise[d, r], 1e-30)))
             fl = floor[r] if floor[r] > 0 else noise[d, r]
             snr = float(10 * np.log10(max(power[d, r], 1e-30) / max(fl, 1e-30)))
             v_std, r_std, a_std = self._measurement_std(snr, v_off, r_off, az, dv, dr, ctx)
             vel = float(va[d] + v_off * dv)
-            out.append(Detection(float(ra[r] + r_off * dr) - vel * coupling, vel, az, snr,
-                                 float(power[d, r]), r, d, el, local, v_std, r_std, a_std))
+            out.append(
+                Detection(
+                    float(ra[r] + r_off * dr) - vel * coupling,
+                    vel,
+                    az,
+                    snr,
+                    float(power[d, r]),
+                    r,
+                    d,
+                    el,
+                    local,
+                    v_std,
+                    r_std,
+                    a_std,
+                )
+            )
         ctx.cell = None
         return out

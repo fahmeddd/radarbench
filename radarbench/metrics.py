@@ -31,8 +31,10 @@ class MatchResult:
 
 
 def match_detections(
-    detections: Sequence[Detection], truth: Sequence[Target],
-    max_range_error: float = 5.0, max_velocity_error: float = 3.0,
+    detections: Sequence[Detection],
+    truth: Sequence[Target],
+    max_range_error: float = 5.0,
+    max_velocity_error: float = 3.0,
 ) -> list[MatchResult]:
     """Match each truth target to the nearest detection in (range, velocity).
 
@@ -72,13 +74,13 @@ def match_detections(
         used.add(best)
         det = detections[best]
         rerr = det.range - tgt.range if math.isfinite(det.range) else float("nan")
-        results.append(MatchResult(tgt, True, rerr, det.velocity - tgt.velocity,
-                                   det.angle_deg - tgt.angle_deg, det.snr_db))
+        results.append(
+            MatchResult(tgt, True, rerr, det.velocity - tgt.velocity, det.angle_deg - tgt.angle_deg, det.snr_db)
+        )
     return results
 
 
-def match_tracks(tracks: Sequence[Track], truth: Sequence[Target], max_range_error: float = 10.0
-                 ) -> list[MatchResult]:
+def match_tracks(tracks: Sequence[Track], truth: Sequence[Target], max_range_error: float = 10.0) -> list[MatchResult]:
     """Match each truth target to the nearest confirmed track by range."""
     results = []
     for tgt in truth:
@@ -87,8 +89,11 @@ def match_tracks(tracks: Sequence[Track], truth: Sequence[Target], max_range_err
             results.append(MatchResult(tgt, False))
             continue
         tr = min(cand, key=lambda t: abs(t.range - tgt.range))
-        results.append(MatchResult(tgt, True, tr.range - tgt.range, tr.radial_velocity - tgt.velocity,
-                                   tr.angle_deg - tgt.angle_deg))
+        results.append(
+            MatchResult(
+                tgt, True, tr.range - tgt.range, tr.radial_velocity - tgt.velocity, tr.angle_deg - tgt.angle_deg
+            )
+        )
     return results
 
 
@@ -97,8 +102,7 @@ def summarize(errors: Sequence[float]) -> dict:
     e = np.asarray([x for x in errors if not math.isnan(x)], dtype=float)
     if e.size == 0:
         return {"n": 0, "mean": float("nan"), "std": float("nan"), "rms": float("nan")}
-    return {"n": int(e.size), "mean": float(e.mean()), "std": float(e.std()),
-            "rms": float(np.sqrt(np.mean(e**2)))}
+    return {"n": int(e.size), "mean": float(e.mean()), "std": float(e.std()), "rms": float(np.sqrt(np.mean(e**2)))}
 
 
 def report(results_per_frame: Sequence[Sequence[MatchResult]], label: str = "", explain: bool = True) -> str:
@@ -132,8 +136,10 @@ def report(results_per_frame: Sequence[Sequence[MatchResult]], label: str = "", 
         for m in frame:
             by_label.setdefault(m.truth.label or f"target@{m.truth.range:.0f}m", []).append(m)
     lines = [f"{label}".strip()] if label else []
-    lines.append(f"{'target':<14}{'Pd':>6}{'range bias (m)':>16}{'range rms (m)':>15}"
-                 f"{'vel bias (m/s)':>16}{'vel rms (m/s)':>15}{'ang rms (deg)':>15}")
+    lines.append(
+        f"{'target':<14}{'Pd':>6}{'range bias (m)':>16}{'range rms (m)':>15}"
+        f"{'vel bias (m/s)':>16}{'vel rms (m/s)':>15}{'ang rms (deg)':>15}"
+    )
     for name, ms in by_label.items():
         pd = sum(m.matched for m in ms) / len(ms)
         r = summarize([m.range_error for m in ms])
@@ -143,15 +149,20 @@ def report(results_per_frame: Sequence[Sequence[MatchResult]], label: str = "", 
             lines.append(f"{name:<14}{pd:>6.2f}   (never detected)")
             continue
         if r["n"] == 0:  # detected, but the radar has no range (CW)
-            lines.append(f"{name:<14}{pd:>6.2f}{'n/a':>16}{'n/a':>15}"
-                         f"{v['mean']:>16.2f}{v['rms']:>15.2f}{a['rms']:>15.2f}")
+            lines.append(
+                f"{name:<14}{pd:>6.2f}{'n/a':>16}{'n/a':>15}{v['mean']:>16.2f}{v['rms']:>15.2f}{a['rms']:>15.2f}"
+            )
             continue
-        lines.append(f"{name:<14}{pd:>6.2f}{r['mean']:>16.2f}{r['rms']:>15.2f}"
-                     f"{v['mean']:>16.2f}{v['rms']:>15.2f}{a['rms']:>15.2f}")
+        lines.append(
+            f"{name:<14}{pd:>6.2f}{r['mean']:>16.2f}{r['rms']:>15.2f}"
+            f"{v['mean']:>16.2f}{v['rms']:>15.2f}{a['rms']:>15.2f}"
+        )
     if explain:
-        lines.extend([
-            "Pd   = detection rate (fraction of frames in which the target was found)",
-            "bias = mean error (measured minus truth: systematic offset)",
-            "rms  = root-mean-square error (typical error size, including scatter)",
-        ])
+        lines.extend(
+            [
+                "Pd   = detection rate (fraction of frames in which the target was found)",
+                "bias = mean error (measured minus truth: systematic offset)",
+                "rms  = root-mean-square error (typical error size, including scatter)",
+            ]
+        )
     return "\n".join(lines)

@@ -172,7 +172,7 @@ def heights_by_fitted_speed(recs: list, collected: list, chain: str = "radarbenc
 
     If every height had the wrong sign, the fitted vertical speed would have it too and this share would not notice.
     ``vertical_sign`` closes that hole: how often the fitted vertical speed has the sign of the poses' one (where
-    that is above 0.1 m/s). """
+    that is above 0.1 m/s)."""
     t = Table(collected, chain, candidate_quality_db() if chain == "radarbench" else None)
     w = draws(t, n_boot)
     data = [_speeds(r, c, chain) for r, c in zip(recs, collected)]
@@ -215,7 +215,7 @@ def cloud_distances(
     Accuracy: from each point to the nearest lidar return (m). Completeness: from each lidar return to the nearest
     point. Only what both sensors can see counts: 1 to 12 m, within 60 deg of boresight, inside the lidar's vertical
     view. A frame without a point is left out, which flatters a sparse chain, or with ``empty_frames_count`` (round
-    3) scored as 12 m off both ways. """
+    3) scored as 12 m off both ways."""
     from scipy.spatial import cKDTree
 
     rec = Recording(path, rule=rule, alignment=alignment)

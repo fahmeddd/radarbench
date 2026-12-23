@@ -110,9 +110,7 @@ class OxfordRadar(Adapter):
     description = "Oxford Radar RobotCar polar scan PNG (Navtech CTS350-X, range-azimuth power)"
     kind = "rd"
     file_patterns = ("*.png",)
-    vendor_docs = (
-        "https://oxford-robotics-institute.github.io/radar-robotcar-dataset/documentation",
-    )
+    vendor_docs = ("https://oxford-robotics-institute.github.io/radar-robotcar-dataset/documentation",)
     hardware_verified = False
 
     def matches(self, path) -> bool:
@@ -174,9 +172,7 @@ class OxfordRadar(Adapter):
         try:
             from PIL import Image
         except ImportError as e:  # optional dependency, imported lazily
-            raise ImportError(
-                "reading Oxford Radar RobotCar PNG scans needs Pillow: pip install Pillow"
-            ) from e
+            raise ImportError("reading Oxford Radar RobotCar PNG scans needs Pillow: pip install Pillow") from e
 
         with Image.open(path) as image:
             if image.mode != "L":
@@ -187,17 +183,12 @@ class OxfordRadar(Adapter):
             data = np.asarray(image)
         if data.ndim != 2 or data.shape[1] <= METADATA_COLUMNS:
             raise ValueError(
-                f"expected a 2-D image wider than the {METADATA_COLUMNS} metadata "
-                f"columns, got shape {data.shape}"
+                f"expected a 2-D image wider than the {METADATA_COLUMNS} metadata columns, got shape {data.shape}"
             )
 
         # Metadata bytes, little-endian as in the dataset's own parsers.
-        timestamps_us = (
-            np.ascontiguousarray(data[:, :8]).view("<i8").ravel().astype(np.int64)
-        )
-        sweep_counter = (
-            np.ascontiguousarray(data[:, 8:10]).view("<u2").ravel().astype(np.int64)
-        )
+        timestamps_us = np.ascontiguousarray(data[:, :8]).view("<i8").ravel().astype(np.int64)
+        sweep_counter = np.ascontiguousarray(data[:, 8:10]).view("<u2").ravel().astype(np.int64)
         valid = data[:, 10] == 255  # the SDK's rule: anything else was interpolated
 
         azimuth_deg = azimuth_sign * (sweep_counter / encoder_size * 360.0)

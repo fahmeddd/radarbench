@@ -79,18 +79,39 @@ from ..detection import Detection
 from . import Adapter, Frame, register_device
 
 OPS_FC = 24.125e9  # nominal carrier, OPS243 datasheet (24.0-24.25 GHz band)
-DEVICE_CONVENTION = "OPS24x text: + = inbound (toward the sensor), - = outbound; radarbench v = -v_sensor * doppler_sign"
+DEVICE_CONVENTION = (
+    "OPS24x text: + = inbound (toward the sensor), - = outbound; radarbench v = -v_sensor * doppler_sign"
+)
 
 SPEED_UNITS = {  # unit token -> metres per second per unit
-    "mps": 1.0, "m/s": 1.0, "m-per-sec": 1.0, "ms": 1.0,
-    "kmph": 1 / 3.6, "kph": 1 / 3.6, "km/h": 1 / 3.6, "kmh": 1 / 3.6, "km-per-hr": 1 / 3.6,
+    "mps": 1.0,
+    "m/s": 1.0,
+    "m-per-sec": 1.0,
+    "ms": 1.0,
+    "kmph": 1 / 3.6,
+    "kph": 1 / 3.6,
+    "km/h": 1 / 3.6,
+    "kmh": 1 / 3.6,
+    "km-per-hr": 1 / 3.6,
     "mph": 0.44704,
-    "fps": 0.3048, "ft/s": 0.3048, "ft-per-sec": 0.3048,
-    "cmps": 0.01, "cm/s": 0.01, "cm-per-sec": 0.01,
+    "fps": 0.3048,
+    "ft/s": 0.3048,
+    "ft-per-sec": 0.3048,
+    "cmps": 0.01,
+    "cm/s": 0.01,
+    "cm-per-sec": 0.01,
 }
 RANGE_UNITS = {"m": 1.0, "cm": 0.01, "mm": 0.001, "ft": 0.3048, "in": 0.0254, "yd": 0.9144}
-_DIRECTION = {"inbound": 1.0, "+": 1.0, "toward": 1.0, "approaching": 1.0,
-              "outbound": -1.0, "-": -1.0, "away": -1.0, "receding": -1.0}
+_DIRECTION = {
+    "inbound": 1.0,
+    "+": 1.0,
+    "toward": 1.0,
+    "approaching": 1.0,
+    "outbound": -1.0,
+    "-": -1.0,
+    "away": -1.0,
+    "receding": -1.0,
+}
 
 
 def _unit_kind(tok: str):
@@ -119,13 +140,24 @@ def _make_detections(kind, values, mags, doppler_sign, ranges=None):
             vel = -val * doppler_sign
         else:
             rng, vel = val, float("nan")
-        dets.append(Detection(range=rng, velocity=vel, angle_deg=0.0, snr_db=float("nan"), power=mag,
-                              range_bin=-1, doppler_bin=-1))
+        dets.append(
+            Detection(
+                range=rng, velocity=vel, angle_deg=0.0, snr_db=float("nan"), power=mag, range_bin=-1, doppler_bin=-1
+            )
+        )
     return dets
 
 
-def parse_ops_line(line, *, speed_unit: str = "mps", range_unit: str = "m", magnitude: bool = False,
-                   timestamps: bool = False, kind: str = "speed", doppler_sign: int = 1):
+def parse_ops_line(
+    line,
+    *,
+    speed_unit: str = "mps",
+    range_unit: str = "m",
+    magnitude: bool = False,
+    timestamps: bool = False,
+    kind: str = "speed",
+    doppler_sign: int = 1,
+):
     """Parse one OPS24x output line.
 
     Returns ``None`` for blank lines and configuration replies, else a dict::
@@ -179,8 +211,15 @@ def parse_ops_line(line, *, speed_unit: str = "mps", range_unit: str = "m", magn
         h = len(nums) // 2
         mags, nums = nums[:h], nums[h:]
     vals = [v * factor for v in nums]
-    return {"kind": k, "unit": unit, "time": t, "values_si": vals, "magnitudes": mags,
-            "detections": _make_detections(k, vals, mags, doppler_sign), "raw": s}
+    return {
+        "kind": k,
+        "unit": unit,
+        "time": t,
+        "values_si": vals,
+        "magnitudes": mags,
+        "detections": _make_detections(k, vals, mags, doppler_sign),
+        "raw": s,
+    }
 
 
 def _parse_json(s, speed_unit, range_unit, doppler_sign):
@@ -207,8 +246,11 @@ def _parse_json(s, speed_unit, range_unit, doppler_sign):
             if sg is not None:
                 speeds = [abs(v) * sg for v in speeds]
     if ranges:
-        f = RANGE_UNITS.get(unit) if unit in RANGE_UNITS else RANGE_UNITS.get(
-            str(low.get("rangeunit", range_unit)).lower(), 1.0)
+        f = (
+            RANGE_UNITS.get(unit)
+            if unit in RANGE_UNITS
+            else RANGE_UNITS.get(str(low.get("rangeunit", range_unit)).lower(), 1.0)
+        )
         ranges = [v * f for v in ranges]
     if speeds:
         kind = "speed+range" if ranges else "speed"
@@ -217,8 +259,16 @@ def _parse_json(s, speed_unit, range_unit, doppler_sign):
     else:
         kind, vals = "range", ranges
         dets = _make_detections("range", ranges, mags, doppler_sign)
-    return {"kind": kind, "unit": unit, "time": t, "values_si": vals, "magnitudes": mags, "detections": dets,
-            "raw": s, "json": d}
+    return {
+        "kind": kind,
+        "unit": unit,
+        "time": t,
+        "values_si": vals,
+        "magnitudes": mags,
+        "detections": dets,
+        "raw": s,
+        "json": d,
+    }
 
 
 def parse_ops_lines(lines: Iterable, *, clock=None, **kw) -> Iterator[Frame]:
@@ -238,16 +288,24 @@ def parse_ops_lines(lines: Iterable, *, clock=None, **kw) -> Iterator[Frame]:
             t, src = clock(), "host"
         else:
             t, src = float(n), "index"
-        meta = {"frame_number": n, "device_convention": DEVICE_CONVENTION, "report_kind": rep["kind"],
-                "unit": rep["unit"], "values_sensor_si": rep["values_si"], "magnitudes": rep["magnitudes"],
-                "t_source": src, "raw": rep["raw"],
-                "snr_db_is": "none (NaN); magnitude, when printed, is in Detection.power"}
+        meta = {
+            "frame_number": n,
+            "device_convention": DEVICE_CONVENTION,
+            "report_kind": rep["kind"],
+            "unit": rep["unit"],
+            "values_sensor_si": rep["values_si"],
+            "magnitudes": rep["magnitudes"],
+            "t_source": src,
+            "raw": rep["raw"],
+            "snr_db_is": "none (NaN); magnitude, when printed, is in Detection.power",
+        }
         yield Frame(t=float(t), detections=rep["detections"], meta=meta)
         n += 1
 
 
-def stream_serial(port: str, baudrate: int = 57600, timeout: float = 1.0, max_lines: int | None = None,
-                  **kw) -> Iterator[Frame]:
+def stream_serial(
+    port: str, baudrate: int = 57600, timeout: float = 1.0, max_lines: int | None = None, **kw
+) -> Iterator[Frame]:
     """Read Frames live from a sensor on a serial port (needs ``pyserial``, imported here).
 
     The OPS243 datasheet gives 57600 baud as default (9600..115200 selectable);
@@ -290,11 +348,27 @@ class OmniPreSenseOPS(Adapter):
     )
     hardware_verified = False
 
-    def open(self, path, speed_unit: str = "mps", range_unit: str = "m", magnitude: bool = False,
-             timestamps: bool = False, kind: str = "speed", doppler_sign: int = 1, **_):
+    def open(
+        self,
+        path,
+        speed_unit: str = "mps",
+        range_unit: str = "m",
+        magnitude: bool = False,
+        timestamps: bool = False,
+        kind: str = "speed",
+        doppler_sign: int = 1,
+        **_,
+    ):
         with open(Path(path), encoding="ascii", errors="replace") as fh:
-            yield from parse_ops_lines(fh, speed_unit=speed_unit, range_unit=range_unit, magnitude=magnitude,
-                                       timestamps=timestamps, kind=kind, doppler_sign=doppler_sign)
+            yield from parse_ops_lines(
+                fh,
+                speed_unit=speed_unit,
+                range_unit=range_unit,
+                magnitude=magnitude,
+                timestamps=timestamps,
+                kind=kind,
+                doppler_sign=doppler_sign,
+            )
 
 
 def speed_to_doppler_hz(v_mps: float, fc: float = OPS_FC) -> float:

@@ -102,8 +102,11 @@ class PointCloud:
 
     def to_array(self) -> np.ndarray:
         """``(N, 10)`` float array with columns in the order of ``FIELDS``."""
-        return np.column_stack([getattr(self, f).astype(float) for f in _FIELDS]) if len(self) else \
-            np.zeros((0, len(_FIELDS)))
+        return (
+            np.column_stack([getattr(self, f).astype(float) for f in _FIELDS])
+            if len(self)
+            else np.zeros((0, len(_FIELDS)))
+        )
 
     FIELDS = _FIELDS
 
@@ -127,28 +130,42 @@ class PointCloud:
             m = labels == lab
             w = 10 ** (self.snr_db[m] / 10)  # weight centroid by signal power
             c = np.average(self.xyz()[m], axis=0, weights=w)
-            out.append(Cluster(
-                label=int(lab), n_points=int(m.sum()), centroid=c,
-                velocity=float(np.average(self.velocity[m], weights=w)),
-                extent=np.ptp(self.xyz()[m], axis=0), snr_db=float(self.snr_db[m].max()),
-            ))
+            out.append(
+                Cluster(
+                    label=int(lab),
+                    n_points=int(m.sum()),
+                    centroid=c,
+                    velocity=float(np.average(self.velocity[m], weights=w)),
+                    extent=np.ptp(self.xyz()[m], axis=0),
+                    snr_db=float(self.snr_db[m].max()),
+                )
+            )
         return out
 
     # ---- export -----------------------------------------------------------
     def to_csv(self, path: str) -> None:
         """Write a CSV with a header row."""
-        np.savetxt(path, self.to_array(), delimiter=",", header=",".join(_FIELDS), comments="",
-                   fmt="%.6g")
+        np.savetxt(path, self.to_array(), delimiter=",", header=",".join(_FIELDS), comments="", fmt="%.6g")
 
     def to_pcd(self, path: str) -> None:
         """Write an ASCII PCD v0.7 file (PCL / Open3D / ROS), with velocity and SNR as extra fields."""
         cols = ("x", "y", "z", "velocity", "snr_db", "frame")
         n = len(self)
-        header = "\n".join([
-            "# .PCD v0.7 - written by radarbench", "VERSION 0.7", "FIELDS " + " ".join(cols),
-            "SIZE 4 4 4 4 4 4", "TYPE F F F F F F", "COUNT 1 1 1 1 1 1", f"WIDTH {n}", "HEIGHT 1",
-            "VIEWPOINT 0 0 0 1 0 0 0", f"POINTS {n}", "DATA ascii",
-        ])
+        header = "\n".join(
+            [
+                "# .PCD v0.7 - written by radarbench",
+                "VERSION 0.7",
+                "FIELDS " + " ".join(cols),
+                "SIZE 4 4 4 4 4 4",
+                "TYPE F F F F F F",
+                "COUNT 1 1 1 1 1 1",
+                f"WIDTH {n}",
+                "HEIGHT 1",
+                "VIEWPOINT 0 0 0 1 0 0 0",
+                f"POINTS {n}",
+                "DATA ascii",
+            ]
+        )
         data = np.column_stack([getattr(self, c).astype(float) for c in cols]) if n else np.zeros((0, 6))
         with open(path, "w") as fh:
             fh.write(header + "\n")
@@ -202,7 +219,7 @@ def dbscan(points: np.ndarray, eps: float, min_samples: int = 2) -> np.ndarray:
     eps2 = eps * eps
     neighbours = []
     for i in range(0, n, 512):
-        d2 = ((pts[i:i + 512, None, :] - pts[None, :, :]) ** 2).sum(-1)
+        d2 = ((pts[i : i + 512, None, :] - pts[None, :, :]) ** 2).sum(-1)
         neighbours.extend(np.flatnonzero(row <= eps2) for row in d2)
     core = np.array([len(nb) >= min_samples for nb in neighbours])
     cid = 0

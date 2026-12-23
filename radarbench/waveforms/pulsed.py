@@ -249,8 +249,13 @@ class NLFMPulse(Pulse):
 
 
 _BARKER = {
-    2: [1, -1], 3: [1, 1, -1], 4: [1, 1, -1, 1], 5: [1, 1, 1, -1, 1], 7: [1, 1, 1, -1, -1, 1, -1],
-    11: [1, 1, 1, -1, -1, -1, 1, -1, -1, 1, -1], 13: [1, 1, 1, 1, 1, -1, -1, 1, 1, -1, 1, -1, 1],
+    2: [1, -1],
+    3: [1, 1, -1],
+    4: [1, 1, -1, 1],
+    5: [1, 1, 1, -1, 1],
+    7: [1, 1, 1, -1, -1, 1, -1],
+    11: [1, 1, 1, -1, -1, -1, 1, -1, -1, 1, -1],
+    13: [1, 1, 1, 1, 1, -1, -1, 1, 1, -1, 1, -1, 1],
 }
 
 
@@ -309,8 +314,7 @@ class Pulsed(Waveform):
         if self.pulse.width >= self.pri:
             raise ValueError("pulse is longer than the PRI")
         if self.sample_rate < self.pulse.bandwidth * 0.999:
-            warnings.warn("sample_rate is below the pulse bandwidth: the pulse will be undersampled",
-                          stacklevel=2)
+            warnings.warn("sample_rate is below the pulse bandwidth: the pulse will be undersampled", stacklevel=2)
 
     @property
     def default_range_window(self):
@@ -362,7 +366,7 @@ class Pulsed(Waveform):
                 continue
             shift = off[ok] + pad
             y = np.fft.ifft(spec[None, :] * np.exp(-2j * np.pi * f[None, :] * shift[:, None]), axis=1)
-            out[ok] += y[:, pad: pad + n]
+            out[ok] += y[:, pad : pad + n]
         return out * np.exp(-2j * np.pi * self.fc * tau)
 
     def receive_mask(self):
@@ -422,10 +426,11 @@ class Pulsed(Waveform):
         return len(ref) / window_loss(get_window(window, len(ref)))
 
     def _summary_rows(self):
-        return [("Pulse", type(self.pulse).__name__),
-                ("Pulse width", f"{self.pulse.width * 1e6:.3f} us"),
-                ("Pulse bandwidth", f"{self.pulse.bandwidth / 1e6:.2f} MHz"),
-                ("PRF", f"{self.prf / 1e3:.2f} kHz"),
-                ("Duty cycle", f"{self.duty_cycle * 100:.2f} %"),
-                ("Compression gain", f"{10 * np.log10(self.compression_gain()):.1f} dB")]
-
+        return [
+            ("Pulse", type(self.pulse).__name__),
+            ("Pulse width", f"{self.pulse.width * 1e6:.3f} us"),
+            ("Pulse bandwidth", f"{self.pulse.bandwidth / 1e6:.2f} MHz"),
+            ("PRF", f"{self.prf / 1e3:.2f} kHz"),
+            ("Duty cycle", f"{self.duty_cycle * 100:.2f} %"),
+            ("Compression gain", f"{10 * np.log10(self.compression_gain()):.1f} dB"),
+        ]

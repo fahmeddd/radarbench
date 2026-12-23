@@ -61,8 +61,7 @@ STAGE_HELP = {
         "The chance that a cell holding only noise is (wrongly) called a target. A range-Doppler map "
         "has tens of thousands of cells, so Pfa = 1e-6 means roughly one false alarm every few dozen "
         "frames. Larger Pfa (e.g. 1e-4) lowers the threshold: weaker targets are found but more false "
-        "alarms appear. Enter as e.g. 1e-6.\n"
-        + CFAR_CLAIM_NOTE
+        "alarms appear. Enter as e.g. 1e-6.\n" + CFAR_CLAIM_NOTE
     ),
     "guard": (
         "Guard cells (velocity, range) on each side of the cell under test.\n\n"
@@ -103,8 +102,7 @@ STAGE_HELP = {
         "reflectors leak, phase noise draws stripes). CFAR's training ring then mixes quiet and loud "
         "columns and runs hot. Equalise divides each range column by its own noise level first (and "
         "raises the factor alpha a little for the error of that estimate). Simulated noise is already flat, "
-        "so here it mostly costs a little sensitivity.\n"
-        + CFAR_CLAIM_NOTE
+        "so here it mostly costs a little sensitivity.\n" + CFAR_CLAIM_NOTE
     ),
     "looks": (
         "CFAR looks - how many independent 'looks' the noise in each range column really has.\n\n"
@@ -122,8 +120,7 @@ STAGE_HELP = {
         "Balance neighbours - with looks=balanced, also balance this many range columns on each side.\n\n"
         "The range window spreads anything in one range bin over its main lobe (Hann: the bin and two on each "
         "side), so one channel's extra noise leaks next door, too weakly to be flagged. 2 matches a Hann window. "
-        "0 = only the flagged columns (default).\n"
-        + CFAR_CLAIM_NOTE
+        "0 = only the flagged columns (default).\n" + CFAR_CLAIM_NOTE
     ),
     "uncertainty": (
         "Detection error bars - how far off each detection's range, Doppler and angle may be.\n\n"
@@ -139,8 +136,7 @@ STAGE_HELP = {
         "which also looks like 'fewer looks' and would raise the threshold right where a target is. The gate "
         "keeps K in a flagged column when no channel holds more than this fraction of its strongest noise "
         "direction (a coherent echo is spread over all channels; extra receiver noise sits on one). "
-        "off = no gate (default); 0.5 is a typical value.\n"
-        + CFAR_CLAIM_NOTE
+        "off = no gate (default); 0.5 is a typical value.\n" + CFAR_CLAIM_NOTE
     ),
     "os_k": (
         "OS-CFAR rank (fraction).\n\n"
@@ -165,48 +161,66 @@ TRACKER_FILTER_NOTE = (
 )
 
 SAR_HELP_UI = {
-    "method": ("Image former - how the echoes from all rail positions are combined into one picture.\n\n"
-               "For a point at (x, y) the distance from rail position x_p is sqrt((x - x_p)^2 + y^2); its echo "
-               "phase there is -4*pi*distance/wavelength. Adding every position's echo after undoing that phase "
-               "makes the point add up in phase only at its own pixel.\n"
-               "- backprojection: does exactly that, pixel by pixel; exact for any rail shape, slower.\n"
-               "- omega_k: the same physics done with FFTs (range migration + Stolt interpolation); fast, "
-               "assumes a straight, evenly spaced rail.\nPlugins of kind 'sar_image' appear here too."),
-    "window": ("Range window - taper on each echo before the range FFT.\n\n"
-               "No taper (rect) gives the sharpest peak (resolution c / 2B) but sidelobes only 13 dB down, so a "
-               "bright reflector can hide a faint one beside it. Hann pushes sidelobes to about -31 dB at the cost "
-               "of a peak about 1.6x wider. It acts along RANGE only: compare range_res_m and the range cut. (The "
-               "table's pslr_db is the worse of range and cross-range, and cross-range sidelobes are not tapered.)"),
-    "aperture": ("Aperture window - taper across the rail positions (cross-range).\n\n"
-                 "The rail acts like one long antenna; cutting it off sharply at both ends gives cross-range "
-                 "sidelobes only 13 dB below a bright reflector. A Hann taper weights the ends down: sidelobes drop "
-                 "to about -31 dB, but the peak becomes about 1.6x wider, so two reflectors close together in "
-                 "cross-range can merge into one. rect = no taper."),
-    "upsample": ("Upsample - zero-padding factor of the range FFT.\n\n"
-                 "Each pixel needs the echo at its exact distance, which usually falls between range bins. "
-                 "Padding the FFT gives a finer grid to interpolate on (sharper, more accurate image) at the cost "
-                 "of time. It does not improve true resolution, which is set by the bandwidth."),
-    "autofocus": ("Autofocus - estimate and remove phase errors from imperfect rail positions.\n\n"
-                  "If the radar's true position differs from the assumed one by a fraction of a wavelength, the "
-                  "phases no longer line up and the image blurs. Autofocus measures that residual phase from "
-                  "bright points in the image and corrects it."),
+    "method": (
+        "Image former - how the echoes from all rail positions are combined into one picture.\n\n"
+        "For a point at (x, y) the distance from rail position x_p is sqrt((x - x_p)^2 + y^2); its echo "
+        "phase there is -4*pi*distance/wavelength. Adding every position's echo after undoing that phase "
+        "makes the point add up in phase only at its own pixel.\n"
+        "- backprojection: does exactly that, pixel by pixel; exact for any rail shape, slower.\n"
+        "- omega_k: the same physics done with FFTs (range migration + Stolt interpolation); fast, "
+        "assumes a straight, evenly spaced rail.\nPlugins of kind 'sar_image' appear here too."
+    ),
+    "window": (
+        "Range window - taper on each echo before the range FFT.\n\n"
+        "No taper (rect) gives the sharpest peak (resolution c / 2B) but sidelobes only 13 dB down, so a "
+        "bright reflector can hide a faint one beside it. Hann pushes sidelobes to about -31 dB at the cost "
+        "of a peak about 1.6x wider. It acts along RANGE only: compare range_res_m and the range cut. (The "
+        "table's pslr_db is the worse of range and cross-range, and cross-range sidelobes are not tapered.)"
+    ),
+    "aperture": (
+        "Aperture window - taper across the rail positions (cross-range).\n\n"
+        "The rail acts like one long antenna; cutting it off sharply at both ends gives cross-range "
+        "sidelobes only 13 dB below a bright reflector. A Hann taper weights the ends down: sidelobes drop "
+        "to about -31 dB, but the peak becomes about 1.6x wider, so two reflectors close together in "
+        "cross-range can merge into one. rect = no taper."
+    ),
+    "upsample": (
+        "Upsample - zero-padding factor of the range FFT.\n\n"
+        "Each pixel needs the echo at its exact distance, which usually falls between range bins. "
+        "Padding the FFT gives a finer grid to interpolate on (sharper, more accurate image) at the cost "
+        "of time. It does not improve true resolution, which is set by the bandwidth."
+    ),
+    "autofocus": (
+        "Autofocus - estimate and remove phase errors from imperfect rail positions.\n\n"
+        "If the radar's true position differs from the assumed one by a fraction of a wavelength, the "
+        "phases no longer line up and the image blurs. Autofocus measures that residual phase from "
+        "bright points in the image and corrects it."
+    ),
 }
 
 # One entry per taper name in core.WINDOWS. Numbers measured on radarbench.processing.get_window
 # (256 points): highest sidelobe relative to the peak, and -3 dB peak width relative to rect.
 WINDOW_HELP = {
     "default": "default: the waveform's own usual taper - Hann for FMCW chirps, rect (none) for pulsed radars.",
-    "rect": ("rect: no taper at all. Sharpest peak (narrowest -3 dB width), but the highest sidelobe is only "
-             "13 dB below the peak, so a strong echo can hide a weak one a few bins away."),
+    "rect": (
+        "rect: no taper at all. Sharpest peak (narrowest -3 dB width), but the highest sidelobe is only "
+        "13 dB below the peak, so a strong echo can hide a weak one a few bins away."
+    ),
     "hann": "hann: sidelobes about 31 dB down; the peak is about 1.6x wider than with rect.",
-    "hamming": ("hamming: nearest sidelobe about 43 dB down, peak about 1.45x wider than rect; the far sidelobes "
-                "fall off more slowly than Hann's."),
+    "hamming": (
+        "hamming: nearest sidelobe about 43 dB down, peak about 1.45x wider than rect; the far sidelobes "
+        "fall off more slowly than Hann's."
+    ),
     "blackman": "blackman: sidelobes about 58 dB down, but the peak is about 1.8x wider than rect.",
-    "blackmanharris": ("blackmanharris: 4-term window, highest sidelobe about 92 dB down; the peak is about 2.0 bins "
-                       "wide. Use when a weak target sits next to a very strong one."),
+    "blackmanharris": (
+        "blackmanharris: 4-term window, highest sidelobe about 92 dB down; the peak is about 2.0 bins "
+        "wide. Use when a weak target sits next to a very strong one."
+    ),
     "nuttall": "nuttall: 4-term window, highest sidelobe about 98 dB down; the peak is about 2.0 bins wide.",
-    "taylor": ("taylor: sidelobes held near 35 dB down (nbar 4) with only about 1.3x peak widening - a good "
-               "compromise, popular in radar."),
+    "taylor": (
+        "taylor: sidelobes held near 35 dB down (nbar 4) with only about 1.3x peak widening - a good "
+        "compromise, popular in radar."
+    ),
     "chebyshev": "chebyshev: every sidelobe exactly 60 dB down (equal ripple); the peak is about 1.6x wider than rect.",
     "kaiser": "kaiser (beta 8.6): sidelobes about 63 dB down; the peak is about 1.8x wider than rect.",
 }

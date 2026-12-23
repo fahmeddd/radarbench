@@ -205,9 +205,13 @@ def _radar_jacobian(px: float, py: float, vx: float, vy: float, n: int):
     vr = (px * vx + py * vy) / r
     a, b = px / r, py / r
     pad = [0.0] * (n - 4)
-    h = np.array([[a, b, 0.0, 0.0, *pad],
-                  [py / r**2, -px / r**2, 0.0, 0.0, *pad],
-                  [(vx - vr * px / r) / r, (vy - vr * py / r) / r, a, b, *pad]])
+    h = np.array(
+        [
+            [a, b, 0.0, 0.0, *pad],
+            [py / r**2, -px / r**2, 0.0, 0.0, *pad],
+            [(vx - vr * px / r) / r, (vy - vr * py / r) / r, a, b, *pad],
+        ]
+    )
     return r, vr, h
 
 
@@ -277,8 +281,7 @@ def _ct_terms(w: float, t: float):
     """sin(wt)/w, (1-cos wt)/w and their derivatives in w (series near w = 0)."""
     u = w * t
     if abs(u) < 1e-4:
-        return (t * (1 - u * u / 6), w * t * t / 2 * (1 - u * u / 12),
-                -w * t**3 / 3, t * t / 2 - u * u * t * t / 8)
+        return (t * (1 - u * u / 6), w * t * t / 2 * (1 - u * u / 12), -w * t**3 / 3, t * t / 2 - u * u * t * t / 8)
     s, c = math.sin(u), math.cos(u)
     return s / w, (1 - c) / w, (t * c * w - s) / w**2, (t * s * w - (1 - c)) / w**2
 
@@ -309,13 +312,15 @@ class ConstantTurn(MotionModel):
         sw, cw, dsw, dcw = _ct_terms(w, dt)
         s, c = math.sin(w * dt), math.cos(w * dt)
         xn = np.array([px + sw * vx - cw * vy, py + cw * vx + sw * vy, c * vx - s * vy, s * vx + c * vy, w])
-        f = np.array([
-            [1, 0, sw, -cw, dsw * vx - dcw * vy],
-            [0, 1, cw, sw, dcw * vx + dsw * vy],
-            [0, 0, c, -s, -dt * s * vx - dt * c * vy],
-            [0, 0, s, c, dt * c * vx - dt * s * vy],
-            [0, 0, 0, 0, 1.0],
-        ])
+        f = np.array(
+            [
+                [1, 0, sw, -cw, dsw * vx - dcw * vy],
+                [0, 1, cw, sw, dcw * vx + dsw * vy],
+                [0, 0, c, -s, -dt * s * vx - dt * c * vy],
+                [0, 0, s, c, dt * c * vx - dt * s * vy],
+                [0, 0, 0, 0, 1.0],
+            ]
+        )
         q = np.zeros((5, 5))
         q1 = _cv_q(dt, self.sigma_a)
         q[np.ix_([0, 2], [0, 2])] = q1
@@ -357,7 +362,7 @@ class IMM:
         self.transition = np.asarray(transition, float)
         if self.transition.shape != (n, n) or not np.allclose(self.transition.sum(axis=1), 1):
             raise ValueError("transition must be n x n with rows summing to 1 (they are probabilities)")
-        self.initial_probs = (np.full(n, 1.0 / n) if initial_probs is None else np.asarray(initial_probs, float))
+        self.initial_probs = np.full(n, 1.0 / n) if initial_probs is None else np.asarray(initial_probs, float)
 
     @property
     def uses_turn_rate(self) -> bool:
@@ -716,21 +721,50 @@ class Tracker:
         off by default. That section's coverage score cannot see the loss above.
     """
 
-    def __init__(self, sigma_a: float = 3.0, range_std: float = 1.0, angle_std_deg: float = 1.5,
-                 velocity_std: float = 0.3, gate: float = 11.34, confirm_hits: int = 3,
-                 max_misses: int = 3, cross_velocity_std: float = 15.0, *, confirm_window: int | None = 5,
-                 tentative_max_misses: int = 2, association: str = "gnn", motion="cv",
-                 turn_rate_std: float = 0.2, pd: float = 0.9, clutter_density: float = 1e-3,
-                 birth_density: float | None = None, use_angle: bool = True, jpda_max_hypotheses: int = 20000,
-                 keep_deleted: int = 1000, birth_exclusion_probability: float = 0.9999,
-                 second_order: bool = True, iterations: int = 10, frame: str = "radar", platform=None,
-                 ego_estimator: dict | None = None, target_height: float = 0.0,
-                 range_rate_check: float | None = None, range_rate_span: float = 0.4,
-                 merge_range: float | None = None, merge_velocity: float = 0.5, merge_frames: int = 5,
-                 sidelobe_db: float | None = None, sidelobe_velocity: float = 0.5,
-                 confirmed_first: bool = False, report_misses: int | None = None, iteration_guard: bool = True,
-                 confirm_score: float | None = None, delete_score: float | None = None,
-                 part_range: float | None = None, part_db: float = 6.0):
+    def __init__(
+        self,
+        sigma_a: float = 3.0,
+        range_std: float = 1.0,
+        angle_std_deg: float = 1.5,
+        velocity_std: float = 0.3,
+        gate: float = 11.34,
+        confirm_hits: int = 3,
+        max_misses: int = 3,
+        cross_velocity_std: float = 15.0,
+        *,
+        confirm_window: int | None = 5,
+        tentative_max_misses: int = 2,
+        association: str = "gnn",
+        motion="cv",
+        turn_rate_std: float = 0.2,
+        pd: float = 0.9,
+        clutter_density: float = 1e-3,
+        birth_density: float | None = None,
+        use_angle: bool = True,
+        jpda_max_hypotheses: int = 20000,
+        keep_deleted: int = 1000,
+        birth_exclusion_probability: float = 0.9999,
+        second_order: bool = True,
+        iterations: int = 10,
+        frame: str = "radar",
+        platform=None,
+        ego_estimator: dict | None = None,
+        target_height: float = 0.0,
+        range_rate_check: float | None = None,
+        range_rate_span: float = 0.4,
+        merge_range: float | None = None,
+        merge_velocity: float = 0.5,
+        merge_frames: int = 5,
+        sidelobe_db: float | None = None,
+        sidelobe_velocity: float = 0.5,
+        confirmed_first: bool = False,
+        report_misses: int | None = None,
+        iteration_guard: bool = True,
+        confirm_score: float | None = None,
+        delete_score: float | None = None,
+        part_range: float | None = None,
+        part_db: float = 6.0,
+    ):
         self.sigma_a = sigma_a
         self.range_std, self.angle_std, self.velocity_std = range_std, math.radians(angle_std_deg), velocity_std
         self.R = np.diag([range_std**2, self.angle_std**2, velocity_std**2])
@@ -754,9 +788,11 @@ class Tracker:
         self.clutter_density = clutter_density
         self.birth_density = clutter_density if birth_density is None else birth_density
         if delete_score is not None and math.log(self.birth_density / clutter_density) < delete_score:
-            raise ValueError("every new track would be deleted at birth: its starting score "
-                             "ln(birth_density / clutter_density) is below delete_score; raise birth_density or "
-                             "lower delete_score")
+            raise ValueError(
+                "every new track would be deleted at birth: its starting score "
+                "ln(birth_density / clutter_density) is below delete_score; raise birth_density or "
+                "lower delete_score"
+            )
         self.use_angle = use_angle
         self.jpda_max_hypotheses = jpda_max_hypotheses
         self.birth_exclusion_probability = birth_exclusion_probability
@@ -804,13 +840,19 @@ class Tracker:
         if motion == "imm":
             return IMM([ConstantVelocity(self.sigma_a), ConstantTurn(self.sigma_a, self.turn_rate_std)])
         if motion == "adaptive":
-            return IMM([ConstantVelocity(self.sigma_a / 30), ConstantVelocity(self.sigma_a),
-                        ConstantTurn(self.sigma_a / 3, self.turn_rate_std)])
+            return IMM(
+                [
+                    ConstantVelocity(self.sigma_a / 30),
+                    ConstantVelocity(self.sigma_a),
+                    ConstantTurn(self.sigma_a / 3, self.turn_rate_std),
+                ]
+            )
         raise ValueError("motion must be 'cv', 'ct', 'imm', 'adaptive', a MotionModel or an IMM")
 
     @staticmethod
-    def clutter_density_from(false_alarms_per_frame: float, max_range: float, fov_deg: float,
-                             max_velocity: float) -> float:
+    def clutter_density_from(
+        false_alarms_per_frame: float, max_range: float, fov_deg: float, max_velocity: float
+    ) -> float:
         """Clutter density for false alarms spread evenly over ranges 0..max_range,
         azimuths +-fov_deg/2 and velocities +-max_velocity (per m x rad x m/s)."""
         return false_alarms_per_frame / (max_range * math.radians(fov_deg) * 2 * max_velocity)
@@ -1110,6 +1152,7 @@ class Tracker:
                 y[ia] = _wrap(y[ia])
             dx = xx - x
             return float(dx @ p_inv @ dx + y @ r_inv @ y)
+
         return cost
 
     @staticmethod
@@ -1164,8 +1207,7 @@ class Tracker:
                 tr._xs[j] = x + k @ yc
                 pc = p - k @ s @ k.T
                 tr._ps[j] = beta0 * p + (1 - beta0) * pc + k @ spread @ k.T
-                lik[j] = (1 - pdpg) + self.pd / self.clutter_density * sum(
-                    _gauss(float(y @ s_inv @ y), s) for y in ys)
+                lik[j] = (1 - pdpg) + self.pd / self.clutter_density * sum(_gauss(float(y @ s_inv @ y), s) for y in ys)
             tr._ps[j] = 0.5 * (tr._ps[j] + tr._ps[j].T)
         if n > 1:
             mu = tr.model_probs * lik
@@ -1201,17 +1243,27 @@ class Tracker:
             xs, ps, mu = [np.array([det.range, v])], [np.diag([self.range_std**2, rv])], np.ones(1)
         else:
             xs, ps, mu = [np.array([v])], [np.array([[rv]])], np.ones(1)
-        tr = Track(self._next_id, np.full(4, np.nan), np.full((4, 4), np.nan), kind=kind, born=t,
-                   score=math.log(self.birth_density / self._clutter_at(det)), model_probs=mu,
-                   window=[True])
+        tr = Track(
+            self._next_id,
+            np.full(4, np.nan),
+            np.full((4, 4), np.nan),
+            kind=kind,
+            born=t,
+            score=math.log(self.birth_density / self._clutter_at(det)),
+            model_probs=mu,
+            window=[True],
+        )
         if kind == "xy" and self._ego is not None:
             tr.frame, tr.ego = "world", self._ego
         tr._xs, tr._ps = xs, ps
         self._combine(tr)
         self._record(tr, det, t)
-        if (self.confirm_hits <= 1 and self._range_rate_ok(tr)
-                and (self.confirm_score is None or tr.score >= self.confirm_score)
-                and not any(o.confirmed and self._weak_part_of(o, tr) for o in self.tracks)):
+        if (
+            self.confirm_hits <= 1
+            and self._range_rate_ok(tr)
+            and (self.confirm_score is None or tr.score >= self.confirm_score)
+            and not any(o.confirmed and self._weak_part_of(o, tr) for o in self.tracks)
+        ):
             self._confirm(tr, t)
         self._next_id += 1
         return tr
@@ -1255,8 +1307,9 @@ class Tracker:
                 new = EgoState(est.velocity, None, None, est.cov, t)
             elif prev is not None:  # hold the last velocity, uncertainty grows like the targets'
                 grow = (self.sigma_a * dt) ** 2 * np.diag([1.0, 1.0, 0.0])
-                new = EgoState(prev.velocity_body, None, None,
-                               (prev.cov_body if prev.cov_body is not None else 0) + grow, t)
+                new = EgoState(
+                    prev.velocity_body, None, None, (prev.cov_body if prev.cov_body is not None else 0) + grow, t
+                )
             else:
                 new = EgoState(np.zeros(3), None, None, np.diag([100.0, 100.0, 0.0]), t)
         else:
@@ -1303,11 +1356,15 @@ class Tracker:
             import warnings
 
             self._turn_warned = True
-            warnings.warn(f"Tracker(frame='world'): parked objects appear to circle the radar at "
-                          f"{math.degrees(med):.1f} deg/s, so the radar is probably turning, but no attitude was "
-                          "given: the world frame turns with the radar and ground velocities come out rotated. "
-                          "Pass a Platform, or an EgoState with the heading (e.g. from a yaw-rate gyro), when the "
-                          "radar turns.", RuntimeWarning, stacklevel=3)
+            warnings.warn(
+                f"Tracker(frame='world'): parked objects appear to circle the radar at "
+                f"{math.degrees(med):.1f} deg/s, so the radar is probably turning, but no attitude was "
+                "given: the world frame turns with the radar and ground velocities come out rotated. "
+                "Pass a Platform, or an EgoState with the heading (e.g. from a yaw-rate gyro), when the "
+                "radar turns.",
+                RuntimeWarning,
+                stacklevel=3,
+            )
 
     def _record(self, tr: Track, det: Detection, t: float) -> None:
         """Keep the raw range and Doppler of a hit, for the range-rate test (tentative tracks only), and
@@ -1435,12 +1492,15 @@ class Tracker:
         conf = sorted((tr for tr in self.tracks if tr.confirmed), key=lambda tr: (tr.born, tr.id))
         seen, pairs, gone = {}, [], set()
         for i, a in enumerate(conf):
-            for b in conf[i + 1:]:
+            for b in conf[i + 1 :]:
                 if a.id in gone or b.id in gone:
                     continue
                 key = (a.id, b.id)
-                if ((self.merge_range is not None and self._together_with(a, b))
-                        or self._weak_part_of(a, b) or self._weak_part_of(b, a)):
+                if (
+                    (self.merge_range is not None and self._together_with(a, b))
+                    or self._weak_part_of(a, b)
+                    or self._weak_part_of(b, a)
+                ):
                     seen[key] = self._together.get(key, 0) + 1
                     if seen[key] >= self.merge_frames:
                         keep, drop = (a, b) if self._stronger(a, b) else (b, a)
@@ -1455,7 +1515,7 @@ class Tracker:
         return self.clutter_density
 
     def _met_m_of_n(self, tr: Track) -> bool:
-        return sum(tr.window[:self.confirm_window]) >= self.confirm_hits
+        return sum(tr.window[: self.confirm_window]) >= self.confirm_hits
 
     def _evidence_enough(self, tr: Track) -> bool:
         """Has a tentative track shown enough to be reported (before the range-rate and part-of tests)?"""
@@ -1472,8 +1532,9 @@ class Tracker:
             # moves with to end): it has shown it persists, so it ends like a confirmed track
             return tr.misses > self.max_misses
         left = max(self.confirm_window - len(tr.window), 0)
-        return (tr.misses >= self.tentative_max_misses
-                or sum(tr.window[:self.confirm_window]) + left < self.confirm_hits)
+        return (
+            tr.misses >= self.tentative_max_misses or sum(tr.window[: self.confirm_window]) + left < self.confirm_hits
+        )
 
     def _confirm(self, tr: Track, t: float) -> None:
         tr.confirmed, tr.status, tr.confirmed_at = True, "confirmed", t
@@ -1554,14 +1615,16 @@ class Tracker:
     def _assign_by_priority(self, gated, n_d) -> list[tuple[int, int]]:
         """Confirmed tracks are assigned first; the other tracks share the detections left over."""
         pairs = []
-        for group in ([ti for ti, tr in enumerate(self.tracks) if tr.confirmed],
-                      [ti for ti, tr in enumerate(self.tracks) if not tr.confirmed]):
+        for group in (
+            [ti for ti, tr in enumerate(self.tracks) if tr.confirmed],
+            [ti for ti, tr in enumerate(self.tracks) if not tr.confirmed],
+        ):
             taken = {di for _, di in pairs}
             pos = {ti: a for a, ti in enumerate(group)}
             sub = {(pos[ti], di): v for (ti, di), v in gated.items() if ti in pos and di not in taken}
             if not sub:
                 continue
-            got = (self._assign_gnn(sub, len(group), n_d) if self.association == "gnn" else self._assign_nn(sub))
+            got = self._assign_gnn(sub, len(group), n_d) if self.association == "gnn" else self._assign_nn(sub)
             pairs += [(group[a], di) for a, di in got]
         return pairs
 
@@ -1706,8 +1769,11 @@ class Tracker:
             if self.confirmed_first:
                 pairs = self._assign_by_priority(gated, len(dets))
             else:
-                pairs = (self._assign_gnn(gated, len(self.tracks), len(dets)) if self.association == "gnn"
-                         else self._assign_nn(gated))
+                pairs = (
+                    self._assign_gnn(gated, len(self.tracks), len(dets))
+                    if self.association == "gnn"
+                    else self._assign_nn(gated)
+                )
             hits = set()
             for ti, di in pairs:
                 tr = self.tracks[ti]
@@ -1754,7 +1820,7 @@ class Tracker:
         pending = getattr(self, "_pending_removal", set())
         for tr in self.tracks:
             if tr.id in pending:  # already recorded in deleted_tracks by _remove
-                keep.append(tr)   # (dropped with the other merged tracks below)
+                keep.append(tr)  # (dropped with the other merged tracks below)
                 continue
             dead = tr.misses > self.max_misses if tr.confirmed else self._tentative_dead(tr)
             if dead:
@@ -1916,8 +1982,11 @@ def ospa(estimates, truths, c: float = 10.0, p: float = 2.0) -> dict:
         d = np.minimum(_cdist(x, y), c) ** p
         loc = sum(d[i, j] for i, j in _opt_assign(d))
     card = c**p * (n - m)
-    return {"ospa": float(((loc + card) / n) ** (1 / p)), "localisation": float((loc / n) ** (1 / p)),
-            "cardinality": float((card / n) ** (1 / p))}
+    return {
+        "ospa": float(((loc + card) / n) ** (1 / p)),
+        "localisation": float((loc / n) ** (1 / p)),
+        "cardinality": float((card / n) ** (1 / p)),
+    }
 
 
 def gospa(estimates, truths, c: float = 10.0, p: float = 2.0, alpha: float = 2.0) -> dict:
@@ -1942,9 +2011,14 @@ def gospa(estimates, truths, c: float = 10.0, p: float = 2.0, alpha: float = 2.0
     n_false, n_missed = len(x) - len(pairs), len(y) - len(pairs)
     half = c**p / alpha
     total = loc + half * (n_false + n_missed)
-    return {"gospa": float(total ** (1 / p)), "localisation": float(loc ** (1 / p)),
-            "missed": float((half * n_missed) ** (1 / p)), "false": float((half * n_false) ** (1 / p)),
-            "n_missed": n_missed, "n_false": n_false}
+    return {
+        "gospa": float(total ** (1 / p)),
+        "localisation": float(loc ** (1 / p)),
+        "missed": float((half * n_missed) ** (1 / p)),
+        "false": float((half * n_false) ** (1 / p)),
+        "n_missed": n_missed,
+        "n_false": n_false,
+    }
 
 
 def _rms(v) -> float:
@@ -1980,8 +2054,7 @@ class TrackScorer:
       a track can sit on the right spot while its velocity is wrong.
     """
 
-    def __init__(self, max_distance: float = 5.0, max_velocity_distance: float = 2.0, c: float = 10.0,
-                 p: float = 2.0):
+    def __init__(self, max_distance: float = 5.0, max_velocity_distance: float = 2.0, c: float = 10.0, p: float = 2.0):
         self.max_distance, self.max_velocity_distance = max_distance, max_velocity_distance
         self.c, self.p = c, p
         self.frames: list[dict] = []
@@ -2021,17 +2094,28 @@ class TrackScorer:
         self._last = {tps[b].label: tracks[a].id for a, b in pairs}
         xy = [tr.state[:2] for tr in tracks if tr.kind == "xy"]
         tpos = [(tp.x, tp.y) for tp in tps if math.isfinite(tp.x)]
-        rec = {"t": t, "truth": [tp.label for tp in tps], "tracks": [tr.id for tr in tracks],
-               "pairs": [], "ospa": ospa(xy, tpos, self.c, self.p),
-               "gospa": gospa(xy, tpos, self.c, self.p)}
+        rec = {
+            "t": t,
+            "truth": [tp.label for tp in tps],
+            "tracks": [tr.id for tr in tracks],
+            "pairs": [],
+            "ospa": ospa(xy, tpos, self.c, self.p),
+            "gospa": gospa(xy, tpos, self.c, self.p),
+        }
         for a, b in pairs:
             tr, tp = tracks[a], tps[b]
             pos = math.hypot(tr.state[0] - tp.x, tr.state[1] - tp.y) if tr.kind == "xy" else float("nan")
-            v2 = (math.hypot(tr.state[2] - tp.vx, tr.state[3] - tp.vy) if tr.kind == "xy" else float("nan"))
-            rec["pairs"].append({"track": tr.id, "truth": tp.label, "position_error": pos,
-                                 "range_error": tr.range - tp.range,
-                                 "radial_velocity_error": tr.radial_velocity - tp.radial_velocity,
-                                 "velocity_error_2d": v2})
+            v2 = math.hypot(tr.state[2] - tp.vx, tr.state[3] - tp.vy) if tr.kind == "xy" else float("nan")
+            rec["pairs"].append(
+                {
+                    "track": tr.id,
+                    "truth": tp.label,
+                    "position_error": pos,
+                    "range_error": tr.range - tp.range,
+                    "radial_velocity_error": tr.radial_velocity - tp.radial_velocity,
+                    "velocity_error_2d": v2,
+                }
+            )
         self.frames.append(rec)
         return rec
 
@@ -2070,10 +2154,12 @@ class TrackScorer:
             unpaired.append(len(rec["tracks"]) - len(rec["pairs"]))
 
         def errs(lst):
-            return {"position_rmse": _rms(e["position_error"] for e in lst),
-                    "range_rmse": _rms(e["range_error"] for e in lst),
-                    "radial_velocity_rmse": _rms(e["radial_velocity_error"] for e in lst),
-                    "velocity_rmse_2d": _rms(e["velocity_error_2d"] for e in lst)}
+            return {
+                "position_rmse": _rms(e["position_error"] for e in lst),
+                "range_rmse": _rms(e["range_error"] for e in lst),
+                "radial_velocity_rmse": _rms(e["radial_velocity_error"] for e in lst),
+                "velocity_rmse_2d": _rms(e["velocity_error_2d"] for e in lst),
+            }
 
         tracks_out, n_false, dom_sum, matched_sum = {}, 0, 0, 0
         for tid, d in per_track.items():
@@ -2082,13 +2168,16 @@ class TrackScorer:
             dom_sum, matched_sum = dom_sum + dom, matched_sum + matched
             false = matched < 0.5 * d["frames"]
             n_false += false
-            tracks_out[tid] = {"frames": d["frames"], "truth": max(d["truths"], key=d["truths"].get) if dom else None,
-                               "purity": dom / matched if matched else float("nan"), "false": false,
-                               **errs(d["errs"])}
+            tracks_out[tid] = {
+                "frames": d["frames"],
+                "truth": max(d["truths"], key=d["truths"].get) if dom else None,
+                "purity": dom / matched if matched else float("nan"),
+                "false": false,
+                **errs(d["errs"]),
+            }
         all_pairs = [p for rec in fr for p in rec["pairs"]]
         duration = (fr[-1]["t"] - fr[0]["t"]) if len(fr) > 1 else float("nan")
-        ttc = {lab: (first_track[lab] - first_seen[lab]) if lab in first_track else float("nan")
-               for lab in first_seen}
+        ttc = {lab: (first_track[lab] - first_seen[lab]) if lab in first_track else float("nan") for lab in first_seen}
         n = len(fr)
         return {
             "n_frames": n,
@@ -2104,26 +2193,35 @@ class TrackScorer:
             "false_tracks_per_frame": float(np.mean(unpaired)) if n else float("nan"),
             "false_track_rate_per_s": n_false / duration if duration and duration > 0 else float("nan"),
             "time_to_confirm": ttc,
-            "mean_time_to_confirm": (float(np.mean([v for v in ttc.values() if math.isfinite(v)]))
-                                     if any(math.isfinite(v) for v in ttc.values()) else float("nan")),
+            "mean_time_to_confirm": (
+                float(np.mean([v for v in ttc.values() if math.isfinite(v)]))
+                if any(math.isfinite(v) for v in ttc.values())
+                else float("nan")
+            ),
             "coverage": {lab: len(per_truth.get(lab, [])) / sum(lab in r["truth"] for r in fr) for lab in first_seen},
             **errs(all_pairs),
-            "per_truth": {lab: {"id_switches": id_sw[lab], "fragmentations": frag[lab], **errs(v)}
-                          for lab, v in ((k, per_truth.get(k, [])) for k in first_seen)},
+            "per_truth": {
+                lab: {"id_switches": id_sw[lab], "fragmentations": frag[lab], **errs(v)}
+                for lab, v in ((k, per_truth.get(k, [])) for k in first_seen)
+            },
             "per_track": tracks_out,
         }
 
     def report(self, label: str = "") -> str:
         s = self.summary()
         lines = [label] if label else []
-        lines.append(f"OSPA {s['ospa']:.2f} m  GOSPA {s['gospa']:.2f} m  ID switches {s['id_switches']}  "
-                     f"fragmentations {s['fragmentations']}  purity {s['track_purity']:.2f}  "
-                     f"false tracks {s['n_false_tracks']}")
+        lines.append(
+            f"OSPA {s['ospa']:.2f} m  GOSPA {s['gospa']:.2f} m  ID switches {s['id_switches']}  "
+            f"fragmentations {s['fragmentations']}  purity {s['track_purity']:.2f}  "
+            f"false tracks {s['n_false_tracks']}"
+        )
         lines.append(f"{'truth':<12}{'cover':>6}{'t_conf':>8}{'pos rms':>9}{'vr rms':>8}{'v2d rms':>9}")
         for lab, d in s["per_truth"].items():
-            lines.append(f"{lab:<12}{s['coverage'][lab]:>6.2f}{s['time_to_confirm'][lab]:>7.2f}s"
-                         f"{d['position_rmse']:>8.2f}m{d['radial_velocity_rmse']:>6.2f}m/s"
-                         f"{d['velocity_rmse_2d']:>6.2f}m/s")
+            lines.append(
+                f"{lab:<12}{s['coverage'][lab]:>6.2f}{s['time_to_confirm'][lab]:>7.2f}s"
+                f"{d['position_rmse']:>8.2f}m{d['radial_velocity_rmse']:>6.2f}m/s"
+                f"{d['velocity_rmse_2d']:>6.2f}m/s"
+            )
         return "\n".join(lines)
 
 

@@ -53,6 +53,7 @@ vectors as an input (Acoular's "custom" steering path). :func:`radarbench.angle.
 calls it with plane-wave steering vectors divided by the number of elements, which is what Acoular's
 default ``'true level'`` formulation gives for a far-field source.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -94,8 +95,9 @@ def beamformer_eig(eig_val, eig_vec, steer, norm_factor: float, r_diag: bool = T
     return out * norm_factor
 
 
-def clean_sc(csm, steer, *, damp: float = 0.6, n_iter: int = 0, stopn: int = 3, r_diag: bool = True,
-             r_diag_norm: float = 0.0) -> np.ndarray:
+def clean_sc(
+    csm, steer, *, damp: float = 0.6, n_iter: int = 0, stopn: int = 3, r_diag: bool = True, r_diag_norm: float = 0.0
+) -> np.ndarray:
     """CLEAN-SC map for one frequency (Acoular ``BeamformerCleansc._calc``; Sijtsma 2007).
 
     ``csm``: cross-spectral (covariance) matrix ``(M, M)``; ``steer``: steering vectors ``(G, M)``,

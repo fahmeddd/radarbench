@@ -27,6 +27,7 @@ First principles
 6. :math:`x = R u,\; z = R w,\; y = \sqrt{R^2 - x^2 - z^2}`. Nothing is interpolated: range, speed and
    angle are bin centres.
 """
+
 from __future__ import annotations
 
 import math
@@ -76,10 +77,16 @@ class TIStyleSettings:
 #: What the TI board in the ColoRadar recordings was running, worked out from its output on two tuning recordings
 #: (docs/validation.md, section 17): the smallest margin of any reported point over either CFAR's noise is 8.0 dB,
 #: points stop at 160 per frame, and moving and fixed reflectors are both kept.
-COLORADAR_BOARD = TIStyleSettings(range_window="blackman", clutter_removal=False,
-                                  doppler_cfar=LogCFAR(threshold_db=8.0),
-                                  range_cfar=LogCFAR("caso", 8, 4, False, 8.0), grouping="doppler", second_peak=0.25,
-                                  max_points=160, first_range_bin=1)
+COLORADAR_BOARD = TIStyleSettings(
+    range_window="blackman",
+    clutter_removal=False,
+    doppler_cfar=LogCFAR(threshold_db=8.0),
+    range_cfar=LogCFAR("caso", 8, 4, False, 8.0),
+    grouping="doppler",
+    second_peak=0.25,
+    max_points=160,
+    first_range_bin=1,
+)
 
 
 @dataclass
@@ -133,8 +140,9 @@ def _rows(wf):
     if len(rows) == 1:
         return az, float(step[0]), None, 0.0
     el = rows[0] if rows[1] is az else rows[1]
-    if not np.isclose(p[el, 0].mean(), p[az, 0].mean(), atol=1e-6) \
-            or (len(el) > 1 and not np.allclose(np.diff(p[el, 0]), step[0], atol=1e-6)):
+    if not np.isclose(p[el, 0].mean(), p[az, 0].mean(), atol=1e-6) or (
+        len(el) > 1 and not np.allclose(np.diff(p[el, 0]), step[0], atol=1e-6)
+    ):
         raise ValueError("the elevated row must be centred over the azimuth row with the same spacing")
     return az, float(step[0]), el, float(p[el[0], 1] - p[az[0], 1])
 
@@ -210,7 +218,7 @@ def ti_style_points(raw: np.ndarray, wf, settings: TIStyleSettings | None = None
     m_d, _ = log_cfar_1d(log_map, s.doppler_cfar, n_ch, axis=0)
     m_r, noise = log_cfar_1d(log_map, s.range_cfar, n_ch, axis=1)
     hits = m_d & m_r
-    hits[:, :s.first_range_bin] = False
+    hits[:, : s.first_range_bin] = False
     if s.grouping == "both":
         cells = np.argwhere(local_maxima(log_map, hits))
     elif s.grouping == "doppler":
@@ -228,19 +236,30 @@ def ti_style_points(raw: np.ndarray, wf, settings: TIStyleSettings | None = None
         x = rd[:, cells[:, 0], cells[:, 1]].T
         u, w = direction_cosines(x, wf, s.angle_fft_size)
         if s.second_peak is not None:
-            two = second_direction_bin(np.abs(np.fft.fft(x[:, _rows(wf)[0]], n=s.angle_fft_size, axis=-1)) ** 2,
-                                       s.second_peak)
+            two = second_direction_bin(
+                np.abs(np.fft.fft(x[:, _rows(wf)[0]], n=s.angle_fft_size, axis=-1)) ** 2, s.second_peak
+            )
             extra = np.flatnonzero(two >= 0)
             u2, w2 = direction_cosines(x[extra], wf, s.angle_fft_size, two[extra]) if len(extra) else (u[:0], w[:0])
             order = np.argsort(np.r_[np.arange(len(cells)), extra + 0.5], kind="stable")
             cells, u, w = np.concatenate([cells, cells[extra]])[order], np.r_[u, u2][order], np.r_[w, w2][order]
-        keep = u ** 2 + w ** 2 <= 1.0
+        keep = u**2 + w**2 <= 1.0
         if s.max_points is not None:
             keep &= np.cumsum(keep) <= s.max_points
         for (d, r), uu, ww in zip(cells[keep], u[keep], w[keep]):
             el = math.asin(ww)
             az = math.atan2(uu, math.sqrt(max(1.0 - uu * uu - ww * ww, 0.0)))
             snr = (log_map[d, r] - noise[d, r]) / n_ch * DB_PER_LOG2
-            dets.append(Detection(float(ra[r]), float(va[d]), math.degrees(az), float(snr),
-                                  float(np.sum(np.abs(rd[:, d, r]) ** 2)), int(r), int(d), math.degrees(el)))
+            dets.append(
+                Detection(
+                    float(ra[r]),
+                    float(va[d]),
+                    math.degrees(az),
+                    float(snr),
+                    float(np.sum(np.abs(rd[:, d, r]) ** 2)),
+                    int(r),
+                    int(d),
+                    math.degrees(el),
+                )
+            )
     return TIStyleResult(dets, cells[keep], log_map, ra, va, rd)

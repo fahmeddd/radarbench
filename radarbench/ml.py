@@ -127,9 +127,17 @@ class MLDataset:
     def subset(self, idx) -> "MLDataset":
         """The samples at ``idx`` (a new dataset; arrays are copied)."""
         idx = np.asarray(idx, dtype=int)
-        return MLDataset(self.X[idx].copy(), self.y[idx].copy(), self.targets[idx].copy(),
-                         self.n_targets[idx].copy(), self.class_names, self.kind, dict(self.axes),
-                         {k: v[idx].copy() for k, v in self.extra.items()}, dict(self.meta))
+        return MLDataset(
+            self.X[idx].copy(),
+            self.y[idx].copy(),
+            self.targets[idx].copy(),
+            self.n_targets[idx].copy(),
+            self.class_names,
+            self.kind,
+            dict(self.axes),
+            {k: v[idx].copy() for k, v in self.extra.items()},
+            dict(self.meta),
+        )
 
     def split(self, fractions=(0.7, 0.15, 0.15), seed: int = 0, stratify: bool = True) -> dict:
         """Deterministic ``{"train", "val", "test"}`` split (see :func:`split_indices`)."""
@@ -139,10 +147,16 @@ class MLDataset:
     # ---- files ------------------------------------------------------------
     def save_npz(self, path) -> None:
         """Write a compressed ``.npz`` (plain arrays only; loads with ``allow_pickle=False``)."""
-        arrays = {"X": self.X, "y": self.y, "targets": self.targets, "n_targets": self.n_targets,
-                  "class_names": np.array(self.class_names, dtype=str), "kind": np.array(self.kind),
-                  "label_fields": np.array(LABEL_FIELDS, dtype=str),
-                  "meta_json": np.array(json.dumps(self.meta, default=_json_default))}
+        arrays = {
+            "X": self.X,
+            "y": self.y,
+            "targets": self.targets,
+            "n_targets": self.n_targets,
+            "class_names": np.array(self.class_names, dtype=str),
+            "kind": np.array(self.kind),
+            "label_fields": np.array(LABEL_FIELDS, dtype=str),
+            "meta_json": np.array(json.dumps(self.meta, default=_json_default)),
+        }
         arrays.update({f"axis__{k}": np.asarray(v) for k, v in self.axes.items()})
         arrays.update({f"extra__{k}": np.asarray(v) for k, v in self.extra.items()})
         np.savez_compressed(path, **arrays)
@@ -152,8 +166,17 @@ class MLDataset:
         with np.load(path, allow_pickle=False) as d:
             axes = {k[6:]: d[k] for k in d.files if k.startswith("axis__")}
             extra = {k[7:]: d[k] for k in d.files if k.startswith("extra__")}
-            return cls(d["X"], d["y"], d["targets"], d["n_targets"], tuple(d["class_names"].tolist()),
-                       str(d["kind"]), axes, extra, json.loads(str(d["meta_json"])))
+            return cls(
+                d["X"],
+                d["y"],
+                d["targets"],
+                d["n_targets"],
+                tuple(d["class_names"].tolist()),
+                str(d["kind"]),
+                axes,
+                extra,
+                json.loads(str(d["meta_json"])),
+            )
 
     # ---- PyTorch ------------------------------------------------------------
     def to_torch(self, target: str = "class", transform=None):
@@ -189,8 +212,8 @@ def split_indices(y, fractions=(0.7, 0.15, 0.15), seed: int = 0, stratify: bool 
         n_val, n_test = int(round(f[1] * len(g))), int(round(f[2] * len(g)))
         n_train = len(g) - n_val - n_test
         out["train"].extend(g[:n_train])
-        out["val"].extend(g[n_train: n_train + n_val])
-        out["test"].extend(g[n_train + n_val:])
+        out["val"].extend(g[n_train : n_train + n_val])
+        out["test"].extend(g[n_train + n_val :])
     return {k: np.sort(np.array(v, dtype=int)) for k, v in out.items()}
 
 
@@ -222,9 +245,18 @@ def _pool_spectrogram(spec, n_vel: int, v_lim: float):
     return out, 0.5 * (edges[1:] + edges[:-1])
 
 
-def make_spectrogram_dataset(wf, n_per_class: int = 50, classes: Sequence[str] = CLASSES, duration: float = 1.0,
-                             snr_db_range=(5.0, 25.0), window_len: int = 256, n_time: int = 64,
-                             n_velocity: int = 64, v_lim: float = 40.0, seed: int = 0) -> MLDataset:
+def make_spectrogram_dataset(
+    wf,
+    n_per_class: int = 50,
+    classes: Sequence[str] = CLASSES,
+    duration: float = 1.0,
+    snr_db_range=(5.0, 25.0),
+    window_len: int = 256,
+    n_time: int = 64,
+    n_velocity: int = 64,
+    v_lim: float = 40.0,
+    seed: int = 0,
+) -> MLDataset:
     """Labelled micro-Doppler spectrograms (kind ``"spectrogram"``), plus their features.
 
     Each sample is one target of a random class (parameters drawn by
@@ -268,11 +300,26 @@ def make_spectrogram_dataset(wf, n_per_class: int = 50, classes: Sequence[str] =
         targets[i, 0] = (ci, model.range0 + model.body_velocity * duration / 2, model.body_velocity, az, 0.0, snr)
         y[i] = ci
     times = (np.arange(n_time) * hop + window_len / 2) * wf.pri
-    return MLDataset(X, y, targets, np.ones(n, int), tuple(classes), "spectrogram",
-                     {"time": times, "velocity": vel_axis},
-                     {"features": feats, "seed_index": np.arange(n)},
-                     {"radar": _wf_meta(wf), "seed": seed, "duration": duration, "snr_db_range": list(snr_db_range),
-                      "window_len": window_len, "hop": hop, "v_lim": v_lim, "generator": "make_spectrogram_dataset"})
+    return MLDataset(
+        X,
+        y,
+        targets,
+        np.ones(n, int),
+        tuple(classes),
+        "spectrogram",
+        {"time": times, "velocity": vel_axis},
+        {"features": feats, "seed_index": np.arange(n)},
+        {
+            "radar": _wf_meta(wf),
+            "seed": seed,
+            "duration": duration,
+            "snr_db_range": list(snr_db_range),
+            "window_len": window_len,
+            "hop": hop,
+            "v_lim": v_lim,
+            "generator": "make_spectrogram_dataset",
+        },
+    )
 
 
 def features_dataset(ds: MLDataset) -> MLDataset:
@@ -307,10 +354,18 @@ def _random_scene(wf, rng, classes, n_targets, snr_db_range):
         v = speed * rng.choice([-1.0, 1.0])
         r = float(rng.uniform(lo_r, 0.85 * wf.max_range)) if wf.measures_range else 100.0
         snr = float(rng.uniform(*snr_db_range) + pri["snr_offset_db"])
-        tgt = Target(r, v, float(rng.uniform(-lim_az, lim_az)), snr_db=snr, label=classes[ci],
-                     elevation_deg=float(rng.uniform(-lim_el, lim_el)))
-        clash = any(abs(t.range - r) < 3 * wf.range_resolution and abs(t.velocity - v) < 3 * wf.velocity_resolution
-                    for t, _ in out)
+        tgt = Target(
+            r,
+            v,
+            float(rng.uniform(-lim_az, lim_az)),
+            snr_db=snr,
+            label=classes[ci],
+            elevation_deg=float(rng.uniform(-lim_el, lim_el)),
+        )
+        clash = any(
+            abs(t.range - r) < 3 * wf.range_resolution and abs(t.velocity - v) < 3 * wf.velocity_resolution
+            for t, _ in out
+        )
         if not clash:
             out.append((tgt, ci))
     out.sort(key=lambda tc: -tc[0].snr_db)  # strongest first: it defines the sample's class y
@@ -325,8 +380,15 @@ def _scene_labels(scene, wf, max_targets):
     return lab
 
 
-def make_range_doppler_dataset(wf, n_samples: int = 100, classes: Sequence[str] = CLASSES, n_targets=(1, 3),
-                               snr_db_range=(-5.0, 10.0), seed: int = 0, settings=None) -> MLDataset:
+def make_range_doppler_dataset(
+    wf,
+    n_samples: int = 100,
+    classes: Sequence[str] = CLASSES,
+    n_targets=(1, 3),
+    snr_db_range=(-5.0, 10.0),
+    seed: int = 0,
+    settings=None,
+) -> MLDataset:
     """Labelled range-Doppler maps (kind ``"range_doppler"``).
 
     Each sample is one simulated dwell of a scene with ``n_targets`` point
@@ -352,18 +414,38 @@ def make_range_doppler_dataset(wf, n_samples: int = 100, classes: Sequence[str] 
         T.append(_scene_labels(scene, wf, n_targets[1]))
         K.append(len(scene))
         y.append(scene[0][1])
-    return MLDataset(np.array(X), np.array(y), np.array(T), np.array(K), tuple(classes), "range_doppler",
-                     {"velocity": pipe.velocity_axis, "range": pipe.range_axis}, {"seed_index": np.arange(n_samples)},
-                     {"radar": _wf_meta(wf), "seed": seed, "n_targets": list(n_targets),
-                      "snr_db_range": list(snr_db_range), "generator": "make_range_doppler_dataset"})
+    return MLDataset(
+        np.array(X),
+        np.array(y),
+        np.array(T),
+        np.array(K),
+        tuple(classes),
+        "range_doppler",
+        {"velocity": pipe.velocity_axis, "range": pipe.range_axis},
+        {"seed_index": np.arange(n_samples)},
+        {
+            "radar": _wf_meta(wf),
+            "seed": seed,
+            "n_targets": list(n_targets),
+            "snr_db_range": list(snr_db_range),
+            "generator": "make_range_doppler_dataset",
+        },
+    )
 
 
 POINT_FIELDS = ("x", "y", "z", "velocity", "snr_db")
 
 
-def make_pointcloud_dataset(wf, n_samples: int = 100, classes: Sequence[str] = CLASSES, n_targets=(1, 3),
-                            snr_db_range=(-5.0, 10.0), max_points: int = 32, seed: int = 0,
-                            settings=None) -> MLDataset:
+def make_pointcloud_dataset(
+    wf,
+    n_samples: int = 100,
+    classes: Sequence[str] = CLASSES,
+    n_targets=(1, 3),
+    snr_db_range=(-5.0, 10.0),
+    max_points: int = 32,
+    seed: int = 0,
+    settings=None,
+) -> MLDataset:
     """Labelled radar point clouds (kind ``"pointcloud"``) from the full pipeline.
 
     Each scene (as in :func:`make_range_doppler_dataset`) is processed by
@@ -392,19 +474,34 @@ def make_pointcloud_dataset(wf, n_samples: int = 100, classes: Sequence[str] = C
         for j, d in enumerate(dets):
             X[i, j] = (d.x, d.y, d.z, d.velocity, d.snr_db)
             mask[i, j] = True
-            best = [(abs(d.range - m.range) / dr + abs(d.velocity - m.velocity) / wf.velocity_resolution, ci)
-                    for m, ci in truth
-                    if abs(d.range - m.range) <= 1.5 * dr and abs(d.velocity - m.velocity) <= 1.5 * wf.velocity_resolution]
+            best = [
+                (abs(d.range - m.range) / dr + abs(d.velocity - m.velocity) / wf.velocity_resolution, ci)
+                for m, ci in truth
+                if abs(d.range - m.range) <= 1.5 * dr and abs(d.velocity - m.velocity) <= 1.5 * wf.velocity_resolution
+            ]
             if best:
                 plab[i, j] = min(best)[1]
         T.append(_scene_labels(scene, wf, n_targets[1]))
         K.append(len(scene))
         y.append(scene[0][1])
-    return MLDataset(X, np.array(y), np.array(T), np.array(K), tuple(classes), "pointcloud",
-                     {"field": np.array(POINT_FIELDS)},
-                     {"point_mask": mask, "point_label": plab, "seed_index": np.arange(n_samples)},
-                     {"radar": _wf_meta(wf), "seed": seed, "n_targets": list(n_targets), "max_points": max_points,
-                      "snr_db_range": list(snr_db_range), "generator": "make_pointcloud_dataset"})
+    return MLDataset(
+        X,
+        np.array(y),
+        np.array(T),
+        np.array(K),
+        tuple(classes),
+        "pointcloud",
+        {"field": np.array(POINT_FIELDS)},
+        {"point_mask": mask, "point_label": plab, "seed_index": np.arange(n_samples)},
+        {
+            "radar": _wf_meta(wf),
+            "seed": seed,
+            "n_targets": list(n_targets),
+            "max_points": max_points,
+            "snr_db_range": list(snr_db_range),
+            "generator": "make_pointcloud_dataset",
+        },
+    )
 
 
 # --------------------------------------------------------------------------
@@ -416,8 +513,10 @@ def _import_torch():
     try:
         import torch
     except ImportError as exc:  # pragma: no cover - depends on the environment
-        raise ImportError("PyTorch is needed for this function: pip install \"radarbench[ml]\" "
-                          "(or pip install torch). The NumPy parts of radarbench.ml work without it.") from exc
+        raise ImportError(
+            'PyTorch is needed for this function: pip install "radarbench[ml]" '
+            "(or pip install torch). The NumPy parts of radarbench.ml work without it."
+        ) from exc
     return torch
 
 
@@ -473,13 +572,26 @@ def tiny_cnn(n_classes: int, in_channels: int = 1):
     torch = _import_torch()
     nn = torch.nn
     return nn.Sequential(
-        nn.Conv2d(in_channels, 8, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
-        nn.Conv2d(8, 16, 3, padding=1), nn.ReLU(), nn.AdaptiveAvgPool2d((4, 4)),
-        nn.Flatten(), nn.Linear(16 * 16, n_classes))
+        nn.Conv2d(in_channels, 8, 3, padding=1),
+        nn.ReLU(),
+        nn.MaxPool2d(2),
+        nn.Conv2d(8, 16, 3, padding=1),
+        nn.ReLU(),
+        nn.AdaptiveAvgPool2d((4, 4)),
+        nn.Flatten(),
+        nn.Linear(16 * 16, n_classes),
+    )
 
 
-def train_tiny_classifier(train: MLDataset, val: MLDataset | None = None, epochs: int = 20, lr: float = 3e-3,
-                          batch_size: int = 32, seed: int = 0, verbose: bool = False):
+def train_tiny_classifier(
+    train: MLDataset,
+    val: MLDataset | None = None,
+    epochs: int = 20,
+    lr: float = 3e-3,
+    batch_size: int = 32,
+    seed: int = 0,
+    verbose: bool = False,
+):
     """Train :func:`tiny_cnn` on an image dataset (needs PyTorch). Deterministic for a given seed.
 
     Inputs are standardised with the *training* set's mean and std only (using
@@ -515,8 +627,10 @@ def train_tiny_classifier(train: MLDataset, val: MLDataset | None = None, epochs
             acc = float(np.mean(predict_torch(model, val) == val.y))
             hist["val_accuracy"].append(acc)
         if verbose:
-            print(f"epoch {ep + 1}: loss {hist['train_loss'][-1]:.3f}"
-                  + (f", val acc {hist['val_accuracy'][-1]:.3f}" if val is not None else ""))
+            print(
+                f"epoch {ep + 1}: loss {hist['train_loss'][-1]:.3f}"
+                + (f", val acc {hist['val_accuracy'][-1]:.3f}" if val is not None else "")
+            )
     return model, hist
 
 
@@ -580,7 +694,9 @@ def example(n_per_class: int = 30, seed: int = 0, epochs: int = 15, verbose: boo
         acc_t = float(np.mean(predict_torch(model, parts["test"]) == parts["test"].y))
     out = {"numpy_accuracy": acc_np, "torch_accuracy": acc_t, "chance": 1.0 / len(ds.class_names)}
     if verbose:
-        print(f"test accuracy: numpy softmax on features {acc_np:.2f}"
-              + (f", tiny CNN on spectrograms {acc_t:.2f}" if acc_t is not None else " (torch not installed)")
-              + f", chance {out['chance']:.2f}")
+        print(
+            f"test accuracy: numpy softmax on features {acc_np:.2f}"
+            + (f", tiny CNN on spectrograms {acc_t:.2f}" if acc_t is not None else " (torch not installed)")
+            + f", chance {out['chance']:.2f}"
+        )
     return out

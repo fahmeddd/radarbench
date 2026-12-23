@@ -110,6 +110,7 @@ __all__ = [
 # what the other radar transmits
 # --------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class FMCWEmitter:
     """Another FMCW radar's transmitter.
@@ -126,8 +127,9 @@ class FMCWEmitter:
     @classmethod
     def like(cls, wf: FMCW, **changes) -> "FMCWEmitter":
         """The transmitter of a radar built like ``wf`` (same chirp), with ``changes``."""
-        kw = dict(start_frequency=wf.fc, bandwidth=wf.bandwidth, chirp_duration=wf.chirp_duration,
-                  idle_time=wf.idle_time)
+        kw = dict(
+            start_frequency=wf.fc, bandwidth=wf.bandwidth, chirp_duration=wf.chirp_duration, idle_time=wf.idle_time
+        )
         kw.update(changes)
         return cls(**kw)
 
@@ -210,6 +212,7 @@ class CWEmitter:
 # chirp randomization (a victim waveform option)
 # --------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class HoppingFMCW(FMCW):
     """FMCW whose chirps each get their own start-frequency offset and/or transmit phase.
@@ -246,8 +249,9 @@ class HoppingFMCW(FMCW):
             raise ValueError("HoppingFMCW does not support chirps_reversed")
 
     @classmethod
-    def randomized(cls, wf: FMCW, phases: bool = True, hop_span_hz: float = 0.0, hop_step_hz: float | None = None,
-                   seed=None) -> "HoppingFMCW":
+    def randomized(
+        cls, wf: FMCW, phases: bool = True, hop_span_hz: float = 0.0, hop_step_hz: float | None = None, seed=None
+    ) -> "HoppingFMCW":
         """``wf`` with random per-chirp phases (uniform in [0, 2 pi)) and/or start-frequency
         hops drawn uniformly from ``0, step, 2 step, ...`` below ``hop_span_hz``."""
         rng = np.random.default_rng(seed)
@@ -285,9 +289,11 @@ class HoppingFMCW(FMCW):
 # the victim's receiver
 # --------------------------------------------------------------------------
 
+
 def _victim(wf):
     """Description of the victim receiver: rows, LO model, positions, pass band."""
     from .simulate import _kind, sample_times
+
     kind = _kind(wf)
     if kind == "pmcw":
         raise NotImplementedError("InterferingRadar does not model PMCW victims")
@@ -308,8 +314,17 @@ def _victim(wf):
         psi = np.zeros(t_rel.shape)
         f_off = np.zeros(t_rel.shape)
         sign = -1.0
-    return dict(t_rel=t_rel, f_ref=float(base.fc), psi=psi, f_off=f_off, sign=sign, positions=pos,
-                band=if_passband(wf), noise_bw=float(wf.noise_bandwidth), complex_adc=bool(base.complex_adc))
+    return dict(
+        t_rel=t_rel,
+        f_ref=float(base.fc),
+        psi=psi,
+        f_off=f_off,
+        sign=sign,
+        positions=pos,
+        band=if_passband(wf),
+        noise_bw=float(wf.noise_bandwidth),
+        complex_adc=bool(base.complex_adc),
+    )
 
 
 def if_passband(wf) -> tuple[float, float]:
@@ -341,17 +356,30 @@ def burst_duration(wf, emitter) -> float:
     return math.inf if ds == 0 else (hi - lo) / ds
 
 
-def one_way_inr(tx_power_w: float, tx_gain_db: float, rx_gain_db: float, wavelength: float, distance,
-                noise_bandwidth: float, noise_figure_db: float, loss_db: float = 0.0,
-                temperature_k: float = T0):
+def one_way_inr(
+    tx_power_w: float,
+    tx_gain_db: float,
+    rx_gain_db: float,
+    wavelength: float,
+    distance,
+    noise_bandwidth: float,
+    noise_figure_db: float,
+    loss_db: float = 0.0,
+    temperature_k: float = T0,
+):
     """Interference-to-noise ratio per sample (linear) from Friis' one-way equation.
 
     ``Pr = Pt Gt Gr lambda^2 / ((4 pi d)^2 L)``; ``Pn = k T F B``. Compare the radar
     equation's ``(4 pi)^3 R^4``: one trip instead of two, and no RCS.
     """
     d = np.asarray(distance, dtype=float)
-    pr = tx_power_w * from_db(tx_gain_db) * from_db(rx_gain_db) * wavelength ** 2 / ((4 * np.pi * d) ** 2
-                                                                                        * from_db(loss_db))
+    pr = (
+        tx_power_w
+        * from_db(tx_gain_db)
+        * from_db(rx_gain_db)
+        * wavelength**2
+        / ((4 * np.pi * d) ** 2 * from_db(loss_db))
+    )
     pn = K_BOLTZMANN * temperature_k * from_db(noise_figure_db) * noise_bandwidth
     return pr / pn
 
@@ -370,6 +398,7 @@ def noise_floor_rise_db(inr, burst_weight_fraction) -> float:
 # --------------------------------------------------------------------------
 # the effect
 # --------------------------------------------------------------------------
+
 
 @dataclass
 class InterferingRadar:
@@ -431,8 +460,7 @@ class InterferingRadar:
     @classmethod
     def riding(cls, target, emitter, **kw) -> "InterferingRadar":
         """A radar mounted on a :class:`~radarbench.simulate.CartesianTarget` (follows its motion)."""
-        obj = cls(emitter, position=(target.x, target.y, target.z), velocity=(target.vx, target.vy, target.vz),
-                  **kw)
+        obj = cls(emitter, position=(target.x, target.y, target.z), velocity=(target.vx, target.vy, target.vz), **kw)
         obj._track = target
         return obj
 
@@ -462,11 +490,19 @@ class InterferingRadar:
             ref = self.inr_ref_m if self.inr_ref_m is not None else float(np.atleast_1d(d).ravel()[0])
             return from_db(self.inr_db) * (ref / d) ** 2
         if hardware is None:
-            raise ValueError("InterferingRadar needs the victim's hardware (simulate_frame(hardware=...)) "
-                             "or inr_db")
+            raise ValueError("InterferingRadar needs the victim's hardware (simulate_frame(hardware=...)) or inr_db")
         g_r = hardware.rx_gain_db if self.victim_rx_gain_db is None else self.victim_rx_gain_db
-        return one_way_inr(self.tx_power_w, self.tx_gain_db, g_r, C / self.emitter.centre_frequency, d,
-                           wf.noise_bandwidth, hardware.noise_figure_db, self.loss_db, hardware.temperature_k)
+        return one_way_inr(
+            self.tx_power_w,
+            self.tx_gain_db,
+            g_r,
+            C / self.emitter.centre_frequency,
+            d,
+            wf.noise_bandwidth,
+            hardware.noise_figure_db,
+            self.loss_db,
+            hardware.temperature_k,
+        )
 
     # ---- the effect hook ---------------------------------------------------
     def _filter(self, f, band):
@@ -506,8 +542,9 @@ class InterferingRadar:
             delta = d / C - (pos[n, 0] * ux + pos[n, 1] * uz) / C
             psi_i, _, _ = em.sweep(t - delta - self.timing_offset)  # emitter's clock at transmit time
             # victim - other, in cycles; big terms grouped so float64 keeps the phase exact
-            cyc = s * ((fv - fi) * t + fi * (delta + self.timing_offset) + v["psi"] - psi_i) \
-                - s * self.phase / (2 * np.pi)
+            cyc = s * ((fv - fi) * t + fi * (delta + self.timing_offset) + v["psi"] - psi_i) - s * self.phase / (
+                2 * np.pi
+            )
             out[n] = gain * np.exp(2j * np.pi * np.mod(cyc, 1.0))
         return out
 
@@ -524,8 +561,11 @@ class InterferingRadar:
         """
         base = getattr(wf, "base", wf)
         em = self.emitter
-        if not isinstance(em, FMCWEmitter) or not np.isclose(em.slope, base.slope) \
-                or not np.isclose(em.period, base.pri, rtol=1e-12, atol=0):
+        if (
+            not isinstance(em, FMCWEmitter)
+            or not np.isclose(em.slope, base.slope)
+            or not np.isclose(em.period, base.pri, rtol=1e-12, atol=0)
+        ):
             raise ValueError("ghost_truth needs an FMCW emitter with the victim's slope and chirp period")
         d = float(self.distance(np.array(t)))
         dd = float((self.distance(np.array(t + 1e-4)) - self.distance(np.array(t - 1e-4))) / 2e-4)
@@ -538,8 +578,9 @@ class InterferingRadar:
         return rng_, vel
 
 
-def reference_channel(effects, wf, t0: float = 0.0, coupling_db: float = 0.0, hardware=None, rng=None,
-                      noise: bool = True) -> np.ndarray:
+def reference_channel(
+    effects, wf, t0: float = 0.0, coupling_db: float = 0.0, hardware=None, rng=None, noise: bool = True
+) -> np.ndarray:
     """An auxiliary receive channel that hears only the interferers (no targets), shape ``(rows, F)``.
 
     Models a separate antenna (e.g. one looking toward the other radar, or a
@@ -561,6 +602,7 @@ def reference_channel(effects, wf, t0: float = 0.0, coupling_db: float = 0.0, ha
 # mitigation 1: find the corrupted samples
 # --------------------------------------------------------------------------
 
+
 def _real_chi2_tail_inv(pfa: float) -> float:
     """T with P(x^2 > T) = pfa for x ~ N(0, 1): solve erfc(sqrt(T/2)) = pfa."""
     lo, hi = 0.0, 200.0
@@ -581,8 +623,9 @@ def _dilate(mask: np.ndarray, guard: int) -> np.ndarray:
     return out
 
 
-def detect_interference(raw, method: str = "magnitude", pfa: float = 1e-4, guard: int = 2,
-                        combine_channels: bool = True) -> np.ndarray:
+def detect_interference(
+    raw, method: str = "magnitude", pfa: float = 1e-4, guard: int = 2, combine_channels: bool = True
+) -> np.ndarray:
     """Boolean mask (same shape as ``raw``) of samples corrupted by interference.
 
     First principles: noise samples follow a known law (complex Gaussian:
@@ -624,6 +667,7 @@ def detect_interference(raw, method: str = "magnitude", pfa: float = 1e-4, guard
 # mitigation 2: zeroing and windowed zeroing
 # --------------------------------------------------------------------------
 
+
 def zero_corrupted(raw, mask=None, taper: int = 0, **detect_kw):
     """Set corrupted samples to zero; ``taper > 0`` adds raised-cosine ramps of that many
     samples on each side of every gap ("windowed zeroing", Toth et al. 2019).
@@ -650,6 +694,7 @@ def zero_corrupted(raw, mask=None, taper: int = 0, **detect_kw):
 # mitigation 3: AR (Burg) interpolation
 # --------------------------------------------------------------------------
 
+
 def burg(segments, order: int) -> np.ndarray:
     """Autoregressive coefficients ``a`` (``a[0] = 1``) by Burg's method over one or more segments.
 
@@ -665,8 +710,8 @@ def burg(segments, order: int) -> np.ndarray:
     f = [s.astype(complex) for s in segs]
     b = [s.astype(complex) for s in segs]
     for m in range(order):
-        num = sum(np.sum(fi[m + 1:] * np.conj(bi[m:-1])) for fi, bi in zip(f, b))
-        den = sum(np.sum(np.abs(fi[m + 1:]) ** 2) + np.sum(np.abs(bi[m:-1]) ** 2) for fi, bi in zip(f, b))
+        num = sum(np.sum(fi[m + 1 :] * np.conj(bi[m:-1])) for fi, bi in zip(f, b))
+        den = sum(np.sum(np.abs(fi[m + 1 :]) ** 2) + np.sum(np.abs(bi[m:-1]) ** 2) for fi, bi in zip(f, b))
         if den <= 0:
             break
         k = -2 * num / den
@@ -674,8 +719,8 @@ def burg(segments, order: int) -> np.ndarray:
         nf, nb = [], []
         for fi, bi in zip(f, b):
             f_new, b_new = fi.copy(), bi.copy()
-            f_new[m + 1:] = fi[m + 1:] + k * bi[m:-1]
-            b_new[m + 1:] = bi[m:-1] + np.conj(k) * fi[m + 1:]
+            f_new[m + 1 :] = fi[m + 1 :] + k * bi[m:-1]
+            b_new[m + 1 :] = bi[m:-1] + np.conj(k) * fi[m + 1 :]
             nf.append(f_new)
             nb.append(b_new)
         f, b = nf, nb
@@ -755,6 +800,7 @@ def interpolate_corrupted(raw, mask=None, order: int = 12, **detect_kw):
 # mitigation 4: adaptive noise cancellation with a reference channel
 # --------------------------------------------------------------------------
 
+
 def adaptive_noise_cancel(raw, reference, mask=None, taps: int = 3, **detect_kw):
     """Subtract the part of each channel that the reference channel predicts (Widrow et al. 1975).
 
@@ -793,6 +839,7 @@ def adaptive_noise_cancel(raw, reference, mask=None, taps: int = 3, **detect_kw)
 # --------------------------------------------------------------------------
 # mitigation 5: spatial nulling with the array
 # --------------------------------------------------------------------------
+
 
 def _corrupted_covariance(x, m, loading):
     sel = m.any(axis=0)
@@ -851,6 +898,7 @@ def mvdr_beam(raw, steering, mask=None, loading: float = 1e-2, **detect_kw):
     a = np.asarray(steering, dtype=complex)
     try:
         from . import beamforming as bf
+
         w = bf.mvdr_weights(R, a, loading=loading)  # fraction of trace(R)/N, as in angle.diagonal_loading
         y = bf.apply_beamformer(x, w)
     except (ImportError, AttributeError):
@@ -869,6 +917,7 @@ def steering_raw(wf, azimuth_deg: float, elevation_deg: float = 0.0) -> np.ndarr
     data carry the opposite sign.
     """
     from .simulate import _native_sign
+
     base = getattr(wf, "base", wf)
     pos = base.positions
     az, el = math.radians(azimuth_deg), math.radians(elevation_deg)
@@ -879,6 +928,7 @@ def steering_raw(wf, azimuth_deg: float, elevation_deg: float = 0.0) -> np.ndarr
 # --------------------------------------------------------------------------
 # convenience
 # --------------------------------------------------------------------------
+
 
 def mitigate(raw, method: str = "interpolate", reference=None, **kw):
     """Run one mitigation by name: ``"zero"``, ``"window"`` (windowed zeroing), ``"interpolate"``,
@@ -903,6 +953,7 @@ def mitigate(raw, method: str = "interpolate", reference=None, **kw):
 # pipeline stages (clutter-stage slot: mitigation first, then the zero-velocity notch)
 # --------------------------------------------------------------------------
 
+
 def _register_stages():
     from . import registry
 
@@ -910,16 +961,23 @@ def _register_stages():
         def stage(cube, ctx):
             clean, _ = mitigate(cube, method)
             return registry.get("clutter", "notch")(clean, ctx)
+
         stage.__doc__ = f"{label}, then the zero-velocity notch."
         return stage
 
-    for name, method, label in (("mitigate_zero", "zero", "Interference: zero corrupted samples"),
-                                ("mitigate_window", "window", "Interference: windowed zeroing of corrupted samples"),
-                                ("mitigate_interp", "interpolate", "Interference: Burg AR interpolation of corrupted "
-                                                                   "samples"),
-                                ("mitigate_null", "null", "Interference: spatial null toward the interferer (I/Q)")):
-        registry.register("clutter", name, make(method, label), description=label + ", then notch",
-                          notch_bins=registry._notch_bins_mean)
+    for name, method, label in (
+        ("mitigate_zero", "zero", "Interference: zero corrupted samples"),
+        ("mitigate_window", "window", "Interference: windowed zeroing of corrupted samples"),
+        ("mitigate_interp", "interpolate", "Interference: Burg AR interpolation of corrupted samples"),
+        ("mitigate_null", "null", "Interference: spatial null toward the interferer (I/Q)"),
+    ):
+        registry.register(
+            "clutter",
+            name,
+            make(method, label),
+            description=label + ", then notch",
+            notch_bins=registry._notch_bins_mean,
+        )
 
 
 _register_stages()
@@ -929,29 +987,55 @@ _register_stages()
 # a Studio scenario: a street full of radars
 # --------------------------------------------------------------------------
 
+
 def radar_street_scenario():
     """77 GHz victim on a street where three other cars carry 77 GHz radars (see ``bench.SCENARIOS``)."""
     from .bench import _HW77, Scenario, _fmcw77
     from .simulate import CartesianTarget, Target
+
     wf = _fmcw77()
     oncoming = CartesianTarget(x=-3.5, y=45.0, vy=-12.0, rcs=10, label="oncoming car")
     ahead = CartesianTarget(x=0.5, y=22.0, vy=-1.5, rcs=10, label="car ahead")
     crossing = CartesianTarget(x=-20.0, y=30.0, vx=7.0, rcs=10, label="crossing car")
-    targets = [oncoming, ahead, crossing,
-               CartesianTarget(x=5.0, y=12.0, vx=-0.6, vy=1.0, rcs=1.0, label="pedestrian"),
-               Target(range=28.0, velocity=4.0, angle_deg=18.0, rcs=2.0, label="cyclist"),
-               Target(range=38.0, velocity=-1.4, angle_deg=-8.0, snr_db=-33.0, label="far walker")]
+    targets = [
+        oncoming,
+        ahead,
+        crossing,
+        CartesianTarget(x=5.0, y=12.0, vx=-0.6, vy=1.0, rcs=1.0, label="pedestrian"),
+        Target(range=28.0, velocity=4.0, angle_deg=18.0, rcs=2.0, label="cyclist"),
+        Target(range=38.0, velocity=-1.4, angle_deg=-8.0, snr_db=-33.0, label="far walker"),
+    ]
     effects = [
         # facing us, different chirp (33 MHz/us vs our 30): bursts -> raised floor
-        InterferingRadar.riding(oncoming, FMCWEmitter(76.95e9, 1.0e9, 30e-6, 14e-6), tx_power_w=0.016,
-                                tx_gain_db=15, seed=21, label="oncoming car's radar"),
+        InterferingRadar.riding(
+            oncoming,
+            FMCWEmitter(76.95e9, 1.0e9, 30e-6, 14e-6),
+            tx_power_w=0.016,
+            tx_gain_db=15,
+            seed=21,
+            label="oncoming car's radar",
+        ),
         # same radar model, rear-facing (we see its weak back lobe): equal slope -> a ghost;
         # a 2 kHz crystal offset makes the ghost move
-        InterferingRadar.riding(ahead, FMCWEmitter.like(wf, start_frequency=wf.fc + 2e3), tx_power_w=0.016,
-                                tx_gain_db=-12, timing_offset=30e-9, seed=22, label="car ahead's rear radar"),
+        InterferingRadar.riding(
+            ahead,
+            FMCWEmitter.like(wf, start_frequency=wf.fc + 2e3),
+            tx_power_w=0.016,
+            tx_gain_db=-12,
+            timing_offset=30e-9,
+            seed=22,
+            label="car ahead's rear radar",
+        ),
         # side radar sweeping down through our band: more bursts, seen in a sidelobe
-        InterferingRadar.riding(crossing, FMCWEmitter(77.6e9, -0.8e9, 20e-6, 30e-6), tx_power_w=0.016,
-                                tx_gain_db=8, victim_rx_gain_db=0.0, seed=23, label="crossing car's radar"),
+        InterferingRadar.riding(
+            crossing,
+            FMCWEmitter(77.6e9, -0.8e9, 20e-6, 30e-6),
+            tx_power_w=0.016,
+            tx_gain_db=8,
+            victim_rx_gain_db=0.0,
+            seed=23,
+            label="crossing car's radar",
+        ),
     ]
     return Scenario(
         "radar_street_77ghz",

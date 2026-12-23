@@ -53,6 +53,7 @@ Limits: the camera labels are themselves only good to about 1.3-2 deg (median ab
 single isolated objects after the map), so even a perfect method cannot score 100%;
 :func:`single_object_ceiling` estimates that ceiling.
 """
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -99,8 +100,15 @@ def _range_rate(track: dict, k: int, half: int = gao.RANGE_RATE_HALF_WINDOW) -> 
     return float(np.polyfit(np.array(f) / gao.FPS, [track[kk][0] for kk in f], 1)[0])
 
 
-def close_pairs(labels: dict, *, min_sep_deg: float = 2.0, max_sep_deg: float = 14.0, max_range_diff: float = 0.45,
-                max_speed_diff: float = 0.5, min_speed: float = 0.3) -> list[dict]:
+def close_pairs(
+    labels: dict,
+    *,
+    min_sep_deg: float = 2.0,
+    max_sep_deg: float = 14.0,
+    max_range_diff: float = 0.45,
+    max_speed_diff: float = 0.5,
+    min_speed: float = 0.3,
+) -> list[dict]:
     """Labelled pairs that share a range-Doppler neighbourhood and are closer than a beamwidth in angle."""
     tr, cls = _tracks(labels)
     out = []
@@ -116,13 +124,22 @@ def close_pairs(labels: dict, *, min_sep_deg: float = 2.0, max_sep_deg: float = 
                     continue
                 if max(abs(v1), abs(v2)) < min_speed:
                     continue
-                out.append(dict(frame=k, uids=(uids[i], uids[j]), classes=(cls[uids[i]], cls[uids[j]]),
-                                range=(r1, r2), az=(a1, a2), v=(v1, v2)))
+                out.append(
+                    dict(
+                        frame=k,
+                        uids=(uids[i], uids[j]),
+                        classes=(cls[uids[i]], cls[uids[j]]),
+                        range=(r1, r2),
+                        az=(a1, a2),
+                        v=(v1, v2),
+                    )
+                )
     return out
 
 
-def isolated_objects(labels: dict, *, min_speed: float = 0.3, clear_range: float = 1.5, clear_deg: float = 25.0,
-                     step: int = 2) -> list[dict]:
+def isolated_objects(
+    labels: dict, *, min_speed: float = 0.3, clear_range: float = 1.5, clear_deg: float = 25.0, step: int = 2
+) -> list[dict]:
     """Moving objects with no other labelled object within ``clear_range`` m and ``clear_deg`` deg."""
     tr, _ = _tracks(labels)
     out = []
@@ -138,8 +155,9 @@ def isolated_objects(labels: dict, *, min_speed: float = 0.3, clear_range: float
     return out
 
 
-def pair_snapshots(rd_cube, range_axis, velocity_axis, r_lo, r_hi, v_lo, v_hi, n_cells: int = 27,
-                   min_abs_velocity: float = 0.15) -> np.ndarray:
+def pair_snapshots(
+    rd_cube, range_axis, velocity_axis, r_lo, r_hi, v_lo, v_hi, n_cells: int = 27, min_abs_velocity: float = 0.15
+) -> np.ndarray:
     """The ``n_cells`` strongest range-Doppler cells inside a window, as ``(n_cells, n_channels)`` snapshots.
 
     ``n_cells=9`` with a window of one cell is the usual 3x3 neighbourhood; cells slower than
@@ -156,8 +174,9 @@ def pair_snapshots(rd_cube, range_axis, velocity_axis, r_lo, r_hi, v_lo, v_hi, n
     return rd[:, d, r].T
 
 
-def neighbourhood_snapshots(rd_cube, range_axis, velocity_axis, r_lo, r_hi, v_lo, v_hi,
-                            min_abs_velocity: float = 0.15) -> np.ndarray:
+def neighbourhood_snapshots(
+    rd_cube, range_axis, velocity_axis, r_lo, r_hi, v_lo, v_hi, min_abs_velocity: float = 0.15
+) -> np.ndarray:
     """The strongest cell inside the window and its 3x3 range-Doppler neighbours (as ``angle_stage`` uses)."""
     rd = np.asarray(rd_cube)
     pw = np.sum(np.abs(rd) ** 2, axis=0)
@@ -192,8 +211,9 @@ def fit_channel_phase(snapshots, az_deg, wf) -> np.ndarray:
     :func:`remove_phase_ramp`."""
     from ..calibration import estimate_calibration
 
-    return remove_phase_ramp(estimate_calibration(np.atleast_2d(snapshots), wf, np.asarray(az_deg, float),
-                                                  amplitude=False))
+    return remove_phase_ramp(
+        estimate_calibration(np.atleast_2d(snapshots), wf, np.asarray(az_deg, float), amplitude=False)
+    )
 
 
 def fit_truth_map(radar_deg, camera_deg, outlier_deg: float = 6.0) -> tuple[float, float]:
@@ -244,8 +264,15 @@ def calibration_from_sequence(seq_dir, max_frames: int | None = None) -> np.ndar
     return remove_phase_ramp(gao.fit_calibration(seq_dir, max_frames=max_frames))
 
 
-def collect(seq_dir, cal=None, *, n_cells: int = 27, neighbourhood: bool = False, max_pairs: int | None = None,
-            single_step: int = 2) -> dict:
+def collect(
+    seq_dir,
+    cal=None,
+    *,
+    n_cells: int = 27,
+    neighbourhood: bool = False,
+    max_pairs: int | None = None,
+    single_step: int = 2,
+) -> dict:
     """Process one recording: snapshots for every close pair, and single-object angles for the truth map.
 
     Pair snapshots are the ``n_cells`` strongest cells of the pair's window (:func:`pair_snapshots`),
@@ -276,8 +303,11 @@ def collect(seq_dir, cal=None, *, n_cells: int = 27, neighbourhood: bool = False
             continue
         r, v = p["range"], p["v"]
         win = (min(r) - 0.35, max(r) + 0.35, min(v) - 0.6, max(v) + 0.6)
-        x = neighbourhood_snapshots(rd(k), ra, va, *win) if neighbourhood else \
-            pair_snapshots(rd(k), ra, va, *win, n_cells=n_cells)
+        x = (
+            neighbourhood_snapshots(rd(k), ra, va, *win)
+            if neighbourhood
+            else pair_snapshots(rd(k), ra, va, *win, n_cells=n_cells)
+        )
         pairs.append(p)
         snaps.append(x)
     radar, camera = [], []
@@ -333,10 +363,14 @@ def score(collected: list[dict], methods=METHODS, tol: float = 3.0, seed: int = 
             ch_off.append(resolved(est, t1 + offsets[i], t2 + offsets[i], tol)[0])
             ch_far.append(resolved(est, *truths[far[i]], tol)[0])
         k = int(np.sum(ok))
-        out[name] = {"n": n, "resolved": k / n if n else np.nan, "ci": wilson(k, n),
-                     "err_median_abs": float(np.median(np.abs(errs))) if errs else np.nan,
-                     "chance_offset": float(np.mean(ch_off)) if n else np.nan,
-                     "chance_other_frame": float(np.mean(ch_far)) if n else np.nan}
+        out[name] = {
+            "n": n,
+            "resolved": k / n if n else np.nan,
+            "ci": wilson(k, n),
+            "err_median_abs": float(np.median(np.abs(errs))) if errs else np.nan,
+            "chance_offset": float(np.mean(ch_off)) if n else np.nan,
+            "chance_other_frame": float(np.mean(ch_far)) if n else np.nan,
+        }
     return out
 
 

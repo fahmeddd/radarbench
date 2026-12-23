@@ -100,8 +100,9 @@ DATA_PACKET, STATUS_PACKET = 11, 26
 # --------------------------------------------------------------------------
 
 
-def aeris10_waveform(chirp: str = "long", subframe: int = 0, n_pulses: int = CHIRPS_PER_SUBFRAME,
-                     blank_during_tx: bool = True) -> Pulsed:
+def aeris10_waveform(
+    chirp: str = "long", subframe: int = 0, n_pulses: int = CHIRPS_PER_SUBFRAME, blank_during_tx: bool = True
+) -> Pulsed:
     """radarbench description of one AERIS-10 sub-frame (single beamformed channel).
 
     ``chirp='long'`` (30 us, 20 MHz down-chirp, 4.5 km blind range) or ``'short'``
@@ -110,8 +111,9 @@ def aeris10_waveform(chirp: str = "long", subframe: int = 0, n_pulses: int = CHI
     """
     pri = PRI_LONG if subframe == 0 else PRI_SHORT
     pulse = LFMPulse(T_LONG, -CHIRP_BW) if chirp == "long" else RectPulse(T_SHORT)
-    return Pulsed(fc=FC, pulse=pulse, pri=pri, n_pulses=n_pulses, sample_rate=FS_DDC, n_rx=1,
-                  blank_during_tx=blank_during_tx)
+    return Pulsed(
+        fc=FC, pulse=pulse, pri=pri, n_pulses=n_pulses, sample_rate=FS_DDC, n_rx=1, blank_during_tx=blank_during_tx
+    )
 
 
 def range_axis(start_bin: int = 0, centre: bool = True) -> np.ndarray:
@@ -172,8 +174,9 @@ class Aeris10Frame:
         """(long, short) range-Doppler maps, each (64, 16)."""
         return self.doppler[:, :16], self.doppler[:, 16:]
 
-    def to_radarbench_power(self, subframe: int = 0, doppler_sign: int = 1
-                         ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def to_radarbench_power(
+        self, subframe: int = 0, doppler_sign: int = 1
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """``(power[doppler, range], range_axis, velocity_axis)`` in radarbench's layout
         (ascending velocity), ready for radarbench's CFAR / detection functions."""
         sub = self.subframes()[subframe]
@@ -196,8 +199,14 @@ def build_stream(frame: Aeris10Frame) -> bytes:
     rp = frame.range_profile
     for r in range(N_RANGE):
         for k in range(N_DOPPLER):
-            out += build_packet(int(rp[r, k].real), int(rp[r, k].imag), int(d[r, k].real), int(d[r, k].imag),
-                                bool(frame.detections[r, k]), r == 0 and k == 0)
+            out += build_packet(
+                int(rp[r, k].real),
+                int(rp[r, k].imag),
+                int(d[r, k].real),
+                int(d[r, k].imag),
+                bool(frame.detections[r, k]),
+                r == 0 and k == 0,
+            )
     return bytes(out)
 
 
@@ -219,7 +228,7 @@ def parse_stream(data: bytes | Iterable[bytes]) -> Iterator[Aeris10Frame]:
         d = np.zeros((N_RANGE, N_DOPPLER), complex)
         rp = np.zeros((N_RANGE, N_DOPPLER), complex)
         det = np.zeros((N_RANGE, N_DOPPLER), bool)
-        for idx, (ri, rq, dr, di, dt) in enumerate(cs[:N_RANGE * N_DOPPLER]):
+        for idx, (ri, rq, dr, di, dt) in enumerate(cs[: N_RANGE * N_DOPPLER]):
             r, k = divmod(idx, N_DOPPLER)
             d[r, k], rp[r, k], det[r, k] = dr + 1j * di, ri + 1j * rq, dt
         f = Aeris10Frame(d, rp, det, frame_no, len(cs) == N_RANGE * N_DOPPLER, list(status))
@@ -253,7 +262,7 @@ def parse_stream(data: bytes | Iterable[bytes]) -> Iterator[Aeris10Frame]:
                 if i + STATUS_PACKET > len(buf):
                     break
                 if buf[i + STATUS_PACKET - 1] == FOOTER:
-                    status.append(bytes(buf[i: i + STATUS_PACKET]))
+                    status.append(bytes(buf[i : i + STATUS_PACKET]))
                     i += STATUS_PACKET
                 else:
                     i += 1
@@ -266,6 +275,7 @@ def parse_stream(data: bytes | Iterable[bytes]) -> Iterator[Aeris10Frame]:
 
 def read_capture(path: str, chunk: int = 1 << 20) -> Iterator[Aeris10Frame]:
     """Frames from a raw byte capture of the USB stream."""
+
     def chunks():
         with open(path, "rb") as fh:
             while True:
@@ -273,6 +283,7 @@ def read_capture(path: str, chunk: int = 1 << 20) -> Iterator[Aeris10Frame]:
                 if not b:
                     return
                 yield b
+
     yield from parse_stream(chunks())
 
 
@@ -351,8 +362,9 @@ def read_hdf5(path: str) -> Iterator[Aeris10Frame]:
         for name in sorted(f["frames"]):
             g = f["frames"][name]
             d = np.asarray(g["range_doppler_i"]) + 1j * np.asarray(g["range_doppler_q"])
-            yield Aeris10Frame(d, np.zeros_like(d), np.asarray(g["detections"]) > 0,
-                               int(g.attrs.get("frame_number", 0)))
+            yield Aeris10Frame(
+                d, np.zeros_like(d), np.asarray(g["detections"]) > 0, int(g.attrs.get("frame_number", 0))
+            )
 
 
 # --------------------------------------------------------------------------
@@ -386,8 +398,14 @@ def _flagged_near(peaks, flagged_bins):
     return [pk for pk in peaks if pk[2] in near]
 
 
-def detections(frame: Aeris10Frame, max_speed: float = 300.0, start_bin: int = 0, doppler_sign: int = 1,
-               max_mismatch: float | None = None, with_quality: bool = False):
+def detections(
+    frame: Aeris10Frame,
+    max_speed: float = 300.0,
+    start_bin: int = 0,
+    doppler_sign: int = 1,
+    max_mismatch: float | None = None,
+    with_quality: bool = False,
+):
     """radarbench :class:`Detection` objects from an AERIS-10 frame's CFAR flags.
 
     For each flagged range bin:

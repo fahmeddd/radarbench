@@ -37,6 +37,7 @@ GOSPA (generalised optimal sub-pattern assignment, :func:`radarbench.tracking.go
 number per frame: the distance of each track from the object it is paired with, plus ``cutoff / 2``
 for each missed object and each false track (a pair further apart than the cut-off counts as both).
 """
+
 from __future__ import annotations
 
 import math
@@ -49,6 +50,7 @@ N_BOOT = 2000
 
 
 # ---------------------------------------------------------------------------------- bootstrap
+
 
 def bootstrap_ratio(num, den, n_boot: int = N_BOOT, seed: int = 0) -> tuple[float, float, float]:
     """``sum(num) / sum(den)`` and its 95 % cluster-bootstrap interval, with one entry per unit.
@@ -78,8 +80,10 @@ def bootstrap_median(values, units, n_boot: int = N_BOOT, seed: int = 0) -> tupl
     lab = np.array([ix[u] for u in units])
     groups = [v[lab == i] for i in range(len(keys))]
     rng = np.random.default_rng(seed)
-    meds = [float(np.median(np.concatenate([groups[i] for i in rng.integers(0, len(groups), len(groups))])))
-            for _ in range(n_boot)]
+    meds = [
+        float(np.median(np.concatenate([groups[i] for i in rng.integers(0, len(groups), len(groups))])))
+        for _ in range(n_boot)
+    ]
     return (float(np.median(v)), float(np.percentile(meds, 2.5)), float(np.percentile(meds, 97.5)))
 
 
@@ -112,8 +116,18 @@ def _blocked(values, blocks, n_boot, seed):
 
 # ------------------------------------------------------------------------------------- CARRADA
 
-def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=None, block_s: float = 2.0,
-                   pass_gap: int = 10, n_boot: int = N_BOOT, seed: int = 0, **kw) -> dict:
+
+def carrada_scores(
+    seq_dirs,
+    tracking: dict | None = None,
+    *,
+    tracker_factory=None,
+    block_s: float = 2.0,
+    pass_gap: int = 10,
+    n_boot: int = N_BOOT,
+    seed: int = 0,
+    **kw,
+) -> dict:
     """:func:`radarbench.validation.carrada.track_quality` pooled over ``seq_dirs``, with intervals.
 
     ``tracker_factory()`` (optional) makes a fresh ready tracker per sequence (e.g. a
@@ -126,8 +140,9 @@ def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=No
     (boxes faster than 0.5 m/s; see ``carrada.track_quality``): ``velocity_error_median`` as (value,
     low, high) by object pass, ``velocity_sign_agrees`` and ``velocity_frames``; and ``false_per_frame`` and
     ``gospa`` as (value, low, high) over the completely labelled frames, by ``block_s`` time blocks within each
-    sequence. """
+    sequence."""
     from . import carrada as CA
+
     tracker_factory = _resolve(tracker_factory, "carrada")
     period = CA.CONVENTIONS["frame_period_s"]
     bsize = max(1, int(round(block_s / period)))
@@ -137,8 +152,10 @@ def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=No
         res = CA.track_quality(sd, tracking, tracker=trk, details=True, **kw)
         name = Path(sd).name
         rec = res["records"]
-        passes = {c: object_passes([k for cc, k, _, _ in rec["boxes"] if cc == c], pass_gap)
-                  for c in {cc for cc, *_ in rec["boxes"]}}
+        passes = {
+            c: object_passes([k for cc, k, _, _ in rec["boxes"] if cc == c], pass_gap)
+            for c in {cc for cc, *_ in rec["boxes"]}
+        }
         boxes += [(c, (name, c, passes[c][k]), seen, n) for c, k, seen, n in rec["boxes"]]
         chance += [(c, hit) for c, _, hit in rec["chance"]]
         vel += [(c, (name, c, passes[c][k]), v, vc) for c, k, v, vc in rec["velocity"]]
@@ -151,15 +168,18 @@ def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=No
         tpo = _by_unit(units, [b[3] if b[3] >= 1 else 0 for b in B], [b[3] >= 1 for b in B])
         ch = [h for cc, h in chance if cc == c]
         V = [x for x in vel if x[0] == c]
-        out[c] = {"visible": int(sum(b[2] for b in B)), "passes": len(set(units)),
-                  "coverage": bootstrap_ratio(*cov, n_boot=n_boot, seed=seed),
-                  "tracks_per_object": bootstrap_ratio(*tpo, n_boot=n_boot, seed=seed),
-                  "chance": float(np.mean(ch)) if ch else math.nan,
-                  "velocity_frames": len(V),
-                  "velocity_error_median": bootstrap_median([v - vc for _, _, v, vc in V], [x[1] for x in V],
-                                                            n_boot=n_boot, seed=seed),
-                  "velocity_sign_agrees": float(np.mean([np.sign(v) == np.sign(vc) for _, _, v, vc in V]))
-                  if V else math.nan}
+        out[c] = {
+            "visible": int(sum(b[2] for b in B)),
+            "passes": len(set(units)),
+            "coverage": bootstrap_ratio(*cov, n_boot=n_boot, seed=seed),
+            "tracks_per_object": bootstrap_ratio(*tpo, n_boot=n_boot, seed=seed),
+            "chance": float(np.mean(ch)) if ch else math.nan,
+            "velocity_frames": len(V),
+            "velocity_error_median": bootstrap_median(
+                [v - vc for _, _, v, vc in V], [x[1] for x in V], n_boot=n_boot, seed=seed
+            ),
+            "velocity_sign_agrees": float(np.mean([np.sign(v) == np.sign(vc) for _, _, v, vc in V])) if V else math.nan,
+        }
     blocks = [(n, b) for n, b, _, _ in frames]
     out["frames_complete"] = len(frames)
     out["false_per_frame"] = _blocked([f for *_, f, _ in frames], blocks, n_boot, seed)
@@ -169,8 +189,18 @@ def carrada_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=No
 
 # --------------------------------------------------------------------------------- TI AWR1843
 
-def ti_scores(seq_dir, tracker=None, *, cluster: dict | None = None, block_s: float = 1.0,
-              gospa_cutoff: float = 2.0, n_boot: int = N_BOOT, seed: int = 0, settings=None) -> dict:
+
+def ti_scores(
+    seq_dir,
+    tracker=None,
+    *,
+    cluster: dict | None = None,
+    block_s: float = 1.0,
+    gospa_cutoff: float = 2.0,
+    n_boot: int = N_BOOT,
+    seed: int = 0,
+    settings=None,
+) -> dict:
     """One TI AWR1843 recording (camera truth): coverage with a time-block interval, its chance level,
     tracks per object, GOSPA and velocity against the camera (``velocity_error_ci``: the median error
     with a time-block interval, over ``velocity_frames`` frames where the object moves radially).
@@ -189,6 +219,7 @@ def ti_scores(seq_dir, tracker=None, *, cluster: dict | None = None, block_s: fl
     import radarbench as rb
 
     from . import raw_adc_awr1843 as G
+
     settings = rb.PipelineSettings(uncertainty_model="crb") if settings is None else settings
     tracker = G.ROBUST_TRACKER if tracker is None else tracker
     if isinstance(tracker, str):
@@ -202,8 +233,7 @@ def ti_scores(seq_dir, tracker=None, *, cluster: dict | None = None, block_s: fl
     tw = G.tracked_where_detected(res.detections, res.tracks, lab, details=True)
     bsize = max(1, int(round(block_s * G.FPS)))
     vis = [(k // bsize, n >= 1) for k, seen, n, _ in tw["records"] if seen]
-    cov = bootstrap_ratio(*_by_unit([b for b, _ in vis], [h for _, h in vis], [1] * len(vis)),
-                          n_boot=n_boot, seed=seed)
+    cov = bootstrap_ratio(*_by_unit([b for b, _ in vis], [h for _, h in vis], [1] * len(vis)), n_boot=n_boot, seed=seed)
     sc = G.score(res.tracks, lab, kind="tracks")
     ve = sc["velocity_errors"]
     return {
@@ -224,8 +254,18 @@ def ti_scores(seq_dir, tracker=None, *, cluster: dict | None = None, block_s: fl
 # ------------------------------------------------------------------------------------ RadarScenes
 
 #: RadarScenes label id -> class used in the tracking scores.
-RS_CLASSES = {0: "car", 1: "large_vehicle", 2: "large_vehicle", 3: "large_vehicle", 4: "large_vehicle",
-              5: "two_wheeler", 6: "two_wheeler", 7: "pedestrian", 8: "pedestrian_group", 10: "other"}
+RS_CLASSES = {
+    0: "car",
+    1: "large_vehicle",
+    2: "large_vehicle",
+    3: "large_vehicle",
+    4: "large_vehicle",
+    5: "two_wheeler",
+    6: "two_wheeler",
+    7: "pedestrian",
+    8: "pedestrian_group",
+    10: "other",
+}
 #: The tracking records of docs/validation.md sections 10 and 11 were made before the Tracker's iteration guard
 #: existed (17 Dec 2026, section 13). The scoring functions below build RadarBench's Tracker with these settings
 #: underneath the caller's, so the records reproduce exactly; pass ``iteration_guard=True`` in the tracker
@@ -236,11 +276,22 @@ RECORD_TRACKER = {"iteration_guard": False}
 RS_TRACKER_BASE = {"sigma_a": 2.0, "range_std": 0.15, "angle_std_deg": 1.5, "velocity_std": 0.1}
 
 
-def radarscenes_track_scores(seq_dirs, tracking: dict | None = None, *, tracker_factory=None,
-                             max_scenes: int | None = None, moving_mps: float = 0.5, on_m: float = 2.0,
-                             on_mps: float = 2.0, static_m: float = 1.0, gospa_cutoff: float = 3.0,
-                             chance_shift: int = 200, block_s: float = 2.0, n_boot: int = N_BOOT,
-                             seed: int = 0) -> dict:
+def radarscenes_track_scores(
+    seq_dirs,
+    tracking: dict | None = None,
+    *,
+    tracker_factory=None,
+    max_scenes: int | None = None,
+    moving_mps: float = 0.5,
+    on_m: float = 2.0,
+    on_mps: float = 2.0,
+    static_m: float = 1.0,
+    gospa_cutoff: float = 3.0,
+    chance_shift: int = 200,
+    block_s: float = 2.0,
+    n_boot: int = N_BOOT,
+    seed: int = 0,
+) -> dict:
     """Track each of the four radars of one or more RadarScenes sequences in its own frame and score the
     tracks, pooled over the sequences (``seq_dirs``: one folder or a list).
 
@@ -265,13 +316,25 @@ def radarscenes_track_scores(seq_dirs, tracking: dict | None = None, *, tracker_
       of the frozen scoring) ``velocity_error_ci``, the median with its 95 % interval by labelled object.
     """
     from . import carrada as CA
+
     tracking = CA.ROBUST_TRACKING if tracking is None else tracking
     tracker_factory = _resolve(tracker_factory, "radarscenes")
     dirs = [seq_dirs] if isinstance(seq_dirs, (str, os.PathLike)) else list(seq_dirs)
     rec, chance, fr = [], [], []
     for sd in dirs:
-        a, b, c = _radarscenes_one(sd, tracking, tracker_factory, max_scenes, moving_mps, on_m, on_mps,
-                                   static_m, gospa_cutoff, chance_shift, block_s)
+        a, b, c = _radarscenes_one(
+            sd,
+            tracking,
+            tracker_factory,
+            max_scenes,
+            moving_mps,
+            on_m,
+            on_mps,
+            static_m,
+            gospa_cutoff,
+            chance_shift,
+            block_s,
+        )
         rec, chance, fr = rec + a, chance + b, fr + c
     out = {"scans": len(fr)}
     for c in sorted({x[0] for x in rec}):
@@ -282,21 +345,35 @@ def radarscenes_track_scores(seq_dirs, tracking: dict | None = None, *, tracker_
         v = np.array([x[3] for x in R if x[3] is not None], float).reshape(-1, 2)
         vu = [x[1] for x in R if x[3] is not None]
         ch = [h for cc, h in chance if cc == c]
-        out[c] = {"object_scans": len(R), "objects": len(set(units)),
-                  "coverage": bootstrap_ratio(*cov, n_boot=n_boot, seed=seed),
-                  "tracks_per_object": bootstrap_ratio(*tpo, n_boot=n_boot, seed=seed),
-                  "chance": float(np.mean(ch)) if ch else math.nan,
-                  "velocity_error_median": float(np.median(v[:, 0] - v[:, 1])) if len(v) else math.nan,
-                  "velocity_sign_agrees": float(np.mean(np.sign(v[:, 0]) == np.sign(v[:, 1]))) if len(v) else math.nan,
-                  "velocity_error_ci": bootstrap_median(v[:, 0] - v[:, 1], vu, n_boot=n_boot, seed=seed)}
+        out[c] = {
+            "object_scans": len(R),
+            "objects": len(set(units)),
+            "coverage": bootstrap_ratio(*cov, n_boot=n_boot, seed=seed),
+            "tracks_per_object": bootstrap_ratio(*tpo, n_boot=n_boot, seed=seed),
+            "chance": float(np.mean(ch)) if ch else math.nan,
+            "velocity_error_median": float(np.median(v[:, 0] - v[:, 1])) if len(v) else math.nan,
+            "velocity_sign_agrees": float(np.mean(np.sign(v[:, 0]) == np.sign(v[:, 1]))) if len(v) else math.nan,
+            "velocity_error_ci": bootstrap_median(v[:, 0] - v[:, 1], vu, n_boot=n_boot, seed=seed),
+        }
     blocks = [x[0] for x in fr]
     out["false_per_scan"] = _blocked([x[1] for x in fr], blocks, n_boot, seed)
     out["gospa"] = _blocked([x[2] for x in fr], blocks, n_boot, seed)
     return out
 
 
-def _radarscenes_one(seq_dir, tracking, tracker_factory, max_scenes, moving_mps, on_m, on_mps, static_m,
-                     gospa_cutoff, chance_shift, block_s):
+def _radarscenes_one(
+    seq_dir,
+    tracking,
+    tracker_factory,
+    max_scenes,
+    moving_mps,
+    on_m,
+    on_mps,
+    static_m,
+    gospa_cutoff,
+    chance_shift,
+    block_s,
+):
     """Records of one sequence: (class, unit, tracks on, velocity pair), (class, chance hit) and
     (block, false tracks, GOSPA) per scan."""
     import radarbench as rb
@@ -304,6 +381,7 @@ def _radarscenes_one(seq_dir, tracking, tracker_factory, max_scenes, moving_mps,
     from radarbench.tracking import gospa
 
     from . import radarscenes as RS
+
     name = Path(seq_dir).name
     seq = RS.load_sequence(seq_dir)
     r, sc = seq["radar"], seq["scenes"]
@@ -322,23 +400,39 @@ def _radarscenes_one(seq_dir, tracking, tracker_factory, max_scenes, moving_mps,
             m = (tid == o) & (lab != RS.STATIC_LABEL)
             if not (m & mv).any():
                 continue
-            objs.append((int(o), RS_CLASSES.get(int(lab[m][0]), "other"), np.column_stack([x[m], y[m]]),
-                         float(np.median(vr[m]))))
+            objs.append(
+                (
+                    int(o),
+                    RS_CLASSES.get(int(lab[m][0]), "other"),
+                    np.column_stack([x[m], y[m]]),
+                    float(np.median(vr[m])),
+                )
+            )
         st = lab == RS.STATIC_LABEL
-        scans.append({"sid": sid, "t": (sc["timestamp"][k] - t0) / 1e6,
-                      "pts": np.column_stack([rng[mv], vr[mv], az[mv], rcs[mv]]),
-                      "objs": objs, "static": np.column_stack([x[st], y[st]])})
+        scans.append(
+            {
+                "sid": sid,
+                "t": (sc["timestamp"][k] - t0) / 1e6,
+                "pts": np.column_stack([rng[mv], vr[mv], az[mv], rcs[mv]]),
+                "objs": objs,
+                "static": np.column_stack([x[st], y[st]]),
+            }
+        )
 
     trackers, tracks = {}, []
     for scn in scans:
-        dets = [Detection(float(a), float(b), float(c), float(e), float(10 ** (e / 10) / max(a, 1.0) ** 4), 0, 0)
-                for a, b, c, e in scn["pts"]]
+        dets = [
+            Detection(float(a), float(b), float(c), float(e), float(10 ** (e / 10) / max(a, 1.0) ** 4), 0, 0)
+            for a, b, c, e in scn["pts"]
+        ]
         if tracking.get("cluster") is not None:
             dets = rb.cluster_detections(dets, **tracking["cluster"])
         if scn["sid"] not in trackers:
-            trackers[scn["sid"]] = (tracker_factory() if tracker_factory is not None
-                                    else rb.Tracker(**{**RS_TRACKER_BASE, **RECORD_TRACKER,
-                                                       **tracking.get("tracker", {})}))
+            trackers[scn["sid"]] = (
+                tracker_factory()
+                if tracker_factory is not None
+                else rb.Tracker(**{**RS_TRACKER_BASE, **RECORD_TRACKER, **tracking.get("tracker", {})})
+            )
         tr = trackers[scn["sid"]].update(dets, scn["t"])
         tracks.append(np.array([(t.state[0], t.state[1], t.radial_velocity) for t in tr], float).reshape(-1, 3))
 
@@ -394,8 +488,13 @@ def radarscenes_dir(name: str, root=None) -> Path:
 
 #: The tracking bar for stable (docs/validation.md, section 10, set 16 December 2026): ours against
 #: Stone Soup GNN on identical detections.
-PARITY = {"coverage_margin": 0.02, "false_ratio": 1.10, "tracks_per_object_margin": 0.05, "gospa_ratio": 1.05,
-          "velocity_margin": 0.05}
+PARITY = {
+    "coverage_margin": 0.02,
+    "false_ratio": 1.10,
+    "tracks_per_object_margin": 0.05,
+    "gospa_ratio": 1.05,
+    "velocity_margin": 0.05,
+}
 
 
 def _val(x):
@@ -421,14 +520,21 @@ def parity_check(ours: dict, theirs: dict, rules: dict | None = None) -> list[di
         rows.append({"metric": metric, "cls": cls, "ours": a, "theirs": b, "limit": limit, "passed": bool(ok)})
 
     single = "coverage" in ours  # ti_scores: one object, flat dict
-    classes = [""] if single else sorted(c for c, v in ours.items() if isinstance(v, dict) and "coverage" in v
-                                         and isinstance(theirs.get(c), dict))
+    classes = (
+        [""]
+        if single
+        else sorted(
+            c for c, v in ours.items() if isinstance(v, dict) and "coverage" in v and isinstance(theirs.get(c), dict)
+        )
+    )
     for c in classes:
         a, b = (ours, theirs) if single else (ours[c], theirs[c])
         ca, cb = _val(a["coverage"]), _val(b["coverage"])
         add("coverage", c, ca, cb, cb - p["coverage_margin"], ca >= cb - p["coverage_margin"])
         ta, tb = _val(a["tracks_per_object"]), _val(b["tracks_per_object"])
-        add("tracks_per_object", c, ta, tb, tb + p["tracks_per_object_margin"], ta <= tb + p["tracks_per_object_margin"])
+        add(
+            "tracks_per_object", c, ta, tb, tb + p["tracks_per_object_margin"], ta <= tb + p["tracks_per_object_margin"]
+        )
         key = "velocity_error_ci" if "velocity_error_ci" in a else "velocity_error_median"
         if key in a and key in b:
             va, vb = abs(_val(a[key])), abs(_val(b[key]))
@@ -445,9 +551,11 @@ def parity_check(ours: dict, theirs: dict, rules: dict | None = None) -> list[di
 
 def _comparison_settings(dataset: str) -> dict:
     """Noise settings of the Stone Soup comparisons per dataset (same as RadarBench's tracker there)."""
-    return {"carrada": dict(sigma_a=2.0, range_std=0.1, velocity_std=0.2, use_angle=False),
-            "ti": dict(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1),
-            "radarscenes": dict(RS_TRACKER_BASE)}[dataset]
+    return {
+        "carrada": dict(sigma_a=2.0, range_std=0.1, velocity_std=0.2, use_angle=False),
+        "ti": dict(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1),
+        "radarscenes": dict(RS_TRACKER_BASE),
+    }[dataset]
 
 
 def stonesoup_factory(dataset: str, association: str = "gnn"):
@@ -455,6 +563,7 @@ def stonesoup_factory(dataset: str, association: str = "gnn"):
     docs/validation.md (``dataset`` = "carrada", "ti" or "radarscenes"): same noise as RadarBench's tracker
     on that dataset, confirmation after 5 updates. Needs the optional ``stonesoup`` package."""
     from radarbench.tracking_stonesoup import StoneSoupTracker
+
     kw = _comparison_settings(dataset)
     return lambda: StoneSoupTracker(**kw, association=association, min_points=5)
 
@@ -463,6 +572,7 @@ def gnn_factory(dataset: str):
     """Like :func:`stonesoup_factory` (GNN), but making :class:`radarbench.tracking_gnn.GNNTracker`, the
     port of the same Stone Soup pipeline, which needs no extra package."""
     from radarbench.tracking_gnn import GNNTracker
+
     kw = _comparison_settings(dataset)
     return lambda: GNNTracker(**kw, min_points=5)
 

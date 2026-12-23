@@ -89,8 +89,15 @@ N_ELEMENTS = 8
 SUBARRAY_SIZE = 4
 
 #: Defaults of ADI's Range_Doppler_Plot.py (TDD chirp-synchronised range-Doppler example).
-RANGE_DOPPLER_DEFAULTS = dict(sample_rate=4e6, signal_freq=100e3, output_freq=9.9e9, num_chirps=256,
-                              chirp_bw=500e6, ramp_time_s=300e-6, frame_length_ms=0.5)
+RANGE_DOPPLER_DEFAULTS = dict(
+    sample_rate=4e6,
+    signal_freq=100e3,
+    output_freq=9.9e9,
+    num_chirps=256,
+    chirp_bw=500e6,
+    ramp_time_s=300e-6,
+    frame_length_ms=0.5,
+)
 
 
 def good_ramp_samples(sample_rate: float, ramp_time_s: float, begin_offset_frac: float = 0.1) -> int:
@@ -98,16 +105,26 @@ def good_ramp_samples(sample_rate: float, ramp_time_s: float, begin_offset_frac:
     return int((ramp_time_s - begin_offset_frac * ramp_time_s) * sample_rate)
 
 
-def start_offset_samples(sample_rate: float, ramp_time_s: float, begin_offset_frac: float = 0.1,
-                         on_ms: float = 0.0) -> int:
+def start_offset_samples(
+    sample_rate: float, ramp_time_s: float, begin_offset_frac: float = 0.1, on_ms: float = 0.0
+) -> int:
     """First kept sample of each PRI (TDD channel on-time + 10 % of the ramp)."""
     return int((on_ms / 1e3 + begin_offset_frac * ramp_time_s) * sample_rate)
 
 
-def phaser_fmcw(sample_rate: float = 4e6, signal_freq: float = 100e3, output_freq: float = 9.9e9,
-                num_chirps: int = 256, chirp_bw: float = 500e6, ramp_time_s: float = 300e-6,
-                frame_length_ms: float = 0.5, begin_offset_frac: float = 0.1, n_rx: int = 1,
-                subarray_order: tuple = (0, 1), n_samples: int | None = None) -> FMCW:
+def phaser_fmcw(
+    sample_rate: float = 4e6,
+    signal_freq: float = 100e3,
+    output_freq: float = 9.9e9,
+    num_chirps: int = 256,
+    chirp_bw: float = 500e6,
+    ramp_time_s: float = 300e-6,
+    frame_length_ms: float = 0.5,
+    begin_offset_frac: float = 0.1,
+    n_rx: int = 1,
+    subarray_order: tuple = (0, 1),
+    n_samples: int | None = None,
+) -> FMCW:
     """radarbench FMCW waveform for a Phaser TDD (chirp-sync) configuration.
 
     ``n_rx=1``: the summed beam (what ADI's examples save). ``n_rx=2``: the
@@ -131,9 +148,18 @@ def phaser_fmcw(sample_rate: float = 4e6, signal_freq: float = 100e3, output_fre
         pos = tuple((x, 0.0) for x in xs)
     elif n_rx != 1:
         raise ValueError("the Phaser has 2 receive channels: n_rx is 1 (summed) or 2")
-    return FMCW(fc=output_freq + slope * t_begin, bandwidth=slope * t_kept, chirp_duration=t_kept,
-                sample_rate=sample_rate, n_samples=n, n_chirps=int(num_chirps),
-                idle_time=pri - t_kept, n_rx=n_rx, rx_positions=pos, complex_adc=True)
+    return FMCW(
+        fc=output_freq + slope * t_begin,
+        bandwidth=slope * t_kept,
+        chirp_duration=t_kept,
+        sample_rate=sample_rate,
+        n_samples=n,
+        n_chirps=int(num_chirps),
+        idle_time=pri - t_kept,
+        n_rx=n_rx,
+        rx_positions=pos,
+        complex_adc=True,
+    )
 
 
 def element_positions() -> np.ndarray:
@@ -145,14 +171,24 @@ def config_to_dict(config) -> dict:
     """The 7-value ``*_config.npy`` array as a dict."""
     c = [float(v) for v in np.asarray(config).ravel()]
     if len(c) < 7:
-        raise ValueError("Phaser config needs 7 values: sample_rate, signal_freq, output_freq, num_chirps, "
-                         "chirp_BW, ramp_time_s, frame_length_ms")
-    return dict(sample_rate=c[0], signal_freq=c[1], output_freq=c[2], num_chirps=int(c[3]), chirp_bw=c[4],
-                ramp_time_s=c[5], frame_length_ms=c[6])
+        raise ValueError(
+            "Phaser config needs 7 values: sample_rate, signal_freq, output_freq, num_chirps, "
+            "chirp_BW, ramp_time_s, frame_length_ms"
+        )
+    return dict(
+        sample_rate=c[0],
+        signal_freq=c[1],
+        output_freq=c[2],
+        num_chirps=int(c[3]),
+        chirp_bw=c[4],
+        ramp_time_s=c[5],
+        frame_length_ms=c[6],
+    )
 
 
-def save_npy(path, all_data, sample_rate, signal_freq, output_freq, num_chirps, chirp_bw, ramp_time_s,
-             frame_length_ms) -> tuple[Path, Path]:
+def save_npy(
+    path, all_data, sample_rate, signal_freq, output_freq, num_chirps, chirp_bw, ramp_time_s, frame_length_ms
+) -> tuple[Path, Path]:
     """Write data exactly as ADI's ``Range_Doppler_Plot.py`` does (``np.save(f, all_data)`` and
     ``np.save(f[:-4] + "_config.npy", [...])``)."""
     f = str(path)
@@ -162,8 +198,14 @@ def save_npy(path, all_data, sample_rate, signal_freq, output_freq, num_chirps, 
     return Path(f), Path(cfg)
 
 
-def remove_if_tone(chirps: np.ndarray, signal_freq: float, sample_rate: float, start_offset: int,
-                   pri_samples: int, first_chirp_index: int = 0) -> np.ndarray:
+def remove_if_tone(
+    chirps: np.ndarray,
+    signal_freq: float,
+    sample_rate: float,
+    start_offset: int,
+    pri_samples: int,
+    first_chirp_index: int = 0,
+) -> np.ndarray:
     """Shift the 100 kHz IF tone to 0 Hz using the absolute Pluto sample index.
 
     ``chirps`` is ``(..., n_chirps, n_samples)``; chirp m's first sample is
@@ -174,17 +216,25 @@ def remove_if_tone(chirps: np.ndarray, signal_freq: float, sample_rate: float, s
     return chirps * np.exp(-2j * np.pi * signal_freq * n_abs / sample_rate)
 
 
-def to_phaser_chirps(raw: np.ndarray, signal_freq: float, sample_rate: float, start_offset: int,
-                     pri_samples: int) -> np.ndarray:
+def to_phaser_chirps(
+    raw: np.ndarray, signal_freq: float, sample_rate: float, start_offset: int, pri_samples: int
+) -> np.ndarray:
     """Inverse of reading: put a radarbench raw cube back into Phaser form (add the IF tone). For tests/simulation."""
     n_ch, n = raw.shape[-2], raw.shape[-1]
     n_abs = start_offset + np.arange(n_ch)[:, None] * pri_samples + np.arange(n)[None, :]
     return raw * np.exp(2j * np.pi * signal_freq * n_abs / sample_rate)
 
 
-def iter_frames(all_data: np.ndarray, cfg: dict, begin_offset_frac: float = 0.1, on_ms: float = 0.0,
-                remove_if: bool = True, doppler_sign: int = 1, subarray_order: tuple = (0, 1),
-                sum_channels: bool = False):
+def iter_frames(
+    all_data: np.ndarray,
+    cfg: dict,
+    begin_offset_frac: float = 0.1,
+    on_ms: float = 0.0,
+    remove_if: bool = True,
+    doppler_sign: int = 1,
+    subarray_order: tuple = (0, 1),
+    sum_channels: bool = False,
+):
     """Frames from Phaser chirp data ``(n_frames, n_chirps, n)`` (summed) or ``(n_frames, 2, n_chirps, n)``."""
     if doppler_sign not in (1, -1):
         raise ValueError("doppler_sign must be +1 or -1")
@@ -199,17 +249,39 @@ def iter_frames(all_data: np.ndarray, cfg: dict, begin_offset_frac: float = 0.1,
         a = a.sum(axis=1, keepdims=True)
     n_rx = a.shape[1]
     fs = cfg["sample_rate"]
-    wf = phaser_fmcw(fs, cfg["signal_freq"], cfg["output_freq"], a.shape[2], cfg["chirp_bw"], cfg["ramp_time_s"],
-                     cfg["frame_length_ms"], begin_offset_frac, n_rx, subarray_order)
+    wf = phaser_fmcw(
+        fs,
+        cfg["signal_freq"],
+        cfg["output_freq"],
+        a.shape[2],
+        cfg["chirp_bw"],
+        cfg["ramp_time_s"],
+        cfg["frame_length_ms"],
+        begin_offset_frac,
+        n_rx,
+        subarray_order,
+    )
     if a.shape[3] != wf.n_samples:
         # ADI computes int((ramp_time_s - 0.1 * ramp_time_s) * fs), which floating point can put
         # one sample either side of the exact value: trust the data's length then.
         if abs(a.shape[3] - wf.n_samples) > 1:
-            raise ValueError(f"{a.shape[3]} samples per chirp but the config implies {wf.n_samples} "
-                             "(int(0.9 * ramp_time * sample_rate)); set begin_offset_frac")
-        wf = phaser_fmcw(fs, cfg["signal_freq"], cfg["output_freq"], a.shape[2], cfg["chirp_bw"],
-                         cfg["ramp_time_s"], cfg["frame_length_ms"], begin_offset_frac, n_rx, subarray_order,
-                         n_samples=a.shape[3])
+            raise ValueError(
+                f"{a.shape[3]} samples per chirp but the config implies {wf.n_samples} "
+                "(int(0.9 * ramp_time * sample_rate)); set begin_offset_frac"
+            )
+        wf = phaser_fmcw(
+            fs,
+            cfg["signal_freq"],
+            cfg["output_freq"],
+            a.shape[2],
+            cfg["chirp_bw"],
+            cfg["ramp_time_s"],
+            cfg["frame_length_ms"],
+            begin_offset_frac,
+            n_rx,
+            subarray_order,
+            n_samples=a.shape[3],
+        )
     pri_samples = int(cfg["frame_length_ms"] / 1e3 * fs)  # ADI: N_frame = int(PRI * sample_rate)
     s0 = start_offset_samples(fs, cfg["ramp_time_s"], begin_offset_frac, on_ms)
     slope = cfg["chirp_bw"] / cfg["ramp_time_s"]
@@ -221,20 +293,29 @@ def iter_frames(all_data: np.ndarray, cfg: dict, begin_offset_frac: float = 0.1,
             cube = remove_if_tone(cube, cfg["signal_freq"], fs, s0, pri_samples)
         if doppler_sign == -1:
             cube = cube[:, ::-1, :]
-        yield Frame(t=k * wf.n_chirps * wf.pri + wf.dwell_time / 2, raw=cube, waveform=wf,
-                    meta={"frame_number": k, "signal_freq": cfg["signal_freq"],
-                          "range_offset": 0.0 if remove_if else cfg["signal_freq"] * C / (2 * slope),
-                          "device_convention": "Pluto IQ = IF tone + FMCW beat (high-side LO, beat above "
-                                               "signal_freq); receding -> phase grows chirp to chirp",
-                          "doppler_sign": doppler_sign})
+        yield Frame(
+            t=k * wf.n_chirps * wf.pri + wf.dwell_time / 2,
+            raw=cube,
+            waveform=wf,
+            meta={
+                "frame_number": k,
+                "signal_freq": cfg["signal_freq"],
+                "range_offset": 0.0 if remove_if else cfg["signal_freq"] * C / (2 * slope),
+                "device_convention": "Pluto IQ = IF tone + FMCW beat (high-side LO, beat above "
+                "signal_freq); receding -> phase grows chirp to chirp",
+                "doppler_sign": doppler_sign,
+            },
+        )
 
 
 def _find_config(path: Path) -> Path:
     cfg = Path(str(path)[:-4] + "_config.npy")
     if not cfg.exists():
-        raise FileNotFoundError(f"{cfg.name} not found next to {path.name}: pass the 7 config values as "
-                                "config=[sample_rate, signal_freq, output_freq, num_chirps, chirp_BW, "
-                                "ramp_time_s, frame_length_ms]")
+        raise FileNotFoundError(
+            f"{cfg.name} not found next to {path.name}: pass the 7 config values as "
+            "config=[sample_rate, signal_freq, output_freq, num_chirps, chirp_BW, "
+            "ramp_time_s, frame_length_ms]"
+        )
     return cfg
 
 
@@ -248,11 +329,25 @@ def sigmf_params(cfg: dict, begin_offset_frac: float = 0.1, on_ms: float = 0.0, 
     ``n_rx=2`` (or sum them yourself first, like ADI's examples).
     """
     fs = cfg["sample_rate"]
-    wf = phaser_fmcw(fs, cfg["signal_freq"], cfg["output_freq"], cfg["num_chirps"], cfg["chirp_bw"],
-                     cfg["ramp_time_s"], cfg["frame_length_ms"], begin_offset_frac, n_rx)
-    return dict(waveform=wf, timing="pri", pri_samples=int(cfg["frame_length_ms"] / 1e3 * fs),
-                pulse_offset=start_offset_samples(fs, cfg["ramp_time_s"], begin_offset_frac, on_ms),
-                if_frequency=cfg["signal_freq"], channels=list(range(n_rx)))
+    wf = phaser_fmcw(
+        fs,
+        cfg["signal_freq"],
+        cfg["output_freq"],
+        cfg["num_chirps"],
+        cfg["chirp_bw"],
+        cfg["ramp_time_s"],
+        cfg["frame_length_ms"],
+        begin_offset_frac,
+        n_rx,
+    )
+    return dict(
+        waveform=wf,
+        timing="pri",
+        pri_samples=int(cfg["frame_length_ms"] / 1e3 * fs),
+        pulse_offset=start_offset_samples(fs, cfg["ramp_time_s"], begin_offset_frac, on_ms),
+        if_frequency=cfg["signal_freq"],
+        channels=list(range(n_rx)),
+    )
 
 
 @register_device
@@ -270,20 +365,31 @@ class PhaserNPY(Adapter):
     description = "Analog Devices CN0566 Phaser (Pluto) FMCW range-Doppler data (.npy + _config.npy)"
     kind = "raw"
     file_patterns = ("*.npy",)
-    vendor_docs = ("https://wiki.analog.com/phaser",
-                   "https://analogdevicesinc.github.io/system-level/solutions/platforms/phaser/labs/radar-fmcw/",
-                   "https://github.com/analogdevicesinc/pyadi-iio/blob/main/adi/cn0566.py",
-                   "https://github.com/jonkraft/PhaserRadarLabs")
+    vendor_docs = (
+        "https://wiki.analog.com/phaser",
+        "https://analogdevicesinc.github.io/system-level/solutions/platforms/phaser/labs/radar-fmcw/",
+        "https://github.com/analogdevicesinc/pyadi-iio/blob/main/adi/cn0566.py",
+        "https://github.com/jonkraft/PhaserRadarLabs",
+    )
     hardware_verified = False
 
     def matches(self, path) -> bool:
         # Claim an .npy only when ADI's <stem>_config.npy sidecar sits next to it (many datasets use .npy).
         p = str(path)
-        return (super().matches(path) and not p.lower().endswith("_config.npy")
-                and Path(p[:-4] + "_config.npy").exists())
+        return super().matches(path) and not p.lower().endswith("_config.npy") and Path(p[:-4] + "_config.npy").exists()
 
-    def open(self, path, config=None, begin_offset_frac: float = 0.1, on_ms: float = 0.0, remove_if: bool = True,
-             doppler_sign: int = 1, subarray_order: tuple = (0, 1), sum_channels: bool = False, **_):
+    def open(
+        self,
+        path,
+        config=None,
+        begin_offset_frac: float = 0.1,
+        on_ms: float = 0.0,
+        remove_if: bool = True,
+        doppler_sign: int = 1,
+        subarray_order: tuple = (0, 1),
+        sum_channels: bool = False,
+        **_,
+    ):
         path = Path(path)
         if config is None:
             cfg = config_to_dict(np.load(_find_config(path), allow_pickle=False))
@@ -292,5 +398,4 @@ class PhaserNPY(Adapter):
         else:
             cfg = config_to_dict(config)
         data = np.load(path, allow_pickle=False)
-        return iter_frames(data, cfg, begin_offset_frac, on_ms, remove_if, doppler_sign, subarray_order,
-                           sum_channels)
+        return iter_frames(data, cfg, begin_offset_frac, on_ms, remove_if, doppler_sign, subarray_order, sum_channels)

@@ -93,8 +93,7 @@ class FMCW(Waveform):
     family = "FMCW"
 
     def __post_init__(self) -> None:
-        _check_positive(self, "fc", "bandwidth", "chirp_duration", "sample_rate", "n_samples",
-                        "n_chirps", "n_rx")
+        _check_positive(self, "fc", "bandwidth", "chirp_duration", "sample_rate", "n_samples", "n_chirps", "n_rx")
         if self.idle_time < 0:
             raise ValueError("idle_time must be >= 0")
         if self.n_samples / self.sample_rate > self.chirp_duration * (1 + 1e-9):
@@ -180,5 +179,7 @@ class FMCW(Waveform):
         return self.n_samples / window_loss(get_window(window, self.n_samples))
 
     def _summary_rows(self):
-        return [("Chirp slope", f"{self.slope / 1e12:.3f} MHz/us"),
-                ("Sampled bandwidth", f"{self.sampled_bandwidth / 1e6:.1f} MHz")]
+        return [
+            ("Chirp slope", f"{self.slope / 1e12:.3f} MHz/us"),
+            ("Sampled bandwidth", f"{self.sampled_bandwidth / 1e6:.1f} MHz"),
+        ]

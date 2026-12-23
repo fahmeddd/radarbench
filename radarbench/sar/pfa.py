@@ -31,8 +31,17 @@ from .geometry import Track
 from .omegak import _bilinear
 
 
-def polar_format(raw: np.ndarray, wf, track: Track, scene_centre=(0.0, 0.0, 0.0), x_grid=None, y_grid=None,
-                 window="hann", upsample: int = 2, return_native: bool = False):
+def polar_format(
+    raw: np.ndarray,
+    wf,
+    track: Track,
+    scene_centre=(0.0, 0.0, 0.0),
+    x_grid=None,
+    y_grid=None,
+    window="hann",
+    upsample: int = 2,
+    return_native: bool = False,
+):
     """Polar-format image of spotlight data, resampled onto ``(len(y_grid), len(x_grid))`` at z = 0.
 
     Works for any track that keeps ``scene_centre`` in view over a modest angle

@@ -22,6 +22,8 @@ Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install 
 - `radarbench.dronebird` (**beta**): tells a drone from birds, scenery and noise by its Doppler picture, averaged over about 2 s of its track. Trained on faint copies as well, because blades sink into the noise before
   the body does. On 64 exam recordings of the University of St Andrews at 24 GHz: 98.1 % right on average over drones and others (chance 50 %), all hovering drones found, 3.8 % of birds called a drone. Beta, because training and exam share the site, the days
   and some flights: 96.2 % of moving drones are found, but only 85 % (42 % when faint) without the shared flying session. The trained model comes with the source.
+- `dronebird.fade_blades`: training copies with fainter blades beside the same body, as measured in flight. With whole flying sessions held out, moving drones found at 24 GHz go from 87 to 91 %, and from 49 to 60 % when 5 to 25 dB weaker;
+  more scenery is called a drone at 94 GHz (2.5 to 16 %, five recordings). `validation.st_andrews.flight_folds` and `cross_validate` keep whole flights apart.
 
 ### Changed (moving radars, 22 Dec 2026; docs/validation.md section 22)
 - `radarbench.platform` moves from beta to **stable**, at the second bar (the first was missed by one of 25 rules, a fixed limit that the final exam would have missed too): it predicts the apparent speed of stationary things within 0.051 m/s on a car and 0.053 m/s on a hand-carried rig (medians, final exam).

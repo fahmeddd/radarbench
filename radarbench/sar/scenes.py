@@ -58,9 +58,17 @@ class SARScene:
 
     def context(self, window="hann", upsample: int = 8, aperture_window=None) -> dict:
         """The ``ctx`` dict passed to image formers."""
-        return dict(wf=self.wf, positions_x=self.positions_x, positions_y=self.positions_y,
-                    x_grid=self.x_grid, y_grid=self.y_grid, track=self.get_track(), window=window,
-                    upsample=upsample, aperture_window=aperture_window)
+        return dict(
+            wf=self.wf,
+            positions_x=self.positions_x,
+            positions_y=self.positions_y,
+            x_grid=self.x_grid,
+            y_grid=self.y_grid,
+            track=self.get_track(),
+            window=window,
+            upsample=upsample,
+            aperture_window=aperture_window,
+        )
 
 
 # --------------------------------------------------------------------------
@@ -70,17 +78,31 @@ class SARScene:
 
 def backprojection_stage(raw, ctx) -> np.ndarray:
     """Time-domain backprojection: exact for any track; cost grows with pulses x pixels."""
-    return backproject(raw, ctx["wf"], ctx.get("track") or rail_track(ctx["positions_x"], ctx.get("positions_y")),
-                       ctx["x_grid"], ctx["y_grid"], upsample=ctx.get("upsample", 8),
-                       window=ctx.get("window", "hann"), aperture_window=ctx.get("aperture_window"))
+    return backproject(
+        raw,
+        ctx["wf"],
+        ctx.get("track") or rail_track(ctx["positions_x"], ctx.get("positions_y")),
+        ctx["x_grid"],
+        ctx["y_grid"],
+        upsample=ctx.get("upsample", 8),
+        window=ctx.get("window", "hann"),
+        aperture_window=ctx.get("aperture_window"),
+    )
 
 
 def omega_k_stage(raw, ctx) -> np.ndarray:
     """Omega-k (range migration + Stolt): fast FFT imaging for straight, evenly spaced rails."""
     tr = ctx.get("track") or rail_track(ctx["positions_x"], ctx.get("positions_y"))
-    return omega_k(raw, ctx["wf"], tr, ctx["x_grid"], ctx["y_grid"], window=ctx.get("window", "hann"),
-                   upsample=max(2, min(int(ctx.get("upsample", 4)), 8)),
-                   aperture_window=ctx.get("aperture_window"))
+    return omega_k(
+        raw,
+        ctx["wf"],
+        tr,
+        ctx["x_grid"],
+        ctx["y_grid"],
+        window=ctx.get("window", "hann"),
+        upsample=max(2, min(int(ctx.get("upsample", 4)), 8)),
+        aperture_window=ctx.get("aperture_window"),
+    )
 
 
 IMAGE_FORMERS: dict[str, Callable] = {"backprojection": backprojection_stage, "omega_k": omega_k_stage}
@@ -103,8 +125,14 @@ def _register_stages() -> None:
 _register_stages()
 
 
-def form_image(scene: SARScene, method: str = "backprojection", window="hann", upsample: int = 8,
-               autofocus: bool = False, aperture_window=None):
+def form_image(
+    scene: SARScene,
+    method: str = "backprojection",
+    window="hann",
+    upsample: int = 8,
+    autofocus: bool = False,
+    aperture_window=None,
+):
     """Focused complex image ``(len(y_grid), len(x_grid))`` of a scene.
 
     ``method`` is a key of :data:`IMAGE_FORMERS` (or any registered ``sar_image``
@@ -130,10 +158,21 @@ def form_image(scene: SARScene, method: str = "backprojection", window="hann", u
 # --------------------------------------------------------------------------
 
 
-def load_coffeecan_sar(path, step_m: float = 0.0508, preset: str | None = None, f_start: float | None = None,
-                       f_stop: float | None = None, polarity: str | None = None, max_stop_s: float | None = None,
-                       subtract_mean: bool = True, reverse: bool = False, x_grid=None, y_grid=None,
-                       rail_direction: str | None = None, **kw) -> SARScene:
+def load_coffeecan_sar(
+    path,
+    step_m: float = 0.0508,
+    preset: str | None = None,
+    f_start: float | None = None,
+    f_stop: float | None = None,
+    polarity: str | None = None,
+    max_stop_s: float | None = None,
+    subtract_mean: bool = True,
+    reverse: bool = False,
+    x_grid=None,
+    y_grid=None,
+    rail_direction: str | None = None,
+    **kw,
+) -> SARScene:
     """A SAR-mode coffee-can WAV as a :class:`SARScene` (truth None).
 
     The radar stops at rail positions ``step_m`` apart (2 inches in the MIT
@@ -202,12 +241,25 @@ def load_coffeecan_sar(path, step_m: float = 0.0508, preset: str | None = None, 
         x_grid = np.arange(-25.0, 25.0 + 1e-9, 0.25)
     if y_grid is None:
         y_grid = np.arange(2.0, min(wf.max_range, 120.0), 0.15)
-    return SARScene(name=str(path), description=f"coffee-can SAR recording, {len(prof)} rail positions "
-                    f"{step_m * 100:.2f} cm apart, sweep {f_start / 1e6:.0f}-{f_stop / 1e6:.0f} MHz",
-                    wf=wf, raw=prof, positions_x=pos, x_grid=np.asarray(x_grid, float),
-                    y_grid=np.asarray(y_grid, float), truth=None,
-                    meta=dict(fs=fs, preset=preset, polarity=polarity, subtract_mean=subtract_mean,
-                              reverse=direction == "-x", rail_direction=direction))
+    return SARScene(
+        name=str(path),
+        description=f"coffee-can SAR recording, {len(prof)} rail positions "
+        f"{step_m * 100:.2f} cm apart, sweep {f_start / 1e6:.0f}-{f_stop / 1e6:.0f} MHz",
+        wf=wf,
+        raw=prof,
+        positions_x=pos,
+        x_grid=np.asarray(x_grid, float),
+        y_grid=np.asarray(y_grid, float),
+        truth=None,
+        meta=dict(
+            fs=fs,
+            preset=preset,
+            polarity=polarity,
+            subtract_mean=subtract_mean,
+            reverse=direction == "-x",
+            rail_direction=direction,
+        ),
+    )
 
 
 _DIRECTIONS = {"+x": "+x", "left_to_right": "+x", "-x": "-x", "right_to_left": "-x"}
@@ -241,9 +293,16 @@ def _coffee_points() -> SARScene:
     pos = (np.arange(48) - 23.5) * 0.0508  # 8 ft rail, 2-inch steps
     truth = [(-3.0, 25.0, "A"), (4.0, 40.0, "B"), (0.0, 30.0, "C")]
     raw = simulate_sar(wf, Track.rail(pos), [(x, y, 5.0) for x, y, _ in truth], rng=11)
-    return SARScene("coffee_can_points", "MIT coffee-can radar (2.4 GHz ISM sweep), 8 ft rail in 2-inch "
-                    "steps, three corner reflectors", wf, raw, pos, np.arange(-8, 8, 0.05),
-                    np.arange(20, 45, 0.1), truth=truth)
+    return SARScene(
+        "coffee_can_points",
+        "MIT coffee-can radar (2.4 GHz ISM sweep), 8 ft rail in 2-inch steps, three corner reflectors",
+        wf,
+        raw,
+        pos,
+        np.arange(-8, 8, 0.05),
+        np.arange(20, 45, 0.1),
+        truth=truth,
+    )
 
 
 def _coffee_close_pair() -> SARScene:
@@ -256,38 +315,70 @@ def _coffee_close_pair() -> SARScene:
     sep = 1.6 * wf.wavelength * 30.0 / (2 * tr.length)
     truth = [(-sep / 2, 30.0, "left"), (sep / 2, 30.0, "right")]
     raw = simulate_sar(wf, tr, [(x, y, 10.0) for x, y, _ in truth], rng=12)
-    return SARScene("coffee_can_close_pair", f"two in-phase reflectors {sep:.2f} m apart at 30 m (1.6 x "
-                    "lambda R / 2L): an untapered aperture separates them, a Hann-tapered one merges them",
-                    wf, raw, pos, np.arange(-4, 4, 0.02), np.arange(26, 34, 0.05), truth=truth)
+    return SARScene(
+        "coffee_can_close_pair",
+        f"two in-phase reflectors {sep:.2f} m apart at 30 m (1.6 x "
+        "lambda R / 2L): an untapered aperture separates them, a Hann-tapered one merges them",
+        wf,
+        raw,
+        pos,
+        np.arange(-4, 4, 0.02),
+        np.arange(26, 34, 0.05),
+        truth=truth,
+    )
 
 
 def _fmcw77_rail() -> SARScene:
     from ..waveforms import FMCW
 
-    wf = FMCW(fc=76.5e9, bandwidth=1e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6,
-              n_samples=400, n_chirps=1)
+    wf = FMCW(
+        fc=76.5e9, bandwidth=1e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6, n_samples=400, n_chirps=1
+    )
     v = wf.wavelength / 4 / wf.pri  # lambda/4 per chirp: about 19.5 m/s (a car passing a parked row)
     n = 400
     tr = Track.linear([-(n - 1) * v * wf.pri / 2, 0, 0], [v, 0, 0], n, wf.pri)
     truth = [(-0.5, 12.0, "A"), (0.4, 14.0, "B"), (0.0, 16.0, "C")]
     raw = simulate_sar(wf, tr, [(x, y, 0.0) for x, y, _ in truth], rng=13)
-    return SARScene("fmcw77_rail", "77 GHz automotive FMCW on a car at ~70 km/h, side-looking, "
-                    "lambda/4 per chirp", wf, raw, tr.x, np.arange(-1.5, 1.5, 0.01), np.arange(11, 17, 0.02),
-                    truth=truth, track=tr)
+    return SARScene(
+        "fmcw77_rail",
+        "77 GHz automotive FMCW on a car at ~70 km/h, side-looking, lambda/4 per chirp",
+        wf,
+        raw,
+        tr.x,
+        np.arange(-1.5, 1.5, 0.01),
+        np.arange(11, 17, 0.02),
+        truth=truth,
+        track=tr,
+    )
 
 
 def _pulsed_points() -> SARScene:
     from ..waveforms import LFMPulse, Pulsed
 
-    wf = Pulsed(fc=3.0e9, pulse=LFMPulse(width=2e-6, bandwidth_hz=150e6), pri=8e-6, n_pulses=1,
-                sample_rate=200e6, blank_during_tx=False)
+    wf = Pulsed(
+        fc=3.0e9,
+        pulse=LFMPulse(width=2e-6, bandwidth_hz=150e6),
+        pri=8e-6,
+        n_pulses=1,
+        sample_rate=200e6,
+        blank_during_tx=False,
+    )
     lam = wf.wavelength
     n = 400
     tr = Track.rail((np.arange(n) - (n - 1) / 2) * lam / 4)
     truth = [(-4.0, 300.0, "A"), (4.0, 306.0, "B")]
     raw = simulate_sar(wf, tr, [(x, y, 0.0) for x, y, _ in truth], rng=14)
-    return SARScene("pulsed_points", "3 GHz pulsed LFM radar (150 MHz chirp) on a rail, lambda/4 steps",
-                    wf, raw, tr.x, np.arange(-10, 10, 0.1), np.arange(294, 312, 0.1), truth=truth, track=tr)
+    return SARScene(
+        "pulsed_points",
+        "3 GHz pulsed LFM radar (150 MHz chirp) on a rail, lambda/4 steps",
+        wf,
+        raw,
+        tr.x,
+        np.arange(-10, 10, 0.1),
+        np.arange(294, 312, 0.1),
+        truth=truth,
+        track=tr,
+    )
 
 
 SAR_SCENES: dict[str, Callable[[], SARScene]] = {

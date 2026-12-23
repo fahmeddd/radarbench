@@ -230,8 +230,9 @@ class PMCW(Waveform):
         ns = self.samples_per_period
         d = tau[:, 0] * self.chip_rate  # delay in chips (envelope constant within a slot)
         f = np.fft.fftfreq(L)
-        shifted = np.fft.ifft(np.fft.fft(np.asarray(self.code))[None, :] * np.exp(-2j * np.pi * f[None, :] * d[:, None]),
-                              axis=1)
+        shifted = np.fft.ifft(
+            np.fft.fft(np.asarray(self.code))[None, :] * np.exp(-2j * np.pi * f[None, :] * d[:, None]), axis=1
+        )
         env = np.tile(shifted, (1, self.accumulate))
         n = np.arange(ns)
         slot = period_index[:, None] + np.floor((n[None, :] - d[:, None]) / ns).astype(int)
@@ -259,7 +260,7 @@ class PMCW(Waveform):
             az, el = math.radians(tgt.angle_deg), math.radians(tgt.elevation_deg)
             u = np.array([math.sin(az) * math.cos(el), math.sin(el)])
             for m in range(self.n_tx):
-                signs = (lambda qq, m=m: h[m, np.mod(qq, self.n_tx)])
+                signs = lambda qq, m=m: h[m, np.mod(qq, self.n_tx)]
                 for r in range(self.n_receivers):
                     sig[r] += amp * self._code_echo(tau0 - (txp[m] @ u + rx[r] @ u) / C, q, signs)
         if noise:
@@ -343,10 +344,10 @@ class PMCW(Waveform):
             h = (L + 1) // 2  # non-negative frequencies first, negative ones at the end
             pad = np.zeros(spec.shape[:-1] + (n_out,), complex)
             pad[..., :h] = spec[..., :h]
-            pad[..., n_out - (L - h):] = spec[..., h:]
+            pad[..., n_out - (L - h) :] = spec[..., h:]
             spec = pad
         y = np.fft.ifft(spec, axis=-1) * (n_out / L)
-        return y[..., int(self.uses_prefix):, :].sum(axis=-2)
+        return y[..., int(self.uses_prefix) :, :].sum(axis=-2)
 
     def range_axis(self, n_fft=None):
         n_out = int(n_fft or self.code_length)
@@ -381,8 +382,10 @@ class PMCW(Waveform):
         return float(self.n_accumulated * np.sum(w * c2) ** 2 / (self.code_length * np.sum(w**2 * c2)))
 
     def _summary_rows(self):
-        return [("Code length", f"{self.code_length} chips"),
-                ("Chip rate", f"{self.chip_rate / 1e6:.1f} Mchip/s"),
-                ("Repetitions per period", f"{self.accumulate}"),
-                ("Transmitters", f"{self.n_tx} (Hadamard code division)"),
-                ("Virtual channels", f"{self.n_virtual}")]
+        return [
+            ("Code length", f"{self.code_length} chips"),
+            ("Chip rate", f"{self.chip_rate / 1e6:.1f} Mchip/s"),
+            ("Repetitions per period", f"{self.accumulate}"),
+            ("Transmitters", f"{self.n_tx} (Hadamard code division)"),
+            ("Virtual channels", f"{self.n_virtual}"),
+        ]

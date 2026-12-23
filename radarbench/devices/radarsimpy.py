@@ -92,9 +92,22 @@ from ..waveforms import FMCW, TDMMIMO, CWDoppler, PhaseCodedPulse, Pulsed, RectP
 from ..waveforms.base import Waveform
 from . import Adapter, Frame, register_device
 
-__all__ = ["DOCS", "CONVENTIONS", "radarsimpy_params", "waveform_from_radarsimpy", "from_radarsimpy",
-           "to_radarsimpy_layout", "truth_from_radarsimpy", "check_convention", "rs_to_rb", "rb_to_rs",
-           "save_radarsimpy_recording", "read_radarsimpy_recording", "RadarSimPyRecording", "RadarSimPyFile"]
+__all__ = [
+    "DOCS",
+    "CONVENTIONS",
+    "radarsimpy_params",
+    "waveform_from_radarsimpy",
+    "from_radarsimpy",
+    "to_radarsimpy_layout",
+    "truth_from_radarsimpy",
+    "check_convention",
+    "rs_to_rb",
+    "rb_to_rs",
+    "save_radarsimpy_recording",
+    "read_radarsimpy_recording",
+    "RadarSimPyRecording",
+    "RadarSimPyFile",
+]
 
 DOCS = (
     "https://radarsimx.github.io/radarsimpy/api/sim.html",
@@ -108,17 +121,19 @@ DOCS = (
 
 CONVENTIONS = {
     "layout": "baseband/noise/interference [frame*tx*rx, pulses, samples]; first axis Frame -> Tx -> Rx, Rx fastest "
-              "(api/sim.html)",
+    "(api/sim.html)",
     "axes": "RadarSimPy x forward (boresight), y left, z up; RadarBench x right, y boresight, z up: "
-            "x_rb = -y_rs, y_rb = x_rs, z_rb = z_rs, azimuth_rb = -azimuth_rs (user_guide/coordinate_systems.html)",
+    "x_rb = -y_rs, y_rb = x_rs, z_rb = z_rs, azimuth_rb = -azimuth_rs (user_guide/coordinate_systems.html)",
     "mixer": "TX x conj(RX); receding target -> positive baseband Doppler (user_guide/doppler_convention.html)",
     "FMCW": {"conjugate": False, "doppler_sign": 1},
     "TDM-MIMO FMCW": {"conjugate": False, "doppler_sign": 1},
     "CW Doppler": {"conjugate": True, "doppler_sign": 1},
     "Pulsed": {"conjugate": True, "doppler_sign": 1},
 }
-DEVICE_CONVENTION = ("RadarSimPy: x boresight, y left, z up; mixer TX*conj(RX), + Doppler = receding. "
-                     "Converted: x_rb=-y, y_rb=x; CW/pulsed conjugated")
+DEVICE_CONVENTION = (
+    "RadarSimPy: x boresight, y left, z up; mixer TX*conj(RX), + Doppler = receding. "
+    "Converted: x_rb=-y, y_rb=x; CW/pulsed conjugated"
+)
 
 PARAMS_FORMAT = "radarbench-radarsimpy-params"
 RECORDING_FORMAT = "radarbench-radarsimpy-recording"
@@ -222,10 +237,15 @@ def _pulse_to_dict(pulse) -> dict | None:
     if isinstance(pulse, RectPulse):
         return {"type": "rect", "width": float(pulse.width)}
     if isinstance(pulse, PhaseCodedPulse):
-        return {"type": "phase_code", "code_deg": [math.degrees(np.angle(c)) for c in pulse.code],
-                "chip_width": float(pulse.chip_width)}
-    raise NotImplementedError(f"pulse {type(pulse).__name__}: RadarSimPy bridge maps rectangular and phase-coded "
-                              "constant-frequency pulses only")
+        return {
+            "type": "phase_code",
+            "code_deg": [math.degrees(np.angle(c)) for c in pulse.code],
+            "chip_width": float(pulse.chip_width),
+        }
+    raise NotImplementedError(
+        f"pulse {type(pulse).__name__}: RadarSimPy bridge maps rectangular and phase-coded "
+        "constant-frequency pulses only"
+    )
 
 
 def _pulse_from_dict(d: dict | None):
@@ -234,8 +254,7 @@ def _pulse_from_dict(d: dict | None):
     if d["type"] == "rect":
         return RectPulse(float(d["width"]))
     if d["type"] == "phase_code":
-        return PhaseCodedPulse(tuple(np.exp(1j * np.radians(np.asarray(d["code_deg"], float)))),
-                               float(d["chip_width"]))
+        return PhaseCodedPulse(tuple(np.exp(1j * np.radians(np.asarray(d["code_deg"], float)))), float(d["chip_width"]))
     raise ValueError(f"unknown pulse type {d['type']!r}")
 
 
@@ -261,16 +280,25 @@ def _from_kwargs(d: dict, notes: list) -> dict:
                 raise NotImplementedError("transmit channels use different pulses")
             pulse = p
     return {
-        "f": tx["f"], "t": tx.get("t"), "pulses": tx.get("pulses", 1), "prp": tx.get("prp"),
-        "f_offset": tx.get("f_offset"), "fs": rx["fs"], "bb_type": rx.get("bb_type", "complex"),
+        "f": tx["f"],
+        "t": tx.get("t"),
+        "pulses": tx.get("pulses", 1),
+        "prp": tx.get("prp"),
+        "f_offset": tx.get("f_offset"),
+        "fs": rx["fs"],
+        "bb_type": rx.get("bb_type", "complex"),
         "gate_delay": rx.get("gate_delay", 0.0),
         "tx_locations": _locations([c.get("location", (0, 0, 0)) for c in txch]),
         "tx_delays": [float(c.get("delay", 0.0)) for c in txch],
         "rx_locations": _locations([c.get("location", (0, 0, 0)) for c in rxch]),
-        "tx_pulse_mod_uniform": mod_uniform, "pulse": pulse,
-        "frame_times": d.get("frame_time", 0.0), "radar_location": d.get("location"),
-        "radar_speed": d.get("speed"), "radar_rotation_deg": d.get("rotation"),
-        "radar_rotation_rate_deg": d.get("rotation_rate"), "noise_std": d.get("noise_std"),
+        "tx_pulse_mod_uniform": mod_uniform,
+        "pulse": pulse,
+        "frame_times": d.get("frame_time", 0.0),
+        "radar_location": d.get("location"),
+        "radar_speed": d.get("speed"),
+        "radar_rotation_deg": d.get("rotation"),
+        "radar_rotation_rate_deg": d.get("rotation_rate"),
+        "noise_std": d.get("noise_std"),
         "samples_per_pulse": d.get("samples_per_pulse"),
     }
 
@@ -281,8 +309,10 @@ def _from_object(radar, notes: list) -> dict:
     tx = _get(radar, "transmitter") or rp.get("transmitter")
     rx = _get(radar, "receiver") or rp.get("receiver")
     if tx is None or rx is None:
-        raise TypeError("expected a RadarSimPy Radar (with .transmitter and .receiver), a dict of its settings, "
-                        "or a RadarBench Waveform")
+        raise TypeError(
+            "expected a RadarSimPy Radar (with .transmitter and .receiver), a dict of its settings, "
+            "or a RadarBench Waveform"
+        )
     wp = _get(tx, "waveform_prop", {}) or {}
     tcp = _get(tx, "txchannel_prop", {}) or {}
     bb = _get(rx, "bb_prop", {}) or {}
@@ -306,15 +336,23 @@ def _from_object(radar, notes: list) -> dict:
     rr = rp.get("rotation_rate")
     rr_deg = None if rr is None else np.degrees(np.asarray(rr, dtype=float))
     out = {
-        "f": f, "t": t, "pulses": wp.get("pulses", _get(tx, "num_pulses", 1)), "prp": wp.get("prp"),
-        "f_offset": wp.get("f_offset"), "fs": bb.get("fs", _get(rx, "sampling_rate")),
-        "bb_type": bb.get("bb_type", "complex"), "gate_delay": bb.get("gate_delay", _get(rx, "gate_delay", 0.0)),
+        "f": f,
+        "t": t,
+        "pulses": wp.get("pulses", _get(tx, "num_pulses", 1)),
+        "prp": wp.get("prp"),
+        "f_offset": wp.get("f_offset"),
+        "fs": bb.get("fs", _get(rx, "sampling_rate")),
+        "bb_type": bb.get("bb_type", "complex"),
+        "gate_delay": bb.get("gate_delay", _get(rx, "gate_delay", 0.0)),
         "tx_locations": _locations(tcp.get("locations", _get(tx, "channel_locations"))),
         "tx_delays": tcp.get("delay"),
         "rx_locations": _locations(rcp.get("locations", _get(rx, "channel_locations"))),
-        "tx_pulse_mod_uniform": mod_uniform, "pulse": None,
-        "radar_location": rp.get("location"), "radar_speed": rp.get("speed"),
-        "radar_rotation_deg": rot_deg, "radar_rotation_rate_deg": rr_deg,
+        "tx_pulse_mod_uniform": mod_uniform,
+        "pulse": None,
+        "radar_location": rp.get("location"),
+        "radar_speed": rp.get("speed"),
+        "radar_rotation_deg": rot_deg,
+        "radar_rotation_rate_deg": rr_deg,
         "noise_std": sp.get("noise"),
         "samples_per_pulse": sp.get("samples_per_pulse", _get(radar, "samples_per_pulse")),
         "frame_times": None,
@@ -348,12 +386,19 @@ def _normalise(raw: dict, notes: list) -> dict:
     spp = int(round(pulse_length * fs)) if spp is None else int(spp)
     fo = raw.get("f_offset")
     params = {
-        "format": PARAMS_FORMAT, "version": FORMAT_VERSION,
-        "f": f.tolist(), "t": t.tolist(), "pulses": pulses,
+        "format": PARAMS_FORMAT,
+        "version": FORMAT_VERSION,
+        "f": f.tolist(),
+        "t": t.tolist(),
+        "pulses": pulses,
         "prp": float(prp[0]) if np.allclose(prp, prp[0], rtol=1e-12, atol=0) else prp.tolist(),
         "f_offset": None if fo is None or not np.any(np.asarray(fo, float) != 0) else np.asarray(fo, float).tolist(),
-        "fs": fs, "bb_type": str(raw.get("bb_type") or "complex"), "gate_delay": float(raw.get("gate_delay") or 0.0),
-        "tx_locations": tx_loc, "tx_delays": delays, "rx_locations": _locations(raw.get("rx_locations")),
+        "fs": fs,
+        "bb_type": str(raw.get("bb_type") or "complex"),
+        "gate_delay": float(raw.get("gate_delay") or 0.0),
+        "tx_locations": tx_loc,
+        "tx_delays": delays,
+        "rx_locations": _locations(raw.get("rx_locations")),
         "tx_pulse_mod_uniform": raw.get("tx_pulse_mod_uniform", True),
         "samples_per_pulse": spp,
         "radar_location": _vec3(raw.get("radar_location"), "radar location", notes),
@@ -362,7 +407,8 @@ def _normalise(raw: dict, notes: list) -> dict:
         "radar_rotation_rate_deg": _vec3(raw.get("radar_rotation_rate_deg"), "radar rotation rate", notes),
         "noise_std": None if raw.get("noise_std") is None else float(np.ravel(raw["noise_std"])[0]),
         "pulse": _pulse_to_dict(raw.get("pulse")),
-        "frame_times": [float(x) for x in np.atleast_1d(raw["frame_times"])] if raw.get("frame_times") is not None
+        "frame_times": [float(x) for x in np.atleast_1d(raw["frame_times"])]
+        if raw.get("frame_times") is not None
         else [0.0],
         "notes": list(notes) + list(raw.get("notes") or []),
     }
@@ -371,8 +417,9 @@ def _normalise(raw: dict, notes: list) -> dict:
         ts = np.asarray(ts, dtype=float)
         per = len(tx_loc) * len(params["rx_locations"])
         if ts.ndim == 3 and ts.shape[0] % per == 0:
-            params["frame_times"] = [float(ts[k * per, 0, 0] - delays[0] - params["gate_delay"])
-                                     for k in range(ts.shape[0] // per)]
+            params["frame_times"] = [
+                float(ts[k * per, 0, 0] - delays[0] - params["gate_delay"]) for k in range(ts.shape[0] // per)
+            ]
     return params
 
 
@@ -447,17 +494,23 @@ def _plan(params: dict) -> _Plan:
     pulses = int(p["pulses"])
     prp_all = np.broadcast_to(np.asarray(p["prp"], float), (pulses,))
     if not np.allclose(prp_all, prp_all[0], rtol=1e-9, atol=0):
-        raise NotImplementedError("staggered PRP (a different prp per pulse): the Doppler FFT needs evenly spaced "
-                                  "pulses. Use one prp value, or process the pulses yourself")
+        raise NotImplementedError(
+            "staggered PRP (a different prp per pulse): the Doppler FFT needs evenly spaced "
+            "pulses. Use one prp value, or process the pulses yourself"
+        )
     prp = float(prp_all[0])
     if p.get("f_offset") is not None:
         raise NotImplementedError("per-pulse frequency offsets (f_offset): frequency hopping is not mapped")
     if abs(float(p.get("gate_delay") or 0.0)) > 0:
-        raise NotImplementedError("gate_delay != 0 (range gating) is not mapped: the beat frequency is then measured "
-                                  "from the gate, and RadarBench's FMCW assumes it is measured from the radar")
+        raise NotImplementedError(
+            "gate_delay != 0 (range gating) is not mapped: the beat frequency is then measured "
+            "from the gate, and RadarBench's FMCW assumes it is measured from the radar"
+        )
     if p.get("tx_pulse_mod_uniform") is False:
-        raise NotImplementedError("slow-time codes on the transmitters (pulse_phs / pulse_amp, e.g. CDM or DDM "
-                                  "MIMO) are not mapped; TDM via per-channel 'delay' is")
+        raise NotImplementedError(
+            "slow-time codes on the transmitters (pulse_phs / pulse_amp, e.g. CDM or DDM "
+            "MIMO) are not mapped; TDM via per-channel 'delay' is"
+        )
     fs = float(p["fs"])
     spp = int(p["samples_per_pulse"])
     cplx = str(p["bb_type"]).lower() == "complex"
@@ -469,15 +522,19 @@ def _plan(params: dict) -> _Plan:
         raise ValueError(f"{len(delays)} transmit delays for {m_tx} transmitters")
     along = np.concatenate([np.asarray(p["tx_locations"])[:, 0], np.asarray(p["rx_locations"])[:, 0]])
     if np.ptp(along) > 0:
-        notes.append(f"antenna x (boresight) offsets up to {np.ptp(along) * 1e3:.2f} mm are ignored "
-                     "(they only shift each channel's range by half that)")
+        notes.append(
+            f"antenna x (boresight) offsets up to {np.ptp(along) * 1e3:.2f} mm are ignored "
+            "(they only shift each channel's range by half that)"
+        )
     order = np.argsort(delays, kind="stable")
     if m_tx == 1:
         mode = "single"
     elif np.allclose(delays, delays[0], rtol=0, atol=1e-15):
         mode = "simultaneous"
-        notes.append("all transmitters fire together: each Tx-Rx pair is treated as its own virtual channel "
-                     "(RadarSimPy reports every pair separately)")
+        notes.append(
+            "all transmitters fire together: each Tx-Rx pair is treated as its own virtual channel "
+            "(RadarSimPy reports every pair separately)"
+        )
     else:
         mode = "tdm"
     virt = (tx_hv[:, None, :] + rx_hv[None, :, :]).reshape(-1, 2)  # Tx-major, as RadarSimPy orders channels
@@ -488,15 +545,27 @@ def _plan(params: dict) -> _Plan:
     if span == 0.0:
         pulse = _pulse_from_dict(p.get("pulse"))
         if mode == "tdm":
-            raise NotImplementedError("TDM transmit delays with a constant-frequency (CW / pulsed) radar are not mapped")
+            raise NotImplementedError(
+                "TDM transmit delays with a constant-frequency (CW / pulsed) radar are not mapped"
+            )
         if pulse is not None:
             if not cplx:
                 raise NotImplementedError("pulsed radar with bb_type='real': RadarBench's Pulsed model is I/Q only")
             if abs(prp * fs - spp) > 1e-6 or abs(pulse_length - prp) > 1e-9 * prp:
-                raise ValueError("pulsed radar: the receive window t must cover the whole prp (t = prp), as in "
-                                 "RadarSimPy's pulsed-radar guide, so samples_per_pulse = prp * fs")
-            wf = Pulsed(fc=float(f[0]), pulse=pulse, pri=prp, n_pulses=pulses, sample_rate=fs, n_rx=m_tx * n_rx,
-                        rx_positions=_tuple2(virt), blank_during_tx=False)
+                raise ValueError(
+                    "pulsed radar: the receive window t must cover the whole prp (t = prp), as in "
+                    "RadarSimPy's pulsed-radar guide, so samples_per_pulse = prp * fs"
+                )
+            wf = Pulsed(
+                fc=float(f[0]),
+                pulse=pulse,
+                pri=prp,
+                n_pulses=pulses,
+                sample_rate=fs,
+                n_rx=m_tx * n_rx,
+                rx_positions=_tuple2(virt),
+                blank_during_tx=False,
+            )
             family = "Pulsed"
         else:
             if abs(prp * fs - spp) <= 1e-6:  # pulses back to back: one continuous stream
@@ -504,16 +573,26 @@ def _plan(params: dict) -> _Plan:
             elif spp == 1:
                 rate, n = 1.0 / prp, pulses
             else:
-                raise NotImplementedError("CW with gaps between pulses (prp * fs != samples per pulse, and more than "
-                                          "one sample per pulse): the samples are not evenly spaced")
-            wf = CWDoppler(fc=float(f[0]), sample_rate=rate, n_samples=n, n_rx=m_tx * n_rx,
-                           rx_positions=_tuple2(virt), complex_adc=cplx)
+                raise NotImplementedError(
+                    "CW with gaps between pulses (prp * fs != samples per pulse, and more than "
+                    "one sample per pulse): the samples are not evenly spaced"
+                )
+            wf = CWDoppler(
+                fc=float(f[0]),
+                sample_rate=rate,
+                n_samples=n,
+                n_rx=m_tx * n_rx,
+                rx_positions=_tuple2(virt),
+                complex_adc=cplx,
+            )
             family = "CW Doppler"
     elif linear:
         if bw < 0:
-            raise NotImplementedError("down-chirp (f falls): RadarBench's FMCW model is an up-chirp. Simulate an "
-                                      "up-chirp, or conjugate and reverse the data yourself and check with "
-                                      "inject.suggest_convention")
+            raise NotImplementedError(
+                "down-chirp (f falls): RadarBench's FMCW model is an up-chirp. Simulate an "
+                "up-chirp, or conjugate and reverse the data yourself and check with "
+                "inject.suggest_convention"
+            )
         if spp / fs > pulse_length * (1 + 1e-9):
             raise ValueError(f"samples_per_pulse / fs = {spp / fs:.6g} s is longer than the chirp {pulse_length:.6g} s")
         if mode == "tdm":
@@ -523,23 +602,45 @@ def _plan(params: dict) -> _Plan:
             if not np.allclose(steps, tc, rtol=1e-9, atol=0) or tc <= 0:
                 raise NotImplementedError(f"TDM transmit delays {delays.tolist()} are not evenly spaced")
             if abs(prp - m_tx * tc) > 1e-9 * prp:
-                raise NotImplementedError(f"TDM: prp ({prp:.6g} s) must be n_tx x the delay step ({m_tx} x {tc:.6g} s) "
-                                          "so every chirp starts one step after the previous one")
+                raise NotImplementedError(
+                    f"TDM: prp ({prp:.6g} s) must be n_tx x the delay step ({m_tx} x {tc:.6g} s) "
+                    "so every chirp starts one step after the previous one"
+                )
             if tc < pulse_length * (1 - 1e-9):
                 raise ValueError("TDM: the delay step is shorter than the chirp: transmitters overlap")
-            base = FMCW(fc=float(f[0]), bandwidth=bw, chirp_duration=pulse_length, sample_rate=fs, n_samples=spp,
-                        n_chirps=pulses * m_tx, idle_time=max(tc - pulse_length, 0.0), n_rx=n_rx,
-                        rx_positions=_tuple2(rx_hv), complex_adc=cplx)
+            base = FMCW(
+                fc=float(f[0]),
+                bandwidth=bw,
+                chirp_duration=pulse_length,
+                sample_rate=fs,
+                n_samples=spp,
+                n_chirps=pulses * m_tx,
+                idle_time=max(tc - pulse_length, 0.0),
+                n_rx=n_rx,
+                rx_positions=_tuple2(rx_hv),
+                complex_adc=cplx,
+            )
             wf = TDMMIMO(base=base, tx_positions=_tuple2(tx_hv[order]))
             family = "TDM-MIMO FMCW"
         else:
-            wf = FMCW(fc=float(f[0]), bandwidth=bw, chirp_duration=pulse_length, sample_rate=fs, n_samples=spp,
-                      n_chirps=pulses, idle_time=prp - pulse_length, n_rx=m_tx * n_rx, rx_positions=_tuple2(virt),
-                      complex_adc=cplx)
+            wf = FMCW(
+                fc=float(f[0]),
+                bandwidth=bw,
+                chirp_duration=pulse_length,
+                sample_rate=fs,
+                n_samples=spp,
+                n_chirps=pulses,
+                idle_time=prp - pulse_length,
+                n_rx=m_tx * n_rx,
+                rx_positions=_tuple2(virt),
+                complex_adc=cplx,
+            )
             family = "FMCW"
     else:
-        raise NotImplementedError("the frequency sweep (f, t) is neither constant nor one linear ramp (e.g. a "
-                                  "chirped pulse that sweeps then holds, or a non-linear FM): not mapped")
+        raise NotImplementedError(
+            "the frequency sweep (f, t) is neither constant nor one linear ramp (e.g. a "
+            "chirped pulse that sweeps then holds, or a non-linear FM): not mapped"
+        )
     return _Plan(wf, family, mode, m_tx, n_rx, order, spp, pulses, notes)
 
 
@@ -548,8 +649,16 @@ def _plan_from_waveform(wf: Waveform) -> _Plan:
     if isinstance(wf, TDMMIMO):
         if wf.base.chirps_reversed:
             raise ValueError("pass the waveform without chirps_reversed; use doppler_sign=-1 to flip")
-        return _Plan(wf, "TDM-MIMO FMCW", "tdm", wf.n_tx, wf.base.n_rx, np.arange(wf.n_tx),
-                     wf.base.n_samples, wf.base.n_chirps // wf.n_tx)
+        return _Plan(
+            wf,
+            "TDM-MIMO FMCW",
+            "tdm",
+            wf.n_tx,
+            wf.base.n_rx,
+            np.arange(wf.n_tx),
+            wf.base.n_samples,
+            wf.base.n_chirps // wf.n_tx,
+        )
     if isinstance(wf, FMCW):
         if wf.chirps_reversed:
             raise ValueError("pass the waveform without chirps_reversed; use doppler_sign=-1 to flip")
@@ -572,8 +681,9 @@ def _get_plan(radar_or_waveform, pulse=None) -> _Plan:
 def _flipped(wf: Waveform) -> Waveform:
     """The waveform describing data whose slow-time rows were reversed (doppler_sign=-1)."""
     if isinstance(wf, TDMMIMO):  # reversing the chirps also reverses the transmitters' firing order
-        return TDMMIMO(base=replace(wf.base, chirps_reversed=not wf.base.chirps_reversed),
-                       tx_positions=_tuple2(wf.tx_pos[::-1]))
+        return TDMMIMO(
+            base=replace(wf.base, chirps_reversed=not wf.base.chirps_reversed), tx_positions=_tuple2(wf.tx_pos[::-1])
+        )
     if isinstance(wf, FMCW):
         return replace(wf, chirps_reversed=not wf.chirps_reversed)
     return wf
@@ -615,8 +725,10 @@ def _reorder(bb: np.ndarray, plan: _Plan) -> np.ndarray:
         raise ValueError(f"expected RadarSimPy's [channels, pulses, samples] array, got shape {bb.shape}")
     per = plan.n_tx * plan.n_rx
     if bb.shape[0] % per:
-        raise ValueError(f"the first axis ({bb.shape[0]}) is not a whole number of frames of {plan.n_tx} Tx x "
-                         f"{plan.n_rx} Rx = {per} channels")
+        raise ValueError(
+            f"the first axis ({bb.shape[0]}) is not a whole number of frames of {plan.n_tx} Tx x "
+            f"{plan.n_rx} Rx = {per} channels"
+        )
     k = bb.shape[0] // per
     _, n_p, n_s = bb.shape
     x = bb.reshape(k, plan.n_tx, plan.n_rx, n_p, n_s)
@@ -628,8 +740,10 @@ def _reorder(bb: np.ndarray, plan: _Plan) -> np.ndarray:
     else:
         out = x.reshape(k, per, n_p, n_s)
     if out.shape[1:] != tuple(plan.waveform.raw_shape):
-        raise ValueError(f"RadarSimPy data gives cubes of {out.shape[1:]} but the waveform expects "
-                         f"{plan.waveform.raw_shape}: is this the same radar?")
+        raise ValueError(
+            f"RadarSimPy data gives cubes of {out.shape[1:]} but the waveform expects "
+            f"{plan.waveform.raw_shape}: is this the same radar?"
+        )
     return out
 
 
@@ -661,9 +775,18 @@ def to_radarsimpy_layout(raw: np.ndarray, radar_or_waveform, *, pulse=None) -> n
     return np.conj(out) if plan.conjugate else out.copy()
 
 
-def from_radarsimpy(result, radar_or_waveform, *, frame: int | None = None, add_noise: bool = False,
-                    add_interference: bool = False, doppler_sign: int = 1, conjugate: bool | None = None,
-                    pulse=None, check_target=None):
+def from_radarsimpy(
+    result,
+    radar_or_waveform,
+    *,
+    frame: int | None = None,
+    add_noise: bool = False,
+    add_interference: bool = False,
+    doppler_sign: int = 1,
+    conjugate: bool | None = None,
+    pulse=None,
+    check_target=None,
+):
     """Turn RadarSimPy's ``sim_radar`` output into RadarBench raw cubes: returns ``(raw, waveform)``.
 
     Parameters
@@ -702,8 +825,10 @@ def from_radarsimpy(result, radar_or_waveform, *, frame: int | None = None, add_
             bb = bb + np.asarray(result["noise"])
         if add_interference:
             if result.get("interference") is None:
-                raise ValueError("add_interference=True but the result has no 'interference' array "
-                                 "(sim_radar returns one only when called with interf=...)")
+                raise ValueError(
+                    "add_interference=True but the result has no 'interference' array "
+                    "(sim_radar returns one only when called with interf=...)"
+                )
             bb = bb + np.asarray(result["interference"])
     else:
         bb = np.asarray(result)
@@ -752,15 +877,21 @@ def check_convention(raw_or_result, radar_or_waveform, target, *, warn: bool = T
         if raw.ndim == 4:
             raw = raw[0]
         if raw.shape != tuple(plan.waveform.raw_shape):
-            raise ValueError(f"cube {raw.shape} is not a converted frame {plan.waveform.raw_shape}: pass the "
-                             "sim_radar result dict, or the output of from_radarsimpy")
+            raise ValueError(
+                f"cube {raw.shape} is not a converted frame {plan.waveform.raw_shape}: pass the "
+                "sim_radar result dict, or the output of from_radarsimpy"
+            )
     wf = plan.waveform
     cube = raw
     if isinstance(wf, TDMMIMO):  # slot 0 only: a plain FMCW radar with one transmitter
         b = wf.base
-        cube = raw[:, 0::wf.n_tx, :]
-        wf = replace(b, n_chirps=b.n_chirps // wf.n_tx, idle_time=wf.pri - b.chirp_duration,
-                     rx_positions=_tuple2(b.positions + wf.tx_pos[0]))
+        cube = raw[:, 0 :: wf.n_tx, :]
+        wf = replace(
+            b,
+            n_chirps=b.n_chirps // wf.n_tx,
+            idle_time=wf.pri - b.chirp_duration,
+            rx_positions=_tuple2(b.positions + wf.tx_pos[0]),
+        )
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         sug = suggest_convention(cube, wf, target)
@@ -768,20 +899,27 @@ def check_convention(raw_or_result, radar_or_waveform, target, *, warn: bool = T
     sug["family"] = plan.family
     if warn and not sug["ok"]:
         if sug["ambiguous"]:
-            warnings.warn("RadarSimPy convention check is ambiguous: use a target with a clearly non-zero velocity, "
-                          "away from half the maximum range, at a non-zero angle", stacklevel=2)
+            warnings.warn(
+                "RadarSimPy convention check is ambiguous: use a target with a clearly non-zero velocity, "
+                "away from half the maximum range, at a non-zero angle",
+                stacklevel=2,
+            )
         else:
-            warnings.warn(f"RadarSimPy data does not match the documented conventions for {plan.family}: it fits "
-                          f"with an extra conjugate={sug['conjugate']}, doppler_sign={sug['doppler_sign']}. "
-                          "Pass these to from_radarsimpy and please report your RadarSimPy version", stacklevel=2)
+            warnings.warn(
+                f"RadarSimPy data does not match the documented conventions for {plan.family}: it fits "
+                f"with an extra conjugate={sug['conjugate']}, doppler_sign={sug['doppler_sign']}. "
+                "Pass these to from_radarsimpy and please report your RadarSimPy version",
+                stacklevel=2,
+            )
     return sug
 
 
 # ---------------------------------------------------------------------------------------------
 # truth
 # ---------------------------------------------------------------------------------------------
-def truth_from_radarsimpy(targets: Sequence[dict], radar, t: float | None = None, *, frame: int = 0,
-                          pulse=None) -> list:
+def truth_from_radarsimpy(
+    targets: Sequence[dict], radar, t: float | None = None, *, frame: int = 0, pulse=None
+) -> list:
     """RadarSimPy target dicts -> RadarBench :class:`~radarbench.simulate.Target` truth (range, velocity, angles).
 
     ``targets``: the dicts you gave ``sim_radar`` (point targets: ``location``, ``speed``,
@@ -815,9 +953,16 @@ def truth_from_radarsimpy(targets: Sequence[dict], radar, t: float | None = None
         vrel = rot.T @ (spd - np.asarray(params["radar_speed"]))
         p_rb, v_rb = rs_to_rb(rel), rs_to_rb(vrel)
         rcs_db = tg.get("rcs")
-        ct = CartesianTarget(x=p_rb[0], y=p_rb[1], z=p_rb[2], vx=v_rb[0], vy=v_rb[1], vz=v_rb[2],
-                             rcs=1.0 if rcs_db is None else 10 ** (float(rcs_db) / 10),
-                             label=str(tg.get("label", tg.get("model", f"radarsimpy_{i}"))))
+        ct = CartesianTarget(
+            x=p_rb[0],
+            y=p_rb[1],
+            z=p_rb[2],
+            vx=v_rb[0],
+            vy=v_rb[1],
+            vz=v_rb[2],
+            rcs=1.0 if rcs_db is None else 10 ** (float(rcs_db) / 10),
+            label=str(tg.get("label", tg.get("model", f"radarsimpy_{i}"))),
+        )
         out.append(ct.at(0.0))
     return out
 
@@ -826,12 +971,19 @@ def truth_from_radarsimpy(targets: Sequence[dict], radar, t: float | None = None
 # recordings (.rsim.npz)
 # ---------------------------------------------------------------------------------------------
 def _target_to_json(tg) -> dict:
-    return {"range": float(tg.range), "velocity": float(tg.velocity), "angle_deg": float(tg.angle_deg),
-            "elevation_deg": float(tg.elevation_deg), "rcs": float(tg.rcs), "label": str(tg.label)}
+    return {
+        "range": float(tg.range),
+        "velocity": float(tg.velocity),
+        "angle_deg": float(tg.angle_deg),
+        "elevation_deg": float(tg.elevation_deg),
+        "rcs": float(tg.rcs),
+        "label": str(tg.label),
+    }
 
 
-def save_radarsimpy_recording(path, result, radar, *, targets: Sequence[dict] | None = None, truth=None,
-                              pulse=None, notes: str = "") -> Path:
+def save_radarsimpy_recording(
+    path, result, radar, *, targets: Sequence[dict] | None = None, truth=None, pulse=None, notes: str = ""
+) -> Path:
     """Save a RadarSimPy run as a RadarBench-readable ``.rsim.npz`` (arrays + JSON settings; no pickles).
 
     ``result``: the ``sim_radar`` dict; ``baseband``, and ``noise``/``interference``
@@ -848,19 +1000,29 @@ def save_radarsimpy_recording(path, result, radar, *, targets: Sequence[dict] | 
     n_frames = _reorder(bb, plan).shape[0]
     if len(params["frame_times"]) != n_frames:
         if len(params["frame_times"]) == 1 and n_frames > 1:
-            raise ValueError(f"{n_frames} frames but only one frame time is known: pass the radar object (its "
-                             "timestamps give the frame times) or 'frame_time' in the settings dict")
+            raise ValueError(
+                f"{n_frames} frames but only one frame time is known: pass the radar object (its "
+                "timestamps give the frame times) or 'frame_time' in the settings dict"
+            )
         raise ValueError(f"{n_frames} frames but {len(params['frame_times'])} frame times")
     per_frame = None
     if targets is not None:
-        per_frame = [[_target_to_json(x) for x in truth_from_radarsimpy(targets, params, frame=k)]
-                     for k in range(n_frames)]
+        per_frame = [
+            [_target_to_json(x) for x in truth_from_radarsimpy(targets, params, frame=k)] for k in range(n_frames)
+        ]
     elif truth is not None:
         tl = list(truth)
         lists = tl if tl and isinstance(tl[0], (list, tuple)) else [tl] * n_frames
         per_frame = [[_target_to_json(x) for x in fr] for fr in lists]
-    meta = {"format": RECORDING_FORMAT, "version": FORMAT_VERSION, "params": params, "truth": per_frame,
-            "notes": notes, "conventions": CONVENTIONS, "sources": list(DOCS)}
+    meta = {
+        "format": RECORDING_FORMAT,
+        "version": FORMAT_VERSION,
+        "params": params,
+        "truth": per_frame,
+        "notes": notes,
+        "conventions": CONVENTIONS,
+        "sources": list(DOCS),
+    }
     arrays = {"baseband": bb}
     if isinstance(result, dict):
         for k in ("noise", "interference"):
@@ -897,17 +1059,29 @@ class RadarSimPyRecording:
     def waveform(self, doppler_sign: int = 1) -> Waveform:
         return waveform_from_radarsimpy(self.params, doppler_sign=doppler_sign)
 
-    def frames(self, *, add_noise: bool = True, add_interference: bool = True, doppler_sign: int = 1
-               ) -> Iterator[Frame]:
+    def frames(
+        self, *, add_noise: bool = True, add_interference: bool = True, doppler_sign: int = 1
+    ) -> Iterator[Frame]:
         """Yield RadarBench :class:`~radarbench.devices.Frame` objects (``t`` = frame start)."""
-        res = {"baseband": self.baseband, "noise": self.noise if add_noise else None,
-               "interference": self.interference if add_interference else None}
-        raw, wf = from_radarsimpy(res, self.params, add_noise=add_noise and self.noise is not None,
-                                  add_interference=add_interference and self.interference is not None,
-                                  doppler_sign=doppler_sign)
+        res = {
+            "baseband": self.baseband,
+            "noise": self.noise if add_noise else None,
+            "interference": self.interference if add_interference else None,
+        }
+        raw, wf = from_radarsimpy(
+            res,
+            self.params,
+            add_noise=add_noise and self.noise is not None,
+            add_interference=add_interference and self.interference is not None,
+            doppler_sign=doppler_sign,
+        )
         for k in range(raw.shape[0]):
-            meta: dict[str, Any] = {"frame_number": k, "device_convention": DEVICE_CONVENTION,
-                                    "radarsimpy_params": self.params, "doppler_sign": doppler_sign}
+            meta: dict[str, Any] = {
+                "frame_number": k,
+                "device_convention": DEVICE_CONVENTION,
+                "radarsimpy_params": self.params,
+                "doppler_sign": doppler_sign,
+            }
             if self.truth is not None:  # physical truth: a deliberate doppler_sign=-1 then shows up as -v errors
                 meta["truth"] = list(self.truth[k])
             yield Frame(t=float(self.params["frame_times"][k]), raw=raw[k], waveform=wf, meta=meta)
@@ -930,12 +1104,24 @@ def read_radarsimpy_recording(path) -> RadarSimPyRecording:
         if META_KEY not in z.files:
             raise ValueError(f"{Path(path).name} has no {META_KEY!r} entry: not a RadarSimPy recording")
         meta = _read_meta(z)
-        get = (lambda k: np.asarray(z[k]) if k in z.files else None)
+        get = lambda k: np.asarray(z[k]) if k in z.files else None
         bb, noise, interf = get("baseband"), get("noise"), get("interference")
     truth = None
     if meta.get("truth") is not None:
-        truth = [[Target(d["range"], d["velocity"], d["angle_deg"], rcs=d["rcs"], label=d["label"],
-                         elevation_deg=d["elevation_deg"]) for d in fr] for fr in meta["truth"]]
+        truth = [
+            [
+                Target(
+                    d["range"],
+                    d["velocity"],
+                    d["angle_deg"],
+                    rcs=d["rcs"],
+                    label=d["label"],
+                    elevation_deg=d["elevation_deg"],
+                )
+                for d in fr
+            ]
+            for fr in meta["truth"]
+        ]
     return RadarSimPyRecording(meta["params"], bb, noise, interf, truth, meta.get("notes", ""))
 
 

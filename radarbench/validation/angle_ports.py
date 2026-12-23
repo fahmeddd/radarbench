@@ -21,6 +21,7 @@ to, not including, +90 deg, in radians); for Acoular and pyroomacoustics a grid 
 ``phi`` from the array axis, so ``phi = 90 deg - theta``, and its frequency bin is chosen so that its
 mode vectors equal RadarBench's steering vectors (``c = 1``, ``fs = nfft``, bin 1: ``lambda = 1``).
 """
+
 from __future__ import annotations
 
 import json
@@ -33,17 +34,33 @@ TOL = {"spectrum_rel": 1e-9, "angle_deg": 1e-6, "crb_rel": 1e-9, "cov_rel": 1e-1
 
 #: Scenarios of the golden file: (seed, n_elements, n_sources, n_snapshots, snr_db, coherent).
 GOLDEN_SCENARIOS = (
-    (1, 8, 1, 1, 10.0, False), (2, 8, 1, 9, -5.0, False), (3, 8, 2, 27, 10.0, False), (4, 8, 2, 27, 30.0, True),
-    (5, 8, 2, 100, 20.0, False), (6, 8, 3, 100, 15.0, False), (7, 4, 1, 27, 0.0, False), (8, 4, 2, 9, 20.0, False),
-    (9, 10, 2, 27, 5.0, False), (10, 10, 3, 9, 25.0, True), (11, 10, 1, 100, -5.0, False), (12, 8, 2, 9, 0.0, True),
+    (1, 8, 1, 1, 10.0, False),
+    (2, 8, 1, 9, -5.0, False),
+    (3, 8, 2, 27, 10.0, False),
+    (4, 8, 2, 27, 30.0, True),
+    (5, 8, 2, 100, 20.0, False),
+    (6, 8, 3, 100, 15.0, False),
+    (7, 4, 1, 27, 0.0, False),
+    (8, 4, 2, 9, 20.0, False),
+    (9, 10, 2, 27, 5.0, False),
+    (10, 10, 3, 9, 25.0, True),
+    (11, 10, 1, 100, -5.0, False),
+    (12, 8, 2, 9, 0.0, True),
 )
 DOATOOLS_GRID_SIZE = 90
 ACOUSTIC_GRID_DEG = np.arange(-60.0, 60.0 + 1e-9, 1.0)
 GOLDEN_PATH = Path(__file__).resolve().parents[2] / "tests" / "evidence/angle_ports/golden.json"
 
 
-def make_scenario(seed: int, n_elements: int = 8, n_sources: int = 2, n_snapshots: int = 27, snr_db=10.0,
-                  coherent: bool = False, spacing: float = 0.5) -> dict:
+def make_scenario(
+    seed: int,
+    n_elements: int = 8,
+    n_sources: int = 2,
+    n_snapshots: int = 27,
+    snr_db=10.0,
+    coherent: bool = False,
+    spacing: float = 0.5,
+) -> dict:
     """A random scenario: source angles drawn in +-50 deg at least 3 deg apart, complex Gaussian signals
     (one shared waveform with random fixed phases if ``coherent``), unit noise. Wavelength 1. ``snr_db``:
     one value for every source, or one per source."""
@@ -59,16 +76,33 @@ def make_scenario(seed: int, n_elements: int = 8, n_sources: int = 2, n_snapshot
         s = (rng.standard_normal((n_snapshots, 1)) + 1j * rng.standard_normal((n_snapshots, 1))) / np.sqrt(2)
         s = s * np.exp(1j * rng.uniform(0, 2 * np.pi, n_sources))[None, :]
     else:
-        s = (rng.standard_normal((n_snapshots, n_sources)) + 1j * rng.standard_normal((n_snapshots, n_sources))) / np.sqrt(2)
+        s = (
+            rng.standard_normal((n_snapshots, n_sources)) + 1j * rng.standard_normal((n_snapshots, n_sources))
+        ) / np.sqrt(2)
     s = s * amp
-    noise = (rng.standard_normal((n_snapshots, n_elements)) + 1j * rng.standard_normal((n_snapshots, n_elements))) / np.sqrt(2)
+    noise = (
+        rng.standard_normal((n_snapshots, n_elements)) + 1j * rng.standard_normal((n_snapshots, n_elements))
+    ) / np.sqrt(2)
     X = s @ a + noise
     R = X.T @ X.conj() / n_snapshots
     p_hat = s.T @ s.conj() / n_snapshots
     x0 = th + rng.uniform(-1.5, 1.5, n_sources)  # ML starting angles (deg)
     snr = float(snr_db) if np.ndim(snr_db) == 0 else [float(v) for v in snr_db]
-    return {"seed": seed, "m": n_elements, "k": n_sources, "T": n_snapshots, "snr_db": snr, "coherent": coherent,
-            "d": spacing, "wavelength": 1.0, "angles_deg": th, "X": X, "R": R, "P_hat": p_hat, "x0_deg": x0}
+    return {
+        "seed": seed,
+        "m": n_elements,
+        "k": n_sources,
+        "T": n_snapshots,
+        "snr_db": snr,
+        "coherent": coherent,
+        "d": spacing,
+        "wavelength": 1.0,
+        "angles_deg": th,
+        "X": X,
+        "R": R,
+        "P_hat": p_hat,
+        "x0_deg": x0,
+    }
 
 
 def _source_powers(sc) -> np.ndarray:
@@ -109,8 +143,12 @@ def port_outputs(sc: dict) -> dict:
     grid = dt.search_grid(DOATOOLS_GRID_SIZE)
     out = {}
     en = dt.get_noise_subspace(R, k)
-    spectra = {"bartlett": lambda A: dt.f_bartlett(A, R), "mvdr": lambda A: dt.f_mvdr(A, R),
-               "music": lambda A: dt.f_music(A, en), "minnorm": lambda A: dt.min_norm_spectrum(A, R, k)}
+    spectra = {
+        "bartlett": lambda A: dt.f_bartlett(A, R),
+        "mvdr": lambda A: dt.f_mvdr(A, R),
+        "music": lambda A: dt.f_music(A, en),
+        "minnorm": lambda A: dt.min_norm_spectrum(A, R, k),
+    }
     for name, f in spectra.items():
         ok, e, sp = dt.spectrum_estimate(f, loc, lam, k, grid=grid, return_spectrum=True)
         out[f"dt_{name}_spec"] = sp.tolist()
@@ -121,8 +159,9 @@ def port_outputs(sc: dict) -> dict:
         out[f"dt_esprit_{form}_none"] = _est(dt.esprit_1d(R, k, lam, d, formulation=form, row_weights="none"))
         disp = m // 2
         if k <= m - disp:
-            out[f"dt_esprit_{form}_default_disp{disp}"] = _est(dt.esprit_1d(R, k, lam, d, displacement=disp,
-                                                                            formulation=form))
+            out[f"dt_esprit_{form}_default_disp{disp}"] = _est(
+                dt.esprit_1d(R, k, lam, d, displacement=disp, formulation=form)
+            )
     for l in (1, 2, 3):
         for fb in (False, True):
             if m - l + 1 > k:
@@ -225,8 +264,12 @@ def reference_outputs(sc: dict, libraries=("doatools", "acoular", "pyroomacousti
             import doatools.performance as perf
         ula = model.UniformLinearArray(m, d)
         grid = est.FarField1DSearchGrid(size=DOATOOLS_GRID_SIZE)
-        for name, cls in (("bartlett", est.BartlettBeamformer), ("mvdr", est.MVDRBeamformer), ("music", est.MUSIC),
-                          ("minnorm", est.MinNorm)):
+        for name, cls in (
+            ("bartlett", est.BartlettBeamformer),
+            ("mvdr", est.MVDRBeamformer),
+            ("music", est.MUSIC),
+            ("minnorm", est.MinNorm),
+        ):
             e = cls(ula, lam, grid)
             res = e.estimate(R, k, return_spectrum=True)
             out[f"dt_{name}_spec"] = np.asarray(res[-1]).tolist()
@@ -234,11 +277,14 @@ def reference_outputs(sc: dict, libraries=("doatools", "acoular", "pyroomacousti
             out[f"dt_{name}_est_refined"] = _est(cls(ula, lam, grid).estimate(R, k, refine_estimates=True))
         out["dt_root_music"] = _est(est.RootMUSIC1D(lam).estimate(R, k, d))
         for form in ("ls", "tls"):
-            out[f"dt_esprit_{form}_none"] = _est(est.Esprit1D(lam).estimate(R, k, d, formulation=form, row_weights="none"))
+            out[f"dt_esprit_{form}_none"] = _est(
+                est.Esprit1D(lam).estimate(R, k, d, formulation=form, row_weights="none")
+            )
             disp = m // 2
             if k <= m - disp:
                 out[f"dt_esprit_{form}_default_disp{disp}"] = _est(
-                    est.Esprit1D(lam).estimate(R, k, d, displacement=disp, formulation=form))
+                    est.Esprit1D(lam).estimate(R, k, d, displacement=disp, formulation=form)
+                )
         for l in (1, 2, 3):
             for fb in (False, True):
                 if m - l + 1 > k:
@@ -292,7 +338,7 @@ def compare(port: dict, ref: dict, portable: bool = False, singular: bool = Fals
     ``"ml_skipped"``); CRB errors are measured against ``sqrt(C_ii C_jj)`` instead of ``|C_ij|`` (near-zero
     off-diagonal terms); MUSIC and MVDR spectra within 1e-8 relative; with ``singular`` (fewer snapshots than
     elements, so the sample covariance has exactly-zero eigenvalues that come out as rounding noise) the MDL/AIC
-    source counts are not compared. Everything else as in the bar. """
+    source counts are not compared. Everything else as in the bar."""
     res = {}
     skipped = []
     for key, rv in ref.items():
@@ -350,8 +396,11 @@ def compare(port: dict, ref: dict, portable: bool = False, singular: bool = Fals
         res[key] = (diff, tol, bool(diff <= tol))
     if portable:
         n = len(skipped)
-        res["ml_skipped"] = (float(n), float(PORTABLE_TOL["ml_skips_per_scenario"]),
-                             n <= PORTABLE_TOL["ml_skips_per_scenario"])
+        res["ml_skipped"] = (
+            float(n),
+            float(PORTABLE_TOL["ml_skips_per_scenario"]),
+            n <= PORTABLE_TOL["ml_skips_per_scenario"],
+        )
     return res
 
 
@@ -363,17 +412,34 @@ def scenario_from_tuple(t) -> dict:
 def scenario_to_json(sc: dict) -> dict:
     """The inputs of a scenario, stored exactly (``repr`` floats round-trip), for the golden file."""
     c = lambda z: [np.real(z).tolist(), np.imag(z).tolist()]  # noqa: E731
-    return {"m": sc["m"], "k": sc["k"], "T": sc["T"], "snr_db": sc["snr_db"], "coherent": sc["coherent"], "d": sc["d"],
-            "wavelength": sc["wavelength"], "angles_deg": np.asarray(sc["angles_deg"]).tolist(),
-            "x0_deg": np.asarray(sc["x0_deg"]).tolist(), "X": c(sc["X"]), "R": c(sc["R"]), "P_hat": c(sc["P_hat"])}
+    return {
+        "m": sc["m"],
+        "k": sc["k"],
+        "T": sc["T"],
+        "snr_db": sc["snr_db"],
+        "coherent": sc["coherent"],
+        "d": sc["d"],
+        "wavelength": sc["wavelength"],
+        "angles_deg": np.asarray(sc["angles_deg"]).tolist(),
+        "x0_deg": np.asarray(sc["x0_deg"]).tolist(),
+        "X": c(sc["X"]),
+        "R": c(sc["R"]),
+        "P_hat": c(sc["P_hat"]),
+    }
 
 
 def scenario_from_json(d: dict) -> dict:
     """Inverse of :func:`scenario_to_json`: the stored inputs, used as they are (no random draw)."""
     c = lambda v: np.asarray(v[0], dtype=float) + 1j * np.asarray(v[1], dtype=float)  # noqa: E731
     sc = {k: d[k] for k in ("m", "k", "T", "snr_db", "coherent", "d", "wavelength")}
-    sc.update(seed=None, angles_deg=np.asarray(d["angles_deg"], float), x0_deg=np.asarray(d["x0_deg"], float),
-              X=c(d["X"]), R=c(d["R"]), P_hat=c(d["P_hat"]))
+    sc.update(
+        seed=None,
+        angles_deg=np.asarray(d["angles_deg"], float),
+        x0_deg=np.asarray(d["x0_deg"], float),
+        X=c(d["X"]),
+        R=c(d["R"]),
+        P_hat=c(d["P_hat"]),
+    )
     return sc
 
 
@@ -381,8 +447,15 @@ def load_golden(path=GOLDEN_PATH) -> dict:
     return json.loads(Path(path).read_text())
 
 
-def lockstep(seed: int, n_elements: int = 8, n_sources: int = 2, n_snapshots: int = 27, snr_db=10.0,
-             coherent: bool = False, libraries=None) -> dict:
+def lockstep(
+    seed: int,
+    n_elements: int = 8,
+    n_sources: int = 2,
+    n_snapshots: int = 27,
+    snr_db=10.0,
+    coherent: bool = False,
+    libraries=None,
+) -> dict:
     """Port against library on one fresh scenario: ``{"mismatches": [...], "checked": n, "results": {...}}``.
     ``snr_db`` may be one value or one per source; ``libraries`` defaults to those importable."""
     sc = make_scenario(seed, n_elements, n_sources, n_snapshots, snr_db, coherent)
@@ -399,6 +472,18 @@ def scenario_from_snapshots(X, n_sources: int, angles_deg, spacing: float = 0.5)
     X = np.atleast_2d(np.asarray(X))
     T, m = X.shape
     th = np.sort(np.asarray(angles_deg, dtype=float))
-    return {"seed": None, "m": m, "k": n_sources, "T": T, "snr_db": 10.0, "coherent": False, "d": spacing,
-            "wavelength": 1.0, "angles_deg": th, "X": X, "R": X.T @ X.conj() / T,
-            "P_hat": np.eye(n_sources) * 10.0, "x0_deg": th + 0.5}
+    return {
+        "seed": None,
+        "m": m,
+        "k": n_sources,
+        "T": T,
+        "snr_db": 10.0,
+        "coherent": False,
+        "d": spacing,
+        "wavelength": 1.0,
+        "angles_deg": th,
+        "X": X,
+        "R": X.T @ X.conj() / T,
+        "P_hat": np.eye(n_sources) * 10.0,
+        "x0_deg": th + 0.5,
+    }

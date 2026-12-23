@@ -40,6 +40,7 @@ is taken as the radar's answer. Each frame has 14-20 detections (other objects, 
 echoes from one object), so a detection can land in the gate by luck: :func:`score` also reports
 that **chance level**, by pairing each frame with the label from 7 s earlier.
 """
+
 from __future__ import annotations
 
 import math
@@ -72,18 +73,23 @@ def waveform():
     from dataclasses import replace
 
     import radarbench as rb
-    base = rb.FMCW(fc=77e9, bandwidth=21e12 * 60e-6, chirp_duration=60e-6, sample_rate=4e6, n_samples=128,
-                   n_chirps=510, n_rx=4)
+
+    base = rb.FMCW(
+        fc=77e9, bandwidth=21e12 * 60e-6, chirp_duration=60e-6, sample_rate=4e6, n_samples=128, n_chirps=510, n_rx=4
+    )
     h = base.wavelength / 2
-    return rb.TDMMIMO(base=replace(base, rx_positions=tuple((-n * h, 0.0) for n in range(4))),
-                      tx_positions=((0.0, 0.0), (-4 * h, 0.0)))
+    return rb.TDMMIMO(
+        base=replace(base, rx_positions=tuple((-n * h, 0.0) for n in range(4))),
+        tx_positions=((0.0, 0.0), (-4 * h, 0.0)),
+    )
 
 
 def read_frame(path) -> np.ndarray:
     """One ``.mat`` frame as RadarBench's raw layout (receiver, chirp, sample), chirps interleaved
     tx0, tx1, tx0, tx1, ... as in TDM-MIMO."""
     from scipy.io import loadmat
-    a = loadmat(path)["adcData"]                       # (samples, loops, rx, tx)
+
+    a = loadmat(path)["adcData"]  # (samples, loops, rx, tx)
     if a.shape != (128, 255, 4, 2):
         raise ValueError(f"{path}: adcData has shape {a.shape}, expected (128, 255, 4, 2)")
     return np.transpose(a, (2, 1, 3, 0)).reshape(4, 510, 128)
@@ -112,12 +118,20 @@ def read_labels(seq_dir) -> dict[int, list[tuple[int, int, float, float]]]:
 class ChainResult:
     """Per radar-frame output: detections as (range, velocity, angle, snr) and confirmed tracks as
     (range, radial velocity, angle, age)."""
+
     detections: dict
     tracks: dict
 
 
-def run_chain(seq_dir, track: bool = True, max_frames: int | None = None, cluster: dict | None = None,
-              settings=None, tracker: dict | None = None, max_range_std: float | None = None) -> ChainResult:
+def run_chain(
+    seq_dir,
+    track: bool = True,
+    max_frames: int | None = None,
+    cluster: dict | None = None,
+    settings=None,
+    tracker: dict | None = None,
+    max_range_std: float | None = None,
+) -> ChainResult:
     """Run RadarBench's standard pipeline (default settings) and, optionally, its default tracker.
 
     ``cluster`` (keyword arguments for :func:`radarbench.cluster_detections`, ``{}`` for its
@@ -137,23 +151,32 @@ def run_chain(seq_dir, track: bool = True, max_frames: int | None = None, cluste
     from dataclasses import replace
 
     import radarbench as rb
+
     if not track:
         trk = None
     elif isinstance(tracker, str):
         from .tracking_scores import tracker_factory
+
         make = tracker_factory("ti", tracker)
-        trk = make() if make is not None else rb.Tracker(
-            **{"sigma_a": 2.0, "range_std": 0.1, "angle_std_deg": 1.0, "velocity_std": 0.1})
+        trk = (
+            make()
+            if make is not None
+            else rb.Tracker(**{"sigma_a": 2.0, "range_std": 0.1, "angle_std_deg": 1.0, "velocity_std": 0.1})
+        )
     elif tracker is not None and not isinstance(tracker, dict):
         trk = tracker
     else:
-        trk = rb.Tracker(**{"sigma_a": 2.0, "range_std": 0.1, "angle_std_deg": 1.0, "velocity_std": 0.1, **(tracker or {})})
+        trk = rb.Tracker(
+            **{"sigma_a": 2.0, "range_std": 0.1, "angle_std_deg": 1.0, "velocity_std": 0.1, **(tracker or {})}
+        )
     files = sorted(Path(seq_dir, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))[:max_frames]
     dets, tracks = {}, {}
     for k, raw in _pipeline_detections(files, settings):
         if max_range_std is not None:
-            raw = [replace(d, range_std=None) if d.range_std is not None and d.range_std > max_range_std else d
-                   for d in raw]
+            raw = [
+                replace(d, range_std=None) if d.range_std is not None and d.range_std > max_range_std else d
+                for d in raw
+            ]
         found = raw if cluster is None else rb.cluster_detections(raw, **cluster)
         dets[k] = np.array([(d.range, d.velocity, d.angle_deg, d.snr_db) for d in found]).reshape(-1, 4)
         if trk is not None:
@@ -168,11 +191,16 @@ def _pipeline_detections(files, settings=None):
     import radarbench as rb
 
     from ._cache import frame_detections
+
     pipe = rb.RadarPipeline(waveform(), settings)
     by_id = {int(f.stem): f for f in files}
-    return frame_detections("raw_adc_awr1843.run_chain", by_id.items(),
-                            lambda k: pipe.process(read_frame(by_id[k])).detections,
-                            params=settings, code=(_pipeline_detections, read_frame, waveform))
+    return frame_detections(
+        "raw_adc_awr1843.run_chain",
+        by_id.items(),
+        lambda k: pipe.process(read_frame(by_id[k])).detections,
+        params=settings,
+        code=(_pipeline_detections, read_frame, waveform),
+    )
 
 
 def truth(labels: dict, x_sign: int = CONVENTIONS["x_sign"]) -> dict[int, tuple[float, float, float]]:
@@ -191,8 +219,9 @@ def truth(labels: dict, x_sign: int = CONVENTIONS["x_sign"]) -> dict[int, tuple[
     return {k: (float(a), float(b), float(c)) for k, a, b, c in zip(ks, rng, az, rr)}
 
 
-def track_counts(tracks: dict, labels: dict, *, gate_r: float = 1.5, gate_a: float = 10.0,
-                 conventions: dict | None = None) -> dict:
+def track_counts(
+    tracks: dict, labels: dict, *, gate_r: float = 1.5, gate_a: float = 10.0, conventions: dict | None = None
+) -> dict:
     """How many confirmed tracks sit on the labelled object, and how many in all, per frame.
 
     One object should carry one track. Tracks inside the gate around the truth are
@@ -210,9 +239,14 @@ def track_counts(tracks: dict, labels: dict, *, gate_r: float = 1.5, gate_a: flo
         on.append(int(g.sum()))
         total.append(len(t))
     on, total = np.array(on), np.array(total)
-    return {"frames": len(on), "on_object_median": float(np.median(on)), "on_object_mean": float(on.mean()),
-            "object_tracked": float(np.mean(on >= 1)), "exactly_one": float(np.mean(on == 1)),
-            "tracks_per_frame": float(total.mean())}
+    return {
+        "frames": len(on),
+        "on_object_median": float(np.median(on)),
+        "on_object_mean": float(on.mean()),
+        "object_tracked": float(np.mean(on >= 1)),
+        "exactly_one": float(np.mean(on == 1)),
+        "tracks_per_frame": float(total.mean()),
+    }
 
 
 def _pick(cands: np.ndarray, r: float, az: float, gate_r: float, gate_a: float, by: int):
@@ -225,8 +259,17 @@ def _pick(cands: np.ndarray, r: float, az: float, gate_r: float, gate_a: float, 
     return cands[g][np.argmax(cands[g][:, by])]
 
 
-def score(per_frame: dict, labels: dict, *, kind: str = "detections", gate_r: float = 1.0, gate_a: float = 8.0,
-          conventions: dict | None = None, shift: int = 0, moving: float = 0.5) -> dict:
+def score(
+    per_frame: dict,
+    labels: dict,
+    *,
+    kind: str = "detections",
+    gate_r: float = 1.0,
+    gate_a: float = 8.0,
+    conventions: dict | None = None,
+    shift: int = 0,
+    moving: float = 0.5,
+) -> dict:
     """Errors of the radar's answer against the camera truth.
 
     ``kind`` is "detections" (highest-SNR detection in the gate) or "tracks" (longest-lived
@@ -253,11 +296,16 @@ def score(per_frame: dict, labels: dict, *, kind: str = "detections", gate_r: fl
     mv = found & ~np.isnan(true_v) & (np.abs(true_v) > moving) & (np.abs(true_v) < 0.95 * vmax)
     dv = got_v[mv] - true_v[mv]
     return {
-        "kind": kind, "frames": len(a), "found": float(found.mean()),
+        "kind": kind,
+        "frames": len(a),
+        "found": float(found.mean()),
         "range_error_median": float(np.median(got_r[found] - true_r[found])) if found.any() else np.nan,
         "angle_error_median": float(np.median(got_az[found] - true_az[found])) if found.any() else np.nan,
-        "angle_error_mad": float(np.median(np.abs(got_az[found] - true_az[found] - np.median(got_az[found] - true_az[found]))))
-        if found.any() else np.nan,
+        "angle_error_mad": float(
+            np.median(np.abs(got_az[found] - true_az[found] - np.median(got_az[found] - true_az[found])))
+        )
+        if found.any()
+        else np.nan,
         "moving_frames": int(mv.sum()),
         "velocity_error_median": float(np.median(dv)) if len(dv) else np.nan,
         "velocity_error_mad": float(np.median(np.abs(dv - np.median(dv)))) if len(dv) else np.nan,
@@ -285,9 +333,16 @@ def fit_conventions(per_frame: dict, labels: dict, offsets=range(-10, 11)) -> di
             if best is None or key > best[0]:
                 best = (key, off, xs)
     _, off, xs = best
-    agree = {sv: score(per_frame, labels, gate_r=1.5, gate_a=15.0,
-                       conventions={"frame_offset": off, "x_sign": xs, "doppler_sign": sv})["velocity_sign_agrees"]
-             for sv in (1, -1)}
+    agree = {
+        sv: score(
+            per_frame,
+            labels,
+            gate_r=1.5,
+            gate_a=15.0,
+            conventions={"frame_offset": off, "x_sign": xs, "doppler_sign": sv},
+        )["velocity_sign_agrees"]
+        for sv in (1, -1)
+    }
     return {"frame_offset": off, "x_sign": xs, "doppler_sign": max(agree, key=agree.get)}
 
 
@@ -300,6 +355,7 @@ def _per_detection(seq_dir, fn, calibration=None, max_frames: int | None = None)
     Returns, per frame, a list of dicts ``{"r": range, "p": power, **fn(x, ctx)}`` (one per detection).
     """
     import radarbench as rb
+
     rows: list = []
 
     def stage(x, ctx):
@@ -338,14 +394,22 @@ def fit_calibration(seq_dir, gate_r: float = 1.0, max_frames: int | None = None)
     one correction per channel to all of them. Apply it to *other* sequences to test it.
     """
     import radarbench as rb
+
     per = _per_detection(seq_dir, lambda x, ctx: {"x": x.copy()}, max_frames=max_frames)
     pairs = [(row["x"], az) for row, az in _strongest_on_truth(per, read_labels(seq_dir), gate_r) if row]
     X = np.array([p[0] for p in pairs])
     return rb.estimate_calibration(X, waveform(), np.array([p[1] for p in pairs]), amplitude=False)
 
 
-def angle_method_errors(seq_dir, methods=ANGLE_METHODS, calibration=None, max_frames: int | None = None,
-                        gate_r: float = 1.0, gate_a: float = 8.0, shift: int = 0) -> dict:
+def angle_method_errors(
+    seq_dir,
+    methods=ANGLE_METHODS,
+    calibration=None,
+    max_frames: int | None = None,
+    gate_r: float = 1.0,
+    gate_a: float = 8.0,
+    shift: int = 0,
+) -> dict:
     """Run several angle methods on *the same* detections and score each against the camera azimuth.
 
     For each labelled frame the strongest detection within ``gate_r`` of the labelled range is
@@ -355,6 +419,7 @@ def angle_method_errors(seq_dir, methods=ANGLE_METHODS, calibration=None, max_fr
     detection). ``shift`` pairs frames with labels that many frames away (210 = 7 s: chance level).
     """
     from radarbench.angle import angle_stage
+
     stages = {m: angle_stage(m) for m in methods}
 
     def angles(x, ctx):
@@ -374,14 +439,25 @@ def angle_method_errors(seq_dir, methods=ANGLE_METHODS, calibration=None, max_fr
         e = np.array([row[m] - az for row, az in pairs if row is not None and np.isfinite(row[m])])
         inl = e[np.abs(e) < gate_a]
         med = float(np.median(inl)) if len(inl) else float("nan")
-        res[m] = {"found": len(inl) / max(len(pairs), 1), "median": med,
-                  "mad": float(np.median(np.abs(inl - med))) if len(inl) else float("nan"),
-                  "rms_all": float(np.sqrt(np.mean(e ** 2))) if len(e) else float("nan")}
+        res[m] = {
+            "found": len(inl) / max(len(pairs), 1),
+            "median": med,
+            "mad": float(np.median(np.abs(inl - med))) if len(inl) else float("nan"),
+            "rms_all": float(np.sqrt(np.mean(e**2))) if len(e) else float("nan"),
+        }
     return res
 
 
-def tracked_where_detected(per_frame_dets: dict, tracks: dict, labels: dict, *, gate_r: float = 1.5,
-                           gate_a: float = 10.0, chance_shift: int = 210, details: bool = False) -> dict:
+def tracked_where_detected(
+    per_frame_dets: dict,
+    tracks: dict,
+    labels: dict,
+    *,
+    gate_r: float = 1.5,
+    gate_a: float = 10.0,
+    chance_shift: int = 210,
+    details: bool = False,
+) -> dict:
     """Coverage and tracks per object over the frames where the *detector* saw the object.
 
     A tracker cannot follow what the detector does not report, so this scores the tracker alone:
@@ -409,12 +485,18 @@ def tracked_where_detected(per_frame_dets: dict, tracks: dict, labels: dict, *, 
         vis.append(seen)
         keys.append(k)
         r2, az2, _ = tr_all[ks[(i + shift) % len(ks)]]
-        chance.append(shift > 0 and bool(len(t) and np.any((np.abs(t[:, 0] - r2) < gate_r) & (np.abs(t[:, 2] - az2) < gate_a))))
+        chance.append(
+            shift > 0 and bool(len(t) and np.any((np.abs(t[:, 0] - r2) < gate_r) & (np.abs(t[:, 2] - az2) < gate_a)))
+        )
     n, v, ch = np.array(n_on), np.array(vis, bool), np.array(chance, bool)
-    out = {"frames": len(n), "visible": int(v.sum()), "tracked": float(np.mean(n[v] >= 1)) if v.any() else float("nan"),
-            "tracked_chance": float(np.mean(ch[v])) if v.any() and shift > 0 else float("nan"),
-            "tracked_all": float(np.mean(n >= 1)) if len(n) else float("nan"),
-            "tracks_per_object": float(n[n >= 1].mean()) if (n >= 1).any() else float("nan")}
+    out = {
+        "frames": len(n),
+        "visible": int(v.sum()),
+        "tracked": float(np.mean(n[v] >= 1)) if v.any() else float("nan"),
+        "tracked_chance": float(np.mean(ch[v])) if v.any() and shift > 0 else float("nan"),
+        "tracked_all": float(np.mean(n >= 1)) if len(n) else float("nan"),
+        "tracks_per_object": float(n[n >= 1].mean()) if (n >= 1).any() else float("nan"),
+    }
     if details:
         out["records"] = list(zip(keys, vis, n_on, chance))
     return out
@@ -435,8 +517,11 @@ def track_gospa(tracks: dict, labels: dict, cutoff: float = 2.0) -> dict:
         if t is None:
             continue
         x = np.array([[r * math.sin(math.radians(az)), r * math.cos(math.radians(az))]])
-        y = (np.column_stack([t[:, 0] * np.sin(np.radians(t[:, 2])), t[:, 0] * np.cos(np.radians(t[:, 2]))])
-             if len(t) else np.zeros((0, 2)))
+        y = (
+            np.column_stack([t[:, 0] * np.sin(np.radians(t[:, 2])), t[:, 0] * np.cos(np.radians(t[:, 2]))])
+            if len(t)
+            else np.zeros((0, 2))
+        )
         g = gospa(y, x, c=cutoff, p=1.0)
         acc += (g["gospa"], g["localisation"], g["n_missed"], g["n_false"])
         n += 1

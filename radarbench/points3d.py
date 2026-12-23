@@ -255,7 +255,7 @@ def points_3d(
     ``wf`` is an :class:`~radarbench.FMCW` or :class:`~radarbench.TDMMIMO` waveform. Without a raised antenna every
     point has z = 0. Samples that are not finite, or too few antennas for step 4 (12 are plenty; a horizontal line
     needs 6, or 3 with ``max_sources=1``), raise a ``ValueError``. ``snr_db`` is a point's power over the noise after
-    both FFTs and the sum over antennas. """
+    both FFTs and the sum over antennas."""
     s = settings or TWO_CHECKS
     raw = np.asarray(raw)
     if raw.shape != wf.raw_shape:

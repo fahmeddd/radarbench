@@ -18,6 +18,7 @@ comparison runs alongside. It also times each tracker's ``update``.
 Needs the optional ``stonesoup`` package (only :class:`Lockstep` does; the comparison functions take
 plain snapshots, so the stored golden files are checked without it).
 """
+
 from __future__ import annotations
 
 import math
@@ -40,28 +41,41 @@ def stonesoup_snapshot(sst, births: dict, index_of: dict, now_us: int) -> list[d
     from stonesoup.types.update import Update
 
     from ..tracking_stonesoup import _EPOCH as EPOCH
+
     out = []
     for confirmed, group in ((True, sst.tracks), (False, sst.initiator.holding_tracks)):
         for tr in group:
             if tr.id not in births:
                 first = tr.states[0]
-                births[tr.id] = ((first.timestamp - EPOCH) // _us(), index_of[id(first.hypothesis.measurement.metadata["rb"])])
+                births[tr.id] = (
+                    (first.timestamp - EPOCH) // _us(),
+                    index_of[id(first.hypothesis.measurement.metadata["rb"])],
+                )
             last = tr.states[-1]
             det = None
             if isinstance(last, Update) and (last.timestamp - EPOCH) // _us() == now_us:
                 det = index_of[id(last.hypothesis.measurement.metadata["rb"])]
-            out.append({"birth": births[tr.id], "confirmed": confirmed, "det": det,
-                        "x": np.asarray(tr.state_vector, float).ravel(), "P": np.asarray(tr.covar, float)})
+            out.append(
+                {
+                    "birth": births[tr.id],
+                    "confirmed": confirmed,
+                    "det": det,
+                    "x": np.asarray(tr.state_vector, float).ravel(),
+                    "P": np.asarray(tr.covar, float),
+                }
+            )
     return out
 
 
 def _us():
     from datetime import timedelta
+
     return timedelta(microseconds=1)
 
 
-def compare_snapshots(ref: list[dict], port: list[dict], state_abs: float = STATE_ABS,
-                      cov_rel: float = COV_REL) -> dict:
+def compare_snapshots(
+    ref: list[dict], port: list[dict], state_abs: float = STATE_ABS, cov_rel: float = COV_REL
+) -> dict:
     """Compare one frame's snapshots (``ref``: Stone Soup, ``port``: the port).
 
     Returns ``count`` (the numbers of confirmed or held tracks differ, or the births do not match),
@@ -80,9 +94,16 @@ def compare_snapshots(ref: list[dict], port: list[dict], state_abs: float = STAT
             assign = True
         se = max(se, float(np.max(np.abs(r["x"] - p["x"]))))
         ce = max(ce, float(np.max(np.abs(r["P"] - p["P"])) / max(float(np.max(np.abs(r["P"]))), 1e-300)))
-    return {"count": count, "assign": assign, "state": se > state_abs, "cov": ce > cov_rel,
-            "state_err": se, "cov_err": ce, "births_only_ref": sorted(set(a) - set(b)),
-            "births_only_port": sorted(set(b) - set(a))}
+    return {
+        "count": count,
+        "assign": assign,
+        "state": se > state_abs,
+        "cov": ce > cov_rel,
+        "state_err": se,
+        "cov_err": ce,
+        "births_only_ref": sorted(set(a) - set(b)),
+        "births_only_port": sorted(set(b) - set(a)),
+    }
 
 
 class Lockstep:
@@ -98,12 +119,24 @@ class Lockstep:
     def __init__(self, ss, port, give: str = "stonesoup", label: str = ""):
         self.ss, self.port, self.give, self.label = ss, port, give, label
         self._births: dict = {}
-        self.stats = {"frames": 0, "count": 0, "assign": 0, "state": 0, "cov": 0, "outputs": 0,
-                      "state_err": 0.0, "cov_err": 0.0, "first": None, "t_stonesoup": 0.0, "t_port": 0.0,
-                      "tracks_compared": 0}
+        self.stats = {
+            "frames": 0,
+            "count": 0,
+            "assign": 0,
+            "state": 0,
+            "cov": 0,
+            "outputs": 0,
+            "state_err": 0.0,
+            "cov_err": 0.0,
+            "first": None,
+            "t_stonesoup": 0.0,
+            "t_port": 0.0,
+            "tracks_compared": 0,
+        }
 
     def update(self, detections, t):
         from ..tracking_gnn import time_us
+
         dets = list(detections)
         t0 = time.perf_counter()
         a = self.ss.update(dets, t)
@@ -130,9 +163,24 @@ class Lockstep:
             st["outputs"] += 1
             bad = True
         if bad and st["first"] is None:
-            st["first"] = {"frame": st["frames"] - 1, "t": t, "label": self.label,
-                           **{k: c[k] for k in ("count", "assign", "state", "cov", "state_err", "cov_err",
-                                                "births_only_ref", "births_only_port")}}
+            st["first"] = {
+                "frame": st["frames"] - 1,
+                "t": t,
+                "label": self.label,
+                **{
+                    k: c[k]
+                    for k in (
+                        "count",
+                        "assign",
+                        "state",
+                        "cov",
+                        "state_err",
+                        "cov_err",
+                        "births_only_ref",
+                        "births_only_port",
+                    )
+                },
+            }
         return a if self.give == "stonesoup" else b
 
     @property
@@ -156,8 +204,20 @@ def _same_outputs(a, b, tol: float = STATE_ABS) -> bool:
 
 def merge_stats(stats: list[dict]) -> dict:
     """Sum a list of :class:`Lockstep` ``stats`` (worst errors, first mismatch of the first that has one)."""
-    out = {"frames": 0, "count": 0, "assign": 0, "state": 0, "cov": 0, "outputs": 0, "state_err": 0.0,
-           "cov_err": 0.0, "first": None, "t_stonesoup": 0.0, "t_port": 0.0, "tracks_compared": 0}
+    out = {
+        "frames": 0,
+        "count": 0,
+        "assign": 0,
+        "state": 0,
+        "cov": 0,
+        "outputs": 0,
+        "state_err": 0.0,
+        "cov_err": 0.0,
+        "first": None,
+        "t_stonesoup": 0.0,
+        "t_port": 0.0,
+        "tracks_compared": 0,
+    }
     for s in stats:
         for k in ("frames", "count", "assign", "state", "cov", "outputs", "t_stonesoup", "t_port", "tracks_compared"):
             out[k] += s[k]

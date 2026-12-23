@@ -100,8 +100,7 @@ MATERIALS = ("sea", "fresh_water", "wet_ground", "medium_ground", "dry_ground", 
 
 def _debye(fc: float, p: dict) -> complex:
     w = 2 * math.pi * fc
-    return complex(p["eps_inf"] + (p["eps_s"] - p["eps_inf"]) / (1 + 1j * w * p["tau"])) \
-        - 1j * p["sigma"] / (w * EPS0)
+    return complex(p["eps_inf"] + (p["eps_s"] - p["eps_inf"]) / (1 + 1j * w * p["tau"])) - 1j * p["sigma"] / (w * EPS0)
 
 
 def permittivity(material: str, fc: float) -> complex:
@@ -123,8 +122,8 @@ def permittivity(material: str, fc: float) -> complex:
         raise ValueError(f"unknown material {material!r}; choose one of {MATERIALS} or pass eps=")
     a, b, c, d, _ = ITU_P2040[material]
     f = fc / 1e9
-    sigma = c * f ** d
-    return complex(a * f ** b, -sigma / (2 * math.pi * fc * EPS0))
+    sigma = c * f**d
+    return complex(a * f**b, -sigma / (2 * math.pi * fc * EPS0))
 
 
 # ---------------------------------------------------------------------------
@@ -211,6 +210,7 @@ def _i0e(x):
     x = np.asarray(x, dtype=float)
     try:
         from scipy.special import i0e
+
         return i0e(x)
     except ImportError:  # pragma: no cover - exercised when SciPy is absent
         pass
@@ -218,11 +218,14 @@ def _i0e(x):
     small = x <= 3.75
     t2 = (x[small] / 3.75) ** 2
     out[small] = np.exp(-x[small]) * np.polyval(
-        [0.0045813, 0.0360768, 0.2659732, 1.2067492, 3.0899424, 3.5156229, 1.0], t2)
+        [0.0045813, 0.0360768, 0.2659732, 1.2067492, 3.0899424, 3.5156229, 1.0], t2
+    )
     xl = x[~small]
     u = 3.75 / xl
-    out[~small] = np.polyval([0.00392377, -0.01647633, 0.02635537, -0.02057706, 0.00916281,
-                              -0.00157565, 0.00225319, 0.01328592, 0.39894228], u) / np.sqrt(xl)
+    out[~small] = np.polyval(
+        [0.00392377, -0.01647633, 0.02635537, -0.02057706, 0.00916281, -0.00157565, 0.00225319, 0.01328592, 0.39894228],
+        u,
+    ) / np.sqrt(xl)
     return out
 
 
@@ -274,8 +277,7 @@ class RayGeometry:
         return self.r_reflected - self.r_direct
 
 
-def two_ray_geometry(radar_height: float, xyz, earth: str = "flat",
-                     k_factor: float = 4 / 3) -> RayGeometry:
+def two_ray_geometry(radar_height: float, xyz, earth: str = "flat", k_factor: float = 4 / 3) -> RayGeometry:
     """Direct and reflected path for a point at ``xyz`` (m, radar frame, z up from the radar).
 
     ``earth="flat"``: the image is the target mirrored in the plane ``z = -radar_height``,
@@ -326,8 +328,7 @@ def two_ray_geometry(radar_height: float, xyz, earth: str = "flat",
     return RayGeometry(r_d, r_r, el_d, el_r, psi, d1, d2, float(divergence_factor(d1, d2, psi, ae)))
 
 
-def reflection_coefficient(geom: RayGeometry, surface: Surface, fc: float,
-                           polarization: str = "H") -> complex:
+def reflection_coefficient(geom: RayGeometry, surface: Surface, fc: float, polarization: str = "H") -> complex:
     """``Gamma_eff = Gamma * rho_s * D`` for this geometry (one bounce)."""
     lam = C / fc
     gamma = complex(fresnel(geom.psi, surface.permittivity(fc), polarization))
@@ -335,9 +336,16 @@ def reflection_coefficient(geom: RayGeometry, surface: Surface, fc: float,
     return gamma * rho * geom.divergence
 
 
-def propagation_factor(radar_height: float, target_height, ground_range, fc: float,
-                       surface: Surface | None = None, polarization: str = "H",
-                       earth: str = "flat", pattern: Callable | None = None):
+def propagation_factor(
+    radar_height: float,
+    target_height,
+    ground_range,
+    fc: float,
+    surface: Surface | None = None,
+    polarization: str = "H",
+    earth: str = "flat",
+    pattern: Callable | None = None,
+):
     """One-way pattern propagation factor ``F`` (complex) for flat or spherical Earth.
 
     ``|F|**4`` is the two-way received power relative to free space. ``pattern`` is
@@ -379,8 +387,9 @@ def lobe_ranges(radar_height: float, target_height: float, wavelength: float, n_
     return {"nulls": k / n, "peaks": k / (n - 0.5)}
 
 
-def apparent_elevation_two_element(el_direct: float, el_image: float, gamma_eff: complex,
-                                   path_difference: float, spacing: float, wavelength: float) -> float:
+def apparent_elevation_two_element(
+    el_direct: float, el_image: float, gamma_eff: complex, path_difference: float, spacing: float, wavelength: float
+) -> float:
     """Elevation (rad) a two-element vertical phase interferometer reports under multipath.
 
     Element ``n`` (height ``n * spacing``) receives
@@ -399,9 +408,15 @@ def apparent_elevation_two_element(el_direct: float, el_image: float, gamma_eff:
     return math.asin(max(-1.0, min(1.0, phase / (k * spacing))))
 
 
-def apparent_elevation_bartlett(el_direct: float, el_image: float, gamma_eff: complex,
-                                path_difference: float, positions_v, wavelength: float,
-                                grid=None) -> float:
+def apparent_elevation_bartlett(
+    el_direct: float,
+    el_image: float,
+    gamma_eff: complex,
+    path_difference: float,
+    positions_v,
+    wavelength: float,
+    grid=None,
+) -> float:
     """Noise-free elevation (rad) at which a conventional (Bartlett) beam peaks under multipath.
 
     ``positions_v`` are the vertical element positions (m). The array sees the
@@ -471,9 +486,17 @@ class PathEcho:
     acceleration: float = 0.0
 
 
-def path_echoes(tgt, t: float, radar_height: float, surface: Surface, fc: float,
-                polarization: str = "H", earth: str = "flat", pattern: Callable | None = None,
-                dt: float = 1e-2) -> list[PathEcho]:
+def path_echoes(
+    tgt,
+    t: float,
+    radar_height: float,
+    surface: Surface,
+    fc: float,
+    polarization: str = "H",
+    earth: str = "flat",
+    pattern: Callable | None = None,
+    dt: float = 1e-2,
+) -> list[PathEcho]:
     """The four echoes (dd, dr, rd, rr) of ``tgt`` at time ``t``.
 
     Path rates (Doppler) and accelerations come from the geometry at ``t - dt``,
@@ -482,13 +505,12 @@ def path_echoes(tgt, t: float, radar_height: float, surface: Surface, fc: float,
     length is *not* in ``gain``: it comes out of the echo delay when the echo is
     simulated, exactly as for a real wave.
     """
-    geo = [two_ray_geometry(_height(radar_height, t + k * dt), _position(tgt, t + k * dt), earth)
-           for k in (-1, 0, 1)]
+    geo = [two_ray_geometry(_height(radar_height, t + k * dt), _position(tgt, t + k * dt), earth) for k in (-1, 0, 1)]
     g0 = geo[1]
     rd = np.array([g.r_direct for g in geo])
     rr = np.array([g.r_reflected for g in geo])
     rd_dot, rr_dot = (rd[2] - rd[0]) / (2 * dt), (rr[2] - rr[0]) / (2 * dt)
-    rd_acc, rr_acc = (rd[2] - 2 * rd[1] + rd[0]) / dt ** 2, (rr[2] - 2 * rr[1] + rr[0]) / dt ** 2
+    rd_acc, rr_acc = (rd[2] - 2 * rd[1] + rd[0]) / dt**2, (rr[2] - 2 * rr[1] + rr[0]) / dt**2
     G = reflection_coefficient(g0, surface, fc, polarization)
     if pattern is not None:
         G *= pattern(g0.el_reflected) / pattern(g0.el_direct)
@@ -551,8 +573,13 @@ class Multipath:
                 az, el = e.angle_deg, e.rx_elevation_deg
                 if hasattr(self.radar_height, "level_to_antenna"):  # level frame -> tilted antenna
                     from .platform import az_el_from_direction, direction_from_az_el
-                    az, el = (float(x) for x in az_el_from_direction(
-                        self.radar_height.level_to_antenna(direction_from_az_el(az, el), t_mid)))
+
+                    az, el = (
+                        float(x)
+                        for x in az_el_from_direction(
+                            self.radar_height.level_to_antenna(direction_from_az_el(az, el), t_mid)
+                        )
+                    )
                 cols["azimuth_deg"].append(az)
                 cols["elevation_deg"].append(el)
                 cols["amplitude"].append(amp0 * e.gain)
@@ -563,8 +590,7 @@ class Multipath:
 
     def echoes(self, tgt, t: float, fc: float) -> list[PathEcho]:
         """All four echoes of ``tgt`` at time ``t`` (see :func:`path_echoes`)."""
-        return path_echoes(tgt, t, self.radar_height, self.surface, fc, self.polarization,
-                           self.earth, self.pattern)
+        return path_echoes(tgt, t, self.radar_height, self.surface, fc, self.polarization, self.earth, self.pattern)
 
     def propagation_factor(self, tgt, t: float, fc: float) -> complex:
         """One-way ``F`` for this target now (``|F|**4`` = power vs free space)."""

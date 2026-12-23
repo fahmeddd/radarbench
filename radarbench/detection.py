@@ -80,8 +80,9 @@ class Detection:
         return self.range * math.sin(math.radians(self.elevation_deg))
 
 
-def local_maxima(power: np.ndarray, mask: np.ndarray, size: tuple[int, int] = (3, 3),
-                 wrap: tuple[bool, bool] = (True, False)) -> np.ndarray:
+def local_maxima(
+    power: np.ndarray, mask: np.ndarray, size: tuple[int, int] = (3, 3), wrap: tuple[bool, bool] = (True, False)
+) -> np.ndarray:
     """Keep CFAR hits that are the largest value in a ``size`` neighbourhood."""
     hd, hr = size[0] // 2, size[1] // 2
 
@@ -242,20 +243,20 @@ def _group_xy(dets, xy_gap: float, velocity_gap: float, noise_sigmas: float, met
     v = np.array([d.velocity for d in dets], float)
     d = p[:, None, :] - p[None, :, :]
     dist = np.linalg.norm(d, axis=2)
-    g2 = np.full((n, n), xy_gap ** 2)
+    g2 = np.full((n, n), xy_gap**2)
     if noise_sigmas > 0:
         rs = np.array([d_.range_std or 0.0 for d_ in dets], float)
         cs = r * np.radians([d_.angle_std_deg or 0.0 for d_ in dets])  # cross-range error, m
-        u = np.column_stack([np.sin(th), np.cos(th)])                    # line of sight
+        u = np.column_stack([np.sin(th), np.cos(th)])  # line of sight
         with np.errstate(invalid="ignore", divide="ignore"):
             e = np.where(dist[..., None] > 0, d / dist[..., None], 0.0)  # unit vector i -> j
-        along = np.abs(np.einsum("ijk,ik->ij", e, u))                   # cos of angle to i's line of sight
-        var_i = (rs[:, None] * along) ** 2 + (cs[:, None] ** 2) * (1 - along ** 2)
+        along = np.abs(np.einsum("ijk,ik->ij", e, u))  # cos of angle to i's line of sight
+        var_i = (rs[:, None] * along) ** 2 + (cs[:, None] ** 2) * (1 - along**2)
         along_j = np.abs(np.einsum("ijk,jk->ij", e, u))
-        var_j = (rs[None, :] * along_j) ** 2 + (cs[None, :] ** 2) * (1 - along_j ** 2)
-        g2 = g2 + noise_sigmas ** 2 * (var_i + var_j)
+        var_j = (rs[None, :] * along_j) ** 2 + (cs[None, :] ** 2) * (1 - along_j**2)
+        g2 = g2 + noise_sigmas**2 * (var_i + var_j)
     dv = np.where(np.isfinite(v[:, None] - v[None, :]), v[:, None] - v[None, :], np.inf)
-    close = dist ** 2 / g2 + (dv / velocity_gap) ** 2 <= 1.0
+    close = dist**2 / g2 + (dv / velocity_gap) ** 2 <= 1.0
     labels = np.full(n, -1)
     if method == "chain":
         g = 0
@@ -276,10 +277,18 @@ def _group_xy(dets, xy_gap: float, velocity_gap: float, noise_sigmas: float, met
     return labels
 
 
-def cluster_detections(detections, range_gap: float = 1.0, velocity_gap: float = 2.0,
-                       angle_gap_deg: float | None = 10.0, position: str = "centroid",
-                       method: str = "seeded", uncertainty: str = "spread", space: str = "polar",
-                       xy_gap: float = 2.5, noise_sigmas: float = 0.0) -> list[Detection]:
+def cluster_detections(
+    detections,
+    range_gap: float = 1.0,
+    velocity_gap: float = 2.0,
+    angle_gap_deg: float | None = 10.0,
+    position: str = "centroid",
+    method: str = "seeded",
+    uncertainty: str = "spread",
+    space: str = "polar",
+    xy_gap: float = 2.5,
+    noise_sigmas: float = 0.0,
+) -> list[Detection]:
     """Merge the detections that belong to one object into a single detection.
 
     First principles: a radar's resolution cell is small (centimetres to tens of
@@ -381,6 +390,7 @@ def cluster_detections(detections, range_gap: float = 1.0, velocity_gap: float =
         if position == "peak":
             out.append(replace(best, power=float(sum(d.power for d in members))))
             continue
+
         def mean(attr, w=w, members=members):
             return float(np.dot(w, [getattr(d, attr) for d in members]))
 
@@ -390,14 +400,27 @@ def cluster_detections(detections, range_gap: float = 1.0, velocity_gap: float =
             a_var = float(np.dot(w, (ang - np.dot(w, ang)) ** 2))
             extra["angle_std_deg"] = float(math.sqrt((best.angle_std_deg or 0.0) ** 2 + a_var))
         if uncertainty == "spread":
+
             def spread_std(attr, own, w=w, members=members):
                 vals = np.array([getattr(d, attr) for d in members], float)
                 var = float(np.dot(w, (vals - np.dot(w, vals)) ** 2))
                 return float(math.sqrt((own or 0.0) ** 2 + var))
-            extra.update({"range_std": spread_std("range", best.range_std),
-                          "velocity_std": spread_std("velocity", best.velocity_std)})
-        out.append(replace(best, range=mean("range"), velocity=mean("velocity"),
-                           angle_deg=mean("angle_deg") if (use_angle or xy) else best.angle_deg,
-                           power=float(sum(d.power for d in members)), **extra))
+
+            extra.update(
+                {
+                    "range_std": spread_std("range", best.range_std),
+                    "velocity_std": spread_std("velocity", best.velocity_std),
+                }
+            )
+        out.append(
+            replace(
+                best,
+                range=mean("range"),
+                velocity=mean("velocity"),
+                angle_deg=mean("angle_deg") if (use_angle or xy) else best.angle_deg,
+                power=float(sum(d.power for d in members)),
+                **extra,
+            )
+        )
     out.sort(key=lambda d: d.range)
     return out

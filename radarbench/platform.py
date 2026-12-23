@@ -71,19 +71,42 @@ import numpy as np
 from .simulate import CartesianTarget, Target
 
 __all__ = [
-    "rot_x", "rot_y", "rot_z", "attitude_matrix", "attitude_from_matrix", "yaw_pitch_from_velocity",
-    "direction_from_az_el", "az_el_from_direction",
-    "PlatformState", "Platform", "WorldTarget", "as_world_target",
-    "RelativeGeometry", "relative_geometry", "pulse_geometry", "RelativeTruth", "RelativeTarget",
-    "relative_targets", "stationary_radial_velocity", "ground_radial_velocity",
-    "Box", "Sphere", "Cylinder", "line_of_sight", "Schedule", "TimeVarying",
-    "ground_velocity_error", "ground_velocity_summary", "MovingRadarScenario",
+    "rot_x",
+    "rot_y",
+    "rot_z",
+    "attitude_matrix",
+    "attitude_from_matrix",
+    "yaw_pitch_from_velocity",
+    "direction_from_az_el",
+    "az_el_from_direction",
+    "PlatformState",
+    "Platform",
+    "WorldTarget",
+    "as_world_target",
+    "RelativeGeometry",
+    "relative_geometry",
+    "pulse_geometry",
+    "RelativeTruth",
+    "RelativeTarget",
+    "relative_targets",
+    "stationary_radial_velocity",
+    "ground_radial_velocity",
+    "Box",
+    "Sphere",
+    "Cylinder",
+    "line_of_sight",
+    "Schedule",
+    "TimeVarying",
+    "ground_velocity_error",
+    "ground_velocity_summary",
+    "MovingRadarScenario",
 ]
 
 
 # ---------------------------------------------------------------------------
 # rotations (vectorised: angles of any shape S -> matrices S + (3, 3))
 # ---------------------------------------------------------------------------
+
 
 def _mat(rows) -> np.ndarray:
     return np.stack([np.stack(r, axis=-1) for r in rows], axis=-2)
@@ -159,8 +182,10 @@ def direction_from_az_el(az_deg, el_deg) -> np.ndarray:
 def az_el_from_direction(d) -> tuple[np.ndarray, np.ndarray]:
     """Azimuth and elevation in degrees of direction(s) ``d`` (..., 3) in the antenna frame."""
     d = np.asarray(d, float)
-    return (np.degrees(np.arctan2(d[..., 0], d[..., 1])),
-            np.degrees(np.arctan2(d[..., 2], np.hypot(d[..., 0], d[..., 1]))))
+    return (
+        np.degrees(np.arctan2(d[..., 0], d[..., 1])),
+        np.degrees(np.arctan2(d[..., 2], np.hypot(d[..., 0], d[..., 1]))),
+    )
 
 
 def _vec(x) -> np.ndarray:
@@ -186,6 +211,7 @@ def _swap(R) -> np.ndarray:
 # ---------------------------------------------------------------------------
 # motion models: each returns (p, v, a, yaw, pitch, roll) at times t (shape S)
 # ---------------------------------------------------------------------------
+
 
 class _Constant:
     def __init__(self, p0, v, a, att):
@@ -274,8 +300,7 @@ class _Ship:
         p = self.p0 + self.speed * t[..., None] * f + h[..., None] * up
         v = self.speed * f + hd[..., None] * up
         a = hdd[..., None] * up
-        return (p, v, a, np.full(t.shape, self.yaw), self._sine(self.pitch, t)[0],
-                self._sine(self.roll, t)[0])
+        return (p, v, a, np.full(t.shape, self.yaw), self._sine(self.pitch, t)[0], self._sine(self.roll, t)[0])
 
 
 class _Hermite:
@@ -293,8 +318,9 @@ class _Hermite:
         self.y = np.asarray(values, float).reshape(len(self.t), -1)
         if len(self.t) < 2 or np.any(np.diff(self.t) <= 0):
             raise ValueError("need at least two samples with increasing times")
-        self.m = (np.gradient(self.y, self.t, axis=0) if slopes is None
-                  else np.asarray(slopes, float).reshape(self.y.shape))
+        self.m = (
+            np.gradient(self.y, self.t, axis=0) if slopes is None else np.asarray(slopes, float).reshape(self.y.shape)
+        )
 
     def __call__(self, t):
         i = np.clip(np.searchsorted(self.t, t, side="right") - 1, 0, len(self.t) - 2)
@@ -303,8 +329,9 @@ class _Hermite:
         y0, y1, m0, m1 = self.y[i], self.y[i + 1], self.m[i], self.m[i + 1]
         s2, s3 = s * s, s * s * s
         val = (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * h * m1
-        d1 = ((6 * s2 - 6 * s) * y0 + (3 * s2 - 4 * s + 1) * h * m0 + (-6 * s2 + 6 * s) * y1
-              + (3 * s2 - 2 * s) * h * m1) / h
+        d1 = (
+            (6 * s2 - 6 * s) * y0 + (3 * s2 - 4 * s + 1) * h * m0 + (-6 * s2 + 6 * s) * y1 + (3 * s2 - 2 * s) * h * m1
+        ) / h
         d2 = ((12 * s - 6) * y0 + (6 * s - 4) * h * m0 + (-12 * s + 6) * y1 + (6 * s - 2) * h * m1) / (h * h)
         return val, d1, d2
 
@@ -314,7 +341,7 @@ def _smooth(t, y, half: float, slopes=None) -> tuple[np.ndarray, np.ndarray]:
     squares).
 
     With measured ``slopes`` (velocities) each one adds an equation ``b + c tau = m_i``, multiplied by ``half`` so
-    that both kinds are lengths. A window with fewer than 4 samples is widened to the 4 nearest. """
+    that both kinds are lengths. A window with fewer than 4 samples is widened to the 4 nearest."""
     n, out, d = len(t), np.empty_like(y), np.empty_like(y)
     lo, hi = np.searchsorted(t, t - half - 1e-12), np.searchsorted(t, t + half + 1e-12)
     for i in range(n):
@@ -342,19 +369,19 @@ def _speed_noise(t, p) -> float:
     ``w_j = 1 / prod_k (t_j - t_k)``. For independent errors of standard deviation sigma its own is ``sigma sqrt(sum
     w_j^2)``, while a path followed at a high rate contributes almost nothing. Between samples the error is up to
     about three times what is returned. Logs slower than 8 Hz are not judged: there, real changes of motion look the
-    same as jitter. """
+    same as jitter."""
     if len(t) < 8:
         return 0.0
     step = float(np.median(np.diff(t)))
     if step > 0.125:
         return 0.0
-    at = np.stack([t[j:len(t) - 3 + j] for j in range(4)], axis=1)
+    at = np.stack([t[j : len(t) - 3 + j] for j in range(4)], axis=1)
     ok = np.max(np.diff(at, axis=1), axis=1) < 2 * step  # not across gaps
     if ok.sum() < 5:
         return 0.0
     gap = at[:, :, None] - at[:, None, :] + np.eye(4)
     w = 1 / np.prod(gap, axis=2)
-    d = sum(w[:, j, None] * p[j:len(t) - 3 + j] for j in range(4)) / np.linalg.norm(w, axis=1)[:, None]
+    d = sum(w[:, j, None] * p[j : len(t) - 3 + j] for j in range(4)) / np.linalg.norm(w, axis=1)[:, None]
     return float(np.max(np.sqrt(np.mean(d[ok] ** 2, axis=0)))) / (math.sqrt(2) * step)
 
 
@@ -369,7 +396,11 @@ class _Sampled:
         v = None if velocities is None else np.asarray(velocities, float).reshape(len(p), -1)
         if v is not None and v.shape[1] == 2:
             v = np.column_stack([v, np.zeros(len(v))])
-        a = None if attitudes is None else np.unwrap(np.radians(np.asarray(attitudes, float).reshape(len(p), 3)), axis=0)
+        a = (
+            None
+            if attitudes is None
+            else np.unwrap(np.radians(np.asarray(attitudes, float).reshape(len(p), 3)), axis=0)
+        )
         da = None
         if smooth_s is not None:
             _Hermite(t, p)  # checks the times
@@ -387,8 +418,11 @@ class _Sampled:
         else:
             noise = _speed_noise(t, p) if len(t) == len(p) else 0.0
             if noise > 0.1:
-                warnings.warn(f"the positions jitter: speeds taken from neighbouring samples are off by about {noise:.2g} m/s. "
-                              f"Pass smooth_s (for a car, 0.3 to 0.5 s) to fit a smooth path through them", stacklevel=3)
+                warnings.warn(
+                    f"the positions jitter: speeds taken from neighbouring samples are off by about {noise:.2g} m/s. "
+                    f"Pass smooth_s (for a car, 0.3 to 0.5 s) to fit a smooth path through them",
+                    stacklevel=3,
+                )
         self.pos = _Hermite(t, p, v)
         self.att = None if a is None else _Hermite(t, a, da)
 
@@ -406,6 +440,7 @@ class _Sampled:
 # ---------------------------------------------------------------------------
 # the platform
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class PlatformState:
@@ -447,30 +482,47 @@ class Platform:
 
     _H = 1e-4  # s, step for the attitude derivative (angular velocity)
 
-    def __init__(self, motion, mount_yaw_deg: float = 0.0, mount_pitch_deg: float = 0.0,
-                 mount_roll_deg: float = 0.0, lever_arm=(0.0, 0.0, 0.0), label: str = ""):
+    def __init__(
+        self,
+        motion,
+        mount_yaw_deg: float = 0.0,
+        mount_pitch_deg: float = 0.0,
+        mount_roll_deg: float = 0.0,
+        lever_arm=(0.0, 0.0, 0.0),
+        label: str = "",
+    ):
         self._motion = motion
         self.mount_deg = (float(mount_yaw_deg), float(mount_pitch_deg), float(mount_roll_deg))
         self.mount = attitude_matrix(*np.radians(self.mount_deg))  # body <- antenna
         self.lever_arm = _vec(lever_arm)
         self.label = label
 
-    def mounted(self, yaw_deg: float = 0.0, pitch_deg: float = 0.0, roll_deg: float = 0.0,
-                lever_arm=(0.0, 0.0, 0.0)) -> "Platform":
+    def mounted(
+        self, yaw_deg: float = 0.0, pitch_deg: float = 0.0, roll_deg: float = 0.0, lever_arm=(0.0, 0.0, 0.0)
+    ) -> "Platform":
         """The same motion with a different antenna mounting (a copy)."""
         return Platform(self._motion, yaw_deg, pitch_deg, roll_deg, lever_arm, self.label)
 
     # ---- constructors ------------------------------------------------------
     @classmethod
-    def stationary(cls, position=(0.0, 0.0, 0.0), yaw_deg: float = 0.0, pitch_deg: float = 0.0,
-                   roll_deg: float = 0.0, **mount) -> "Platform":
+    def stationary(
+        cls, position=(0.0, 0.0, 0.0), yaw_deg: float = 0.0, pitch_deg: float = 0.0, roll_deg: float = 0.0, **mount
+    ) -> "Platform":
         """A radar standing still (on a tripod, a pole, a parked car)."""
         att = tuple(math.radians(x) for x in (yaw_deg, pitch_deg, roll_deg))
         return cls(_Constant(position, 0, 0, att), label="stationary", **mount)
 
     @classmethod
-    def constant_velocity(cls, position, velocity, acceleration=(0.0, 0.0, 0.0), yaw_deg: float | None = None,
-                          pitch_deg: float = 0.0, roll_deg: float = 0.0, **mount) -> "Platform":
+    def constant_velocity(
+        cls,
+        position,
+        velocity,
+        acceleration=(0.0, 0.0, 0.0),
+        yaw_deg: float | None = None,
+        pitch_deg: float = 0.0,
+        roll_deg: float = 0.0,
+        **mount,
+    ) -> "Platform":
         """Straight-line motion ``p0 + v t + a t^2 / 2``. ``yaw_deg=None`` points the body along
         the velocity (pitch from the climb angle); otherwise the given attitude is held."""
         att = None if yaw_deg is None else tuple(math.radians(x) for x in (yaw_deg, pitch_deg, roll_deg))
@@ -485,9 +537,17 @@ class Platform:
         return cls(_PlanarPath(start, math.radians(yaw_deg), speed, segs, height), label="path", **mount)
 
     @classmethod
-    def turning_car(cls, speed: float = 10.0, turn_rate_deg_s: float = 15.0, start=(0.0, 0.0),
-                    yaw_deg: float = 0.0, straight_before: float = 0.0, turn_duration: float = np.inf,
-                    height: float = 0.5, **mount) -> "Platform":
+    def turning_car(
+        cls,
+        speed: float = 10.0,
+        turn_rate_deg_s: float = 15.0,
+        start=(0.0, 0.0),
+        yaw_deg: float = 0.0,
+        straight_before: float = 0.0,
+        turn_duration: float = np.inf,
+        height: float = 0.5,
+        **mount,
+    ) -> "Platform":
         """A car that drives straight for ``straight_before`` s, then turns at a steady
         ``turn_rate_deg_s`` (positive = left) for ``turn_duration`` s, then drives straight on.
         The turn radius is ``speed / turn rate`` (10 m/s at 15 deg/s: 38.2 m)."""
@@ -502,8 +562,9 @@ class Platform:
         return p
 
     @classmethod
-    def waypoints(cls, points, speed: float, turn_radius: float = 10.0, height: float | None = None,
-                  **mount) -> "Platform":
+    def waypoints(
+        cls, points, speed: float, turn_radius: float = 10.0, height: float | None = None, **mount
+    ) -> "Platform":
         """Drive through ``points`` ((N, 2) or (N, 3) with one constant height) at ``speed``,
         rounding each corner with a circular arc of ``turn_radius`` (smaller if the legs are
         too short). The arc leaves and joins the straight legs tangentially, so heading and
@@ -546,17 +607,34 @@ class Platform:
         return p
 
     @classmethod
-    def ship(cls, position=(0.0, 0.0, 0.0), speed: float = 5.0, yaw_deg: float = 0.0,
-             roll_deg: float = 5.0, roll_period: float = 8.0, pitch_deg: float = 2.0, pitch_period: float = 6.0,
-             heave_m: float = 0.5, heave_period: float = 7.0, phases_deg=(0.0, 0.0, 0.0), **mount) -> "Platform":
+    def ship(
+        cls,
+        position=(0.0, 0.0, 0.0),
+        speed: float = 5.0,
+        yaw_deg: float = 0.0,
+        roll_deg: float = 5.0,
+        roll_period: float = 8.0,
+        pitch_deg: float = 2.0,
+        pitch_period: float = 6.0,
+        heave_m: float = 0.5,
+        heave_period: float = 7.0,
+        phases_deg=(0.0, 0.0, 0.0),
+        **mount,
+    ) -> "Platform":
         """A ship on a straight course rocked by waves: roll, pitch and heave are sinusoids
         ``A sin(2 pi t / T + phase)`` (``phases_deg`` = roll, pitch, heave). Put the radar up
         the mast with ``lever_arm=(0, 0, 20)``: the roll then swings it sideways at up to
         ``20 m x roll amplitude (rad) x 2 pi / T``."""
         sp = lambda a, T, ph: (a, 2 * math.pi / T if T else 0.0, math.radians(ph))  # noqa: E731
         ph = phases_deg
-        motion = _Ship(position, speed, math.radians(yaw_deg), sp(math.radians(roll_deg), roll_period, ph[0]),
-                       sp(math.radians(pitch_deg), pitch_period, ph[1]), sp(heave_m, heave_period, ph[2]))
+        motion = _Ship(
+            position,
+            speed,
+            math.radians(yaw_deg),
+            sp(math.radians(roll_deg), roll_period, ph[0]),
+            sp(math.radians(pitch_deg), pitch_period, ph[1]),
+            sp(heave_m, heave_period, ph[2]),
+        )
         return cls(motion, label="ship", **mount)
 
     @classmethod
@@ -687,6 +765,7 @@ class Platform:
         """A :class:`radarbench.sar.Track` of antenna phase-centre positions at ``times``
         (one per pulse): the SAR frame is the world frame."""
         from .sar.geometry import Track
+
         t = np.asarray(times, float).ravel()
         return Track(self.antenna_position(t), t, label)
 
@@ -694,6 +773,7 @@ class Platform:
 # ---------------------------------------------------------------------------
 # world targets and radar-relative geometry
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class WorldTarget:
@@ -736,8 +816,9 @@ def as_world_target(obj) -> WorldTarget:
     if isinstance(obj, WorldTarget):
         return obj
     if isinstance(obj, CartesianTarget):
-        return WorldTarget((obj.x, obj.y, obj.z), (obj.vx, obj.vy, obj.vz), (obj.ax, obj.ay, obj.az),
-                           obj.rcs, obj.snr_db, obj.label)
+        return WorldTarget(
+            (obj.x, obj.y, obj.z), (obj.vx, obj.vy, obj.vz), (obj.ax, obj.ay, obj.az), obj.rcs, obj.snr_db, obj.label
+        )
     if isinstance(obj, Platform):
         return WorldTarget(path=obj, label=obj.label)
     raise TypeError(f"cannot use {type(obj).__name__} as a world target")
@@ -766,8 +847,9 @@ class RelativeGeometry:
     relative_position: np.ndarray
 
 
-def relative_geometry(platform: Platform, positions, velocities, t, state: PlatformState | None = None
-                      ) -> RelativeGeometry:
+def relative_geometry(
+    platform: Platform, positions, velocities, t, state: PlatformState | None = None
+) -> RelativeGeometry:
     """Radar-relative geometry of world points (``positions``, ``velocities``: ``(..., 3)``,
     broadcast against ``t``) at times ``t``. Pass ``state`` to reuse a platform evaluation."""
     s = platform.state(t) if state is None else state
@@ -786,6 +868,7 @@ def pulse_geometry(platform: Platform, targets, wf, t0: float = 0.0) -> list[Rel
     """Geometry of each world target at the start of every recorded pulse/chirp of a dwell
     starting at ``t0`` (arrays of length ``wf.raw_shape[1]``, in recording order)."""
     from .simulate import sample_times
+
     t = sample_times(wf, t0)[0][:, 0]
     s = platform.state(t)
     out = []
@@ -824,8 +907,9 @@ class RelativeTruth(Target):
     position: tuple = (0.0, 0.0, 0.0)
     radar_velocity: tuple = (0.0, 0.0, 0.0)
 
-    def ground_radial_from(self, radial_velocity: float, azimuth_deg: float, elevation_deg: float | None = None
-                           ) -> float:
+    def ground_radial_from(
+        self, radial_velocity: float, azimuth_deg: float, elevation_deg: float | None = None
+    ) -> float:
         """Ego-compensate a measurement: ``v_r + v_radar . u(az, el)``; the elevation defaults
         to the true one (a radar that measures azimuth only)."""
         el = self.elevation_deg if elevation_deg is None or not math.isfinite(elevation_deg) else elevation_deg
@@ -878,10 +962,21 @@ class RelativeTarget:
         p, _ = self.target.state(float(t))
         s = self.platform.state(float(t))
         v_ant = _mv(_swap(s.antenna_rotation), s.antenna_velocity)
-        return RelativeTruth(float(g.range), float(g.radial_velocity), float(g.azimuth_deg), self.rcs, self.snr_db,
-                             self.label, float(g.elevation_deg), 0.0, tuple(map(float, g.ground_velocity)),
-                             float(g.ground_radial_velocity), float(g.ego_radial_velocity), tuple(map(float, p)),
-                             tuple(map(float, v_ant)))
+        return RelativeTruth(
+            float(g.range),
+            float(g.radial_velocity),
+            float(g.azimuth_deg),
+            self.rcs,
+            self.snr_db,
+            self.label,
+            float(g.elevation_deg),
+            0.0,
+            tuple(map(float, g.ground_velocity)),
+            float(g.ground_radial_velocity),
+            float(g.ego_radial_velocity),
+            tuple(map(float, p)),
+            tuple(map(float, v_ant)),
+        )
 
     def trajectory(self, t):
         # the same numbers as geometry(t), without the angles the simulator does not need
@@ -913,8 +1008,9 @@ class RelativeTarget:
         return ok
 
 
-def relative_targets(targets, platform: Platform, t: float | None = None, blockers: Sequence = (),
-                     field_of_view_deg: float | None = None) -> list:
+def relative_targets(
+    targets, platform: Platform, t: float | None = None, blockers: Sequence = (), field_of_view_deg: float | None = None
+) -> list:
     """Wrap world targets for a radar on ``platform``.
 
     World targets are :class:`WorldTarget`, :class:`~radarbench.simulate.CartesianTarget`
@@ -983,7 +1079,7 @@ class Sphere:
         p0 = np.asarray(p0, float)
         d = np.asarray(p1, float) - p0
         m = p0 - _vec(self.centre)
-        return _quadratic_interval(np.sum(d * d, -1), 2 * np.sum(m * d, -1), np.sum(m * m, -1) - self.radius ** 2)
+        return _quadratic_interval(np.sum(d * d, -1), 2 * np.sum(m * d, -1), np.sum(m * m, -1) - self.radius**2)
 
 
 @dataclass
@@ -1000,8 +1096,9 @@ class Cylinder:
         d = np.asarray(p1, float) - p0
         c = _vec(self.centre)
         m = p0[..., :2] - c[:2]
-        s_in, s_out = _quadratic_interval(np.sum(d[..., :2] ** 2, -1), 2 * np.sum(m * d[..., :2], -1),
-                                          np.sum(m * m, -1) - self.radius ** 2)
+        s_in, s_out = _quadratic_interval(
+            np.sum(d[..., :2] ** 2, -1), 2 * np.sum(m * d[..., :2], -1), np.sum(m * m, -1) - self.radius**2
+        )
         dz, z0 = d[..., 2], p0[..., 2]
         with np.errstate(divide="ignore", invalid="ignore"):
             ta, tb = (self.z_min - z0) / dz, (self.z_max - z0) / dz
@@ -1010,7 +1107,7 @@ class Cylinder:
         hi = np.where(dz == 0, np.where(inside, np.inf, -np.inf), np.maximum(ta, tb))
         # vertical segments (no horizontal motion) are inside the circle or not
         flat = np.sum(d[..., :2] ** 2, -1) == 0
-        in_circle = np.sum(m * m, -1) <= self.radius ** 2
+        in_circle = np.sum(m * m, -1) <= self.radius**2
         s_in = np.where(flat, np.where(in_circle, -np.inf, np.inf), s_in)
         s_out = np.where(flat, np.where(in_circle, np.inf, -np.inf), s_out)
         return np.maximum(s_in, lo), np.minimum(s_out, hi)
@@ -1036,6 +1133,7 @@ def line_of_sight(radar_positions, target_positions, blockers: Sequence, margin:
 # ---------------------------------------------------------------------------
 # conditions that change over time
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class Schedule:
@@ -1105,6 +1203,7 @@ class TimeVarying:
             def call(wf, t0=0.0, *args, **kw):
                 self.apply(t0 + wf.dwell_time / 2)
                 return inner(wf, t0, *args, **kw)
+
             return call
         raise AttributeError(name)
 
@@ -1112,6 +1211,7 @@ class TimeVarying:
 # ---------------------------------------------------------------------------
 # scoring ground velocity, and benchmark scenarios with a moving radar
 # ---------------------------------------------------------------------------
+
 
 def ground_velocity_error(truth, velocity_error: float, angle_error_deg: float = 0.0) -> float:
     """Ground radial velocity error of one matched detection (estimate minus truth), m/s.
@@ -1145,8 +1245,11 @@ def ground_velocity_summary(scores, truth_lists) -> dict:
             if e.matched and t is not None:
                 errs.append(ground_velocity_error(t, e.velocity_error, e.angle_error))
     v = np.asarray([x for x in errs if math.isfinite(x)])
-    return {"ground_velocity_rmse": float(np.sqrt(np.mean(v ** 2))) if v.size else float("nan"),
-            "ground_velocity_bias": float(np.mean(v)) if v.size else float("nan"), "n_ground": int(v.size)}
+    return {
+        "ground_velocity_rmse": float(np.sqrt(np.mean(v**2))) if v.size else float("nan"),
+        "ground_velocity_bias": float(np.mean(v)) if v.size else float("nan"),
+        "n_ground": int(v.size),
+    }
 
 
 from .bench import Scenario  # noqa: E402  (bench builds on simulate; platform builds on both)
@@ -1225,6 +1328,7 @@ class MovingRadarScenario(Scenario):
         import warnings
 
         from .simulate import simulate_frame
+
         keep = set(self.scored_labels)
         rng = np.random.default_rng(self.seed)
         n = self.n_frames if n_frames is None else min(n_frames, self.n_frames)
@@ -1238,9 +1342,16 @@ class MovingRadarScenario(Scenario):
                     raw = simulate_frame(self.waveform, rel, self.hardware, t0=t0, rng=rng, effects=self.effects)
                 else:
                     from .scanning import scan_effects
+
                     self._point_clutter(tm)
-                    raw = simulate_frame(self.waveform, [], self.hardware, t0=t0, rng=rng,
-                                         effects=scan_effects(self.scan, rel, self.effects))
+                    raw = simulate_frame(
+                        self.waveform,
+                        [],
+                        self.hardware,
+                        t0=t0,
+                        rng=rng,
+                        effects=scan_effects(self.scan, rel, self.effects),
+                    )
             all_truth = self.truth_at(tm)
             yield tm, raw, [x for x in all_truth if x.label in keep], all_truth
 

@@ -21,6 +21,7 @@ inputs and FilterPy's outputs for :data:`GOLDEN_SEEDS`, so ``tests/test_filters_
 port without FilterPy. An independent reviewer runs :func:`lockstep` with seeds of their own: the
 untouched test of the port claim.
 """
+
 from __future__ import annotations
 
 import json
@@ -44,6 +45,7 @@ SIGMA_RADAR = (0.1, math.radians(1.0), 0.1)  # range m, azimuth rad, radial velo
 
 
 # ---------------------------------------------------------------------------------------- models
+
 
 def radar_hx(x) -> np.ndarray:
     """[range, azimuth (rad), radial velocity] of state ``[x, y, vx, vy, ...]`` (RadarBench's convention:
@@ -79,9 +81,15 @@ def ct_F(x, dt: float) -> np.ndarray:
     px, py, vx, vy, w = x
     sw, cw, dsw, dcw = trk._ct_terms(w, dt)
     s, c = math.sin(w * dt), math.cos(w * dt)
-    return np.array([[1, 0, sw, -cw, dsw * vx - dcw * vy], [0, 1, cw, sw, dcw * vx + dsw * vy],
-                     [0, 0, c, -s, -dt * s * vx - dt * c * vy], [0, 0, s, c, dt * c * vx - dt * s * vy],
-                     [0, 0, 0, 0, 1.0]])
+    return np.array(
+        [
+            [1, 0, sw, -cw, dsw * vx - dcw * vy],
+            [0, 1, cw, sw, dcw * vx + dsw * vy],
+            [0, 0, c, -s, -dt * s * vx - dt * c * vy],
+            [0, 0, s, c, dt * c * vx - dt * s * vy],
+            [0, 0, 0, 0, 1.0],
+        ]
+    )
 
 
 def model_Q(model, dt: float) -> np.ndarray:
@@ -90,6 +98,7 @@ def model_Q(model, dt: float) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------------------- scenarios
+
 
 def _radar_path(rng, n, dt, turn=0.0):
     """A target path [x, y, vx, vy] with optional turn segment, and noisy radar measurements."""
@@ -132,25 +141,43 @@ def make_scenarios(seed: int, n_steps: int = 200) -> dict:
     var = float(rng.uniform(0.1, 4.0))
     truth = np.cumsum(np.full(n_steps, rng.uniform(-3, 3) * dt)) + rng.normal(0, 1, n_steps).cumsum() * 0.01
     zs = [None if rng.random() < 0.1 else float(t + rng.normal(0, 0.5)) for t in truth]
-    sc["kf1"] = {"F": [[1.0, dt], [0.0, 1.0]], "H": [[1.0, 0.0]], "R": [[0.25]],
-                 "Q": port.Q_discrete_white_noise(2, dt, var).tolist(), "x0": [0.0, 0.0], "P0": [[100.0, 0], [0, 10.0]],
-                 "zs": [None if z is None else [z] for z in zs]}
+    sc["kf1"] = {
+        "F": [[1.0, dt], [0.0, 1.0]],
+        "H": [[1.0, 0.0]],
+        "R": [[0.25]],
+        "Q": port.Q_discrete_white_noise(2, dt, var).tolist(),
+        "x0": [0.0, 0.0],
+        "P0": [[100.0, 0], [0, 10.0]],
+        "zs": [None if z is None else [z] for z in zs],
+    }
     # 2-D CV, continuous white noise, interleaved ordering
     q = port.Q_continuous_white_noise(2, dt, float(rng.uniform(0.5, 5)), block_size=2, order_by_dim=False)
     F = np.eye(4)
     F[0, 2] = F[1, 3] = dt
     pos = np.cumsum(rng.normal(0, 0.2, (n_steps, 2)), axis=0) + rng.uniform(-10, 10, 2)
-    sc["kf2"] = {"F": F.tolist(), "H": [[1.0, 0, 0, 0], [0, 1.0, 0, 0]], "R": [[0.3, 0.05], [0.05, 0.2]],
-                 "Q": q.tolist(), "x0": [float(pos[0, 0]), float(pos[0, 1]), 0.0, 0.0], "P0": (np.eye(4) * 5.0).tolist(),
-                 "zs": [None if rng.random() < 0.1 else (p + rng.normal(0, 0.5, 2)).tolist() for p in pos]}
+    sc["kf2"] = {
+        "F": F.tolist(),
+        "H": [[1.0, 0, 0, 0], [0, 1.0, 0, 0]],
+        "R": [[0.3, 0.05], [0.05, 0.2]],
+        "Q": q.tolist(),
+        "x0": [float(pos[0, 0]), float(pos[0, 1]), 0.0, 0.0],
+        "P0": (np.eye(4) * 5.0).tolist(),
+        "zs": [None if rng.random() < 0.1 else (p + rng.normal(0, 0.5, 2)).tolist() for p in pos],
+    }
     # EKF and UKF on radar measurements (CV, 4 states)
     _, zr = _radar_path(rng, n_steps, dt)
     zr[0] = zr[0] if zr[0] is not None else radar_hx(np.r_[0.0, 30.0, 0.0, 1.0, 0.0])
     x0, p0 = _start(zr[0])
     q4 = model_Q(trk.ConstantVelocity(float(rng.uniform(0.5, 3))), dt)[:4, :4]
     R = np.diag(np.square(SIGMA_RADAR))
-    base = {"F": cv_F(dt).tolist(), "Q": q4.tolist(), "R": R.tolist(), "x0": x0.tolist(), "P0": p0.tolist(),
-            "zs": [None if z is None else np.asarray(z).tolist() for z in zr[1:]]}
+    base = {
+        "F": cv_F(dt).tolist(),
+        "Q": q4.tolist(),
+        "R": R.tolist(),
+        "x0": x0.tolist(),
+        "P0": p0.tolist(),
+        "zs": [None if z is None else np.asarray(z).tolist() for z in zr[1:]],
+    }
     sc["ekf"] = dict(base)
     sc["ukf"] = dict(base, alpha=float(rng.choice([1.0, 0.5])), beta=2.0, kappa=float(rng.choice([0.0, -1.0])))
     # IMM: CV + CT EKFs (5 states) on a path with a turn; and a 3-model "adaptive"-like set
@@ -159,11 +186,20 @@ def make_scenarios(seed: int, n_steps: int = 200) -> dict:
     x0, p0 = _start(zi[0], n=5)
     sa = float(rng.uniform(1, 3))
     models = [("cv", model_Q(trk.ConstantVelocity(sa), dt)), ("ct", model_Q(trk.ConstantTurn(sa, 0.2), dt))]
-    sc["imm2"] = {"models": [[m, q.tolist()] for m, q in models], "M": [[0.95, 0.05], [0.05, 0.95]], "mu0": [0.5, 0.5],
-                  "R": R.tolist(), "x0": x0.tolist(), "P0": p0.tolist(),
-                  "zs": [None if z is None else np.asarray(z).tolist() for z in zi[1:]]}
-    models3 = [("cv", model_Q(trk.ConstantVelocity(sa / 30), dt)), ("cv", model_Q(trk.ConstantVelocity(sa), dt)),
-               ("ct", model_Q(trk.ConstantTurn(sa / 3, 0.2), dt))]
+    sc["imm2"] = {
+        "models": [[m, q.tolist()] for m, q in models],
+        "M": [[0.95, 0.05], [0.05, 0.95]],
+        "mu0": [0.5, 0.5],
+        "R": R.tolist(),
+        "x0": x0.tolist(),
+        "P0": p0.tolist(),
+        "zs": [None if z is None else np.asarray(z).tolist() for z in zi[1:]],
+    }
+    models3 = [
+        ("cv", model_Q(trk.ConstantVelocity(sa / 30), dt)),
+        ("cv", model_Q(trk.ConstantVelocity(sa), dt)),
+        ("ct", model_Q(trk.ConstantTurn(sa / 3, 0.2), dt)),
+    ]
     M3 = np.full((3, 3), 0.025)
     np.fill_diagonal(M3, 0.95)
     sc["imm3"] = dict(sc["imm2"], models=[[m, q.tolist()] for m, q in models3], M=M3.tolist(), mu0=[1 / 3] * 3)
@@ -172,14 +208,32 @@ def make_scenarios(seed: int, n_steps: int = 200) -> dict:
     ramp = 2.0 + 1.5 * t + rng.normal(0, 0.3, n_steps)
     para = 1.0 + 0.5 * t + 0.4 * t * t + rng.normal(0, 0.3, n_steps)
     g = float(rng.uniform(0.1, 0.9))
-    sc["gh"] = {"x0": float(ramp[0]), "dx0": 0.0, "g": g, "h": float(port.benedict_bornder_constants(g)[1]),
-                "zs": ramp.tolist()}
-    sc["ghk"] = dict(zip(("g", "h", "k"), map(float, port.optimal_noise_smoothing(g))), x0=float(para[0]), dx0=0.0,
-                     ddx0=0.0, zs=para.tolist())
+    sc["gh"] = {
+        "x0": float(ramp[0]),
+        "dx0": 0.0,
+        "g": g,
+        "h": float(port.benedict_bornder_constants(g)[1]),
+        "zs": ramp.tolist(),
+    }
+    sc["ghk"] = dict(
+        zip(("g", "h", "k"), map(float, port.optimal_noise_smoothing(g))),
+        x0=float(para[0]),
+        dx0=0.0,
+        ddx0=0.0,
+        zs=para.tolist(),
+    )
     # Q helpers, gain helpers, log-likelihoods, NEES
-    sc["Q"] = [[d, float(rng.uniform(0.01, 2)), float(rng.uniform(0.1, 9)), b, o]
-               for d in (2, 3, 4) for b in (1, 2, 3) for o in (True, False)]
-    sc["gains"] = {"g": rng.uniform(0.05, 0.95, 8).tolist(), "n": list(range(12)), "theta": rng.uniform(0, 1, 8).tolist()}
+    sc["Q"] = [
+        [d, float(rng.uniform(0.01, 2)), float(rng.uniform(0.1, 9)), b, o]
+        for d in (2, 3, 4)
+        for b in (1, 2, 3)
+        for o in (True, False)
+    ]
+    sc["gains"] = {
+        "g": rng.uniform(0.05, 0.95, 8).tolist(),
+        "n": list(range(12)),
+        "theta": rng.uniform(0, 1, 8).tolist(),
+    }
     ll = []
     for _ in range(10):
         m = int(rng.integers(1, 5))
@@ -193,6 +247,7 @@ def make_scenarios(seed: int, n_steps: int = 200) -> dict:
 
 
 # ---------------------------------------------------------------------------------------- running
+
 
 def filterpy_lib():
     """The live FilterPy as a namespace with the port's names (raises ImportError without FilterPy)."""
@@ -218,13 +273,24 @@ def filterpy_lib():
     from filterpy.stats import NEES, logpdf
 
     return types.SimpleNamespace(
-        __name__="filterpy", version=filterpy.__version__, KalmanFilter=KalmanFilter,
-        ExtendedKalmanFilter=ExtendedKalmanFilter, UnscentedKalmanFilter=UnscentedKalmanFilter,
-        MerweScaledSigmaPoints=MerweScaledSigmaPoints, IMMEstimator=IMMEstimator, GHFilter=GHFilter,
-        GHKFilter=GHKFilter, Q_discrete_white_noise=Q_discrete_white_noise,
-        Q_continuous_white_noise=Q_continuous_white_noise, optimal_noise_smoothing=optimal_noise_smoothing,
-        least_squares_parameters=least_squares_parameters, critical_damping_parameters=critical_damping_parameters,
-        benedict_bornder_constants=benedict_bornder_constants, logpdf=logpdf, NEES=NEES)
+        __name__="filterpy",
+        version=filterpy.__version__,
+        KalmanFilter=KalmanFilter,
+        ExtendedKalmanFilter=ExtendedKalmanFilter,
+        UnscentedKalmanFilter=UnscentedKalmanFilter,
+        MerweScaledSigmaPoints=MerweScaledSigmaPoints,
+        IMMEstimator=IMMEstimator,
+        GHFilter=GHFilter,
+        GHKFilter=GHKFilter,
+        Q_discrete_white_noise=Q_discrete_white_noise,
+        Q_continuous_white_noise=Q_continuous_white_noise,
+        optimal_noise_smoothing=optimal_noise_smoothing,
+        least_squares_parameters=least_squares_parameters,
+        critical_damping_parameters=critical_damping_parameters,
+        benedict_bornder_constants=benedict_bornder_constants,
+        logpdf=logpdf,
+        NEES=NEES,
+    )
 
 
 def reference_available() -> bool:
@@ -246,6 +312,7 @@ def _ekf(lib, n, dz, hj=radar_H, hx=radar_hx, residual=radar_residual, fx=None, 
             return base.update(self, z, HJacobian, Hx, R=R, args=args, hx_args=hx_args, residual=residual)
 
         if lib is not port:
+
             def predict_x(self, u=0):
                 if fx is not None:
                     self.F = FJ(self.x)
@@ -282,8 +349,9 @@ def _steps(f, zs, out, extra=()):
 def run(sc: dict, lib, families=None) -> dict:
     """Run every family of scenario ``sc`` with ``lib`` (:mod:`radarbench.filters_filterpy` or
     :func:`filterpy_lib`); returns ``{"family/output": array}`` (every step stacked)."""
-    fams = families or [k for k in ("kf1", "kf2", "ekf", "ukf", "imm2", "imm3", "gh", "ghk", "Q", "gains", "logpdf",
-                                    "nees") if k in sc]
+    fams = families or [
+        k for k in ("kf1", "kf2", "ekf", "ukf", "imm2", "imm3", "gh", "ghk", "Q", "gains", "logpdf", "nees") if k in sc
+    ]
     res = {}
     dt = sc["dt"]
 
@@ -312,8 +380,9 @@ def run(sc: dict, lib, families=None) -> dict:
         elif fam == "ukf":
             F = np.array(d["F"], float)
             pts = lib.MerweScaledSigmaPoints(4, d["alpha"], d["beta"], d["kappa"])
-            f = lib.UnscentedKalmanFilter(4, 3, dt, hx=radar_hx, fx=lambda x, _dt, F=F: F @ x, points=pts,
-                                          residual_z=radar_residual)
+            f = lib.UnscentedKalmanFilter(
+                4, 3, dt, hx=radar_hx, fx=lambda x, _dt, F=F: F @ x, points=pts, residual_z=radar_residual
+            )
             f.x, f.P = np.array(d["x0"], float), np.array(d["P0"], float)
             f.R, f.Q = np.array(d["R"], float), np.array(d["Q"], float)
             out = {k: [] for k in keys}
@@ -363,12 +432,14 @@ def run(sc: dict, lib, families=None) -> dict:
         elif fam == "logpdf":
             res["logpdf/ll"] = np.array([lib.logpdf(np.array(y), cov=np.array(c)) for y, c in d], float)
         elif fam == "nees":
-            res["nees/nees"] = np.array(lib.NEES(np.array(d["xs"]), np.array(d["est"]), [np.array(p) for p in d["ps"]]),
-                                        float).ravel()
+            res["nees/nees"] = np.array(
+                lib.NEES(np.array(d["xs"]), np.array(d["est"]), [np.array(p) for p in d["ps"]]), float
+            ).ravel()
     return res
 
 
 # ---------------------------------------------------------------------------------------- comparing
+
 
 def _kind(key: str) -> str:
     name = key.split("/")[1]
@@ -432,8 +503,10 @@ def lockstep(seed: int, n_steps: int = 200) -> dict:
 
 # ------------------------------------------------------------------------- RadarBench's own filters
 
+
 def _det(z):
     from ..detection import Detection
+
     return Detection(float(z[0]), float(z[2]), math.degrees(z[1]), 20.0, 1.0, 0, 0)
 
 
@@ -459,10 +532,17 @@ def ours_vs_filterpy(sc: dict, lib=None) -> dict:
     ours, ref = {}, {}
     zs = sc["ekf"]["zs"]
     r_std, a_std, v_std = SIGMA_RADAR
-    kw = dict(range_std=r_std, angle_std_deg=math.degrees(a_std), velocity_std=v_std, second_order=False,
-              iterations=1, confirm_hits=1, cross_velocity_std=3.0)
+    kw = dict(
+        range_std=r_std,
+        angle_std_deg=math.degrees(a_std),
+        velocity_std=v_std,
+        second_order=False,
+        iterations=1,
+        confirm_hits=1,
+        cross_velocity_std=3.0,
+    )
     i0 = next(i for i, z in enumerate(zs) if z is not None)  # start from the first measurement
-    first, rest = np.array(zs[i0], float), zs[i0 + 1:]
+    first, rest = np.array(zs[i0], float), zs[i0 + 1 :]
     for fam, motion in (("ekf", "cv"), ("imm", "imm")):
         sa = 2.0
         t = trk.Tracker(sigma_a=sa, motion=motion, **kw)
@@ -485,8 +565,9 @@ def ours_vs_filterpy(sc: dict, lib=None) -> dict:
                     det = _det(z)
                     y, h, s = t._innov("xy", tr._xs[0], tr._ps[0], det, ("r", "a", "v"))
                     # log of the likelihood the Tracker uses (tracking._gauss), without its underflow to 0
-                    o["loglik"].append(-0.5 * float(y @ np.linalg.solve(s, y))
-                                       - 0.5 * math.log(np.linalg.det(2 * math.pi * s)))
+                    o["loglik"].append(
+                        -0.5 * float(y @ np.linalg.solve(s, y)) - 0.5 * math.log(np.linalg.det(2 * math.pi * s))
+                    )
                     t._update_track(tr, [(1.0, det, ("r", "a", "v"))])
                     f.update(np.asarray(z, float))
                     r["loglik"].append(f.log_likelihood)
@@ -553,8 +634,9 @@ def ours_vs_filterpy(sc: dict, lib=None) -> dict:
     n = sc["nees"]
     tracks = [trk.Track(0, np.array(e, float), np.array(p, float)) for e, p in zip(n["est"], n["ps"])]
     ours["nees/nees"] = np.array([trk.nees(tt, x) for tt, x in zip(tracks, n["xs"])], float)
-    ref["nees/nees"] = np.array(lib.NEES(np.array(n["xs"]), np.array(n["est"]), [np.array(p) for p in n["ps"]]),
-                                float).ravel()
+    ref["nees/nees"] = np.array(
+        lib.NEES(np.array(n["xs"]), np.array(n["est"]), [np.array(p) for p in n["ps"]]), float
+    ).ravel()
     return {"ours": ours, "ref": ref}
 
 
@@ -579,6 +661,7 @@ def compare_ours(out: dict, portable: bool = False) -> dict:
 
 
 # ---------------------------------------------------------------------------------------- golden file
+
 
 def to_json(v):
     if isinstance(v, np.ndarray):

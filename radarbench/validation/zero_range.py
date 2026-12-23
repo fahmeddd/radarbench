@@ -18,6 +18,7 @@ A third, each chirp's straight line, missed the bar and is not offered; its scor
 Recordings: :func:`run` (points and tracks per frame), :func:`point_scores`, :func:`kept`, :func:`objects_lost`,
 :func:`track_scores`. Simulation: :func:`close_targets`, :func:`noise_rates`. Cause: :func:`receiver_correlation`.
 """
+
 from __future__ import annotations
 
 import math
@@ -43,7 +44,7 @@ def settings(name: str, wf=None, **kw):
     for part in name.split("+"):
         if part == "mean":
             kw["chirp_offset"] = part
-            kw.setdefault("min_range", 0.0)            # on its own: without the half-bin limit that comes with it
+            kw.setdefault("min_range", 0.0)  # on its own: without the half-bin limit that comes with it
         elif part == "half_bin":
             kw["min_range"] = 0.5 * wf.range_resolution
         elif part != "base":
@@ -52,6 +53,7 @@ def settings(name: str, wf=None, **kw):
 
 
 # ------------------------------------------------------------------------------------------- recordings
+
 
 def run(seq: str, names=CANDIDATES, max_frames: int | None = None) -> dict:
     """``{"seq", "labels", name: {radar frame: detections}, name + "/grouped": ...}`` for a whole recording."""
@@ -79,10 +81,21 @@ def _frames(r: dict, names) -> dict:
             if k not in rows:
                 rows[k] = {n: pc.rows_from_detections(r[n][k + off]) for n in names}
             t = s["truth"][k]
-            out.append({"seq": r["seq"], "frame": k, "obj": f"{r['seq']}/{s['uid']}", "cls": cls.get(s["uid"], "?"),
-                        "range": t[2], "az": t[3], "rate": t[4], "rows": rows[k],
-                        "all": [(math.hypot(px, py), math.degrees(math.atan2(xs * px, py)))
-                                for _u, _c, px, py in labels[k]]})
+            out.append(
+                {
+                    "seq": r["seq"],
+                    "frame": k,
+                    "obj": f"{r['seq']}/{s['uid']}",
+                    "cls": cls.get(s["uid"], "?"),
+                    "range": t[2],
+                    "az": t[3],
+                    "rate": t[4],
+                    "rows": rows[k],
+                    "all": [
+                        (math.hypot(px, py), math.degrees(math.atan2(xs * px, py))) for _u, _c, px, py in labels[k]
+                    ],
+                }
+            )
     return {"seq": r["seq"], "frames": sorted(out, key=lambda f: f["frame"])}
 
 
@@ -100,9 +113,12 @@ def point_scores(runs: list, names, n_boot: int = 2000) -> dict:
     col = [_frames(r, every) for r in runs]
     col = [c for c in col if c["frames"]]
     table = pc.hit_table(col, every)
-    out = {"score": pc.score(table, every, n_boot=n_boot),
-           "minus_base": {n: pc.difference(table, n, "base", n_boot=n_boot) for n in names if n != "base"},
-           "points": {}, "object_found": {}}
+    out = {
+        "score": pc.score(table, every, n_boot=n_boot),
+        "minus_base": {n: pc.difference(table, n, "base", n_boot=n_boot) for n in names if n != "base"},
+        "points": {},
+        "object_found": {},
+    }
     dr, last = gao.waveform().range_axis(None)[1], gao.waveform().raw_shape[2] - 1
     for n in every:
         b = []
@@ -122,23 +138,29 @@ def kept(runs: list, name: str, base: str = "base", cap: int = 64) -> dict:
     done to bins 0, 1 and 127 cannot touch those."""
     wf = gao.waveform()
     dr, last = wf.range_axis(None)[1], wf.raw_shape[2] - 1
-    t = np.zeros((2, 2), int)          # [bins 2 to 126, bins 2 to 127] x [base's points, still there]
-    far = np.zeros(3, int)             # points, equal to 1e-3, equal to 1e-6
+    t = np.zeros((2, 2), int)  # [bins 2 to 126, bins 2 to 127] x [base's points, still there]
+    far = np.zeros(3, int)  # points, equal to 1e-3, equal to 1e-6
     for c in (_frames(r, (base, name)) for r in runs):
         for rows in _per_frame([c]):
             a, b = rows[base], rows[name]
             if not len(a):
                 continue
             bins = np.round(a[:, 0] / dr)
-            hit = pc.partners(a, b, wf, tol=-0.5)   # half the usual limits
+            hit = pc.partners(a, b, wf, tol=-0.5)  # half the usual limits
             for i, m in enumerate(((bins >= 2) & (bins < last), bins >= 2)):
                 t[i] += int(m.sum()), int(hit[m].sum())
             m = (bins >= 12) & (bins <= 116)
             if max(len(a), len(b)) < cap and m.any():
                 d = np.abs(a[m][:, None, :2] - b[None, :, :2]).max(-1).min(1) if len(b) else np.full(m.sum(), np.inf)
                 far += m.sum(), (d < 1e-3).sum(), (d < 1e-6).sum()
-    return {"base_points": int(t[0, 0]), "kept": t[0, 1] / max(t[0, 0], 1), "kept_with_last_bin": t[1, 1] / max(t[1, 0], 1),
-            "far_points": int(far[0]), "far_equal_1e-3": far[1] / max(far[0], 1), "far_equal_1e-6": far[2] / max(far[0], 1)}
+    return {
+        "base_points": int(t[0, 0]),
+        "kept": t[0, 1] / max(t[0, 0], 1),
+        "kept_with_last_bin": t[1, 1] / max(t[1, 0], 1),
+        "far_points": int(far[0]),
+        "far_equal_1e-3": far[1] / max(far[0], 1),
+        "far_equal_1e-6": far[2] / max(far[0], 1),
+    }
 
 
 def last_bin_ratio(seq: str, n_frames: int = 15) -> dict:
@@ -151,7 +173,7 @@ def last_bin_ratio(seq: str, n_frames: int = 15) -> dict:
 
     pipe = RadarPipeline(gao.waveform(), settings("base"))
     files = sorted(Path(fr.find_sequence(seq), "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))
-    files = files[20::max(1, len(files) // n_frames)][:n_frames]
+    files = files[20 :: max(1, len(files) // n_frames)][:n_frames]
     q = []
     for f in files:
         res = pipe.process(gao.read_frame(f))
@@ -168,20 +190,28 @@ def objects_lost(runs: list, names) -> dict:
     off, xs = gao.CONVENTIONS["frame_offset"], gao.CONVENTIONS["x_sign"]
     hits: dict = {n: {} for n in names}
     for r in runs:
-        az = {n: {k: np.array([(d.range, d.angle_deg) for d in ds]).reshape(-1, 2) for k, ds in r[n].items()}
-              for n in names}
+        az = {
+            n: {k: np.array([(d.range, d.angle_deg) for d in ds]).reshape(-1, 2) for k, ds in r[n].items()}
+            for n in names
+        }
         for k, objs in r["labels"].items():
             for uid, _c, px, py in objs:
                 rg, a = math.hypot(px, py), math.degrees(math.atan2(xs * px, py))
                 for n in names:
                     d = az[n].get(k + off)
                     if d is not None:
-                        hits[n].setdefault((r["seq"], uid), []).append(bool(
-                            ((np.abs(d[:, 0] - rg) < pc.GATE_R) & (np.abs(d[:, 1] - a) < pc.GATE_A)).any()))
-    return {n: {"object_frames": sum(map(len, h.values())), "objects": len(h),
-                "found": float(np.mean(np.concatenate(list(h.values())))),
-                "lost": [list(o) for o, v in h.items() if sum(hits["base"][o]) >= 10 and not any(v)]}
-            for n, h in hits.items()}
+                        hits[n].setdefault((r["seq"], uid), []).append(
+                            bool(((np.abs(d[:, 0] - rg) < pc.GATE_R) & (np.abs(d[:, 1] - a) < pc.GATE_A)).any())
+                        )
+    return {
+        n: {
+            "object_frames": sum(map(len, h.values())),
+            "objects": len(h),
+            "found": float(np.mean(np.concatenate(list(h.values())))),
+            "lost": [list(o) for o, v in h.items() if sum(hits["base"][o]) >= 10 and not any(v)],
+        }
+        for n, h in hits.items()
+    }
 
 
 def _tracker(kind: str):
@@ -219,15 +249,20 @@ def track_scores(runs: list, name: str, kind: str, n_boot: int = 2000, jitter_se
         dets = r[name + "/grouped"]
         if jitter_seed is not None:
             rng = np.random.default_rng(jitter_seed)
-            dets = {k: [replace(d, angle_deg=d.angle_deg + JITTER_DEG * rng.normal()) for d in ds]
-                    for k, ds in dets.items()}
+            dets = {
+                k: [replace(d, angle_deg=d.angle_deg + JITTER_DEG * rng.normal()) for d in ds] for k, ds in dets.items()
+            }
         path: dict = {}
         for k, objs in r["labels"].items():
             for uid, _c, px, py in objs:
                 path.setdefault(uid, {})[k] = (xs * px, py, math.hypot(px, py))
         for f in sorted(dets):
-            tr = np.array([(t.range, t.angle_deg, t.radial_velocity, t.state[0], t.state[1])
-                           for t in trk.update(dets[f], f / gao.FPS)]).reshape(-1, 5)
+            tr = np.array(
+                [
+                    (t.range, t.angle_deg, t.radial_velocity, t.state[0], t.state[1])
+                    for t in trk.update(dets[f], f / gao.FPS)
+                ]
+            ).reshape(-1, 5)
             k = f - off
             if k not in r["labels"]:
                 continue
@@ -239,6 +274,7 @@ def track_scores(runs: list, name: str, kind: str, n_boot: int = 2000, jitter_se
 
                 def near(q, rg=rg, a=a):
                     return (np.abs(q[:, 0] - rg) < 1.5) & (np.abs(q[:, 1] - a) < 10.0)
+
                 g = near(tr)
                 dist = np.hypot(tr[:, 3] - x, tr[:, 4] - y)
                 free &= dist > 2.0
@@ -255,10 +291,15 @@ def track_scores(runs: list, name: str, kind: str, n_boot: int = 2000, jitter_se
             b[1] += int((free & (tr[:, 0] < 1.0)).sum())
             b[2] += 1
     c, b = np.array(list(cov.values())), np.array(list(blocks.values()))
-    return {"frames": int(b[:, 2].sum()), "objects": len(c), "coverage": bootstrap_ratio(c[:, 0], c[:, 1], n_boot),
-            "off_object": bootstrap_ratio(b[:, 0], b[:, 2], n_boot),
-            "off_object_within_1m": bootstrap_ratio(b[:, 1], b[:, 2], n_boot),
-            "velocity_error": bootstrap_median(err, unit, n_boot), "velocity_frames": len(err)}
+    return {
+        "frames": int(b[:, 2].sum()),
+        "objects": len(c),
+        "coverage": bootstrap_ratio(c[:, 0], c[:, 1], n_boot),
+        "off_object": bootstrap_ratio(b[:, 0], b[:, 2], n_boot),
+        "off_object_within_1m": bootstrap_ratio(b[:, 1], b[:, 2], n_boot),
+        "velocity_error": bootstrap_median(err, unit, n_boot),
+        "velocity_frames": len(err),
+    }
 
 
 def receiver_correlation(seq: str, n_frames: int = 25, speeds=(0.15, 0.7)) -> dict:
@@ -277,8 +318,8 @@ def receiver_correlation(seq: str, n_frames: int = 25, speeds=(0.15, 0.7)) -> di
     va = np.abs(wf.velocity_axis(None))
     rows = (va > speeds[0]) & (va < speeds[1])
     cov, steady = np.zeros((8, 8), complex), np.zeros(8)
-    for f in files[20::max(1, len(files) // n_frames)][:n_frames]:
-        q = wf.to_virtual(gao.read_frame(f)).mean(-1)      # one mean per channel and chirp
+    for f in files[20 :: max(1, len(files) // n_frames)][:n_frames]:
+        q = wf.to_virtual(gao.read_frame(f)).mean(-1)  # one mean per channel and chirp
         steady += np.abs(q.mean(-1))
         w = get_window("hann", q.shape[1])
         y = doppler_process(remove_static_clutter(q[:, :, None], -2, w), "hann")[:, rows, 0]
@@ -287,11 +328,16 @@ def receiver_correlation(seq: str, n_frames: int = 25, speeds=(0.15, 0.7)) -> di
     c = np.abs(cov / np.outer(size, size))
     i, j = np.triu_indices(8, 1)
     same = (i % 4) == (j % 4)
-    return {"steady_ratio": float(steady.max() / steady.min()), "fluctuation_ratio": float(size.max() / size.min()),
-            "same_receiver": float(np.median(c[i, j][same])), "different_receiver": float(np.median(c[i, j][~same]))}
+    return {
+        "steady_ratio": float(steady.max() / steady.min()),
+        "fluctuation_ratio": float(size.max() / size.min()),
+        "same_receiver": float(np.median(c[i, j][same])),
+        "different_receiver": float(np.median(c[i, j][~same])),
+    }
 
 
 # ------------------------------------------------------------------------------------------- simulation
+
 
 def _cell_gain_db(wf) -> float:
     """SNR gain (dB) from one raw sample to one range-Doppler cell, windows included."""
@@ -321,7 +367,9 @@ def slow_noise(wf, rng, flicker: float = FLICKER_MPS) -> np.ndarray:
     return np.broadcast_to(offs if b.complex_adc else np.real(offs) * math.sqrt(2), wf.raw_shape)
 
 
-def close_targets(names, ranges, speeds, snrs, wf=None, n_runs: int = 200, seed: int = 0, residue: bool = False) -> list:
+def close_targets(
+    names, ranges, speeds, snrs, wf=None, n_runs: int = 200, seed: int = 0, residue: bool = False
+) -> list:
     """One point target near the radar in receiver noise: how often each candidate finds it (a detection within 1
     range bin and 1 Doppler bin of the mid-frame truth) and the median |error| in range (m) and speed (m/s).
 
@@ -341,21 +389,36 @@ def close_targets(names, ranges, speeds, snrs, wf=None, n_runs: int = 200, seed:
                 rng = np.random.default_rng([seed, int(1000 * r0), int(1000 * v) % 2**31, int(10 * snr)])
                 got: dict = {n: [] for n in names}
                 for _ in range(n_runs):
-                    raw = simulate_frame(wf, [Target(r0 - v * t_mid + rng.uniform(-1, 1) * wf.wavelength, v,
-                                                     float(rng.uniform(-40, 40)), snr_db=snr - gain)], rng=rng)
+                    raw = simulate_frame(
+                        wf,
+                        [
+                            Target(
+                                r0 - v * t_mid + rng.uniform(-1, 1) * wf.wavelength,
+                                v,
+                                float(rng.uniform(-40, 40)),
+                                snr_db=snr - gain,
+                            )
+                        ],
+                        rng=rng,
+                    )
                     if residue:
                         raw = raw + slow_noise(wf, rng)
                     for n in names:
-                        near = [(abs(d.range - r0), abs(d.velocity - v), d.power)
-                                for d in pipes[v != 0][n].process(raw).detections
-                                if abs(d.range - r0) <= dr and abs(d.velocity - v) <= dv]
+                        near = [
+                            (abs(d.range - r0), abs(d.velocity - v), d.power)
+                            for d in pipes[v != 0][n].process(raw).detections
+                            if abs(d.range - r0) <= dr and abs(d.velocity - v) <= dv
+                        ]
                         got[n].append(max(near, key=lambda q: q[2])[:2] if near else (np.nan, np.nan))
                 row = {"range": r0, "speed": v, "snr_db": snr}
                 for n in names:
                     e = np.array(got[n])
                     ok = np.isfinite(e[:, 0])
-                    row[n] = {"found": float(ok.mean()), "range_error": float(np.median(e[ok, 0])) if ok.any() else None,
-                              "velocity_error": float(np.median(e[ok, 1])) if ok.any() else None}
+                    row[n] = {
+                        "found": float(ok.mean()),
+                        "range_error": float(np.median(e[ok, 0])) if ok.any() else None,
+                        "velocity_error": float(np.median(e[ok, 1])) if ok.any() else None,
+                    }
                 out.append(row)
     return out
 
@@ -389,8 +452,14 @@ def noise_rates(names, wf=None, n_frames: int = 200, seed: int = 0, pfa: float =
                 h = hot[rows, a:b]
                 alarms[n][g] += int(h.sum())
                 cells[g] += h.size if i == 0 else 0
-    return {n: {"rate": {g: alarms[n][g] / cells[g] for g in BIN_GROUPS}, "alarms": alarms[n],
-                "points_per_frame": points[n] / n_frames} for n in names} | {"cells": cells}
+    return {
+        n: {
+            "rate": {g: alarms[n][g] / cells[g] for g in BIN_GROUPS},
+            "alarms": alarms[n],
+            "points_per_frame": points[n] / n_frames,
+        }
+        for n in names
+    } | {"cells": cells}
 
 
 def real_adc_waveform():

@@ -44,11 +44,25 @@ def _pixel_grid(x_grid, y_grid, z: float) -> tuple[np.ndarray, tuple]:
     return np.stack([X.ravel(), Y.ravel(), np.full(X.size, float(z))], axis=1), X.shape
 
 
-def backproject(raw: np.ndarray, wf, positions_x=None, x_grid=None, y_grid=None, upsample: int = 8,
-                window="hann", positions_y: np.ndarray | None = None, *, track: Track | None = None,
-                z: float = 0.0, pixels: np.ndarray | None = None, motion: str = "stop_and_hop",
-                geometry: str = "near", far_ref=None, aperture_window=None,
-                chunk_elems: int = 2_000_000) -> np.ndarray:
+def backproject(
+    raw: np.ndarray,
+    wf,
+    positions_x=None,
+    x_grid=None,
+    y_grid=None,
+    upsample: int = 8,
+    window="hann",
+    positions_y: np.ndarray | None = None,
+    *,
+    track: Track | None = None,
+    z: float = 0.0,
+    pixels: np.ndarray | None = None,
+    motion: str = "stop_and_hop",
+    geometry: str = "near",
+    far_ref=None,
+    aperture_window=None,
+    chunk_elems: int = 2_000_000,
+) -> np.ndarray:
     """Complex SAR image by time-domain backprojection.
 
     Parameters
@@ -103,7 +117,7 @@ def backproject(raw: np.ndarray, wf, positions_x=None, x_grid=None, y_grid=None,
     out = np.zeros(len(pts), dtype=complex)
     step = max(1, int(chunk_elems // n_p))
     for s in range(0, len(pts), step):
-        p = pts[s: s + step]
+        p = pts[s : s + step]
         diff = p[None, :, :] - a[:, None, :]  # (n_p, m, 3)
         if geometry == "near":
             r = np.sqrt(np.sum(diff * diff, axis=-1))
@@ -120,5 +134,5 @@ def backproject(raw: np.ndarray, wf, positions_x=None, x_grid=None, y_grid=None,
         i0c = np.clip(i0, 0, n_r - 2)
         v = (1 - frac) * flat[base + i0c] + frac * flat[base + i0c + 1]
         ph = np.exp(1j * phase_reference(wf, 2 * r / C))
-        out[s: s + step] = np.sum(np.where(ok, v * ph, 0) * w[:, None], axis=0)
+        out[s : s + step] = np.sum(np.where(ok, v * ph, 0) * w[:, None], axis=0)
     return out.reshape(shape)

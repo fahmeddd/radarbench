@@ -18,6 +18,7 @@ adds:
 Everything is computed from the range-Doppler cube of :func:`rd_cube`, which is exactly the cube the
 standard pipeline hands to its angle stage (without running CFAR, to save time).
 """
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -116,8 +117,13 @@ def collect_pairs(seq_dir, cal, n_cells: int = 27) -> dict:
         x = tta.neighbourhood_snapshots(rd(k), ra, va, o["range"] - 0.5, o["range"] + 0.5, o["v"] - 0.6, o["v"] + 0.6)
         radar.append(estimate_angles(x, wf, 1, "root_music", forward_backward=True)[0])
         camera.append(o["az"])
-    return {"name": Path(seq_dir).name, "pairs": pairs, "snapshots": snaps, "cell_v": cell_v,
-            "map": tta.fit_truth_map(np.array(radar), np.array(camera))}
+    return {
+        "name": Path(seq_dir).name,
+        "pairs": pairs,
+        "snapshots": snaps,
+        "cell_v": cell_v,
+        "map": tta.fit_truth_map(np.array(radar), np.array(camera)),
+    }
 
 
 def collect_singles(seq_dir, cal) -> dict:
@@ -141,12 +147,24 @@ def collect_singles(seq_dir, cal) -> dict:
         rd = rd_cube(pipe, gao.read_frame(files[k])) * np.asarray(cal)[:, None, None]
         for o in by_frame[f]:
             x = tta.neighbourhood_snapshots(rd, ra, va, o["range"] - 0.5, o["range"] + 0.5, o["v"] - 0.6, o["v"] + 0.6)
-            rows.append({"frame": f, "uid": o["uid"], "range": o["range"], "az": o["az"], "v": o["v"], "x": x,
-                         "v_radar": strongest_speed(rd, ra, va, o["range"], o["v"])})
+            rows.append(
+                {
+                    "frame": f,
+                    "uid": o["uid"],
+                    "range": o["range"],
+                    "az": o["az"],
+                    "v": o["v"],
+                    "x": x,
+                    "v_radar": strongest_speed(rd, ra, va, o["range"], o["v"]),
+                }
+            )
     even = [r for r in rows if r["frame"] % 2 == 0]
     radar = [estimate_angles(r["x"], wf, 1, "root_music", forward_backward=True)[0] for r in even]
-    return {"name": Path(seq_dir).name, "rows": rows,
-            "map": tta.fit_truth_map(np.array(radar), np.array([r["az"] for r in even]))}
+    return {
+        "name": Path(seq_dir).name,
+        "rows": rows,
+        "map": tta.fit_truth_map(np.array(radar), np.array([r["az"] for r in even])),
+    }
 
 
 def cluster_ci(values, clusters, stat=np.median, n_boot: int = 2000, seed: int = 0) -> tuple[float, float]:
@@ -200,11 +218,14 @@ def score_singles(collected: list[dict], methods: dict, tol: float = 3.0) -> dic
         ae = np.where(ok, np.abs(err), 180.0)  # no answer counts as a miss
         ch = np.abs(est - chance_truth)
         out["methods"][name] = {
-            "median_abs_err": float(np.median(ae)), "ci": cluster_ci(ae, keys),
+            "median_abs_err": float(np.median(ae)),
+            "ci": cluster_ci(ae, keys),
             "median_signed_err": float(np.nanmedian(err)),
             "within_tol": float(np.mean(ae <= tol)),
-            "false_peak": float(np.mean(ae > HALF_BEAM_DEG)), "false_peak_ci": cluster_ci(ae > HALF_BEAM_DEG, keys, np.mean),
-            "chance_median_abs_err": float(np.nanmedian(ch)), "chance_within_tol": float(np.nanmean(ch <= tol)),
+            "false_peak": float(np.mean(ae > HALF_BEAM_DEG)),
+            "false_peak_ci": cluster_ci(ae > HALF_BEAM_DEG, keys, np.mean),
+            "chance_median_abs_err": float(np.nanmedian(ch)),
+            "chance_within_tol": float(np.nanmean(ch <= tol)),
         }
     v_true = np.array([r["v"] for r in rows])
     v_rad = np.array([r["v_radar"] for r in rows])
@@ -212,9 +233,13 @@ def score_singles(collected: list[dict], methods: dict, tol: float = 3.0) -> dic
     dv = (v_rad - v_true)[ok]
     vkeys = [k for k, o in zip(keys, ok) if o]
     sh = np.roll(v_true, -min(CHANCE_SHIFT, max(len(v_true) // 2, 1)))
-    out["velocity"] = {"n": int(ok.sum()), "median_err": float(np.median(dv)) if len(dv) else float("nan"),
-                       "ci": cluster_ci(dv, vkeys), "median_abs_err": float(np.median(np.abs(dv))) if len(dv) else float("nan"),
-                       "chance_median_abs_err": float(np.nanmedian(np.abs(v_rad - sh)))}
+    out["velocity"] = {
+        "n": int(ok.sum()),
+        "median_err": float(np.median(dv)) if len(dv) else float("nan"),
+        "ci": cluster_ci(dv, vkeys),
+        "median_abs_err": float(np.median(np.abs(dv))) if len(dv) else float("nan"),
+        "chance_median_abs_err": float(np.nanmedian(np.abs(v_rad - sh))),
+    }
     return out
 
 
@@ -268,9 +293,12 @@ def score_pairs(collected: list[dict], methods: dict, tol: float = 3.0, seed: in
         ok, ch, fp = np.array(ok), np.array(ch), np.array(fp)
         k = int(ok.sum())
         out["methods"][name] = {
-            "separation": k / n if n else float("nan"), "wilson": tta.wilson(k, n),
-            "ci": cluster_ci(ok.astype(float), keys, np.mean), "chance": float(np.mean(ch)) if n else float("nan"),
-            "false_peak": float(np.mean(fp)) if n else float("nan"), "false_peak_ci": cluster_ci(fp.astype(float), keys, np.mean),
+            "separation": k / n if n else float("nan"),
+            "wilson": tta.wilson(k, n),
+            "ci": cluster_ci(ok.astype(float), keys, np.mean),
+            "chance": float(np.mean(ch)) if n else float("nan"),
+            "false_peak": float(np.mean(fp)) if n else float("nan"),
+            "false_peak_ci": cluster_ci(fp.astype(float), keys, np.mean),
             "two_answers": float(len(errs) / 2 / n) if n else float("nan"),
             "median_abs_err": float(np.median(errs)) if errs else float("nan"),
             "median_abs_err_ci": cluster_ci(errs, ekeys) if errs else (float("nan"), float("nan")),
@@ -285,9 +313,23 @@ def score_pairs(collected: list[dict], methods: dict, tol: float = 3.0, seed: in
 #: Methods scored on real data: the default, every ported method (default options) and RadarBench's
 #: other methods; the a29ca90 variants are reported beside them.
 DEFAULT = {"root_music (default)": dict(method="root_music")}
-PORTED = {m: dict(method=m) for m in ("doatools_bartlett", "doatools_mvdr", "doatools_music", "min_norm",
-                                       "doatools_root_music", "doatools_esprit", "esprit_tls", "cml", "aml",
-                                       "wsf", "clean_sc", "srp_phat")}
+PORTED = {
+    m: dict(method=m)
+    for m in (
+        "doatools_bartlett",
+        "doatools_mvdr",
+        "doatools_music",
+        "min_norm",
+        "doatools_root_music",
+        "doatools_esprit",
+        "esprit_tls",
+        "cml",
+        "aml",
+        "wsf",
+        "clean_sc",
+        "srp_phat",
+    )
+}
 OURS = {m: dict(method=m) for m in ("beamscan", "mvdr", "music", "esprit", "unitary_esprit", "iaa")}
 A29CA90_VARIANTS = {
     "root_music, smoothing (a29ca90)": dict(method="root_music", smoothing=True),

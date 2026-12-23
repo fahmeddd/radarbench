@@ -106,9 +106,7 @@ def per_sample_snr(wf, hw: RadarHardware, rcs: float, range_m):
     ``hw.tx_power_w`` is the *peak* transmit power (for a pulsed radar, the
     power while the pulse is on; average power = peak x duty cycle).
     """
-    pr = received_power(
-        hw.tx_power_w, hw.tx_gain_db, hw.rx_gain_db, wf.wavelength, rcs, range_m, hw.system_loss_db
-    )
+    pr = received_power(hw.tx_power_w, hw.tx_gain_db, hw.rx_gain_db, wf.wavelength, rcs, range_m, hw.system_loss_db)
     pn = noise_power(wf.noise_bandwidth, hw.noise_figure_db, hw.temperature_k)
     return pr / pn
 
@@ -206,8 +204,16 @@ def detectability_factor_db(pd: float, pfa: float, n_looks: int = 1, swerling: i
     return _dt.required_snr_db(pd, pfa, n_looks, swerling)
 
 
-def max_detection_range_target(wf, hw: RadarHardware, rcs: float, pd: float = 0.9, pfa: float = 1e-6,
-                               swerling: int = 0, n_looks: int | None = None, **gain_kwargs) -> float:
+def max_detection_range_target(
+    wf,
+    hw: RadarHardware,
+    rcs: float,
+    pd: float = 0.9,
+    pfa: float = 1e-6,
+    swerling: int = 0,
+    n_looks: int | None = None,
+    **gain_kwargs,
+) -> float:
     """Range (m) at which a target of average RCS ``rcs`` is detected with probability ``pd``.
 
     Steps: (1) integrated SNR at 1 m from the radar equation plus processing gain
@@ -234,8 +240,9 @@ def link_budget(
     ``detectability_factor_db_pd90`` / ``pd_exact`` are exact and include the
     ``swerling`` fluctuation case (single look, integrated SNR).
     """
-    pr = float(received_power(hw.tx_power_w, hw.tx_gain_db, hw.rx_gain_db, wf.wavelength, rcs,
-                              range_m, hw.system_loss_db))
+    pr = float(
+        received_power(hw.tx_power_w, hw.tx_gain_db, hw.rx_gain_db, wf.wavelength, rcs, range_m, hw.system_loss_db)
+    )
     pn = noise_power(wf.noise_bandwidth, hw.noise_figure_db, hw.temperature_k)
     gain = processing_gain_db(wf, **gain_kwargs)
     snr_int = float(db(pr / pn)) + gain

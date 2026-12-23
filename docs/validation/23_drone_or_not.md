@@ -77,6 +77,28 @@ The simultaneous recordings make no difference. The shared session does: without
 **Speed.** The pictures carry no distance, so the body's speed could not be compared with a distance track here. On two raw 24 GHz recordings
 ([Zenodo 18507635](https://zenodo.org/records/18507635)) Doppler and change of distance agreed within 0.08 m/s (median, almost all at 1 to 2 m/s); that check used other code, which is not part of RadarBench.
 
+## After the exam: fainter blades in flight
+
+Compared at the **same strength of the body**, drones in flight are missed far more often than hovering ones, so faintness alone is not the reason. For the same two models, the bands next to the body line stand 3 to 8 dB lower in flight.
+A classifier trained mostly on hovering drones expects stronger blades than it gets.
+
+`fade_blades` therefore makes training copies in which only the blades are weaker (0 to 12 dB) and the body stays; birds and all other objects are treated the same way. Tested on every recording with **whole flying sessions held out**
+(20 sessions, five folds, both radars), so that the moving drones scored at 24 GHz come from a flight that was not trained on:
+
+| | without fading | with fading |
+|---|---|---|
+| 24 GHz, moving drones found (12 recordings, one session) | 87.2 % | **90.6 %** (gain 3.4 [0.9, 6.8]) |
+| the same, 5 to 25 dB weaker | 48.8 % | **59.9 %** (gain 11.1 [5.1, 18.8]) |
+| 24 GHz, other objects called a drone (as recorded / weaker) | 1.5 / 1.5 % | 1.5 / 1.5 % |
+| 94 GHz, moving drones found (as recorded / weaker) | 98.6 / 96.4 % | 99.0 / 97.0 % |
+| 94 GHz, other objects called a drone (as recorded / weaker) | 1.2 / 4.8 % | 2.0 / 5.4 % |
+| hovering drones found, both radars | 98 to 100 % | 98 to 100 % |
+
+None of the 12 moving recordings got worse. The price is paid at 94 GHz: scenery called a drone rises from 2.5 to 16 % (five recordings). **This is not an exam.** The idea came from looking at this very flight, no recording is left untouched,
+and one flight cannot stand for all. Faint drones in motion are still missed four times in ten.
+
+`tests/evidence/dronebird/model_faded/` holds a model trained this way on all recordings; `fading.json` holds the figures; `sa.flight_folds` and `sa.cross_validate` repeat them.
+
 ## Read this before you rely on it
 
 * **Order of events.** The pass marks were fixed before any exam picture was opened, but in working notes outside this repository. They arrived here together with the results, so the history here does not prove it.

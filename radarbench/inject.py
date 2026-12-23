@@ -72,9 +72,20 @@ from .budget import RadarHardware, per_sample_snr
 from .processing import doppler_process, get_window, noncoherent_power, range_doppler, window_loss
 from .simulate import CartesianTarget, Target, simulate_frame
 
-__all__ = ["InjectionRecord", "InjectedTarget", "InjectionScore", "InjectionClippingError",
-           "inject_targets", "inject_echo", "estimate_noise_power", "calibrate_adc_scale", "score",
-           "score_table", "from_external_cube", "suggest_convention"]
+__all__ = [
+    "InjectionRecord",
+    "InjectedTarget",
+    "InjectionScore",
+    "InjectionClippingError",
+    "inject_targets",
+    "inject_echo",
+    "estimate_noise_power",
+    "calibrate_adc_scale",
+    "score",
+    "score_table",
+    "from_external_cube",
+    "suggest_convention",
+]
 
 RECORD_VERSION = 1
 
@@ -114,9 +125,15 @@ class InjectedTarget:
 
     def as_target(self) -> Target:
         """The truth as a :class:`~radarbench.simulate.Target` (state at the dwell centre)."""
-        return Target(self.range, self.velocity, self.angle_deg,
-                      rcs=1.0 if self.rcs is None else self.rcs, snr_db=self.snr_db_sample,
-                      label=self.label, elevation_deg=self.elevation_deg)
+        return Target(
+            self.range,
+            self.velocity,
+            self.angle_deg,
+            rcs=1.0 if self.rcs is None else self.rcs,
+            snr_db=self.snr_db_sample,
+            label=self.label,
+            elevation_deg=self.elevation_deg,
+        )
 
 
 @dataclass
@@ -228,15 +245,17 @@ def _reference(wf, shape: tuple, seed) -> tuple[np.ndarray, np.ndarray, float]:
         rng = np.random.default_rng(seed)
         first = _power_map(simulate_frame(wf, [], noise=True, rng=rng).reshape(shape), wf)
         n_frames = int(min(max(4, math.ceil(1e5 / first.size)), 200))
-        p = np.stack([first] + [_power_map(simulate_frame(wf, [], noise=True, rng=rng).reshape(shape), wf)
-                                for _ in range(n_frames - 1)])  # (frames, n_rx, rows, cols)
+        p = np.stack(
+            [first]
+            + [_power_map(simulate_frame(wf, [], noise=True, rng=rng).reshape(shape), wf) for _ in range(n_frames - 1)]
+        )  # (frames, n_rx, rows, cols)
         col_mean = p.mean(axis=(0, 1, 2))  # noise per column (pulsed blanking makes columns differ)
         cell_mean = p.mean(axis=(0, 1))  # (rows, cols): cells a waveform leaves empty (blanking, one-sided CW)
         valid = np.broadcast_to(cell_mean > 1e-3 * np.median(cell_mean[cell_mean > 0]), p.shape[1:]).copy()
         rows = p.shape[2]
         zero = rows - 1 - rows // 2  # zero-velocity row after fftshift + flip
         if rows >= 8:  # static clutter / DC / Tx leakage live at zero Doppler: never use them
-            valid[:, max(zero - 1, 0): zero + 2, :] = False
+            valid[:, max(zero - 1, 0) : zero + 2, :] = False
         ref_median = float(np.median(p[:, valid]))
         _REF_CACHE[key] = (col_mean, valid, ref_median)
         if len(_REF_CACHE) > 32:
@@ -269,8 +288,10 @@ def _as_cube(raw, wf) -> np.ndarray:
     if x.ndim == 2 and wf.raw_shape[0] == 1:
         x = x[None]
     if x.shape != tuple(wf.raw_shape):
-        raise ValueError(f"raw shape {np.shape(raw)} does not match the waveform's (n_rx, n_pulses, n_fast) "
-                         f"{wf.raw_shape}: injection needs the recording's exact settings")
+        raise ValueError(
+            f"raw shape {np.shape(raw)} does not match the waveform's (n_rx, n_pulses, n_fast) "
+            f"{wf.raw_shape}: injection needs the recording's exact settings"
+        )
     return x
 
 
@@ -298,8 +319,10 @@ def _add_guarded(raw: np.ndarray, echo: np.ndarray, adc_limits, on_clip: str) ->
     raw = np.asarray(raw)
     is_int = np.issubdtype(raw.dtype, np.integer)
     if is_int and np.iscomplexobj(echo) and np.any(np.abs(echo.imag) > 0):
-        raise ValueError("integer recordings are real-valued, but this waveform's echo is complex (I/Q). "
-                         "Convert the recording to complex I + jQ first (e.g. raw[..., 0] + 1j * raw[..., 1]).")
+        raise ValueError(
+            "integer recordings are real-valued, but this waveform's echo is complex (I/Q). "
+            "Convert the recording to complex I + jQ first (e.g. raw[..., 0] + 1j * raw[..., 1])."
+        )
     if adc_limits is None and is_int:
         info = np.iinfo(raw.dtype)
         adc_limits = (float(info.min), float(info.max))
@@ -307,12 +330,19 @@ def _add_guarded(raw: np.ndarray, echo: np.ndarray, adc_limits, on_clip: str) ->
         adc_limits = (-float(adc_limits), float(adc_limits))
     if np.iscomplexobj(echo) and not np.iscomplexobj(raw):
         if np.any(np.abs(echo.imag) > 0):
-            raise ValueError("the recording is real-valued but the waveform describes complex (I/Q) samples: "
-                             "use the same complex_adc setting as the recording")
+            raise ValueError(
+                "the recording is real-valued but the waveform describes complex (I/Q) samples: "
+                "use the same complex_adc setting as the recording"
+            )
         echo = echo.real
     out = raw.astype(np.complex128 if np.iscomplexobj(raw) else np.float64) + echo
-    info: dict = {"limits": None if adc_limits is None else [float(adc_limits[0]), float(adc_limits[1])],
-                  "policy": on_clip, "n_clipped": 0, "already_clipped": 0, "peak_fraction_of_full_scale": None}
+    info: dict = {
+        "limits": None if adc_limits is None else [float(adc_limits[0]), float(adc_limits[1])],
+        "policy": on_clip,
+        "n_clipped": 0,
+        "already_clipped": 0,
+        "peak_fraction_of_full_scale": None,
+    }
     if adc_limits is None:
         return out, info
     lo, hi = float(adc_limits[0]), float(adc_limits[1])
@@ -321,15 +351,22 @@ def _add_guarded(raw: np.ndarray, echo: np.ndarray, adc_limits, on_clip: str) ->
     parts = [out.real, out.imag] if np.iscomplexobj(out) else [out]
     over = int(sum(np.count_nonzero((p < lo) | (p > hi)) for p in parts))
     full = max(abs(lo), abs(hi))
-    info.update(n_clipped=over, already_clipped=already,
-                peak_fraction_of_full_scale=float(max(np.max(np.abs(p)) for p in parts) / full))
+    info.update(
+        n_clipped=over,
+        already_clipped=already,
+        peak_fraction_of_full_scale=float(max(np.max(np.abs(p)) for p in parts) / full),
+    )
     if already:
-        warnings.warn(f"the recording itself already touches the ADC limits in {already} samples: the receiver "
-                      "was not linear there, so an injected target is not a faithful copy of a real one",
-                      stacklevel=3)
+        warnings.warn(
+            f"the recording itself already touches the ADC limits in {already} samples: the receiver "
+            "was not linear there, so an injected target is not a faithful copy of a real one",
+            stacklevel=3,
+        )
     if over:
-        msg = (f"injection pushes {over} samples beyond the ADC range [{lo:g}, {hi:g}]: a real target this "
-               "strong would have clipped the ADC. Lower its SNR/RCS, or pass on_clip='warn' to clip like the ADC")
+        msg = (
+            f"injection pushes {over} samples beyond the ADC range [{lo:g}, {hi:g}]: a real target this "
+            "strong would have clipped the ADC. Lower its SNR/RCS, or pass on_clip='warn' to clip like the ADC"
+        )
         if on_clip == "raise":
             raise InjectionClippingError(msg)
         if on_clip == "warn":
@@ -434,8 +471,11 @@ def inject_targets(
         start = raw_tgt.at(t0)
         mid = raw_tgt.at(t_mid)
         if abs(start.velocity) > wf.max_velocity:
-            warnings.warn(f"injected velocity {start.velocity:+.2f} m/s exceeds this radar's unambiguous "
-                          f"+/-{wf.max_velocity:.2f} m/s: it will appear aliased", stacklevel=2)
+            warnings.warn(
+                f"injected velocity {start.velocity:+.2f} m/s exceeds this radar's unambiguous "
+                f"+/-{wf.max_velocity:.2f} m/s: it will appear aliased",
+                stacklevel=2,
+            )
         if start.snr_db is not None:
             mode = "snr"
             snr_s = 10 ** (start.snr_db / 10) / (gain if snr_reference == "range_doppler" else 1.0)
@@ -443,8 +483,10 @@ def inject_targets(
             rcs = None
         else:
             if hardware is None:
-                raise ValueError(f"target {i} has no snr_db: give it snr_db=..., or pass hardware= (and scale=) "
-                                 "so its RCS sets the strength through the radar equation")
+                raise ValueError(
+                    f"target {i} has no snr_db: give it snr_db=..., or pass hardware= (and scale=) "
+                    "so its RCS sets the strength through the radar equation"
+                )
             mode = "rcs"
             snr_s = float(per_sample_snr(wf, hardware, start.rcs, start.range))
             tscale = rcs_scale
@@ -456,15 +498,28 @@ def inject_targets(
             e = simulate_frame(wf, [unit], hardware=None, noise=False).reshape(x.shape)
         echo += tscale * e
         if wf.measures_range and start.range > wf.max_range:
-            warnings.warn(f"injected range {start.range:.1f} m is beyond the unambiguous {wf.max_range:.1f} m: "
-                          "it will appear folded", stacklevel=2)
+            warnings.warn(
+                f"injected range {start.range:.1f} m is beyond the unambiguous {wf.max_range:.1f} m: "
+                "it will appear folded",
+                stacklevel=2,
+            )
         snr_vs_rec = snr_s * tscale**2 / noise_power  # per-sample SNR relative to *this recording's* noise
-        injected.append(InjectedTarget(
-            label=start.label or f"injected_{i}", range=float(mid.range) if wf.measures_range else float("nan"),
-            velocity=float(mid.velocity), angle_deg=float(mid.angle_deg), elevation_deg=float(mid.elevation_deg),
-            range_at_start=float(start.range), mode=mode, snr_db_sample=10 * math.log10(snr_vs_rec),
-            snr_db_range_doppler=10 * math.log10(snr_vs_rec * gain), rcs=rcs,
-            amplitude=float(math.sqrt(snr_s) * tscale), scale=float(tscale)))
+        injected.append(
+            InjectedTarget(
+                label=start.label or f"injected_{i}",
+                range=float(mid.range) if wf.measures_range else float("nan"),
+                velocity=float(mid.velocity),
+                angle_deg=float(mid.angle_deg),
+                elevation_deg=float(mid.elevation_deg),
+                range_at_start=float(start.range),
+                mode=mode,
+                snr_db_sample=10 * math.log10(snr_vs_rec),
+                snr_db_range_doppler=10 * math.log10(snr_vs_rec * gain),
+                rcs=rcs,
+                amplitude=float(math.sqrt(snr_s) * tscale),
+                scale=float(tscale),
+            )
+        )
 
     if not np.iscomplexobj(x) and not wf.complex_adc:
         echo = echo.real
@@ -472,12 +527,24 @@ def inject_targets(
     rbin, vbin = _bins(wf)
     rw = wf.default_range_window if (isinstance(range_window, str) and range_window == "default") else range_window
     record = InjectionRecord(
-        targets=injected, waveform_family=getattr(wf, "family", type(wf).__name__), waveform_repr=repr(wf),
-        raw_shape=list(x.shape), dtype=str(np.asarray(raw).dtype), t0=float(t0), dwell_time=float(wf.dwell_time),
-        noise_power=noise_power, noise_source=noise_source, scale_mode=scale_mode, adc_scale=adc_scale,
-        snr_reference=snr_reference, range_bin=rbin, velocity_bin=vbin,
-        range_window=rw if (rw is None or isinstance(rw, str)) else repr(rw), doppler_window=str(doppler_window),
-        clipping=clip)
+        targets=injected,
+        waveform_family=getattr(wf, "family", type(wf).__name__),
+        waveform_repr=repr(wf),
+        raw_shape=list(x.shape),
+        dtype=str(np.asarray(raw).dtype),
+        t0=float(t0),
+        dwell_time=float(wf.dwell_time),
+        noise_power=noise_power,
+        noise_source=noise_source,
+        scale_mode=scale_mode,
+        adc_scale=adc_scale,
+        snr_reference=snr_reference,
+        range_bin=rbin,
+        velocity_bin=vbin,
+        range_window=rw if (rw is None or isinstance(rw, str)) else repr(rw),
+        doppler_window=str(doppler_window),
+        clipping=clip,
+    )
     if not np.iscomplexobj(np.asarray(raw)) and np.iscomplexobj(new):
         new = new.real
     return new, record
@@ -525,17 +592,43 @@ def inject_echo(
     if not np.iscomplexobj(np.asarray(raw)) and np.iscomplexobj(new):
         new = new.real
     rbin, vbin = _bins(wf)
-    targets = [InjectedTarget(label=t.label or f"external_{i}", range=float(t.range), velocity=float(t.velocity),
-                              angle_deg=float(t.angle_deg), elevation_deg=float(t.elevation_deg),
-                              range_at_start=float("nan"), mode="external", snr_db_sample=float("nan"),
-                              snr_db_range_doppler=peak_db, rcs=None if t.snr_db is not None else float(t.rcs),
-                              amplitude=float("nan"), scale=float(gain)) for i, t in enumerate(truth)]
+    targets = [
+        InjectedTarget(
+            label=t.label or f"external_{i}",
+            range=float(t.range),
+            velocity=float(t.velocity),
+            angle_deg=float(t.angle_deg),
+            elevation_deg=float(t.elevation_deg),
+            range_at_start=float("nan"),
+            mode="external",
+            snr_db_sample=float("nan"),
+            snr_db_range_doppler=peak_db,
+            rcs=None if t.snr_db is not None else float(t.rcs),
+            amplitude=float("nan"),
+            scale=float(gain),
+        )
+        for i, t in enumerate(truth)
+    ]
     record = InjectionRecord(
-        targets=targets, waveform_family=getattr(wf, "family", type(wf).__name__), waveform_repr=repr(wf),
-        raw_shape=list(x.shape), dtype=str(np.asarray(raw).dtype), t0=0.0, dwell_time=float(wf.dwell_time),
-        noise_power=float(noise_power), noise_source=src, scale_mode="external", adc_scale=None,
-        snr_reference="range_doppler", range_bin=rbin, velocity_bin=vbin, range_window=None, doppler_window="hann",
-        clipping=clip, notes=f"external echo; strongest cell {peak_db:.2f} dB above the noise (channel average)")
+        targets=targets,
+        waveform_family=getattr(wf, "family", type(wf).__name__),
+        waveform_repr=repr(wf),
+        raw_shape=list(x.shape),
+        dtype=str(np.asarray(raw).dtype),
+        t0=0.0,
+        dwell_time=float(wf.dwell_time),
+        noise_power=float(noise_power),
+        noise_source=src,
+        scale_mode="external",
+        adc_scale=None,
+        snr_reference="range_doppler",
+        range_bin=rbin,
+        velocity_bin=vbin,
+        range_window=None,
+        doppler_window="hann",
+        clipping=clip,
+        notes=f"external echo; strongest cell {peak_db:.2f} dB above the noise (channel average)",
+    )
     return new, record
 
 
@@ -595,7 +688,7 @@ def calibrate_adc_scale(
     tmpl = simulate_frame(wf, [tgt], hardware=hardware, noise=False).reshape(x.shape)
     p_t = _power_map(tmpl, wf).sum(axis=(0, 1))
     tp = int(np.argmax(p_t))
-    e_tmpl = float(p_t[max(tp - half_width, 0): tp + half_width + 1].sum())
+    e_tmpl = float(p_t[max(tp - half_width, 0) : tp + half_width + 1].sum())
     if e_meas <= 0 or e_tmpl <= 0:
         raise ValueError("no reflector energy above the noise near that range: check reflector_range and settings")
     # 1-sigma uncertainty of the scale from the noise in those cells: the noise energy itself fluctuates
@@ -604,9 +697,11 @@ def calibrate_adc_scale(
     cell = noise_energy / n_cells
     rel = 0.5 * math.sqrt(n_cells * cell**2 + 2 * e_meas * cell) / e_meas
     if rel > 0.02:
-        warnings.warn(f"the reflector is weak against the noise in its bins: the ADC scale is uncertain by about "
-                      f"{100 * rel:.1f} % (1 sigma). A bigger reflector, a closer one or more chirps helps",
-                      stacklevel=2)
+        warnings.warn(
+            f"the reflector is weak against the noise in its bins: the ADC scale is uncertain by about "
+            f"{100 * rel:.1f} % (1 sigma). A bigger reflector, a closer one or more chirps helps",
+            stacklevel=2,
+        )
     return float(math.sqrt(e_meas / e_tmpl))
 
 
@@ -628,8 +723,9 @@ class InjectionScore:
     injected_snr_db: float
 
 
-def score(result_or_detections, record: InjectionRecord, *, max_range_bins: float = 3.0,
-          max_velocity_bins: float = 3.0) -> list[InjectionScore]:
+def score(
+    result_or_detections, record: InjectionRecord, *, max_range_bins: float = 3.0, max_velocity_bins: float = 3.0
+) -> list[InjectionScore]:
     """Was each injected target detected, and how far off were its range AND velocity?
 
     ``result_or_detections`` is a :class:`~radarbench.pipeline.FrameResult` or a list of
@@ -643,30 +739,43 @@ def score(result_or_detections, record: InjectionRecord, *, max_range_bins: floa
     dets = list(getattr(result_or_detections, "detections", result_or_detections))
     rb = record.range_bin if math.isfinite(record.range_bin) else 1.0
     vb = record.velocity_bin
-    matches = match_detections(dets, record.truth(), max_range_error=max_range_bins * rb,
-                               max_velocity_error=max_velocity_bins * vb)
+    matches = match_detections(
+        dets, record.truth(), max_range_error=max_range_bins * rb, max_velocity_error=max_velocity_bins * vb
+    )
     out = []
     for inj, m in zip(record.targets, matches):
         rerr = m.range_error if math.isfinite(record.range_bin) else float("nan")
-        out.append(InjectionScore(
-            label=inj.label, detected=bool(m.matched), range_error=rerr, velocity_error=m.velocity_error,
-            range_error_bins=rerr / record.range_bin if math.isfinite(record.range_bin) else float("nan"),
-            velocity_error_bins=m.velocity_error / vb, angle_error_deg=m.angle_error_deg,
-            measured_snr_db=m.snr_db, injected_snr_db=inj.snr_db_range_doppler))
+        out.append(
+            InjectionScore(
+                label=inj.label,
+                detected=bool(m.matched),
+                range_error=rerr,
+                velocity_error=m.velocity_error,
+                range_error_bins=rerr / record.range_bin if math.isfinite(record.range_bin) else float("nan"),
+                velocity_error_bins=m.velocity_error / vb,
+                angle_error_deg=m.angle_error_deg,
+                measured_snr_db=m.snr_db,
+                injected_snr_db=inj.snr_db_range_doppler,
+            )
+        )
     return out
 
 
 def score_table(scores: Sequence[InjectionScore]) -> str:
     """Plain-text table of :func:`score` results (range AND velocity error, in metres and bins)."""
-    lines = [f"{'target':<14}{'found':>6}{'range err':>12}{'(bins)':>8}{'vel err':>12}{'(bins)':>8}"
-             f"{'SNR in':>8}{'SNR out':>9}"]
+    lines = [
+        f"{'target':<14}{'found':>6}{'range err':>12}{'(bins)':>8}{'vel err':>12}{'(bins)':>8}"
+        f"{'SNR in':>8}{'SNR out':>9}"
+    ]
     for s in scores:
         if not s.detected:
             lines.append(f"{s.label:<14}{'no':>6}   (missed; injected at {s.injected_snr_db:.1f} dB)")
             continue
-        lines.append(f"{s.label:<14}{'yes':>6}{s.range_error:>+10.3f} m{s.range_error_bins:>+8.2f}"
-                     f"{s.velocity_error:>+8.3f} m/s{s.velocity_error_bins:>+8.2f}"
-                     f"{s.injected_snr_db:>7.1f}{s.measured_snr_db:>9.1f}")
+        lines.append(
+            f"{s.label:<14}{'yes':>6}{s.range_error:>+10.3f} m{s.range_error_bins:>+8.2f}"
+            f"{s.velocity_error:>+8.3f} m/s{s.velocity_error_bins:>+8.2f}"
+            f"{s.injected_snr_db:>7.1f}{s.measured_snr_db:>9.1f}"
+        )
     return "\n".join(lines)
 
 
@@ -674,15 +783,28 @@ def score_table(scores: Sequence[InjectionScore]) -> str:
 # external simulators
 # ---------------------------------------------------------------------------------------------
 _AXIS_NAMES = {
-    "rx": "rx", "channel": "rx", "channels": "rx", "antenna": "rx", "receiver": "rx",
-    "chirp": "chirp", "chirps": "chirp", "pulse": "chirp", "pulses": "chirp", "slow": "chirp",
-    "sample": "sample", "samples": "sample", "fast": "sample", "adc": "sample",
-    "frame": "frame", "frames": "frame",
+    "rx": "rx",
+    "channel": "rx",
+    "channels": "rx",
+    "antenna": "rx",
+    "receiver": "rx",
+    "chirp": "chirp",
+    "chirps": "chirp",
+    "pulse": "chirp",
+    "pulses": "chirp",
+    "slow": "chirp",
+    "sample": "sample",
+    "samples": "sample",
+    "fast": "sample",
+    "adc": "sample",
+    "frame": "frame",
+    "frames": "frame",
 }
 
 
-def from_external_cube(cube: np.ndarray, waveform, *, axes: str = "rx,chirp,sample", doppler_sign: int = +1,
-                       conjugate: bool = False):
+def from_external_cube(
+    cube: np.ndarray, waveform, *, axes: str = "rx,chirp,sample", doppler_sign: int = +1, conjugate: bool = False
+):
     """Reshape a raw baseband array from another simulator into RadarBench's layout.
 
     Returns ``(raw, waveform)``: ``raw`` is ``(n_rx, n_pulses, n_fast)`` (or
@@ -725,28 +847,35 @@ def from_external_cube(cube: np.ndarray, waveform, *, axes: str = "rx,chirp,samp
         raise ValueError(f"axes must include {missing}")
     x = np.transpose(x, [names.index(n) for n in order])
     if tuple(x.shape[-3:]) != tuple(waveform.raw_shape):
-        raise ValueError(f"after reordering the cube is (n_rx, n_pulses, n_fast) = {x.shape[-3:]}, but the waveform "
-                         f"expects {waveform.raw_shape}: check axes= and the radar settings")
+        raise ValueError(
+            f"after reordering the cube is (n_rx, n_pulses, n_fast) = {x.shape[-3:]}, but the waveform "
+            f"expects {waveform.raw_shape}: check axes= and the radar settings"
+        )
     if conjugate:
         x = np.conj(x)
     wf = waveform
     if np.iscomplexobj(x) and not wf.complex_adc:
         if np.max(np.abs(x.imag)) > 1e-9 * max(np.max(np.abs(x.real)), 1e-300):
-            raise ValueError("the cube is complex but the waveform has complex_adc=False (real ADC): "
-                             "pass the real channel only, or use complex_adc=True")
+            raise ValueError(
+                "the cube is complex but the waveform has complex_adc=False (real ADC): "
+                "pass the real channel only, or use complex_adc=True"
+            )
         x = x.real
     if doppler_sign == -1:
         if hasattr(wf, "to_virtual") or getattr(wf, "family", "") == "PMCW":
-            raise ValueError("doppler_sign=-1 is not supported for MIMO waveforms (reversing the chirps also "
-                             "reverses the transmitter order); export with the right sign instead")
+            raise ValueError(
+                "doppler_sign=-1 is not supported for MIMO waveforms (reversing the chirps also "
+                "reverses the transmitter order); export with the right sign instead"
+            )
         x = x[..., ::-1, :]
         if hasattr(wf, "chirps_reversed"):
             wf = replace(wf, chirps_reversed=not wf.chirps_reversed)
     return np.ascontiguousarray(x), wf
 
 
-def suggest_convention(cube: np.ndarray, waveform, target: Target, *, axes: str = "rx,chirp,sample",
-                       tie_bins: float = 0.5) -> dict:
+def suggest_convention(
+    cube: np.ndarray, waveform, target: Target, *, axes: str = "rx,chirp,sample", tie_bins: float = 0.5
+) -> dict:
     """Try the four sign conventions on a noise-free external cube of ONE known target.
 
     Returns ``{"conjugate": bool, "doppler_sign": int, "ambiguous": bool, "table": [...]}``;
@@ -785,8 +914,14 @@ def suggest_convention(cube: np.ndarray, waveform, target: Target, *, axes: str 
             rbin, vbin = _bins(wf)
             er = abs(r - target.range) / rbin if math.isfinite(rbin) else 0.0
             ev = abs(v - target.velocity) / vbin
-            row = {"conjugate": conj, "doppler_sign": sign, "range": r, "velocity": v,
-                   "range_error_bins": er, "velocity_error_bins": ev}
+            row = {
+                "conjugate": conj,
+                "doppler_sign": sign,
+                "range": r,
+                "velocity": v,
+                "range_error_bins": er,
+                "velocity_error_bins": ev,
+            }
             cost = er + ev
             if multi:
                 from .angle import array_steering, bartlett_spectrum
@@ -803,8 +938,15 @@ def suggest_convention(cube: np.ndarray, waveform, target: Target, *, axes: str 
     best = order[0]
     ambiguous = order[1]["cost"] - best["cost"] < tie_bins
     if ambiguous:
-        warnings.warn("suggest_convention is ambiguous: two sign conventions fit the known target equally well. "
-                      "Use a target with a clearly non-zero velocity, away from half the maximum range, and "
-                      "(with several receivers) at a clearly non-zero angle", stacklevel=2)
-    return {"conjugate": best["conjugate"], "doppler_sign": best["doppler_sign"], "ambiguous": bool(ambiguous),
-            "table": rows}
+        warnings.warn(
+            "suggest_convention is ambiguous: two sign conventions fit the known target equally well. "
+            "Use a target with a clearly non-zero velocity, away from half the maximum range, and "
+            "(with several receivers) at a clearly non-zero angle",
+            stacklevel=2,
+        )
+    return {
+        "conjugate": best["conjugate"],
+        "doppler_sign": best["doppler_sign"],
+        "ambiguous": bool(ambiguous),
+        "table": rows,
+    }

@@ -75,8 +75,18 @@ def ping(img: Image.Image) -> Image.Image:
     bright, light = (190, 252, 255, 255), (255, 196, 105, 255)
     for x in (OX + 14, OX + 15):
         im.putpixel((x, 2), light)
-    for (x, y) in ((OX + 7, 2), (OX + 6, 3), (OX + 22, 2), (OX + 23, 3), (OX + 4, 1), (OX + 3, 2), (OX + 3, 3),
-                   (OX + 25, 1), (OX + 26, 2), (OX + 26, 3)):
+    for x, y in (
+        (OX + 7, 2),
+        (OX + 6, 3),
+        (OX + 22, 2),
+        (OX + 23, 3),
+        (OX + 4, 1),
+        (OX + 3, 2),
+        (OX + 3, 3),
+        (OX + 25, 1),
+        (OX + 26, 2),
+        (OX + 26, 3),
+    ):
         im.putpixel((x, y), bright)
     return im
 
@@ -111,9 +121,15 @@ def head(img: Image.Image) -> Image.Image:
 
 def main():
     base = grid()
-    out = {"blip.png": base, "blip_oops.png": oops(base), "blip_blink.png": blink(base),
-           "blip_scope.png": scope_wiggle(base), "blip_ping.png": ping(base), "blip_hop.png": hop(base),
-           "blip_head.png": head(base)}
+    out = {
+        "blip.png": base,
+        "blip_oops.png": oops(base),
+        "blip_blink.png": blink(base),
+        "blip_scope.png": scope_wiggle(base),
+        "blip_ping.png": ping(base),
+        "blip_hop.png": hop(base),
+        "blip_head.png": head(base),
+    }
     for name, im in out.items():
         im.resize((im.width * 4, im.height * 4), Image.NEAREST).save(HERE / name, optimize=True)
         print(HERE / name, im.width * 4, im.height * 4)

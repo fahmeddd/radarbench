@@ -88,10 +88,23 @@ from typing import Any
 import numpy as np
 
 __all__ = [
-    "EgoMotionEstimate", "EgoTrackerStep", "EgoVelocityTracker", "SensorMount", "estimate_ego_motion",
-    "EgoVelocityEstimate", "StationaryTest", "EgoState", "estimate_ego_velocity", "classify_stationary",
-    "ego_compensated_doppler", "line_of_sight", "rotation_world_from_body", "ego_state_from_platform",
-    "as_ego_state", "stationary_doppler", "WorldTrackScorer",
+    "EgoMotionEstimate",
+    "EgoTrackerStep",
+    "EgoVelocityTracker",
+    "SensorMount",
+    "estimate_ego_motion",
+    "EgoVelocityEstimate",
+    "StationaryTest",
+    "EgoState",
+    "estimate_ego_velocity",
+    "classify_stationary",
+    "ego_compensated_doppler",
+    "line_of_sight",
+    "rotation_world_from_body",
+    "ego_state_from_platform",
+    "as_ego_state",
+    "stationary_doppler",
+    "WorldTrackScorer",
 ]
 
 
@@ -264,17 +277,41 @@ def _wls(a, b, w):
     return pinv @ (atw @ b), 0.5 * (cov + cov.T)
 
 
-def _robust_fit(a_all, da_all, vr, base_var, sa, usable, *, method, inlier_probability, success_probability,
-                min_iterations, max_iterations, refine_iterations, min_sample_det, max_sample_cond, rng,
-                prior=None):
+def _robust_fit(
+    a_all,
+    da_all,
+    vr,
+    base_var,
+    sa,
+    usable,
+    *,
+    method,
+    inlier_probability,
+    success_probability,
+    min_iterations,
+    max_iterations,
+    refine_iterations,
+    min_sample_det,
+    max_sample_cond,
+    rng,
+    prior=None,
+):
     """RANSAC (MSAC scoring, optional Gaussian prior) + iterated weighted least squares
     for ``vr ~ a v`` with stationary rows. Returns a dict (see the callers)."""
     n_all, p = a_all.shape
     idx_u = np.flatnonzero(usable)
     thr = _chi2_ppf(inlier_probability, 1)
     nan_v = np.full(p, np.nan)
-    out = {"v": nan_v, "cov": np.full((p, p), np.nan), "mask": np.zeros(n_all, bool), "hyps": 0,
-           "var": base_var, "prior_conflict": False, "scale": 1.0, "status": "no_data"}
+    out = {
+        "v": nan_v,
+        "cov": np.full((p, p), np.nan),
+        "mask": np.zeros(n_all, bool),
+        "hyps": 0,
+        "var": base_var,
+        "prior_conflict": False,
+        "scale": 1.0,
+        "status": "no_data",
+    }
     if len(idx_u) < p:
         return out
 
@@ -331,8 +368,9 @@ def _robust_fit(a_all, da_all, vr, base_var, sa, usable, *, method, inlier_proba
             if cost[j] < best_cost:
                 best_cost, v = cost[j], vh[j]
                 w = max(int((d2[j] < thr).sum()), p) / m_u
-                n_needed = (0 if w >= 1 else
-                            math.ceil(math.log(1 - success_probability) / math.log(max(1 - w**p, 1e-12))))
+                n_needed = (
+                    0 if w >= 1 else math.ceil(math.log(1 - success_probability) / math.log(max(1 - w**p, 1e-12)))
+                )
                 if prior is not None and (v - pv) @ pinv @ (v - pv) > gate:
                     # the best so far disagrees with the prior: its (large) consensus says
                     # nothing about how rare the prior-consistent one is, so keep sampling
@@ -431,19 +469,40 @@ def _robust_fit(a_all, da_all, vr, base_var, sa, usable, *, method, inlier_proba
         # wrong, so the sandwich, which does not rely on them, is used without a second test.
         if f > 1 and (scale > 1 or f > _chi2_ppf(0.99, n_in - p) / (n_in - p)):
             cov, scale = cov * f, scale * math.sqrt(f)
-    out.update(v=np.asarray(v, float), cov=cov, mask=mask, hyps=hyps, var=var, scale=scale,
-               status="ok" if n_in >= p and np.all(np.isfinite(cov)) else "too_few_points")
+    out.update(
+        v=np.asarray(v, float),
+        cov=cov,
+        mask=mask,
+        hyps=hyps,
+        var=var,
+        scale=scale,
+        status="ok" if n_in >= p and np.all(np.isfinite(cov)) else "too_few_points",
+    )
     return out
 
 
-def estimate_ego_velocity(detections, *, dims: int = 2, method: str = "ransac", velocity_std: float | None = None,
-                          angle_std_deg: float | None = None, extra_velocity_std: float = 0.0,
-                          inlier_probability: float = 0.99, min_inliers: int | None = None,
-                          max_std: float = 0.2, min_eigenvalue: float = 0.0, min_inlier_fraction: float = 0.2,
-                          prior=None, success_probability: float = 0.999, max_iterations: int = 1000,
-                          refine_iterations: int = 20, min_sample_det: float = 0.1,
-                          max_sample_cond: float = 20.0, min_iterations: int = 64,
-                          rng=0) -> EgoVelocityEstimate:
+def estimate_ego_velocity(
+    detections,
+    *,
+    dims: int = 2,
+    method: str = "ransac",
+    velocity_std: float | None = None,
+    angle_std_deg: float | None = None,
+    extra_velocity_std: float = 0.0,
+    inlier_probability: float = 0.99,
+    min_inliers: int | None = None,
+    max_std: float = 0.2,
+    min_eigenvalue: float = 0.0,
+    min_inlier_fraction: float = 0.2,
+    prior=None,
+    success_probability: float = 0.999,
+    max_iterations: int = 1000,
+    refine_iterations: int = 20,
+    min_sample_det: float = 0.1,
+    max_sample_cond: float = 20.0,
+    min_iterations: int = 64,
+    rng=0,
+) -> EgoVelocityEstimate:
     """Estimate the radar's own velocity from ONE frame of detections.
 
     Every stationary object obeys ``v_r = -v_ego . u`` (see the module notes), a
@@ -519,10 +578,24 @@ def estimate_ego_velocity(detections, *, dims: int = 2, method: str = "ransac", 
     if prior is not None:
         pv, pp = prior
         prior = (np.asarray(pv, float).reshape(-1)[:dims], np.asarray(pp, float)[:dims, :dims])
-    fit = _robust_fit(a_all, da_all, vr, base_var, sa, usable, method=method, inlier_probability=inlier_probability,
-                      success_probability=success_probability, min_iterations=min_iterations,
-                      max_iterations=max_iterations, refine_iterations=refine_iterations,
-                      min_sample_det=min_sample_det, max_sample_cond=max_sample_cond, rng=rng, prior=prior)
+    fit = _robust_fit(
+        a_all,
+        da_all,
+        vr,
+        base_var,
+        sa,
+        usable,
+        method=method,
+        inlier_probability=inlier_probability,
+        success_probability=success_probability,
+        min_iterations=min_iterations,
+        max_iterations=max_iterations,
+        refine_iterations=refine_iterations,
+        min_sample_det=min_sample_det,
+        max_sample_cond=max_sample_cond,
+        rng=rng,
+        prior=prior,
+    )
     v, cov, mask, var = fit["v"], fit["cov"], fit["mask"] & usable, fit["var"]
     k = int(mask.sum())
     if k and np.all(np.isfinite(v)):
@@ -535,9 +608,25 @@ def estimate_ego_velocity(detections, *, dims: int = 2, method: str = "ransac", 
     else:
         rms = nis = lmin = azs = els = float("nan")
         weak = np.full(dims, np.nan)
-    res = EgoVelocityEstimate(np.asarray(v, float), np.asarray(cov, float), mask, fit["status"], dims, n_all, k,
-                              rms, nis, lmin, weak, azs, els, fit["hyps"], np.sqrt(var), fit["scale"],
-                              fit["prior_conflict"])
+    res = EgoVelocityEstimate(
+        np.asarray(v, float),
+        np.asarray(cov, float),
+        mask,
+        fit["status"],
+        dims,
+        n_all,
+        k,
+        rms,
+        nis,
+        lmin,
+        weak,
+        azs,
+        els,
+        fit["hyps"],
+        np.sqrt(var),
+        fit["scale"],
+        fit["prior_conflict"],
+    )
     if res.quality == "ok":
         if k < min_inliers:
             res.quality = "too_few_points"
@@ -626,12 +715,27 @@ def _sensor_velocity(state, mount: SensorMount) -> np.ndarray:
     return np.array([c * v_vehicle[0] + s_ * v_vehicle[1], -s_ * v_vehicle[0] + c * v_vehicle[1]])
 
 
-def estimate_ego_motion(scans, mounts, *, velocity_std: float | None = None, angle_std_deg: float | None = None,
-                        extra_velocity_std: float = 0.0, inlier_probability: float = 0.99,
-                        min_inliers: int = 6, max_std: float = 0.2, max_yaw_rate_std: float = 0.05,
-                        min_inlier_fraction: float = 0.2, prior=None, success_probability: float = 0.999,
-                        max_iterations: int = 800, refine_iterations: int = 20, min_sample_det: float = 1e-3,
-                        max_sample_cond: float = 50.0, min_iterations: int = 128, rng=0) -> EgoMotionEstimate:
+def estimate_ego_motion(
+    scans,
+    mounts,
+    *,
+    velocity_std: float | None = None,
+    angle_std_deg: float | None = None,
+    extra_velocity_std: float = 0.0,
+    inlier_probability: float = 0.99,
+    min_inliers: int = 6,
+    max_std: float = 0.2,
+    max_yaw_rate_std: float = 0.05,
+    min_inlier_fraction: float = 0.2,
+    prior=None,
+    success_probability: float = 0.999,
+    max_iterations: int = 800,
+    refine_iterations: int = 20,
+    min_sample_det: float = 1e-3,
+    max_sample_cond: float = 50.0,
+    min_iterations: int = 128,
+    rng=0,
+) -> EgoMotionEstimate:
     """Joint ego-motion from several radars on one rigid vehicle (one scan each).
 
     All radars share the vehicle's velocity ``v`` and yaw rate ``omega``. A radar
@@ -682,9 +786,18 @@ def estimate_ego_motion(scans, mounts, *, velocity_std: float | None = None, ang
         sizes.append(len(vr))
     n_active = sum(int(u.sum()) >= 2 for u in use)
     if n_active <= 1:  # one radar (or none): its 2-D velocity only, yaw rate unmeasured
-        return _single_sensor_motion(scans_l, mounts_l, use, prior, velocity_std=velocity_std,
-                                     angle_std_deg=angle_std_deg, extra_velocity_std=extra_velocity_std,
-                                     inlier_probability=inlier_probability, max_std=max_std, rng=rng)
+        return _single_sensor_motion(
+            scans_l,
+            mounts_l,
+            use,
+            prior,
+            velocity_std=velocity_std,
+            angle_std_deg=angle_std_deg,
+            extra_velocity_std=extra_velocity_std,
+            inlier_probability=inlier_probability,
+            max_std=max_std,
+            rng=rng,
+        )
     a_all = np.concatenate(rows) if rows else np.zeros((0, 3))
     da_all = np.concatenate(drows) if drows else np.zeros((0, 3))
     vr, sv, sa, usable = (np.concatenate(x) if x else np.zeros(0) for x in (vrs, svs, sas, use))
@@ -693,17 +806,41 @@ def estimate_ego_motion(scans, mounts, *, velocity_std: float | None = None, ang
     tinv = np.diag([1.0, 1.0, 1.0 / lever])
     if prior is not None:
         prior = (tr @ np.asarray(prior[0], float), tr @ np.asarray(prior[1], float) @ tr)
-    fit = _robust_fit(a_all, da_all, vr, sv**2 + extra_velocity_std**2, sa, usable, method="ransac",
-                      inlier_probability=inlier_probability, success_probability=success_probability,
-                      min_iterations=min_iterations, max_iterations=max_iterations,
-                      refine_iterations=refine_iterations, min_sample_det=min_sample_det,
-                      max_sample_cond=max_sample_cond, rng=rng, prior=prior)
+    fit = _robust_fit(
+        a_all,
+        da_all,
+        vr,
+        sv**2 + extra_velocity_std**2,
+        sa,
+        usable,
+        method="ransac",
+        inlier_probability=inlier_probability,
+        success_probability=success_probability,
+        min_iterations=min_iterations,
+        max_iterations=max_iterations,
+        refine_iterations=refine_iterations,
+        min_sample_det=min_sample_det,
+        max_sample_cond=max_sample_cond,
+        rng=rng,
+        prior=prior,
+    )
     x = tinv @ fit["v"]
     cov = tinv @ fit["cov"] @ tinv
     mask = fit["mask"] & usable
     splits = np.cumsum(sizes)[:-1]
-    est = EgoMotionEstimate(x[:2], float(x[2]), cov, list(np.split(mask, splits)), fit["status"], len(vr),
-                            int(mask.sum()), fit["scale"], fit["prior_conflict"], fit["hyps"], mounts_l)
+    est = EgoMotionEstimate(
+        x[:2],
+        float(x[2]),
+        cov,
+        list(np.split(mask, splits)),
+        fit["status"],
+        len(vr),
+        int(mask.sum()),
+        fit["scale"],
+        fit["prior_conflict"],
+        fit["hyps"],
+        mounts_l,
+    )
     if est.quality == "ok":
         sd = est.std
         if est.n_inliers < min_inliers:
@@ -734,7 +871,7 @@ def _single_sensor_motion(scans_l, mounts_l, use, prior, *, max_std, **kw) -> Eg
         hm = _mount_h(m)
         p2 = (hm @ np.asarray(prior[0], float), hm @ np.asarray(prior[1], float) @ hm.T)
     est2 = estimate_ego_velocity(scans_l[i] if scans_l else [], dims=2, prior=p2, max_std=max_std, **kw)
-    w, w_var = ((float(prior[0][2]), float(prior[1][2, 2])) if prior is not None else (0.0, _HUGE_VAR))
+    w, w_var = (float(prior[0][2]), float(prior[1][2, 2])) if prior is not None else (0.0, _HUGE_VAR)
     c, s_ = math.cos(m.yaw), math.sin(m.yaw)
     rot = np.array([[c, -s_], [s_, c]])  # radar -> vehicle frame
     lever = np.array([-m.y, m.x])  # omega z x r = omega * lever
@@ -749,8 +886,21 @@ def _single_sensor_motion(scans_l, mounts_l, use, prior, *, max_std, **kw) -> Eg
     if masks and len(est2.inliers) == sizes[i]:
         masks[i] = est2.inliers
     quality = est2.quality if (est2.quality != "ok" or prior is not None) else "poor_geometry"
-    return EgoMotionEstimate(v, w, cov, masks, quality, int(sum(sizes)), est2.n_inliers, est2.residual_scale,
-                             est2.prior_conflict, est2.hypotheses, mounts_l, False, (m, vs, cs))
+    return EgoMotionEstimate(
+        v,
+        w,
+        cov,
+        masks,
+        quality,
+        int(sum(sizes)),
+        est2.n_inliers,
+        est2.residual_scale,
+        est2.prior_conflict,
+        est2.hypotheses,
+        mounts_l,
+        False,
+        (m, vs, cs),
+    )
 
 
 # ===========================================================================
@@ -836,9 +986,18 @@ class EgoVelocityTracker:
     scoring in Torr & Zisserman (2000).
     """
 
-    def __init__(self, mounts=None, *, accel_std: float = 3.0, yaw_accel_std: float = 1.0,
-                 gate_probability: float = 0.9999, partial_probability: float = 0.99, max_rejections: int = 5,
-                 initial_yaw_rate_std: float = 1.0, estimator: dict | None = None):
+    def __init__(
+        self,
+        mounts=None,
+        *,
+        accel_std: float = 3.0,
+        yaw_accel_std: float = 1.0,
+        gate_probability: float = 0.9999,
+        partial_probability: float = 0.99,
+        max_rejections: int = 5,
+        initial_yaw_rate_std: float = 1.0,
+        estimator: dict | None = None,
+    ):
         self.mounts = mounts
         self.accel_std, self.yaw_accel_std = float(accel_std), float(yaw_accel_std)
         self.gate_probability = gate_probability
@@ -892,14 +1051,19 @@ class EgoVelocityTracker:
 
     def _partial(self, detections, x, p):
         """Sequential scalar updates from single detections that agree with the prediction."""
-        scans = [detections] if self.mounts is None else (
-            [detections.get(k, []) for k in self.mounts] if isinstance(detections, dict) and
-            isinstance(self.mounts, dict) else list(detections))
+        scans = (
+            [detections]
+            if self.mounts is None
+            else (
+                [detections.get(k, []) for k in self.mounts]
+                if isinstance(detections, dict) and isinstance(self.mounts, dict)
+                else list(detections)
+            )
+        )
         thr = _chi2_ppf(self.partial_probability, 1)
         used = 0
         for dets, m in zip(scans, self._mounts_list):
-            az, el, vr, sv, sa = _arrays(dets, self.estimator.get("velocity_std"),
-                                         self.estimator.get("angle_std_deg"))
+            az, el, vr, sv, sa = _arrays(dets, self.estimator.get("velocity_std"), self.estimator.get("angle_std_deg"))
             for k in np.flatnonzero(np.isfinite(az) & np.isfinite(vr)):
                 azv = az[k] - m.yaw
                 u = line_of_sight(azv, el[k], 2)[0]
@@ -966,8 +1130,16 @@ class EgoVelocityTracker:
         if x_out is None:
             step = EgoTrackerStep(t, np.full(2, np.nan), float("nan"), np.full((n, n), np.nan), status, est, nis)
         else:
-            step = EgoTrackerStep(t, x_out[:2].copy(), float(x_out[2]) if n == 3 else float("nan"),
-                                  0.5 * (p_out + p_out.T), status, est, nis, used)
+            step = EgoTrackerStep(
+                t,
+                x_out[:2].copy(),
+                float(x_out[2]) if n == 3 else float("nan"),
+                0.5 * (p_out + p_out.T),
+                status,
+                est,
+                nis,
+                used,
+            )
         self.history.append(step)
         return step
 
@@ -980,15 +1152,19 @@ class EgoVelocityTracker:
 def _ego_vec_cov(v_ego, cov):
     """(velocity, covariance, residual scale) from any ego description."""
     if isinstance(v_ego, EgoVelocityEstimate):
-        return (np.asarray(v_ego.velocity, float), (np.asarray(v_ego.cov, float) if cov is None else cov),
-                v_ego.residual_scale)
+        return (
+            np.asarray(v_ego.velocity, float),
+            (np.asarray(v_ego.cov, float) if cov is None else cov),
+            v_ego.residual_scale,
+        )
     if isinstance(v_ego, EgoState):
         return v_ego.velocity_body, (v_ego.cov_body if cov is None else cov), 1.0
     return np.asarray(v_ego, float).reshape(-1), cov, 1.0
 
 
-def ego_compensated_doppler(detections, v_ego, cov=None, *, velocity_std: float | None = None,
-                            angle_std_deg: float | None = None) -> tuple[np.ndarray, np.ndarray]:
+def ego_compensated_doppler(
+    detections, v_ego, cov=None, *, velocity_std: float | None = None, angle_std_deg: float | None = None
+) -> tuple[np.ndarray, np.ndarray]:
     """Ground-relative (world-frame) radial velocity of each detection.
 
     ``v_r + v_ego . u``: the measured Doppler with the radar's own motion added
@@ -1042,8 +1218,16 @@ class StationaryTest:
         return ~self.stationary & np.isfinite(self.d2)
 
 
-def classify_stationary(detections, v_ego, cov=None, *, probability: float = 0.99, min_speed: float = 0.0,
-                        velocity_std: float | None = None, angle_std_deg: float | None = None) -> StationaryTest:
+def classify_stationary(
+    detections,
+    v_ego,
+    cov=None,
+    *,
+    probability: float = 0.99,
+    min_speed: float = 0.0,
+    velocity_std: float | None = None,
+    angle_std_deg: float | None = None,
+) -> StationaryTest:
     """Is each detection a stationary object? A per-detection hypothesis test.
 
     A stationary object should show ``-v_ego . u``. The difference between the
@@ -1059,8 +1243,7 @@ def classify_stationary(detections, v_ego, cov=None, *, probability: float = 0.9
     Note: only the line-of-sight part of an object's motion is visible; an object
     moving exactly across the line of sight passes this test as stationary.
     """
-    vg, std = ego_compensated_doppler(detections, v_ego, cov, velocity_std=velocity_std,
-                                      angle_std_deg=angle_std_deg)
+    vg, std = ego_compensated_doppler(detections, v_ego, cov, velocity_std=velocity_std, angle_std_deg=angle_std_deg)
     az, el, vr, _, _ = _arrays(detections, velocity_std, angle_std_deg)
     expected = vr - vg
     d2 = vg**2 / std**2
@@ -1083,8 +1266,14 @@ def rotation_world_from_body(yaw: float = 0.0, pitch: float = 0.0, roll: float =
     yaw about up (positive = counter-clockwise seen from above, i.e. turning
     left; yaw 0 = boresight pointing north, +y). Angles in radians.
     """
-    cy, sy, cp, sp, cr, sr = (math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch),
-                              math.cos(roll), math.sin(roll))
+    cy, sy, cp, sp, cr, sr = (
+        math.cos(yaw),
+        math.sin(yaw),
+        math.cos(pitch),
+        math.sin(pitch),
+        math.cos(roll),
+        math.sin(roll),
+    )
     rz = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1.0]])
     rx = np.array([[1.0, 0, 0], [0, cp, -sp], [0, sp, cp]])
     ry = np.array([[cr, 0, sr], [0, 1.0, 0], [-sr, 0, cr]])
@@ -1134,13 +1323,29 @@ class EgoState:
             self.rotation = np.asarray(self.rotation, float)
 
     @classmethod
-    def from_attitude(cls, velocity_body, yaw: float = 0.0, pitch: float = 0.0, roll: float = 0.0,
-                      position=None, cov=None, t: float = float("nan")) -> "EgoState":
+    def from_attitude(
+        cls,
+        velocity_body,
+        yaw: float = 0.0,
+        pitch: float = 0.0,
+        roll: float = 0.0,
+        position=None,
+        cov=None,
+        t: float = float("nan"),
+    ) -> "EgoState":
         return cls(velocity_body, rotation_world_from_body(yaw, pitch, roll), position, cov, t)
 
     @classmethod
-    def from_world(cls, velocity_world, yaw: float = 0.0, pitch: float = 0.0, roll: float = 0.0,
-                   position=None, cov_world=None, t: float = float("nan")) -> "EgoState":
+    def from_world(
+        cls,
+        velocity_world,
+        yaw: float = 0.0,
+        pitch: float = 0.0,
+        roll: float = 0.0,
+        position=None,
+        cov_world=None,
+        t: float = float("nan"),
+    ) -> "EgoState":
         """Build from a world-frame velocity (what a GNSS/INS gives)."""
         r = rotation_world_from_body(yaw, pitch, roll)
         cb = None if cov_world is None else r.T @ _pad3cov(cov_world) @ r
@@ -1289,16 +1494,25 @@ class WorldTrackScorer:
             ze = world_measurement_model(np.asarray(tr.state, float), ego_truth)[0]
             u = np.array([tp.x, tp.y]) - (np.zeros(2) if ego_truth.position is None else ego_truth.position[:2])
             u = u / max(np.linalg.norm(u), 1e-9)
-            pr.update(range_error=ze[0] - zt[0], radial_velocity_error=ze[2] - zt[2],
-                      ground_velocity_error=float(math.hypot(tr.state[2] - tp.vx, tr.state[3] - tp.vy)),
-                      ground_radial_velocity_error=float(u @ (tr.state[2:4] - np.array([tp.vx, tp.vy]))),
-                      ground_speed_error=float(math.hypot(*tr.state[2:4]) - math.hypot(tp.vx, tp.vy)))
+            pr.update(
+                range_error=ze[0] - zt[0],
+                radial_velocity_error=ze[2] - zt[2],
+                ground_velocity_error=float(math.hypot(tr.state[2] - tp.vx, tr.state[3] - tp.vy)),
+                ground_radial_velocity_error=float(u @ (tr.state[2:4] - np.array([tp.vx, tp.vy]))),
+                ground_speed_error=float(math.hypot(*tr.state[2:4]) - math.hypot(tp.vx, tp.vy)),
+            )
         self.records.append(rec)
         return rec
 
     def summary(self) -> dict:
-        keys = ("position_error", "range_error", "radial_velocity_error", "ground_velocity_error",
-                "ground_radial_velocity_error", "ground_speed_error")
+        keys = (
+            "position_error",
+            "range_error",
+            "radial_velocity_error",
+            "ground_velocity_error",
+            "ground_radial_velocity_error",
+            "ground_speed_error",
+        )
 
         def rms(lst, k):
             a = np.array([p[k] for p in lst if math.isfinite(p[k])], float)
@@ -1310,17 +1524,23 @@ class WorldTrackScorer:
         for lab in labels:
             lst = [p for p in pairs if p["truth"] == lab]
             n_frames = sum(lab in r["truth"] for r in self.records)
-            out["per_truth"][lab] = {"n": len(lst), "coverage": len(lst) / max(n_frames, 1),
-                                     **{k.replace("_error", "_rmse"): rms(lst, k) for k in keys}}
+            out["per_truth"][lab] = {
+                "n": len(lst),
+                "coverage": len(lst) / max(n_frames, 1),
+                **{k.replace("_error", "_rmse"): rms(lst, k) for k in keys},
+            }
         base = self._sc.summary()
-        out.update(id_switches=base["id_switches"], n_false_tracks=base["n_false_tracks"],
-                   track_purity=base["track_purity"])
+        out.update(
+            id_switches=base["id_switches"], n_false_tracks=base["n_false_tracks"], track_purity=base["track_purity"]
+        )
         return out
 
     def report(self) -> str:
         s = self.summary()
         lines = [f"{'truth':<12}{'cover':>6}{'range':>9}{'v_r rel':>10}{'v ground':>10}{'v_r ground':>11}"]
         for lab, d in s["per_truth"].items():
-            lines.append(f"{lab:<12}{d['coverage']:>6.2f}{d['range_rmse']:>8.3f}m{d['radial_velocity_rmse']:>8.3f}"
-                         f"m/s{d['ground_velocity_rmse']:>7.3f}m/s{d['ground_radial_velocity_rmse']:>7.3f}m/s")
+            lines.append(
+                f"{lab:<12}{d['coverage']:>6.2f}{d['range_rmse']:>8.3f}m{d['radial_velocity_rmse']:>8.3f}"
+                f"m/s{d['ground_velocity_rmse']:>7.3f}m/s{d['ground_radial_velocity_rmse']:>7.3f}m/s"
+            )
         return "\n".join(lines)

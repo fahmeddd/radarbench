@@ -43,8 +43,14 @@ CONFIG_PORT = 4096
 HEADER_BYTES = 10
 
 CMD = {
-    "reset_fpga": 0x01, "reset_ar_device": 0x02, "config_fpga": 0x03, "config_eeprom": 0x04,
-    "record_start": 0x05, "record_stop": 0x06, "system_connect": 0x09, "config_packet_data": 0x0B,
+    "reset_fpga": 0x01,
+    "reset_ar_device": 0x02,
+    "config_fpga": 0x03,
+    "config_eeprom": 0x04,
+    "record_start": 0x05,
+    "record_stop": 0x06,
+    "system_connect": 0x09,
+    "config_packet_data": 0x0B,
     "read_fpga_version": 0x0E,
 }
 
@@ -88,7 +94,7 @@ class FrameAssembler:
             take = min(len(view), self.frame_bytes - start)
             if k > self._emitted:
                 buf = self._frames.setdefault(k, [bytearray(self.frame_bytes), 0])
-                buf[0][start: start + take] = view[:take]
+                buf[0][start : start + take] = view[:take]
                 buf[1] += take
             view, pos = view[take:], pos + take
         newest = (offset + len(payload) - 1) // self.frame_bytes
@@ -115,9 +121,18 @@ class DCA1000Stream:
                 result = pipeline.process(cube)
     """
 
-    def __init__(self, n_samples: int, n_chirps: int, n_rx: int = 4, n_tx: int = 1, layout: str = "virtual",
-                 host_ip: str = "192.168.33.30", fpga_ip: str = "192.168.33.180",
-                 data_port: int = DATA_PORT, config_port: int = CONFIG_PORT):
+    def __init__(
+        self,
+        n_samples: int,
+        n_chirps: int,
+        n_rx: int = 4,
+        n_tx: int = 1,
+        layout: str = "virtual",
+        host_ip: str = "192.168.33.30",
+        fpga_ip: str = "192.168.33.180",
+        data_port: int = DATA_PORT,
+        config_port: int = CONFIG_PORT,
+    ):
         self.shape_args = (n_samples, n_chirps, n_rx, n_tx, layout)
         self.frame_bytes = n_samples * n_chirps * n_rx * n_tx * 2 * 2
         self.fpga = (fpga_ip, config_port)
@@ -143,8 +158,7 @@ class DCA1000Stream:
         except TimeoutError:
             return None
 
-    def frames(self, timeout: float = 1.0, max_frames: int | None = None
-               ) -> Iterator[tuple[int, np.ndarray, int]]:
+    def frames(self, timeout: float = 1.0, max_frames: int | None = None) -> Iterator[tuple[int, np.ndarray, int]]:
         """Yield ``(frame_index, cube, lost_bytes)`` until a timeout or ``max_frames``."""
         self.data_sock.settimeout(timeout)
         n = 0
@@ -186,7 +200,7 @@ def simulate_dca1000(frames_int16: list, dest: tuple, packet_bytes: int = 1456, 
     sent, seq = 0, 1
     for off in range(0, len(stream), packet_bytes):
         if seq not in drop:
-            s.sendto(make_packet(seq, off, stream[off: off + packet_bytes]), dest)
+            s.sendto(make_packet(seq, off, stream[off : off + packet_bytes]), dest)
             sent += 1
         seq += 1
     s.close()

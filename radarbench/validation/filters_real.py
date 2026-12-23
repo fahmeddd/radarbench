@@ -18,6 +18,7 @@ velocity, so association is taken out of the question:
   2-D velocity error against the camera's velocity (slope of the labelled positions over +-7 frames),
   each a median with a 95 % cluster-bootstrap interval over objects, and a chance level.
 """
+
 from __future__ import annotations
 
 import math
@@ -34,19 +35,46 @@ from .angle_real import cluster_ci
 from .filters_ports import ct_F, ct_fx, cv_F, model_Q, radar_hx, radar_residual
 
 DT = 1.0 / gao.FPS
-MIN_SEGMENT = 30   # label frames (1 s)
-SETTLE = 9         # frames skipped at the start of a segment (scoring from the 10th frame)
+MIN_SEGMENT = 30  # label frames (1 s)
+SETTLE = 9  # frames skipped at the start of a segment (scoring from the 10th frame)
 GATE_R, GATE_A = 1.0, 8.0
-SETTINGS = {"sigma_a": 2.0, "range_std": 0.1, "angle_std_deg": 1.0, "velocity_std": 0.1, "turn_rate_std": 0.2,
-            "cross_velocity_std": 15.0, "p_stay": 0.95}
+SETTINGS = {
+    "sigma_a": 2.0,
+    "range_std": 0.1,
+    "angle_std_deg": 1.0,
+    "velocity_std": 0.1,
+    "turn_rate_std": 0.2,
+    "cross_velocity_std": 15.0,
+    "p_stay": 0.95,
+}
 UKF_POINTS = (1.0, 2.0, 0.0)  # alpha, beta, kappa
 
-DEVELOPMENT = ("2019_04_09_bms1000", "2019_04_09_cms1000", "2019_04_09_pms1000", "2019_04_09_pms2000",
-               "2019_05_09_mlms003", "2019_05_29_pbms007")
-HELD_OUT = ("2019_05_09_bm1s007", "2019_04_30_mlms001", "2019_05_09_pbms004", "2019_04_30_mlms000",
-            "2019_04_30_pcms001", "2019_05_29_cm1s014", "2019_04_30_cm1s000")
-FINAL_EXAM = ("2019_04_09_pms3000", "2019_05_29_mlms006", "2019_05_09_pcms002", "2019_04_30_pbms002",
-              "2019_05_29_bcms000", "2019_05_29_pcms005", "2019_05_09_cm1s003")
+DEVELOPMENT = (
+    "2019_04_09_bms1000",
+    "2019_04_09_cms1000",
+    "2019_04_09_pms1000",
+    "2019_04_09_pms2000",
+    "2019_05_09_mlms003",
+    "2019_05_29_pbms007",
+)
+HELD_OUT = (
+    "2019_05_09_bm1s007",
+    "2019_04_30_mlms001",
+    "2019_05_09_pbms004",
+    "2019_04_30_mlms000",
+    "2019_04_30_pcms001",
+    "2019_05_29_cm1s014",
+    "2019_04_30_cm1s000",
+)
+FINAL_EXAM = (
+    "2019_04_09_pms3000",
+    "2019_05_29_mlms006",
+    "2019_05_09_pcms002",
+    "2019_04_30_pbms002",
+    "2019_05_29_bcms000",
+    "2019_05_29_pcms005",
+    "2019_05_09_cm1s003",
+)
 DEFAULT = "radarbench_ekf"
 CANDIDATES = ("filterpy_ekf", "filterpy_ukf", "filterpy_imm")
 REPORTED = ("radarbench_ekf_plain", "radarbench_imm", "radarbench_adaptive")
@@ -56,6 +84,7 @@ FILTERS = (DEFAULT, *CANDIDATES, *REPORTED)
 def find_sequence(name: str, root=None) -> Path | None:
     """The folder of recording ``name`` under ``RADARBENCH_DATA_DIR`` (gao_rawadc, gao_exam, gao_exam2, gao_exam3)."""
     import os
+
     root = Path(root or os.environ.get("RADARBENCH_DATA_DIR", ""))
     for sub in ("gao_rawadc", "gao_exam", "gao_exam2", "gao_exam3"):
         p = root / sub / "Automotive" / name
@@ -65,6 +94,7 @@ def find_sequence(name: str, root=None) -> Path | None:
 
 
 # ---------------------------------------------------------------------------------------- truth, segments
+
 
 def _slope(track: dict, k: int, idx: int, half: int = gao.RANGE_RATE_HALF_WINDOW) -> float:
     f = [kk for kk in range(k - half, k + half + 1) if kk in track]
@@ -102,8 +132,15 @@ def segments(labels: dict) -> list[dict]:
             truth = {}
             for k in run:
                 x, y, r = pos[uid][k]
-                truth[k] = (x, y, r, math.degrees(math.atan2(x, y)), _slope(pos[uid], k, 2), _slope(pos[uid], k, 0),
-                            _slope(pos[uid], k, 1))
+                truth[k] = (
+                    x,
+                    y,
+                    r,
+                    math.degrees(math.atan2(x, y)),
+                    _slope(pos[uid], k, 2),
+                    _slope(pos[uid], k, 0),
+                    _slope(pos[uid], k, 1),
+                )
             out.append({"uid": uid, "frames": run, "truth": truth})
     return out
 
@@ -114,6 +151,7 @@ def measurements(seg: dict, dets: dict, fixed_noise: bool = False) -> list:
     ``fixed_noise`` (comparison B of the bar's amendment 1): the detection's own ``range_std`` and
     ``velocity_std`` are dropped, so every filter uses the fixed TI values of :data:`SETTINGS`."""
     from dataclasses import replace
+
     off = gao.CONVENTIONS["frame_offset"]
     out = []
     for k in seg["frames"]:
@@ -139,9 +177,17 @@ SECTION12_TRACKER = {"iteration_guard": False}
 def _tracker(motion="cv", **kw):
     s = SETTINGS
     kw = {**SECTION12_TRACKER, **kw}
-    return trk.Tracker(sigma_a=s["sigma_a"], range_std=s["range_std"], angle_std_deg=s["angle_std_deg"],
-                       velocity_std=s["velocity_std"], turn_rate_std=s["turn_rate_std"],
-                       cross_velocity_std=s["cross_velocity_std"], motion=motion, confirm_hits=1, **kw)
+    return trk.Tracker(
+        sigma_a=s["sigma_a"],
+        range_std=s["range_std"],
+        angle_std_deg=s["angle_std_deg"],
+        velocity_std=s["velocity_std"],
+        turn_rate_std=s["turn_rate_std"],
+        cross_velocity_std=s["cross_velocity_std"],
+        motion=motion,
+        confirm_hits=1,
+        **kw,
+    )
 
 
 _COMPS = ("r", "a", "v")
@@ -183,6 +229,7 @@ class _Port:
 
     def _ekf(self, n, turn=False):
         from .filters_ports import _ekf
+
         if turn:
             return _ekf(self.lib, n, 3, fx=lambda x: ct_fx(x, DT), FJ=lambda x: ct_F(x, DT))
         f = _ekf(self.lib, n, 3)
@@ -197,8 +244,9 @@ class _Port:
             self.f.Q = self.q_cv[:4, :4]
         elif self.kind == "ukf":
             pts = self.lib.MerweScaledSigmaPoints(4, *UKF_POINTS)
-            self.f = self.lib.UnscentedKalmanFilter(4, 3, DT, hx=radar_hx, fx=lambda x, dt: cv_F(dt) @ x, points=pts,
-                                                    residual_z=radar_residual)
+            self.f = self.lib.UnscentedKalmanFilter(
+                4, 3, DT, hx=radar_hx, fx=lambda x, dt: cv_F(dt) @ x, points=pts, residual_z=radar_residual
+            )
             self.f.Q = self.q_cv[:4, :4]
         if self.kind in ("ekf", "ukf"):
             self.f.x, self.f.P = x5[:4].copy(), p5[:4, :4].copy()
@@ -217,7 +265,7 @@ class _Port:
         if det is not None:
             R = self.t._r(det, _COMPS)
             for f in getattr(self, "filters", (self.f,)):
-                f.R = R   # FilterPy's IMMEstimator.update takes no R, so set it on every filter
+                f.R = R  # FilterPy's IMMEstimator.update takes no R, so set it on every filter
             self.f.update(_z(det))
             if self.kind != "imm":
                 nis = float(self.f.y @ np.linalg.solve(self.f.S, self.f.y))
@@ -225,12 +273,16 @@ class _Port:
 
 
 def make_filter(name: str, lib=port):
-    return {"radarbench_ekf": lambda: _Ours("cv"),
-            "radarbench_ekf_plain": lambda: _Ours("cv", second_order=False, iterations=1),
-            "radarbench_ekf_guarded": lambda: _Ours("cv", iteration_guard=True),
-            "radarbench_imm": lambda: _Ours("imm"), "radarbench_adaptive": lambda: _Ours("adaptive"),
-            "filterpy_ekf": lambda: _Port("ekf", lib), "filterpy_ukf": lambda: _Port("ukf", lib),
-            "filterpy_imm": lambda: _Port("imm", lib)}[name]()
+    return {
+        "radarbench_ekf": lambda: _Ours("cv"),
+        "radarbench_ekf_plain": lambda: _Ours("cv", second_order=False, iterations=1),
+        "radarbench_ekf_guarded": lambda: _Ours("cv", iteration_guard=True),
+        "radarbench_imm": lambda: _Ours("imm"),
+        "radarbench_adaptive": lambda: _Ours("adaptive"),
+        "filterpy_ekf": lambda: _Port("ekf", lib),
+        "filterpy_ukf": lambda: _Port("ukf", lib),
+        "filterpy_imm": lambda: _Port("imm", lib),
+    }[name]()
 
 
 def run_segment(meas: list, name: str, lib=port) -> list:
@@ -281,6 +333,7 @@ def alpha_beta_rows(meas: list) -> list:
 
 # ---------------------------------------------------------------------------------------- collect, score
 
+
 def collect(seq_names, dets_for, names=FILTERS, extra=True, fixed_noise: bool = False) -> list[dict]:
     """Every scored sample of every segment of the recordings ``seq_names``: one dict per (filter,
     frame) with the estimate and the truth. ``dets_for(name)`` returns ``{radar frame: detections}``."""
@@ -303,8 +356,18 @@ def collect(seq_names, dets_for, names=FILTERS, extra=True, fixed_noise: bool = 
                     continue
                 x, y, r, az, rr, vx, vy = seg["truth"][k]
                 for n, rows in runs.items():
-                    out.append({"filter": n, "seq": seq, "obj": f"{seq}/{seg['uid']}", "seg": si, "frame": k,
-                                "est": rows[i], "truth": (x, y, rr, vx, vy), "has_det": meas[i] is not None})
+                    out.append(
+                        {
+                            "filter": n,
+                            "seq": seq,
+                            "obj": f"{seq}/{seg['uid']}",
+                            "seg": si,
+                            "frame": k,
+                            "est": rows[i],
+                            "truth": (x, y, rr, vx, vy),
+                            "has_det": meas[i] is not None,
+                        }
+                    )
     return out
 
 
@@ -356,9 +419,13 @@ def score(samples: list[dict], seed: int = 0) -> dict:
                 continue
             ci = cluster_ci(v[ok], objs[ok], seed=seed)
             c = np.array([r[j] for r in chance], float)
-            res[key] = {"median": float(np.median(v[ok])), "ci": ci, "n": int(ok.sum()),
-                        "objects": int(len(set(objs[ok]))),
-                        "chance": float(np.median(c[np.isfinite(c)])) if np.isfinite(c).any() else None}
+            res[key] = {
+                "median": float(np.median(v[ok])),
+                "ci": ci,
+                "n": int(ok.sum()),
+                "objects": int(len(set(objs[ok]))),
+                "chance": float(np.median(c[np.isfinite(c)])) if np.isfinite(c).any() else None,
+            }
         nis = np.array([s["est"][5] for s in ss], float)
         res["nis_median"] = float(np.median(nis[np.isfinite(nis)])) if np.isfinite(nis).any() else None
         res["nis_mean"] = float(np.mean(nis[np.isfinite(nis)])) if np.isfinite(nis).any() else None
@@ -378,8 +445,11 @@ def decide(scores: dict, default: str = DEFAULT, candidates=CANDIDATES) -> dict:
         s = scores[c]
         no_worse = all(s[m]["median"] <= d[m]["median"] for m in METRICS)
         strictly = [m for m in METRICS if s[m]["median"] < d[m]["median"] and s[m]["ci"][1] < d[m]["ci"][0]]
-        verdicts[c] = {"no_worse_everywhere": no_worse, "strictly_better_on": strictly,
-                       "qualifies": bool(no_worse and strictly)}
+        verdicts[c] = {
+            "no_worse_everywhere": no_worse,
+            "strictly_better_on": strictly,
+            "qualifies": bool(no_worse and strictly),
+        }
     q = [c for c, v in verdicts.items() if v["qualifies"]]
     winner = min(q, key=lambda c: scores[c]["radial_velocity_error"]["median"]) if q else None
     return {"verdicts": verdicts, "new_default": winner, "default_stays": winner is None}
@@ -392,16 +462,24 @@ def decide_both(scores_a: dict, scores_b: dict) -> dict:
     a, b = decide(scores_a), decide(scores_b)
     both = [c for c in CANDIDATES if a["verdicts"][c]["qualifies"] and b["verdicts"][c]["qualifies"]]
     winner = min(both, key=lambda c: scores_b[c]["radial_velocity_error"]["median"]) if both else None
-    return {"A": a, "B": b, "qualify_in_both": both, "new_default": winner, "default_stays": winner is None,
-            "A_and_B_disagree": (a["new_default"] is None) != (b["new_default"] is None)}
+    return {
+        "A": a,
+        "B": b,
+        "qualify_in_both": both,
+        "new_default": winner,
+        "default_stays": winner is None,
+        "A_and_B_disagree": (a["new_default"] is None) != (b["new_default"] is None),
+    }
 
 
 # ---------------------------------------------------------------------------------------- port vs FilterPy on real data
+
 
 def real_lockstep(seq_names, dets_for, kinds=("ekf", "ukf", "imm"), fixed_noise: bool = False) -> dict:
     """The port against live FilterPy on the real measurement sequences: every step's state and
     covariance (bar section 1 tolerances). Returns counts and the worst differences."""
     from .filters_ports import TOL, difference, filterpy_lib
+
     lib = filterpy_lib()
     worst = {k: {"state": 0.0, "cov": 0.0} for k in kinds}
     steps = 0
@@ -419,7 +497,7 @@ def real_lockstep(seq_names, dets_for, kinds=("ekf", "ukf", "imm"), fixed_noise:
                 a.start(meas[i0])
                 b.start(meas[i0])
                 xa, xb, pa, pb = [], [], [], []
-                for det in meas[i0 + 1:]:
+                for det in meas[i0 + 1 :]:
                     a.step(det)
                     b.step(det)
                     xa.append(np.array(a.f.x, float))
@@ -435,13 +513,16 @@ def real_lockstep(seq_names, dets_for, kinds=("ekf", "ukf", "imm"), fixed_noise:
     return {"steps": steps, "worst": worst, "mismatches": mism}
 
 
-def self_sensitivity(seq_names, dets_for, kinds=("ekf", "ukf", "imm"), fixed_noise: bool = False, seed: int = 0) -> dict:
+def self_sensitivity(
+    seq_names, dets_for, kinds=("ekf", "ukf", "imm"), fixed_noise: bool = False, seed: int = 0
+) -> dict:
     """FilterPy against itself with every measured range and Doppler changed by about one ulp: how far
     the filters' own rounding sensitivity reaches on these inputs. Where :func:`real_lockstep` finds the
     port further from FilterPy than the bar, this is the yardstick that explains it (or does not)."""
     from dataclasses import replace
 
     from .filters_ports import difference, filterpy_lib
+
     lib = filterpy_lib()
     rng = np.random.default_rng(seed)
     eps = np.finfo(float).eps
@@ -452,16 +533,23 @@ def self_sensitivity(seq_names, dets_for, kinds=("ekf", "ukf", "imm"), fixed_noi
             meas = measurements(seg, dets, fixed_noise)
             if all(m is None for m in meas):
                 continue
-            pert = [None if m is None else replace(m, range=m.range * (1 + eps * rng.standard_normal()),
-                                                   velocity=m.velocity * (1 + eps * rng.standard_normal()))
-                    for m in meas]
+            pert = [
+                None
+                if m is None
+                else replace(
+                    m,
+                    range=m.range * (1 + eps * rng.standard_normal()),
+                    velocity=m.velocity * (1 + eps * rng.standard_normal()),
+                )
+                for m in meas
+            ]
             i0 = next(i for i, m in enumerate(meas) if m is not None)
             for kind in kinds:
                 a, b = _Port(kind, lib), _Port(kind, lib)
                 a.start(meas[i0])
                 b.start(meas[i0])
                 xa, xb, pa, pb = [], [], [], []
-                for m, p in zip(meas[i0 + 1:], pert[i0 + 1:]):
+                for m, p in zip(meas[i0 + 1 :], pert[i0 + 1 :]):
                     a.step(m)
                     b.step(p)
                     xa.append(np.array(a.f.x, float))
@@ -478,12 +566,14 @@ def pipeline_detections(seq: str, settings=None) -> dict:
     single-object segments need (saved and reused with ``RADARBENCH_CACHE_DIR``). ``settings``: a
     ``PipelineSettings``; default: section 12's (:data:`SECTION12_PIPELINE`, the per-peak error bars)."""
     import radarbench as rb
+
     if settings is None:
         settings = rb.PipelineSettings(**SECTION12_PIPELINE)
     path = find_sequence(seq)
     segs = segments(gao.read_labels(path))
     off = gao.CONVENTIONS["frame_offset"]
     need = {k + off for s in segs for k in s["frames"]}
-    files = [f for f in sorted(Path(path, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))
-             if int(f.stem) in need]
+    files = [
+        f for f in sorted(Path(path, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem)) if int(f.stem) in need
+    ]
     return dict(gao._pipeline_detections(files, settings))

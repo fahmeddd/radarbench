@@ -136,8 +136,9 @@ def read_wav(path) -> tuple[int, np.ndarray]:
                 v = b[:, 0] | (b[:, 1] << 8) | (b[:, 2] << 16)
                 x = np.where(v >= 1 << 23, v - (1 << 24), v).astype(np.float64) / (1 << 23)
             else:
-                x = np.frombuffer(data[: len(data) // width * width], f"<i{width}").astype(np.float64) \
-                    / 2.0 ** (bits - 1)
+                x = np.frombuffer(data[: len(data) // width * width], f"<i{width}").astype(np.float64) / 2.0 ** (
+                    bits - 1
+                )
             return fs, x[: len(x) // nch * nch].reshape(-1, nch)
     if tag == 3:
         if bits not in (32, 64):
@@ -163,8 +164,14 @@ def write_float_wav(path, fs: int, channels) -> None:
         f.write(b"fmt " + struct.pack("<I", len(fmt)) + fmt + b"data" + struct.pack("<I", len(pcm)) + pcm)
 
 
-def to_signal(data: np.ndarray, iq: bool | None = None, iq_channels=(0, 1), channel: int = 0,
-              doppler_sign: int = 1, remove_dc: bool = True) -> np.ndarray:
+def to_signal(
+    data: np.ndarray,
+    iq: bool | None = None,
+    iq_channels=(0, 1),
+    channel: int = 0,
+    doppler_sign: int = 1,
+    remove_dc: bool = True,
+) -> np.ndarray:
     """``(n, n_channels)`` audio -> 1-D signal: complex ``I + jQ`` (I/Q) or real (one channel).
 
     ``iq=None`` means I/Q exactly when the file has two channels.
@@ -193,8 +200,15 @@ def cw_waveform(fc: float, sample_rate: float, block: int, iq: bool) -> CWDopple
     return CWDoppler(fc=fc, sample_rate=sample_rate, n_samples=int(block), n_rx=1, complex_adc=bool(iq))
 
 
-def speed_detections(block_sig: np.ndarray, fs: float, fc: float, min_speed: float = 0.2,
-                     max_targets: int = 1, snr_db_min: float = 12.0, window: str = "hann") -> list[Detection]:
+def speed_detections(
+    block_sig: np.ndarray,
+    fs: float,
+    fc: float,
+    min_speed: float = 0.2,
+    max_targets: int = 1,
+    snr_db_min: float = 12.0,
+    window: str = "hann",
+) -> list[Detection]:
     """Strongest Doppler peaks of one block as Detections (velocity + = receding).
 
     Real input: speed only (velocity >= 0). Complex input (radarbench convention):
@@ -224,9 +238,17 @@ def speed_detections(block_sig: np.ndarray, fs: float, fc: float, min_speed: flo
     out = []
     for i in cand:
         off = parabolic_offset(p_db[i - 1], p_db[i], p_db[i + 1])
-        out.append(Detection(range=math.nan, velocity=float(vel[i] + off * dv), angle_deg=0.0,
-                             snr_db=float(10 * math.log10(spec[i] / floor)), power=float(spec[i]),
-                             range_bin=0, doppler_bin=int(i)))
+        out.append(
+            Detection(
+                range=math.nan,
+                velocity=float(vel[i] + off * dv),
+                angle_deg=0.0,
+                snr_db=float(10 * math.log10(spec[i] / floor)),
+                power=float(spec[i]),
+                range_bin=0,
+                doppler_bin=int(i),
+            )
+        )
     return out
 
 
@@ -235,8 +257,11 @@ def _load(path, module, fc, iq, iq_channels, channel, doppler_sign, remove_dc):
     if len(data) == 0:
         raise ValueError(f"{path}: the WAV file holds no samples")
     z = to_signal(data, iq, iq_channels, channel, doppler_sign, remove_dc)
-    conv = ("stereo WAV: z = ch%d + j ch%d (I + jQ); receding -> negative f_D" % tuple(iq_channels)
-            if np.iscomplexobj(z) else f"mono/real WAV channel {channel}: speed only, no direction")
+    conv = (
+        "stereo WAV: z = ch%d + j ch%d (I + jQ); receding -> negative f_D" % tuple(iq_channels)
+        if np.iscomplexobj(z)
+        else f"mono/real WAV channel {channel}: speed only, no direction"
+    )
     return fs, z, carrier(module, fc), conv
 
 
@@ -245,8 +270,10 @@ def _check_block(block, fs, n) -> int:
     if block < 2:
         raise ValueError("block must be at least 2 samples")
     if block > n:
-        raise ValueError(f"recording ({n} samples, {n / fs:.3f} s) is shorter than one block ({block} samples); "
-                         "pass a smaller block=")
+        raise ValueError(
+            f"recording ({n} samples, {n / fs:.3f} s) is shorter than one block ({block} samples); "
+            "pass a smaller block="
+        )
     return block
 
 
@@ -271,20 +298,40 @@ class CWAudio(Adapter):
     description = "CW Doppler module (HB100, CDM324, I/Q modules) via sound card WAV: raw CW frames"
     kind = "raw"
     file_patterns = ("*.wav",)
-    vendor_docs = ("https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6360/HB100.pdf",
-                   "https://hackaday.com/2017/03/31/the-right-circuit-turns-doppler-module-into-a-sensor")
+    vendor_docs = (
+        "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6360/HB100.pdf",
+        "https://hackaday.com/2017/03/31/the-right-circuit-turns-doppler-module-into-a-sensor",
+    )
     hardware_verified = False
 
-    def open(self, path, module: str = "hb100", fc: float | None = None, block: int | None = None,
-             iq: bool | None = None, iq_channels=(0, 1), channel: int = 0, doppler_sign: int = 1,
-             remove_dc: bool = True, **_):
+    def open(
+        self,
+        path,
+        module: str = "hb100",
+        fc: float | None = None,
+        block: int | None = None,
+        iq: bool | None = None,
+        iq_channels=(0, 1),
+        channel: int = 0,
+        doppler_sign: int = 1,
+        remove_dc: bool = True,
+        **_,
+    ):
         fs, z, fc, conv = _load(path, module, fc, iq, iq_channels, channel, doppler_sign, remove_dc)
         block = _check_block(block, fs, len(z))
         wf = cw_waveform(fc, fs, block, np.iscomplexobj(z))
         for k, i in enumerate(range(0, len(z) - block + 1, block)):
-            yield Frame(t=(i + block / 2) / fs, raw=z[i:i + block].reshape(1, block, 1), waveform=wf,
-                        meta={"frame_number": k, "device_convention": conv, "signed": bool(np.iscomplexobj(z)),
-                              "doppler_sign": doppler_sign})
+            yield Frame(
+                t=(i + block / 2) / fs,
+                raw=z[i : i + block].reshape(1, block, 1),
+                waveform=wf,
+                meta={
+                    "frame_number": k,
+                    "device_convention": conv,
+                    "signed": bool(np.iscomplexobj(z)),
+                    "doppler_sign": doppler_sign,
+                },
+            )
 
 
 @register_device
@@ -302,17 +349,32 @@ class CWAudioSpeed(Adapter):
     vendor_docs = CWAudio.vendor_docs
     hardware_verified = False
 
-    def open(self, path, module: str = "hb100", fc: float | None = None, block: int | None = None,
-             iq: bool | None = None, iq_channels=(0, 1), channel: int = 0, doppler_sign: int = 1,
-             remove_dc: bool = True, min_speed: float = 0.2, max_targets: int = 1, snr_db_min: float = 12.0,
-             overlap: float = 0.0, **_):
+    def open(
+        self,
+        path,
+        module: str = "hb100",
+        fc: float | None = None,
+        block: int | None = None,
+        iq: bool | None = None,
+        iq_channels=(0, 1),
+        channel: int = 0,
+        doppler_sign: int = 1,
+        remove_dc: bool = True,
+        min_speed: float = 0.2,
+        max_targets: int = 1,
+        snr_db_min: float = 12.0,
+        overlap: float = 0.0,
+        **_,
+    ):
         fs, z, fc, conv = _load(path, module, fc, iq, iq_channels, channel, doppler_sign, remove_dc)
         block = _check_block(block, fs, len(z))
         hop = max(1, int(round(block * (1 - overlap))))
         signed = bool(np.iscomplexobj(z))
         for k, i in enumerate(range(0, len(z) - block + 1, hop)):
-            seg = z[i:i + block]
+            seg = z[i : i + block]
             dets = speed_detections(seg - seg.mean(), fs, fc, min_speed, max_targets, snr_db_min)
-            yield Frame(t=(i + block / 2) / fs, detections=dets,
-                        meta={"frame_number": k, "device_convention": conv, "signed": signed,
-                              "doppler_sign": doppler_sign})
+            yield Frame(
+                t=(i + block / 2) / fs,
+                detections=dets,
+                meta={"frame_number": k, "device_convention": conv, "signed": signed, "doppler_sign": doppler_sign},
+            )

@@ -27,6 +27,7 @@ Conventions undone before comparing (none is an error):
 * OpenRadar's x has the sign of the raw phase step from one antenna to the next, RadarBench's azimuth
   follows the antenna positions in the waveform (:func:`x_sign`).
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -51,34 +52,77 @@ OPENRADAR_COMMIT = "65bcd6287af31685acf8b0c32f4505e0f6faab94"
 _SHA256 = {
     "cfar.py": "7acb6173611271ab2da951e02a91fb4b220936afa6588c22cd93f8425c55d615",
     "compensation.py": "8a238014e01c97a0d865496aa2cda751bfcd0bd41b00e690bb2356d41c5be4b2",
-    "angle_estimation.py": "9cd3c77f1b2bd4d629b27ed6c0941c73d9d1bcd7c0414b7f537b9d431b6113d4"}
+    "angle_estimation.py": "9cd3c77f1b2bd4d629b27ed6c0941c73d9d1bcd7c0414b7f537b9d431b6113d4",
+}
 
 #: The passages of OpenRadar that are changed: (file, first line, last line, replacement, kind, why). ``kind`` is "runs"
 #: (it raises an error as published) or "wrong" (it runs but contradicts theory). The old NumPy names
 #: ``np.complex_`` and ``np.complex`` are also replaced by ``complex`` everywhere (removed from NumPy).
 PATCHES = (
-    ("cfar.py", 14, 14, "from scipy.ndimage import convolve1d\nfrom .utils import MAX_OBJ_OUT", "runs",
-     "MAX_OBJ_OUT is used but never imported"),
-    ("cfar.py", 467, 467, "    obj_out = np.zeros((MAX_OBJ_OUT, 3))", "runs",
-     "peak_grouping makes a result array with zero rows and then writes row 0"),
-    ("compensation.py", 84, 84, "            doppler_compensation_indices = np.mod(doppler_indices, num_doppler_bins)",
-     "wrong", "the bit mask is a remainder only for power-of-two sizes; the recordings have 255 loops"),
-    ("compensation.py", 86, 86, "            doppler_compensation_indices = doppler_compensation_indices // num_tx_antennas",
-     "wrong", "with 3 transmitters the phase step is 1/3 of the Doppler step, not 1/2"),
-    ("compensation.py", 103, 107,
-     "    n_rx = num_antennas // num_tx_antennas\n"
-     "    for t in range(1, num_tx_antennas):\n"
-     "        input_data[:, t * n_rx:(t + 1) * n_rx] *= (exp_doppler_compensation ** t)[:, :, None]",
-     "wrong", "a float slice index (raises); the product computes j c conj(v) instead of c v; every object is "
-     "overwritten with the last one; transmitters 2 and 3 get the same phase"),
-    ("angle_estimation.py", 873, 873, "    elevation_fft = np.fft.fft(elevation_ant_padded, axis=0)", "wrong",
-     "the padded array is prepared but the 4-point FFT of the unpadded one is used"),
-    ("angle_estimation.py", 874, 874, "    elevation_max = np.argmax(np.abs(azimuth_fft), axis=0)", "wrong",
-     "the phase between the two rows is only the height's at the azimuth peak's own bin"),
+    (
+        "cfar.py",
+        14,
+        14,
+        "from scipy.ndimage import convolve1d\nfrom .utils import MAX_OBJ_OUT",
+        "runs",
+        "MAX_OBJ_OUT is used but never imported",
+    ),
+    (
+        "cfar.py",
+        467,
+        467,
+        "    obj_out = np.zeros((MAX_OBJ_OUT, 3))",
+        "runs",
+        "peak_grouping makes a result array with zero rows and then writes row 0",
+    ),
+    (
+        "compensation.py",
+        84,
+        84,
+        "            doppler_compensation_indices = np.mod(doppler_indices, num_doppler_bins)",
+        "wrong",
+        "the bit mask is a remainder only for power-of-two sizes; the recordings have 255 loops",
+    ),
+    (
+        "compensation.py",
+        86,
+        86,
+        "            doppler_compensation_indices = doppler_compensation_indices // num_tx_antennas",
+        "wrong",
+        "with 3 transmitters the phase step is 1/3 of the Doppler step, not 1/2",
+    ),
+    (
+        "compensation.py",
+        103,
+        107,
+        "    n_rx = num_antennas // num_tx_antennas\n"
+        "    for t in range(1, num_tx_antennas):\n"
+        "        input_data[:, t * n_rx:(t + 1) * n_rx] *= (exp_doppler_compensation ** t)[:, :, None]",
+        "wrong",
+        "a float slice index (raises); the product computes j c conj(v) instead of c v; every object is "
+        "overwritten with the last one; transmitters 2 and 3 get the same phase",
+    ),
+    (
+        "angle_estimation.py",
+        873,
+        873,
+        "    elevation_fft = np.fft.fft(elevation_ant_padded, axis=0)",
+        "wrong",
+        "the padded array is prepared but the 4-point FFT of the unpadded one is used",
+    ),
+    (
+        "angle_estimation.py",
+        874,
+        874,
+        "    elevation_max = np.argmax(np.abs(azimuth_fft), axis=0)",
+        "wrong",
+        "the phase between the two rows is only the height's at the azimuth peak's own bin",
+    ),
 )
 
 
 # --------------------------------------------------------------------------------------------- OpenRadar
+
 
 def openradar_dir() -> Path | None:
     """The OpenRadar clone named by ``RADARBENCH_OPENRADAR_DIR``, if it is there."""
@@ -95,15 +139,24 @@ def load_openradar(root=None, patched: bool = True):
     """
     root = Path(root) if root is not None else openradar_dir()
     if root is None:
-        raise FileNotFoundError("set RADARBENCH_OPENRADAR_DIR to a clone of github.com/PreSenseRadar/OpenRadar "
-                                f"at commit {OPENRADAR_COMMIT}")
+        raise FileNotFoundError(
+            "set RADARBENCH_OPENRADAR_DIR to a clone of github.com/PreSenseRadar/OpenRadar "
+            f"at commit {OPENRADAR_COMMIT}"
+        )
     pkg = f"_openradar_{'patched' if patched else 'plain'}"
     parent = types.ModuleType(pkg)
     parent.__path__ = []
     sys.modules[pkg] = parent
     out = types.SimpleNamespace()
-    for name in ("utils", "compensation", "cfar", "range_processing", "doppler_processing", "noise_removal",
-                 "angle_estimation"):
+    for name in (
+        "utils",
+        "compensation",
+        "cfar",
+        "range_processing",
+        "doppler_processing",
+        "noise_removal",
+        "angle_estimation",
+    ):
         path = root / "mmwave" / "dsp" / f"{name}.py"
         data = path.read_bytes()
         if path.name in _SHA256 and hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest() != _SHA256[path.name]:
@@ -112,7 +165,7 @@ def load_openradar(root=None, patched: bool = True):
         if patched:
             for f, first, last, new, _kind, _why in sorted(PATCHES, key=lambda p: -p[1]):
                 if f == path.name:
-                    lines[first - 1:last] = new.split("\n")
+                    lines[first - 1 : last] = new.split("\n")
         src = re.sub(r"\bnp\.complex_?(?![\w])", "complex", "\n".join(lines))
         spec = importlib.util.spec_from_loader(f"{pkg}.{name}", loader=None)
         mod = importlib.util.module_from_spec(spec)
@@ -129,6 +182,7 @@ def load_openradar(root=None, patched: bool = True):
 
 
 # ------------------------------------------------------------------------------------------ conventions
+
 
 def x_sign(wf) -> int:
     """RadarBench's azimuth sign over OpenRadar's: -1 when antenna positions grow with the channel index
@@ -173,7 +227,7 @@ def _angles(op, antennas, n_tx, n_rx):
     with np.errstate(all="ignore"):
         x, y, z = op.naive_xyz(a.T, num_tx=3, num_rx=n_rx, fft_size=64)
     if n_tx < 3:
-        y, z = np.sqrt(np.maximum(1 - x ** 2, 0.0)), np.zeros(len(x))
+        y, z = np.sqrt(np.maximum(1 - x**2, 0.0)), np.zeros(len(x))
     return x, y, z
 
 
@@ -192,14 +246,21 @@ def reference_points(raw, wf, op, s: TIStyleSettings | None = None) -> np.ndarra
     win = op.Window.HANNING
     with np.errstate(divide="ignore"):
         rc = op.range_processing(_cube(raw, wf), window_type_1d=win)
-        det, aoa = op.doppler_processing(rc, num_tx_antennas=n_tx, clutter_removal_enabled=s.clutter_removal,
-                                         window_type_2d=win)
+        det, aoa = op.doppler_processing(
+            rc, num_tx_antennas=n_tx, clutter_removal_enabled=s.clutter_removal, window_type_2d=win
+        )
     masks, noise = [], None
     for cfg, arr in ((s.doppler_cfar, det.T), (s.range_cfar, det)):
         fn = {"ca": op.ca_, "caso": op.caso_, "cago": op.cago_}[cfg.mode]
-        thr, noise = np.apply_along_axis(fn, 0, arr, guard_len=cfg.guard, noise_len=cfg.window,
-                                         mode="wrap" if cfg.wrap else "constant",
-                                         l_bound=cfg.threshold_db / DB_PER_LOG2 * n_tx * n_rx)
+        thr, noise = np.apply_along_axis(
+            fn,
+            0,
+            arr,
+            guard_len=cfg.guard,
+            noise_len=cfg.window,
+            mode="wrap" if cfg.wrap else "constant",
+            l_bound=cfg.threshold_db / DB_PER_LOG2 * n_tx * n_rx,
+        )
         masks.append(arr > thr)
     hits = np.argwhere(masks[0].T & masks[1])  # (range, Doppler)
     if not len(hits):
@@ -207,9 +268,10 @@ def reference_points(raw, wf, op, s: TIStyleSettings | None = None) -> np.ndarra
     # peak_grouping stops at 100 objects: give it the hits in slices so none is lost
     kept = []
     for i in range(0, len(hits), op.MAX_OBJ_OUT):
-        h = hits[i:i + op.MAX_OBJ_OUT]
-        n, obj = op.peak_grouping(np.column_stack([h, np.zeros(len(h), int)]), det.ravel(), n_d, det.shape[0] - 1,
-                                  0, 1, 1)
+        h = hits[i : i + op.MAX_OBJ_OUT]
+        n, obj = op.peak_grouping(
+            np.column_stack([h, np.zeros(len(h), int)]), det.ravel(), n_d, det.shape[0] - 1, 0, 1, 1
+        )
         kept.append(obj[:n, :2].astype(int))
     obj = np.concatenate(kept)
     if not len(obj):
@@ -231,22 +293,30 @@ def shipped_points(raw, wf, op) -> np.ndarray:
     n_tx, n_rx, n_d = _n_tx(wf), np.shape(raw)[0], wf.n_pulses
     with np.errstate(divide="ignore"):
         rc = op.range_processing(_cube(raw, wf), window_type_1d=op.Window.BLACKMAN)
-        det, aoa = op.doppler_processing(rc, num_tx_antennas=n_tx, clutter_removal_enabled=True,
-                                         window_type_2d=op.Window.HAMMING)
+        det, aoa = op.doppler_processing(
+            rc, num_tx_antennas=n_tx, clutter_removal_enabled=True, window_type_2d=op.Window.HAMMING
+        )
     whole = det.astype(np.int64)
     t_d, _ = np.apply_along_axis(op.ca_, 0, whole.T, l_bound=1.5, guard_len=4, noise_len=16)
     t_r, n_r = np.apply_along_axis(op.ca_, 0, whole, l_bound=2.5, guard_len=4, noise_len=16)
     hits = np.argwhere((det > t_d.T) & (det > t_r))
-    raw_obj = np.zeros(len(hits), dtype=[("rangeIdx", "<i4"), ("dopplerIdx", "<i4"), ("peakVal", "<f4"),
-                                         ("SNR", "<f4")])
+    raw_obj = np.zeros(
+        len(hits), dtype=[("rangeIdx", "<i4"), ("dopplerIdx", "<i4"), ("peakVal", "<f4"), ("SNR", "<f4")]
+    )
     raw_obj["rangeIdx"], raw_obj["dopplerIdx"] = hits.T
     raw_obj["peakVal"] = whole[hits[:, 0], hits[:, 1]]
     raw_obj["SNR"] = raw_obj["peakVal"] - n_r[hits[:, 0], hits[:, 1]]
     obj = op.prune_to_peaks(raw_obj, det, n_d, reserve_neighbor=True)
     obj = op.peak_grouping_along_doppler(obj, det, n_d)
     dr = wf.range_axis(None)[1]
-    obj = op.range_based_pruning(obj, np.array([[2, 23], [10, 11.5], [35, 16.0]]),
-                                 np.array([[4, 275], [1, 400], [500, 0]]), det.shape[0], 0.5, dr)
+    obj = op.range_based_pruning(
+        obj,
+        np.array([[2, 23], [10, 11.5], [35, 16.0]]),
+        np.array([[4, 275], [1, 400], [500, 0]]),
+        det.shape[0],
+        0.5,
+        dr,
+    )
     if not len(obj):
         return EMPTY
     r, k = obj["rangeIdx"].astype(int), obj["dopplerIdx"].astype(int)
@@ -276,6 +346,7 @@ def make_chains(wf, op=None, settings=None) -> dict:
 
 
 # --------------------------------------------------------------------------------- (a) stage by stage
+
 
 def stage_differences(raw, wf, op, n_objects: int = 20, window: str = "hann") -> dict:
     """Largest difference of every deterministic stage, relative to the reference's largest value (bar, part a).
@@ -310,8 +381,10 @@ def stage_differences(raw, wf, op, n_objects: int = 20, window: str = "hann") ->
     power = np.sum(np.abs(rd) ** 2, axis=0)
     out["log_map"] = rel(np.sum(np.log2(np.abs(rd[:, row, :])), axis=0), det.T)
     va = wf.velocity_axis(None)
-    out["velocity_axis"] = float(np.max(np.abs(va[row][k != -n_d / 2] - (k * wf.wavelength
-                                 / (2 * n_d * wf.pri))[k != -n_d / 2])) / np.max(np.abs(va)))
+    out["velocity_axis"] = float(
+        np.max(np.abs(va[row][k != -n_d / 2] - (k * wf.wavelength / (2 * n_d * wf.pri))[k != -n_d / 2]))
+        / np.max(np.abs(va))
+    )
     order = np.argsort(power, axis=None)[::-1]
     d, r = np.unravel_index(order, power.shape)
     inv = np.empty(n_d, int)
@@ -328,8 +401,12 @@ def stage_differences(raw, wf, op, n_objects: int = 20, window: str = "hann") ->
     out["tdm_compensation"] = rel(np.conj(mine), ant)
     # the angle FFT gets the reference's own input, so the step before it cannot blur this one
     n_az = min(n_tx, 2) * n_rx
-    row = types.SimpleNamespace(positions=np.asarray(wf.positions)[:n_az], n_rx=n_az, wavelength=wf.wavelength,
-                                element_spacing=abs(np.diff(np.asarray(wf.positions)[:2, 0])[0]))
+    row = types.SimpleNamespace(
+        positions=np.asarray(wf.positions)[:n_az],
+        n_rx=n_az,
+        wavelength=wf.wavelength,
+        element_spacing=abs(np.diff(np.asarray(wf.positions)[:2, 0])[0]),
+    )
     ang, mine_f = fft_angle(np.conj(ant[:, :n_az]), row, n_fft=64)
     bins = np.round(np.sin(np.radians(ang)) * 64 * row.element_spacing / wf.wavelength).astype(int)
     f_ref = (np.abs(np.fft.fft(ant[:, :n_az], n=64, axis=1)) ** 2)[:, (x_sign(wf) * bins) % 64]
@@ -353,10 +430,10 @@ def xyz_difference(u, w, rng) -> float:
 
     worst = 0.0
     for uu, ww, rr in zip(np.ravel(u), np.ravel(w), np.ravel(rng)):
-        az = math.degrees(math.atan2(uu, math.sqrt(max(1 - uu ** 2 - ww ** 2, 0.0))))
+        az = math.degrees(math.atan2(uu, math.sqrt(max(1 - uu**2 - ww**2, 0.0))))
         det = Detection(float(rr), 0.0, az, 0.0, 1.0, 0, 0, math.degrees(math.asin(ww)))
         x, z = rr * uu, rr * ww
-        y = math.sqrt(max(rr ** 2 - x ** 2 - z ** 2, 0.0))
+        y = math.sqrt(max(rr**2 - x**2 - z**2, 0.0))
         worst = max(worst, abs(det.x - x), abs(det.y - y), abs(det.z - z))
     return worst
 
@@ -380,8 +457,11 @@ def partners(a: np.ndarray, b: np.ndarray, wf, tol: float = 1e-6) -> np.ndarray:
     lim = 1 + tol
     gv = np.abs(a[:, None, 1] - b[None, :, 1])
     gv = np.minimum(gv, np.abs(span - gv))
-    return ((np.abs(a[:, None, 0] - b[None, :, 0]) <= dr * lim) & (gv <= dv * lim)
-            & (np.abs(_u(a)[:, None] - _u(b)[None]) <= U_LIMIT * lim)).any(axis=1)
+    return (
+        (np.abs(a[:, None, 0] - b[None, :, 0]) <= dr * lim)
+        & (gv <= dv * lim)
+        & (np.abs(_u(a)[:, None] - _u(b)[None]) <= U_LIMIT * lim)
+    ).any(axis=1)
 
 
 def same_points(a: np.ndarray, b: np.ndarray, atol: float = 1e-5) -> bool:
@@ -393,6 +473,7 @@ def same_points(a: np.ndarray, b: np.ndarray, atol: float = 1e-5) -> bool:
 
     def key(p):
         return p[np.lexsort((np.round(p[:, 1], 4), np.round(p[:, 0], 4)))]
+
     return bool(np.allclose(key(a), key(b), atol=atol))
 
 
@@ -426,8 +507,19 @@ def collect(seq: str, chains: dict, step: int = 1) -> dict:
         rows = {name: fn(raw) for name, fn in chains.items()}
         everyone = [(math.hypot(px, py), math.degrees(math.atan2(xs * px, py))) for _u_, _c, px, py in labels[k]]
         for uid, t in want[k]:
-            frames.append({"seq": seq, "frame": k, "obj": f"{seq}/{uid}", "cls": cls.get(uid, "?"), "range": t[2],
-                           "az": t[3], "rate": t[4], "all": everyone, "rows": rows})
+            frames.append(
+                {
+                    "seq": seq,
+                    "frame": k,
+                    "obj": f"{seq}/{uid}",
+                    "cls": cls.get(uid, "?"),
+                    "range": t[2],
+                    "az": t[3],
+                    "rate": t[4],
+                    "all": everyone,
+                    "rows": rows,
+                }
+            )
     return {"seq": seq, "frames": frames}
 
 
@@ -495,8 +587,15 @@ def _mean(v):
     return float(np.mean(v)) if len(v) else float("nan")
 
 
-COLUMNS = {"found": (0, _mean), "range": (1, _median_abs), "azimuth": (2, _median_abs), "velocity": (3, _median_abs),
-           "points_elsewhere": (4, _mean), "points_in_bin_0": (5, _mean), "points_elsewhere_beyond_bin_0": (6, _mean)}
+COLUMNS = {
+    "found": (0, _mean),
+    "range": (1, _median_abs),
+    "azimuth": (2, _median_abs),
+    "velocity": (3, _median_abs),
+    "points_elsewhere": (4, _mean),
+    "points_in_bin_0": (5, _mean),
+    "points_elsewhere_beyond_bin_0": (6, _mean),
+}
 
 
 def cluster_boot(groups, stat, n_boot: int = 2000, seed: int = 0) -> tuple[float, float]:
@@ -539,8 +638,10 @@ def difference(table: dict, a: str, b: str, classes=None, n_boot: int = 2000) ->
     out = {}
     for q, (c, stat) in COLUMNS.items():
         z = np.column_stack([table[a][m][:, c], table[b][m][:, c]])
+
         def d(v, stat=stat):
             return stat(v[:, 0]) - stat(v[:, 1])
+
         out[q] = {"value": d(z), "ci": cluster_boot([z[obj == u] for u in uniq], d, n_boot)}
     return out
 
@@ -559,14 +660,21 @@ def partner_share(collected: list, a: str, b: str, n_boot: int = 2000, skip_bin_
             continue
         by_frame = [{a: r[a][r[a][:, 0] >= nearest], b: r[b]} for r in by_frame]
         groups.append(np.concatenate([partners(r[a], r[b], wf) for r in by_frame]))
-        chance.append(np.concatenate([partners(r[a], by_frame[(i + n // 2) % n][b], wf)
-                                      for i, r in enumerate(by_frame)]))
+        chance.append(
+            np.concatenate([partners(r[a], by_frame[(i + n // 2) % n][b], wf) for i, r in enumerate(by_frame)])
+        )
     allv = np.concatenate(groups)
-    return {"points": len(allv), "recordings": len(groups), "share": _mean(allv),
-            "ci": cluster_boot(groups, _mean, n_boot), "chance": _mean(np.concatenate(chance))}
+    return {
+        "points": len(allv),
+        "recordings": len(groups),
+        "share": _mean(allv),
+        "ci": cluster_boot(groups, _mean, n_boot),
+        "chance": _mean(np.concatenate(chance)),
+    }
 
 
 # ---------------------------------------------------------------------------------------- simulation
+
 
 def isolated_scene(wf, rng, n_targets: int = 5, snr_db=(15.0, 35.0)):
     """``(raw, truth rows (range, velocity, u))``: point targets at least 8 range bins apart, with noise.
@@ -590,7 +698,9 @@ def isolated_scene(wf, rng, n_targets: int = 5, snr_db=(15.0, 35.0)):
         v = rng.choice([-1, 1]) * rng.uniform(0.08, 0.9) * vmax
         u = rng.uniform(-0.8, 0.8)
         r = b * (ra[1] - ra[0])
-        targets.append(Target(float(r), float(v), math.degrees(math.asin(u)), snr_db=float(rng.uniform(*snr_db) - gain)))
+        targets.append(
+            Target(float(r), float(v), math.degrees(math.asin(u)), snr_db=float(rng.uniform(*snr_db) - gain))
+        )
         t_mid = 0.5 * wf.n_pulses * wf.pri
         truth.append((r + v * t_mid, v, u))
     return simulate_frame(wf, targets, rng=rng), np.array(truth)
@@ -598,8 +708,9 @@ def isolated_scene(wf, rng, n_targets: int = 5, snr_db=(15.0, 35.0)):
 
 def truth_partners(truth, rows, wf) -> np.ndarray:
     """Which true targets have a point within 1 range bin, 1 Doppler bin and 1/32 in u."""
-    t = np.column_stack([truth[:, 0], truth[:, 1], truth[:, 0] * truth[:, 2], truth[:, 0], 0 * truth[:, 0],
-                         0 * truth[:, 0]])
+    t = np.column_stack(
+        [truth[:, 0], truth[:, 1], truth[:, 0] * truth[:, 2], truth[:, 0], 0 * truth[:, 0], 0 * truth[:, 0]]
+    )
     return partners(t, rows, wf)
 
 
@@ -609,11 +720,20 @@ def golden_waveform(name: str):
     from ..waveforms import FMCW, TDMMIMO
 
     n_tx, loops, sign = {"2tx_odd": (2, 33, 1), "3tx": (3, 32, -1)}[name]
-    base = FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, sample_rate=2e6, n_samples=64, n_chirps=n_tx * loops,
-                n_rx=4)
+    base = FMCW(
+        fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, sample_rate=2e6, n_samples=64, n_chirps=n_tx * loops, n_rx=4
+    )
     h = base.wavelength / 2
-    base = FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, sample_rate=2e6, n_samples=64, n_chirps=n_tx * loops,
-                n_rx=4, rx_positions=tuple((sign * i * h, 0.0) for i in range(4)))
+    base = FMCW(
+        fc=77e9,
+        bandwidth=1.2e9,
+        chirp_duration=40e-6,
+        sample_rate=2e6,
+        n_samples=64,
+        n_chirps=n_tx * loops,
+        n_rx=4,
+        rx_positions=tuple((sign * i * h, 0.0) for i in range(4)),
+    )
     tx = ((0.0, 0.0), (sign * 4 * h, 0.0), (sign * 2 * h, h))[:n_tx]
     return TDMMIMO(base=base, tx_positions=tx)
 
@@ -629,8 +749,9 @@ def reference_stages(raw, wf, op, n_cells: int = 12) -> dict:
     Doppler bin), antenna values before and after the Doppler compensation, and the log map."""
     n_tx, n_d = _n_tx(wf), wf.n_pulses
     win = op.Window.HANNING
-    det, aoa = op.doppler_processing(op.range_processing(_cube(raw, wf), window_type_1d=win), num_tx_antennas=n_tx,
-                                     window_type_2d=win)
+    det, aoa = op.doppler_processing(
+        op.range_processing(_cube(raw, wf), window_type_1d=win), num_tx_antennas=n_tx, window_type_2d=win
+    )
     r, k = np.unravel_index(np.argsort(det, axis=None)[::-1][:n_cells], det.shape)
     k = np.mod(k + n_d // 2, n_d) - n_d // 2
     ant = aoa[r, :, k % n_d]

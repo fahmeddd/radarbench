@@ -95,12 +95,10 @@ def set_backend(name: str | None = "numpy") -> str:
     for cand in order:
         mod, why = _load(cand)
         if mod is not None:
-            _state.update(requested=req, active=cand, module=mod,
-                          reason="; ".join(reasons) if reasons else "available")
+            _state.update(requested=req, active=cand, module=mod, reason="; ".join(reasons) if reasons else "available")
             return cand
         reasons.append(f"{cand} unavailable ({why})")
-    _state.update(requested=req, active="numpy", module=_numpy,
-                  reason="; ".join(reasons) + "; using numpy")
+    _state.update(requested=req, active="numpy", module=_numpy, reason="; ".join(reasons) + "; using numpy")
     return "numpy"
 
 
@@ -111,8 +109,12 @@ def get_backend() -> str:
 
 def backend_info() -> dict:
     """What was asked for, what runs, why, and what this machine offers."""
-    return {"requested": _state["requested"], "active": _state["active"], "reason": _state["reason"],
-            "available": available_backends()}
+    return {
+        "requested": _state["requested"],
+        "active": _state["active"],
+        "reason": _state["reason"],
+        "available": available_backends(),
+    }
 
 
 class use_backend:
@@ -150,11 +152,21 @@ def os_noise_excluded(padded_masked, tmask, k_table, shape):
 
 def backproject_sum(rc, r0, dr, positions, pts, weights, *, fc, slope, phase_kind, chunk_elems=2_000_000):
     """Coherent backprojection sum (near field, stop-and-hop); see :func:`_numpy.backproject_sum`."""
-    return _impl().backproject_sum(rc, r0, dr, positions, pts, weights, fc=fc, slope=slope,
-                                   phase_kind=phase_kind, chunk_elems=chunk_elems)
+    return _impl().backproject_sum(
+        rc, r0, dr, positions, pts, weights, fc=fc, slope=slope, phase_kind=phase_kind, chunk_elems=chunk_elems
+    )
 
 
 set_backend(None)  # honour RADARBENCH_BACKEND at import; otherwise numpy
 
-__all__ = ["BACKENDS", "available_backends", "backend_info", "backproject_sum", "get_backend",
-           "os_noise", "os_noise_excluded", "set_backend", "use_backend"]
+__all__ = [
+    "BACKENDS",
+    "available_backends",
+    "backend_info",
+    "backproject_sum",
+    "get_backend",
+    "os_noise",
+    "os_noise_excluded",
+    "set_backend",
+    "use_backend",
+]

@@ -91,7 +91,7 @@ def range_profiles(raw: np.ndarray, wf, window="hann", upsample: int = 8):
     big = np.zeros(rc.shape[:-1] + (n * upsample,), dtype=complex)
     h = n // 2
     big[..., :h] = spec[..., :h]
-    big[..., -(n - h):] = spec[..., h:]
+    big[..., -(n - h) :] = spec[..., h:]
     rc_up = np.fft.ifft(big, axis=-1) * upsample
     dr = r[1] - r[0] if len(r) > 1 else 1.0
     return rc_up, r[0] + np.arange(n * upsample) * dr / upsample
@@ -114,9 +114,9 @@ def analytic(raw: np.ndarray) -> np.ndarray:
     h[0] = 1.0
     if n % 2 == 0:
         h[n // 2] = 1.0
-        h[1: n // 2] = 2.0
+        h[1 : n // 2] = 2.0
     else:
-        h[1: (n + 1) // 2] = 2.0
+        h[1 : (n + 1) // 2] = 2.0
     return np.fft.ifft(spec * h, axis=-1)
 
 

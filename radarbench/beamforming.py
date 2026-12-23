@@ -51,21 +51,65 @@ from .processing import get_window
 from .waveforms.base import C as SPEED_OF_LIGHT
 
 __all__ = [
-    "beam_pattern", "pattern_db", "steering_weights", "taper", "taylor_distribution",
-    "peak_sidelobe_db", "half_power_beamwidth_deg", "beamwidth_formula_deg", "directivity",
-    "directivity_db", "null_weights", "constrained_least_change",
-    "mvdr_weights", "lcmv_weights", "blocking_matrix", "GSC", "gsc_weights", "smi_weights",
-    "sinr", "optimum_sinr", "rmb_mean_loss", "rmb_cdf", "snapshots_for_loss", "lsmi_mean_loss",
-    "loaded_null_depth_db", "cox_mismatch_sinr", "robust_capon_weights", "eigenspace_weights",
-    "slc_weights", "slc_output", "slc_residual_power", "slc_cancellation_ratio",
+    "beam_pattern",
+    "pattern_db",
+    "steering_weights",
+    "taper",
+    "taylor_distribution",
+    "peak_sidelobe_db",
+    "half_power_beamwidth_deg",
+    "beamwidth_formula_deg",
+    "directivity",
+    "directivity_db",
+    "null_weights",
+    "constrained_least_change",
+    "mvdr_weights",
+    "lcmv_weights",
+    "blocking_matrix",
+    "GSC",
+    "gsc_weights",
+    "smi_weights",
+    "sinr",
+    "optimum_sinr",
+    "rmb_mean_loss",
+    "rmb_cdf",
+    "snapshots_for_loss",
+    "lsmi_mean_loss",
+    "loaded_null_depth_db",
+    "cox_mismatch_sinr",
+    "robust_capon_weights",
+    "eigenspace_weights",
+    "slc_weights",
+    "slc_output",
+    "slc_residual_power",
+    "slc_cancellation_ratio",
     "slc_mean_residual_factor",
-    "ula_positions", "ura_positions", "uca_positions", "nested_array", "coprime_array",
-    "minimum_redundancy_array", "MRA_TABLE", "difference_coarray", "contiguous_lag_extent",
-    "mimo_virtual_positions", "grating_lobe_angles", "max_spacing_no_grating",
-    "squint_angle_deg", "max_squint_deg",
-    "channel_errors", "expected_sidelobe_floor_db", "mutual_coupling_matrix",
-    "apply_beamformer", "whiten", "estimate_interference_covariance", "interference_projector",
-    "adaptive_angle", "BeamformResult", "beamform_stage", "DirectionalNoise", "BEAMFORM_METHODS",
+    "ula_positions",
+    "ura_positions",
+    "uca_positions",
+    "nested_array",
+    "coprime_array",
+    "minimum_redundancy_array",
+    "MRA_TABLE",
+    "difference_coarray",
+    "contiguous_lag_extent",
+    "mimo_virtual_positions",
+    "grating_lobe_angles",
+    "max_spacing_no_grating",
+    "squint_angle_deg",
+    "max_squint_deg",
+    "channel_errors",
+    "expected_sidelobe_floor_db",
+    "mutual_coupling_matrix",
+    "apply_beamformer",
+    "whiten",
+    "estimate_interference_covariance",
+    "interference_projector",
+    "adaptive_angle",
+    "BeamformResult",
+    "beamform_stage",
+    "DirectionalNoise",
+    "BEAMFORM_METHODS",
 ]
 
 
@@ -81,8 +125,9 @@ def _pos(positions) -> np.ndarray:
     return p.reshape(-1, 2)
 
 
-def steering_weights(positions, steer_deg: float, f0: float, f: float | None = None, el_deg: float = 0.0,
-                     mode: str = "phase") -> np.ndarray:
+def steering_weights(
+    positions, steer_deg: float, f0: float, f: float | None = None, el_deg: float = 0.0, mode: str = "phase"
+) -> np.ndarray:
     """Weights that point a beam at ``steer_deg``, as an array would really apply them.
 
     ``mode="phase"``: **phase shifters** set once for the design frequency ``f0``.
@@ -123,12 +168,12 @@ def pattern_db(w, positions, wavelength: float, az_deg, el_deg=0.0, reference: f
 def _taylor_coefficients(nbar: int, sll_db: float) -> np.ndarray:
     """``F_m`` (m = 1..nbar-1) of Taylor's line-source distribution (Taylor 1955)."""
     a = np.arccosh(10 ** (sll_db / 20)) / np.pi
-    s2 = nbar ** 2 / (a ** 2 + (nbar - 0.5) ** 2)
+    s2 = nbar**2 / (a**2 + (nbar - 0.5) ** 2)
     ma = np.arange(1, nbar)
     fm = np.zeros(nbar - 1)
     for i, m in enumerate(ma):
-        num = (-1) ** (m + 1) * np.prod(1 - m ** 2 / s2 / (a ** 2 + (ma - 0.5) ** 2))
-        den = 2 * np.prod(1 - m ** 2 / np.delete(ma, i) ** 2)
+        num = (-1) ** (m + 1) * np.prod(1 - m**2 / s2 / (a**2 + (ma - 0.5) ** 2))
+        den = 2 * np.prod(1 - m**2 / np.delete(ma, i) ** 2)
         fm[i] = num / den
     return fm
 
@@ -173,8 +218,14 @@ def _norm_coord(x: np.ndarray) -> np.ndarray:
     return 2 * (x - (x.min() + x.max()) / 2) / length
 
 
-def taper(positions, kind: str = "taylor", sll_db: float = 30.0, nbar: int = 4, beta: float = 6.0,
-          sll_v_db: float | None = None) -> np.ndarray:
+def taper(
+    positions,
+    kind: str = "taylor",
+    sll_db: float = 30.0,
+    nbar: int = 4,
+    beta: float = 6.0,
+    sll_v_db: float | None = None,
+) -> np.ndarray:
     """Amplitude taper (real, peak 1) for an array of any layout, in element order.
 
     * **uniform linear** layout: the 1-D window from :mod:`radarbench.processing`
@@ -242,7 +293,7 @@ def peak_sidelobe_db(w, positions, wavelength: float, axis: int = 0, n_grid: int
     left = i
     while left - 1 >= 0 and pdb[left - 1] <= pdb[left]:
         left -= 1
-    side = np.r_[pdb[:left], pdb[r + 1:]]
+    side = np.r_[pdb[:left], pdb[r + 1 :]]
     return float(side.max()) if len(side) else -np.inf
 
 
@@ -255,8 +306,9 @@ def half_power_beamwidth_deg(w, positions, wavelength: float, steer_deg: float =
     p = _pos(positions)
     peak = float(beam_pattern(w, p, wavelength, steer_deg, el_deg)[0])
     f = lambda t: float(beam_pattern(w, p, wavelength, t, el_deg)[0]) - 0.5 * peak  # noqa: E731
-    est = beamwidth_formula_deg(len(p), np.ptp(p[:, 0]) / max(len(np.unique(np.round(p[:, 0], 12))) - 1, 1),
-                                wavelength, steer_deg)
+    est = beamwidth_formula_deg(
+        len(p), np.ptp(p[:, 0]) / max(len(np.unique(np.round(p[:, 0], 12))) - 1, 1), wavelength, steer_deg
+    )
     edges = []
     for sgn in (-1.0, 1.0):
         lo, hi = steer_deg, steer_deg + sgn * 0.3 * est
@@ -272,8 +324,9 @@ def half_power_beamwidth_deg(w, positions, wavelength: float, steer_deg: float =
     return float(edges[1] - edges[0])
 
 
-def beamwidth_formula_deg(n: int, spacing: float, wavelength: float, steer_deg: float = 0.0,
-                          broadening: float = 1.0) -> float:
+def beamwidth_formula_deg(
+    n: int, spacing: float, wavelength: float, steer_deg: float = 0.0, broadening: float = 1.0
+) -> float:
     """Textbook half-power beamwidth of a uniform linear array (degrees).
 
     ``theta_3dB = 0.8859 * broadening * lambda / (N d cos(theta0))`` radians. 0.8859
@@ -331,8 +384,16 @@ def constrained_least_change(w0, cons, f) -> np.ndarray:
     return w0 + cmat @ np.linalg.solve(cmat.conj().T @ cmat, f - cmat.conj().T @ w0)
 
 
-def null_weights(positions, wavelength: float, steer_deg: float, null_deg, taper_w=None, depth_db=None,
-                 el_deg: float = 0.0, null_el_deg=0.0) -> np.ndarray:
+def null_weights(
+    positions,
+    wavelength: float,
+    steer_deg: float,
+    null_deg,
+    taper_w=None,
+    depth_db=None,
+    el_deg: float = 0.0,
+    null_el_deg=0.0,
+) -> np.ndarray:
     """Steered (optionally tapered) beam with nulls placed toward ``null_deg``.
 
     ``depth_db`` (scalar or one per null; None = perfect nulls) is the pattern
@@ -413,7 +474,7 @@ def blocking_matrix(C) -> np.ndarray:
     if cmat.ndim == 1:
         cmat = cmat[:, None]
     u, _, _ = np.linalg.svd(cmat, full_matrices=True)
-    return u[:, cmat.shape[1]:]
+    return u[:, cmat.shape[1] :]
 
 
 @dataclass
@@ -522,8 +583,9 @@ def lsmi_mean_loss(n_snapshots: int, n_interferers: int) -> float:
     return (k - l_ + 1) / (k + 1)
 
 
-def loaded_null_depth_db(n_elements: int, interferer_power: float, noise_power: float = 1.0,
-                         loading: float = 0.0) -> float:
+def loaded_null_depth_db(
+    n_elements: int, interferer_power: float, noise_power: float = 1.0, loading: float = 0.0
+) -> float:
     """How deep MVDR (with loading ``delta``) nulls a single interferer, relative to the quiescent beam.
 
     With ``R = sigma^2 I + J v v^H`` (``|v|^2 = N``), the matrix inversion lemma gives the
@@ -552,7 +614,7 @@ def cox_mismatch_sinr(a_true, a_assumed, Q, signal_power: float) -> float:
     aqa, bqb, bqa = np.real(np.vdot(a, qa)), np.real(np.vdot(b, qb)), np.vdot(b, qa)
     cos2 = float(np.abs(bqa) ** 2 / (aqa * bqb))
     s0 = signal_power * aqa
-    return float(s0 * cos2 / (1 + (2 * s0 + s0 ** 2) * (1 - cos2)))
+    return float(s0 * cos2 / (1 + (2 * s0 + s0**2) * (1 - cos2)))
 
 
 def robust_capon_weights(R, a_assumed, epsilon: float, return_details: bool = False):
@@ -612,7 +674,7 @@ def eigenspace_weights(R, a, n_sources: int, loading=0.0) -> np.ndarray:
     """
     r = _loaded(R, loading)
     _, vecs = np.linalg.eigh(r)
-    es = vecs[:, -int(n_sources):]
+    es = vecs[:, -int(n_sources) :]
     w = es @ (es.conj().T @ mvdr_weights(r, a))
     return w / np.conj(np.vdot(w, a))
 
@@ -654,8 +716,9 @@ def slc_residual_power(R_full) -> float:
     return float(pm - np.real(np.vdot(rr, np.linalg.solve(raa, rr))))
 
 
-def slc_cancellation_ratio(main_interference: float, main_noise: float, aux_interference: float,
-                           aux_noise: float, n_aux: int) -> float:
+def slc_cancellation_ratio(
+    main_interference: float, main_noise: float, aux_interference: float, aux_noise: float, n_aux: int
+) -> float:
     """Cancellation ratio (input / output power of the main channel) for ONE interferer, in closed form.
 
     Main channel: interference power ``G J`` (sidelobe gain times interferer power) plus
@@ -733,8 +796,14 @@ def coprime_array(m: int, n: int, spacing: float = 1.0) -> np.ndarray:
 
 
 MRA_TABLE: dict[int, tuple[int, ...]] = {
-    2: (0, 1), 3: (0, 1, 3), 4: (0, 1, 4, 6), 5: (0, 1, 4, 7, 9), 6: (0, 1, 6, 9, 11, 13),
-    7: (0, 1, 4, 10, 12, 15, 17), 8: (0, 1, 4, 10, 16, 18, 21, 23), 9: (0, 1, 4, 10, 16, 22, 24, 27, 29),
+    2: (0, 1),
+    3: (0, 1, 3),
+    4: (0, 1, 4, 6),
+    5: (0, 1, 4, 7, 9),
+    6: (0, 1, 6, 9, 11, 13),
+    7: (0, 1, 4, 10, 12, 15, 17),
+    8: (0, 1, 4, 10, 16, 18, 21, 23),
+    9: (0, 1, 4, 10, 16, 22, 24, 27, 29),
     10: (0, 1, 3, 6, 13, 20, 27, 31, 35, 36),
 }
 """Minimum-redundancy linear arrays (Moffet 1968): element slots whose differences cover
@@ -855,7 +924,7 @@ def expected_sidelobe_floor_db(w, gain_std: float, phase_std_deg: float) -> floa
     """
     w = np.asarray(w)
     sp = math.radians(phase_std_deg)
-    var_ratio = (1 + gain_std ** 2) * math.exp(sp ** 2) - 1
+    var_ratio = (1 + gain_std**2) * math.exp(sp**2) - 1
     return float(10 * np.log10(var_ratio * np.sum(np.abs(w) ** 2) / np.abs(np.sum(w)) ** 2))
 
 
@@ -1003,8 +1072,13 @@ def _stage_exclude(ctx):
     return rows[:, None] if rows is not None else None
 
 
-def beamform_stage(method: str = "whiten", *, exclude_quantile: float = 0.98, n_interferers: int | None = None,
-                   threshold_db: float = 6.0):
+def beamform_stage(
+    method: str = "whiten",
+    *,
+    exclude_quantile: float = 0.98,
+    n_interferers: int | None = None,
+    threshold_db: float = 6.0,
+):
     """Make a ``beamform`` pipeline stage: ``f(rd_cube, ctx) -> BeamformResult``.
 
     It runs after range and Doppler processing and before the power map, so CFAR
@@ -1038,8 +1112,9 @@ def beamform_stage(method: str = "whiten", *, exclude_quantile: float = 0.98, n_
             t = (u / np.sqrt(np.maximum(g, 1e-300))) @ u.conj().T
             return BeamformResult(out, r, t, {"method": "whiten"})
         t = interference_projector(r, n_interferers, threshold_db)
-        return BeamformResult(np.tensordot(t, x, axes=([1], [0])), r, t,
-                              {"method": "project", "n_interferers": x.shape[0] - t.shape[0]})
+        return BeamformResult(
+            np.tensordot(t, x, axes=([1], [0])), r, t, {"method": "project", "n_interferers": x.shape[0] - t.shape[0]}
+        )
 
     stage.__name__ = f"beamform_{method}"
     stage.__doc__ = f"Beamform stage {method!r} (built by radarbench.beamforming.beamform_stage)."
@@ -1070,15 +1145,18 @@ def _register_builtin_stages():
     from . import registry
 
     if "beamform" in registry.KINDS:
-        descr = {"none": "No spatial processing: CFAR on the plain sum of channel powers",
-                 "whiten": "Adaptive (MVDR) whitening: interference covariance from censored range-Doppler cells",
-                 "project": "Remove the interference eigen-directions; keeps N - L channels of white noise"}
+        descr = {
+            "none": "No spatial processing: CFAR on the plain sum of channel powers",
+            "whiten": "Adaptive (MVDR) whitening: interference covariance from censored range-Doppler cells",
+            "project": "Remove the interference eigen-directions; keeps N - L channels of white noise",
+        }
         for name, d in descr.items():
             if name not in dict(registry.available("beamform")):
                 registry._builtin("beamform", name, d)(beamform_stage(name))
     if "adaptive" not in dict(registry.available("angle")):
-        registry._builtin("angle", "adaptive",
-                          "Adaptive matched-filter scan (MVDR beam per direction): angles in interference")(_angle_adaptive)
+        registry._builtin(
+            "angle", "adaptive", "Adaptive matched-filter scan (MVDR beam per direction): angles in interference"
+        )(_angle_adaptive)
 
 
 _register_builtin_stages()

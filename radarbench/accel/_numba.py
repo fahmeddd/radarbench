@@ -221,8 +221,17 @@ def _not_total_order(a) -> bool:
 def _run(padded, tmask, k_table, fixed_k0, shape):
     off = _numpy.ring_index(tmask, padded.shape).astype(np.int64)
     rem, add = edge_offsets(tmask, padded.shape[1])
-    return _os_slide_kernel(padded.ravel(), off, rem, add, int(shape[0]), int(shape[1]), int(padded.shape[1]),
-                            np.asarray(k_table, dtype=np.int64), int(fixed_k0))
+    return _os_slide_kernel(
+        padded.ravel(),
+        off,
+        rem,
+        add,
+        int(shape[0]),
+        int(shape[1]),
+        int(padded.shape[1]),
+        np.asarray(k_table, dtype=np.int64),
+        int(fixed_k0),
+    )
 
 
 def os_noise(padded, tmask, k, shape):
@@ -287,7 +296,21 @@ def backproject_sum(rc, r0, dr, positions, pts, weights, *, fc, slope, phase_kin
     a = np.ascontiguousarray(np.asarray(positions, float).T)
     p = np.ascontiguousarray(np.asarray(pts, float).reshape(-1, 3).T)
     im = np.ascontiguousarray(rc.imag, dtype=np.float64) if np.iscomplexobj(rc) else np.zeros(rc.shape)
-    re, im = _bp_kernel(np.ascontiguousarray(rc.real, dtype=np.float64), im, float(r0), float(dr),
-                        a[0], a[1], a[2], np.ascontiguousarray(weights, dtype=np.float64), p[0], p[1], p[2],
-                        float(fc), float(slope or 0.0), phase_kind == "fmcw", float(C))
+    re, im = _bp_kernel(
+        np.ascontiguousarray(rc.real, dtype=np.float64),
+        im,
+        float(r0),
+        float(dr),
+        a[0],
+        a[1],
+        a[2],
+        np.ascontiguousarray(weights, dtype=np.float64),
+        p[0],
+        p[1],
+        p[2],
+        float(fc),
+        float(slope or 0.0),
+        phase_kind == "fmcw",
+        float(C),
+    )
     return re + 1j * im

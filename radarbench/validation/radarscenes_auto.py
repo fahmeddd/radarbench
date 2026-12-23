@@ -6,7 +6,7 @@ official validation recordings was downloaded). Results: ``tests/evidence/roadus
 RadarScenes (Schumann et al. 2021, https://zenodo.org/records/4559821, CC BY-NC-SA 4.0) names 130 recordings for
 training and 28 for validation. The labels were drawn by people who saw camera images. Every recording is reduced to
 the points that move at 0.2 m/s or more or carry an object's label (:func:`reduce`); the others are counted, and
-count as background that was called background. """
+count as background that was called background."""
 
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ def speed_truth(d: dict, sensors: dict) -> np.ndarray:
 
     The first is the slope of the object's position on the ground against time, projected on the line of sight. It
     uses no Doppler. (The positions of a big vehicle's echoes wander over it, which is an error of this truth, not of
-    the Doppler.) """
+    the Doppler.)"""
     t, lab = (d["timestamp"] - d["t0"]) * 1e-6, labels(d)
     inv = np.unique(d["timestamp"], return_inverse=True)[1]
     m = np.bincount(inv).astype(float)
@@ -121,7 +121,7 @@ def score_recording(d: dict, predicted, sensors: dict, min_points: int = 20) -> 
     answer) and speeds.
 
     An object's answer is the class that most of its points got over the whole recording; "background" counts as an
-    answer, and as wrong. """
+    answer, and as wrong."""
     lab, pred = labels(d), np.asarray(predicted, int)
     k, n = lab >= 0, len(ru.CLASSES)
     cm = np.bincount(lab[k] * n + pred[k], minlength=n * n).reshape(n, n).astype(float)

@@ -97,7 +97,7 @@ def backproject_sum(rc, r0, dr, positions, pts, weights, *, fc, slope, phase_kin
     out = xp.zeros(len(pts_h), dtype=complex)
     step = max(1, int(chunk_elems // n_p))
     for s in range(0, len(pts_h), step):
-        p = xp.asarray(pts_h[s: s + step])
+        p = xp.asarray(pts_h[s : s + step])
         diff = p[None, :, :] - a[:, None, :]
         r = xp.sqrt(xp.sum(diff * diff, axis=-1))
         u = (r - r0) / dr
@@ -108,5 +108,5 @@ def backproject_sum(rc, r0, dr, positions, pts, weights, *, fc, slope, phase_kin
         v = (1 - frac) * flat[base + i0c] + frac * flat[base + i0c + 1]
         tau = 2 * r / C
         ph = 2 * np.pi * (fc * tau - 0.5 * slope * tau * tau) if phase_kind == "fmcw" else 2 * np.pi * fc * tau
-        out[s: s + step] = xp.sum(xp.where(ok, v * xp.exp(1j * ph), 0) * w[:, None], axis=0)
+        out[s : s + step] = xp.sum(xp.where(ok, v * xp.exp(1j * ph), 0) * w[:, None], axis=0)
     return _to_host(out)

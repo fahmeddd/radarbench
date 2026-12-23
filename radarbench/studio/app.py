@@ -32,8 +32,7 @@ from . import blip as blipmod
 from . import core
 from .help import ABOUT_HTML, MATURITY_HELP, SAR_HELP_UI, STAGE_HELP, TRACKER_FILTER_NOTE, VIEW_HELP, WINDOW_HELP
 
-pg.setConfigOptions(imageAxisOrder="row-major", antialias=True, background=theme.PLOT_BG,
-                    foreground=theme.PLOT_FG)
+pg.setConfigOptions(imageAxisOrder="row-major", antialias=True, background=theme.PLOT_BG, foreground=theme.PLOT_FG)
 
 COLOR_A = "#4c9be8"  # blue
 COLOR_B = "#f28e2b"  # orange
@@ -62,10 +61,18 @@ class SlimFrame:
         thr = getattr(fr, "threshold", None)
         thr = None if thr is None else np.asarray(thr, dtype=np.float32)
         extras = getattr(fr, "extras", None) or {}
-        f32 = (lambda a: None if a is None else np.asarray(a, dtype=np.float32))
-        flt = (lambda a: None if a is None else np.asarray(a, dtype=float))
-        return cls(f32(fr.power), thr, list(fr.detections), flt(fr.range_axis), flt(fr.velocity_axis),
-                   extras.get("device_detections"), extras.get("tracks"), extras.get("device_tracks"))
+        f32 = lambda a: None if a is None else np.asarray(a, dtype=np.float32)
+        flt = lambda a: None if a is None else np.asarray(a, dtype=float)
+        return cls(
+            f32(fr.power),
+            thr,
+            list(fr.detections),
+            flt(fr.range_axis),
+            flt(fr.velocity_axis),
+            extras.get("device_detections"),
+            extras.get("tracks"),
+            extras.get("device_tracks"),
+        )
 
     @property
     def has_map(self) -> bool:
@@ -93,8 +100,9 @@ class ABWorker(QtCore.QThread):
     chain_scores = QtCore.Signal(str, object)  # chain, list[FrameScore] (for like-for-like errors)
     tracking = QtCore.Signal(str, object)  # chain, tracking summary dict (empty without truth)
 
-    def __init__(self, source, spec_a: core.ChainSpec, spec_b: core.ChainSpec, max_frames=None, parent=None,
-                 plugin_files=()):
+    def __init__(
+        self, source, spec_a: core.ChainSpec, spec_b: core.ChainSpec, max_frames=None, parent=None, plugin_files=()
+    ):
         super().__init__(parent)
         self.source, self.specs, self.max_frames = source, {"A": spec_a, "B": spec_b}, max_frames
         self.plugin_files = list(plugin_files)
@@ -103,13 +111,21 @@ class ABWorker(QtCore.QThread):
         self.period = period
         self.dwell = float(getattr(getattr(source, "waveform", None), "dwell_time", 0.0) or 0.0)
         self.targets = getattr(source, "targets", None)
-        self.trackers = {c: core.ChainTracker(sp.association, sp.motion, tracker=sp.tracker) for c, sp in self.specs.items()}
+        self.trackers = {
+            c: core.ChainTracker(sp.association, sp.motion, tracker=sp.tracker) for c, sp in self.specs.items()
+        }
 
     def _explain(self, exc, chain) -> str:
-        kinds = core.custom_kinds(self.specs[chain]) if chain in self.specs else \
-            core.custom_kinds(self.specs["A"]) + core.custom_kinds(self.specs["B"])
-        head = ("plugin stages in this chain: " + ", ".join(f"{k}={n}" for k, n in kinds)) if kinds else \
-            "only built-in stages in this chain (please report this as a bug)"
+        kinds = (
+            core.custom_kinds(self.specs[chain])
+            if chain in self.specs
+            else core.custom_kinds(self.specs["A"]) + core.custom_kinds(self.specs["B"])
+        )
+        head = (
+            ("plugin stages in this chain: " + ", ".join(f"{k}={n}" for k, n in kinds))
+            if kinds
+            else "only built-in stages in this chain (please report this as a bug)"
+        )
         return head + "\n" + core.explain_error(exc, self.plugin_files, kinds[0][0] if len(kinds) == 1 else None)
 
     def stop(self):
@@ -135,8 +151,9 @@ class ABWorker(QtCore.QThread):
 
         if getattr(self.source, "is_map_source", False):  # AERIS-10: maps arrive already processed
             try:
-                res = core.run_map_compare(self.source, self.specs["A"], self.specs["B"], progress=progress,
-                                           stop=lambda: self._stop)
+                res = core.run_map_compare(
+                    self.source, self.specs["A"], self.specs["B"], progress=progress, stop=lambda: self._stop
+                )
             except Exception as exc:
                 self.failed.emit("A+B", self._explain(exc, "A+B"))
                 return
@@ -144,9 +161,15 @@ class ABWorker(QtCore.QThread):
             self.chain_done.emit("B", dict(res["b"]))
             return
         try:
-            res = compare(self.source, self.specs["A"].to_settings(), self.specs["B"].to_settings(),
-                          max_frames=self.max_frames, keep_frames="none", progress=progress,
-                          stop=lambda: self._stop)
+            res = compare(
+                self.source,
+                self.specs["A"].to_settings(),
+                self.specs["B"].to_settings(),
+                max_frames=self.max_frames,
+                keep_frames="none",
+                progress=progress,
+                stop=lambda: self._stop,
+            )
         except Exception:
             self.log.emit("a chain raised an error; re-running A and B separately to find which one...")
             self._run_separately()
@@ -160,19 +183,24 @@ class ABWorker(QtCore.QThread):
         self.all_truth.emit(list(res["runs"][0].all_truth))
 
     def _run_separately(self):
-        self.trackers = {c: core.ChainTracker(sp.association, sp.motion, tracker=sp.tracker) for c, sp in self.specs.items()}
+        self.trackers = {
+            c: core.ChainTracker(sp.association, sp.motion, tracker=sp.tracker) for c, sp in self.specs.items()
+        }
         for chain in ("A", "B"):
             if self._stop:
                 return
             source = self.source
-            if hasattr(source, "_src") and not isinstance(source._src, (list, tuple)) \
-                    and not callable(source._src):
+            if hasattr(source, "_src") and not isinstance(source._src, (list, tuple)) and not callable(source._src):
                 self.failed.emit(chain, "cannot re-read this recording a second time")
                 return
             try:
-                run = core.run_one(source, self.specs[chain], max_frames=self.max_frames,
-                                   progress=lambda i, n, fr, sc, truth, _c=chain: self._emit(_c, i, n, fr, sc, truth),
-                                   stop=lambda: self._stop)
+                run = core.run_one(
+                    source,
+                    self.specs[chain],
+                    max_frames=self.max_frames,
+                    progress=lambda i, n, fr, sc, truth, _c=chain: self._emit(_c, i, n, fr, sc, truth),
+                    stop=lambda: self._stop,
+                )
             except Exception as exc:  # a plugin raised: report it, keep the app alive
                 self.failed.emit(chain, self._explain(exc, chain))
                 continue
@@ -205,10 +233,14 @@ class ChainPanel(QtWidgets.QGroupBox):
         form.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)
         form.setRowWrapPolicy(QtWidgets.QFormLayout.WrapLongRows)  # label above its box when narrow
         self.combos: dict[str, QtWidgets.QComboBox] = {}
-        self._help: dict = {}    # widget -> its help text (the tooltip adds a maturity line for the choice)
+        self._help: dict = {}  # widget -> its help text (the tooltip adds a maturity line for the choice)
         self._labels: dict = {}  # widget -> its row label
-        for kind, label in (("clutter", "Clutter removal"), ("cfar", "CFAR detector"),
-                            ("angle", "Angle estimator"), ("detections", "Detection filter")):
+        for kind, label in (
+            ("clutter", "Clutter removal"),
+            ("cfar", "CFAR detector"),
+            ("angle", "Angle estimator"),
+            ("detections", "Detection filter"),
+        ):
             cb = QtWidgets.QComboBox()
             cb.setToolTip(STAGE_HELP[kind])
             self._help[cb] = STAGE_HELP[kind]
@@ -263,9 +295,15 @@ class ChainPanel(QtWidgets.QGroupBox):
         self._row(form, "CFAR equalise", self.equalise, "equalise")
         self.looks = QtWidgets.QComboBox()
         self.looks.addItems(["channels", "measured", "balanced"])
-        self._item_tips(self.looks, "looks", {"channels": "channels: K = number of channels (as always)",
-                                              "measured": "measured: measure each range column's looks",
-                                              "balanced": "balanced: balance the channels, then measure"})
+        self._item_tips(
+            self.looks,
+            "looks",
+            {
+                "channels": "channels: K = number of channels (as always)",
+                "measured": "measured: measure each range column's looks",
+                "balanced": "balanced: balance the channels, then measure",
+            },
+        )
         self.looks.currentIndexChanged.connect(self._looks_changed)
         self._row(form, "CFAR looks", self.looks, "looks")
         self.neighbours = QtWidgets.QSpinBox()
@@ -298,9 +336,11 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.assoc.addItems(["gnn", "jpda", "nn"])
         self.motion.addItems(["cv", "ct", "imm", "adaptive"])
         self._labels: dict = getattr(self, "_labels", {})
-        for label, wdg, key in (("Tracker", self.tracker_kind, "tracker"),
-                                ("Tracker association", self.assoc, "association"),
-                                ("Tracker motion", self.motion, "motion")):
+        for label, wdg, key in (
+            ("Tracker", self.tracker_kind, "tracker"),
+            ("Tracker association", self.assoc, "association"),
+            ("Tracker motion", self.motion, "motion"),
+        ):
             tip = core.TRACKER_HELP[key] + (TRACKER_FILTER_NOTE if key == "motion" else "")
             self._help[wdg] = tip
             wdg.setToolTip(tip)
@@ -308,16 +348,33 @@ class ChainPanel(QtWidgets.QGroupBox):
             lab.setToolTip(tip)
             self._labels[wdg] = lab
             form.addRow(lab, wdg)
-        self._item_tips(self.tracker_kind, "tracker", {"gnn": "gnn: Stone Soup GNN port (default)",
-                                                       "radarbench": "radarbench: RadarBench's own tracker"})
+        self._item_tips(
+            self.tracker_kind,
+            "tracker",
+            {"gnn": "gnn: Stone Soup GNN port (default)", "radarbench": "radarbench: RadarBench's own tracker"},
+        )
         self._item_tips(self.motion, "motion", {})
         self._item_tips(self.assoc, "association", {})
         self.tracker_kind.currentIndexChanged.connect(self._refresh_badges)
         self._form = form
-        self._radar_widgets = [*self.combos.values(), self.pfa, w, self.os_k, self.rwin, self.dwin,
-                               self.guard_d.parentWidget(), self.equalise, self.looks, self.neighbours,
-                               self.signal_gate, self.uncertainty, self.angle_method, self.tracker_kind, self.assoc,
-                               self.motion]
+        self._radar_widgets = [
+            *self.combos.values(),
+            self.pfa,
+            w,
+            self.os_k,
+            self.rwin,
+            self.dwin,
+            self.guard_d.parentWidget(),
+            self.equalise,
+            self.looks,
+            self.neighbours,
+            self.signal_gate,
+            self.uncertainty,
+            self.angle_method,
+            self.tracker_kind,
+            self.assoc,
+            self.motion,
+        ]
         # ---- SAR imaging controls (shown only in SAR mode) ----
         self.sar_method = QtWidgets.QComboBox()
         self.sar_method.setToolTip(SAR_HELP_UI["method"])
@@ -336,9 +393,13 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.sar_autofocus = QtWidgets.QCheckBox("on")
         self.sar_autofocus.setToolTip(SAR_HELP_UI["autofocus"])
         self._sar_widgets = []
-        for label, wdg in (("Image former", self.sar_method), ("Range window", self.sar_window),
-                           ("Aperture window", self.sar_aperture), ("Upsample", self.sar_upsample),
-                           ("Autofocus", self.sar_autofocus)):
+        for label, wdg in (
+            ("Image former", self.sar_method),
+            ("Range window", self.sar_window),
+            ("Aperture window", self.sar_aperture),
+            ("Upsample", self.sar_upsample),
+            ("Autofocus", self.sar_autofocus),
+        ):
             lab = QtWidgets.QLabel(label)
             lab.setToolTip(wdg.toolTip())
             form.addRow(lab, wdg)
@@ -350,9 +411,19 @@ class ChainPanel(QtWidgets.QGroupBox):
         self._looks_changed()
 
     # maturity (radarbench.maturity) of the current choice, appended to each control's tooltip
-    _BADGE_KEYS = {"pfa": "pfa", "range_window": "rwin", "doppler_window": "dwin", "equalise": "equalise", "looks": "looks",
-                   "neighbours": "neighbours", "signal_gate": "signal_gate", "angle_method": "angle_method",
-                   "tracker": "tracker_kind", "association": "assoc", "motion": "motion"}
+    _BADGE_KEYS = {
+        "pfa": "pfa",
+        "range_window": "rwin",
+        "doppler_window": "dwin",
+        "equalise": "equalise",
+        "looks": "looks",
+        "neighbours": "neighbours",
+        "signal_gate": "signal_gate",
+        "angle_method": "angle_method",
+        "tracker": "tracker_kind",
+        "association": "assoc",
+        "motion": "motion",
+    }
 
     def _value(self, key: str):
         if key in self.combos:
@@ -394,8 +465,7 @@ class ChainPanel(QtWidgets.QGroupBox):
         self._item_texts[cb] = (key, texts)
         for i in range(cb.count()):
             name = cb.itemData(i) if cb.itemData(i) is not None else cb.itemText(i)
-            cb.setItemData(i, f"{texts.get(name, name)}\n{core.maturity_note(key, name, spec)}",
-                           QtCore.Qt.ToolTipRole)
+            cb.setItemData(i, f"{texts.get(name, name)}\n{core.maturity_note(key, name, spec)}", QtCore.Qt.ToolTipRole)
 
     def _looks_changed(self, *_):
         """Neighbours act only with looks=balanced, the signal gate only with measured looks: grey them out."""
@@ -413,10 +483,13 @@ class ChainPanel(QtWidgets.QGroupBox):
             self._form.setRowVisible(wdg, on)
 
     def sar_spec(self) -> core.SARSpec:
-        return core.SARSpec(method=self.sar_method.currentData() or "backprojection",
-                            window=self.sar_window.currentText(), upsample=int(self.sar_upsample.value()),
-                            autofocus=self.sar_autofocus.isChecked(),
-                            aperture_window=self.sar_aperture.currentText())
+        return core.SARSpec(
+            method=self.sar_method.currentData() or "backprojection",
+            window=self.sar_window.currentText(),
+            upsample=int(self.sar_upsample.value()),
+            autofocus=self.sar_autofocus.isChecked(),
+            aperture_window=self.sar_aperture.currentText(),
+        )
 
     def set_sar_spec(self, spec: core.SARSpec):
         i = self.sar_method.findData(spec.method)
@@ -474,16 +547,22 @@ class ChainPanel(QtWidgets.QGroupBox):
             cfar=self.combos["cfar"].currentData() or "ca",
             angle=self.combos["angle"].currentData() or "bartlett",
             detections=self.combos["detections"].currentData() or "none",
-            pfa=pfa, guard=(self.guard_d.value(), self.guard_r.value()),
-            train=(self.train_d.value(), self.train_r.value()), os_k_frac=self.os_k.value(),
-            range_window=self.rwin.currentText(), doppler_window=self.dwin.currentText(),
-            association=self.assoc.currentText(), motion=self.motion.currentText(),
+            pfa=pfa,
+            guard=(self.guard_d.value(), self.guard_r.value()),
+            train=(self.train_d.value(), self.train_r.value()),
+            os_k_frac=self.os_k.value(),
+            range_window=self.rwin.currentText(),
+            doppler_window=self.dwin.currentText(),
+            association=self.assoc.currentText(),
+            motion=self.motion.currentText(),
             tracker=self.tracker_kind.currentText(),
-            angle_method=self.angle_method.currentData() or "default", equalise=self.equalise.isChecked(),
+            angle_method=self.angle_method.currentData() or "default",
+            equalise=self.equalise.isChecked(),
             looks=self.looks.currentText(),
             neighbours=self.neighbours.value() if self.looks.currentText() == "balanced" else 0,
             signal_gate=self._value("signal_gate") if self.looks.currentText() != "channels" else None,
-            uncertainty=self.uncertainty.currentText())
+            uncertainty=self.uncertainty.currentText(),
+        )
 
     def set_spec(self, spec: core.ChainSpec):
         for kind, cb in self.combos.items():
@@ -491,8 +570,10 @@ class ChainPanel(QtWidgets.QGroupBox):
             if i >= 0:
                 cb.setCurrentIndex(i)
         self.pfa.setText(_fmt_pfa(spec.pfa))
-        self.guard_d.setValue(spec.guard[0]); self.guard_r.setValue(spec.guard[1])
-        self.train_d.setValue(spec.train[0]); self.train_r.setValue(spec.train[1])
+        self.guard_d.setValue(spec.guard[0])
+        self.guard_r.setValue(spec.guard[1])
+        self.train_d.setValue(spec.train[0])
+        self.train_r.setValue(spec.train[1])
         self.os_k.setValue(spec.os_k_frac)
         self.rwin.setCurrentText(spec.range_window)
         self.dwin.setCurrentText(spec.doppler_window)
@@ -517,10 +598,14 @@ class ChainPanel(QtWidgets.QGroupBox):
 class FileDialog(QtWidgets.QDialog):
     """Pick a recording and describe the waveform it was captured with."""
 
-    KIND_LABELS = {"device": "Any radar (device adapters)", "raw": "Raw binary (FMCW cube)", "dca1000": "TI DCA1000 adc_data.bin",
-                   "wav_doppler": "Coffee-can .wav - Doppler (CW) mode",
-                   "wav_ranging": "Coffee-can .wav - ranging (FMCW) mode",
-                   "aeris10": "AERIS-10 capture (.bin / .h5)"}
+    KIND_LABELS = {
+        "device": "Any radar (device adapters)",
+        "raw": "Raw binary (FMCW cube)",
+        "dca1000": "TI DCA1000 adc_data.bin",
+        "wav_doppler": "Coffee-can .wav - Doppler (CW) mode",
+        "wav_ranging": "Coffee-can .wav - ranging (FMCW) mode",
+        "aeris10": "AERIS-10 capture (.bin / .h5)",
+    }
 
     def __init__(self, parent=None, params: core.FileParams | None = None):
         super().__init__(parent)
@@ -530,7 +615,8 @@ class FileDialog(QtWidgets.QDialog):
         intro = QtWidgets.QLabel(
             "A recording is just numbers; to turn them into range and velocity the program must know how the "
             "radar transmitted (its waveform). Fill in the values from your radar's configuration. Recordings "
-            "have no 'truth', so only detections and timing are compared.")
+            "have no 'truth', so only detections and timing are compared."
+        )
         intro.setWordWrap(True)
         lay.addWidget(intro)
         form = QtWidgets.QFormLayout()
@@ -539,16 +625,20 @@ class FileDialog(QtWidgets.QDialog):
         for k, lab in self.KIND_LABELS.items():
             self.kind.addItem(lab, k)
         self.kind.setCurrentIndex(max(0, self.kind.findData(p.kind)))
-        self.kind.setToolTip("How the numbers in the file are laid out. 'Any radar' uses radarbench's device "
-                             "adapters (one per product or dataset format) and is the easiest choice; the other "
-                             "types let you describe a plain binary or audio file yourself.")
+        self.kind.setToolTip(
+            "How the numbers in the file are laid out. 'Any radar' uses radarbench's device "
+            "adapters (one per product or dataset format) and is the easiest choice; the other "
+            "types let you describe a plain binary or audio file yourself."
+        )
         form.addRow("File type", self.kind)
         hp = QtWidgets.QHBoxLayout()
         self.path = QtWidgets.QLineEdit(p.path)
         self.path.setToolTip("Full path of the recording on disk (use Browse... to pick it).")
         browse = QtWidgets.QPushButton("Browse...")
-        browse.setToolTip("Pick the recording file; for 'Any radar' the matching adapter is chosen from the "
-                          "file name when only one fits.")
+        browse.setToolTip(
+            "Pick the recording file; for 'Any radar' the matching adapter is chosen from the "
+            "file name when only one fits."
+        )
         browse.clicked.connect(self._browse)
         hp.addWidget(self.path)
         hp.addWidget(browse)
@@ -573,44 +663,109 @@ class FileDialog(QtWidgets.QDialog):
             self.rows[key] = (w, None, kinds, form.labelForField(w))
 
         fm = ("raw", "dca1000")
-        num("fc", "Start frequency [GHz]", p.fc, 1e9, "Carrier (chirp start) frequency. Sets the wavelength, "
-            "which converts Doppler shift to velocity: v = f_D * wavelength / 2.", fm)
-        num("bandwidth", "Chirp bandwidth [MHz]", p.bandwidth, 1e6, "How far the frequency sweeps in one chirp. "
-            "Range resolution = c / (2 * bandwidth).", fm)
-        num("chirp_duration", "Chirp duration [us]", p.chirp_duration, 1e-6, "Length of the frequency ramp. Together with the bandwidth it sets the slope "
+        num(
+            "fc",
+            "Start frequency [GHz]",
+            p.fc,
+            1e9,
+            "Carrier (chirp start) frequency. Sets the wavelength, "
+            "which converts Doppler shift to velocity: v = f_D * wavelength / 2.",
+            fm,
+        )
+        num(
+            "bandwidth",
+            "Chirp bandwidth [MHz]",
+            p.bandwidth,
+            1e6,
+            "How far the frequency sweeps in one chirp. Range resolution = c / (2 * bandwidth).",
+            fm,
+        )
+        num(
+            "chirp_duration",
+            "Chirp duration [us]",
+            p.chirp_duration,
+            1e-6,
+            "Length of the frequency ramp. Together with the bandwidth it sets the slope "
             "(Hz per second); an echo delayed by tau then beats at slope * tau, which is how distance becomes a "
-            "frequency.", fm)
-        num("idle_time", "Idle time [us]", p.idle_time, 1e-6, "Pause between chirps. Chirp + idle = repetition "
-            "period, which sets the largest velocity measurable without ambiguity.", fm)
-        num("sample_rate", "ADC sample rate [MHz]", p.sample_rate, 1e6, "Samples per second of the receiver ADC. The highest beat frequency it can "
-            "capture (half this rate for real samples) sets the farthest range the file can show.", fm)
-        integer("n_rx", "Receive channels", p.n_rx, "Number of receive antennas in the file. Comparing the echo's phase across "
-                "them is what gives the angle.", fm)
+            "frequency.",
+            fm,
+        )
+        num(
+            "idle_time",
+            "Idle time [us]",
+            p.idle_time,
+            1e-6,
+            "Pause between chirps. Chirp + idle = repetition "
+            "period, which sets the largest velocity measurable without ambiguity.",
+            fm,
+        )
+        num(
+            "sample_rate",
+            "ADC sample rate [MHz]",
+            p.sample_rate,
+            1e6,
+            "Samples per second of the receiver ADC. The highest beat frequency it can "
+            "capture (half this rate for real samples) sets the farthest range the file can show.",
+            fm,
+        )
+        integer(
+            "n_rx",
+            "Receive channels",
+            p.n_rx,
+            "Number of receive antennas in the file. Comparing the echo's phase across them is what gives the angle.",
+            fm,
+        )
         integer("n_tx", "Transmitters (TDM)", p.n_tx, "TI only: transmitters taking turns (TDM-MIMO).", ("dca1000",))
-        integer("n_pulses", "Chirps per frame", p.n_pulses, "Chirps per frame (per transmitter for TI). More chirps = a longer look = finer "
-                "velocity resolution (wavelength / (2 x frame duration)).", fm)
-        integer("n_fast", "Samples per chirp", p.n_fast, "ADC samples recorded during each chirp. With the sample rate this fixes how much "
-                "of the ramp is used, and so the bandwidth that really sets range resolution.", fm)
+        integer(
+            "n_pulses",
+            "Chirps per frame",
+            p.n_pulses,
+            "Chirps per frame (per transmitter for TI). More chirps = a longer look = finer "
+            "velocity resolution (wavelength / (2 x frame duration)).",
+            fm,
+        )
+        integer(
+            "n_fast",
+            "Samples per chirp",
+            p.n_fast,
+            "ADC samples recorded during each chirp. With the sample rate this fixes how much "
+            "of the ramp is used, and so the bandwidth that really sets range resolution.",
+            fm,
+        )
         self.fmt = QtWidgets.QComboBox()
         self.fmt.addItems(["complex64", "complex128", "int16_iq", "float32_iq", "int16_real", "float32_real"])
         self.fmt.setCurrentText(p.sample_format)
-        self.fmt.setToolTip("How each sample is stored. '_iq' = interleaved I and Q numbers (complex); "
-                            "'_real' = a single real ADC channel.")
+        self.fmt.setToolTip(
+            "How each sample is stored. '_iq' = interleaved I and Q numbers (complex); "
+            "'_real' = a single real ADC channel."
+        )
         form.addRow("Sample format", self.fmt)
         self.order = QtWidgets.QComboBox()
         self.order.addItems(["pulse,rx,fast", "rx,pulse,fast", "pulse,fast,rx", "rx,fast,pulse"])
         self.order.setEditable(True)
         self.order.setCurrentText(p.order)
-        self.order.setToolTip("Storage order of the three axes, slowest first. 'pulse,rx,fast' = for each chirp, "
-                              "for each receiver, all samples.")
+        self.order.setToolTip(
+            "Storage order of the three axes, slowest first. 'pulse,rx,fast' = for each chirp, "
+            "for each receiver, all samples."
+        )
         form.addRow("Axis order", self.order)
         self.rows["sample_format"] = (self.fmt, None, ("raw",), form.labelForField(self.fmt))
         self.rows["order"] = (self.order, None, ("raw",), form.labelForField(self.order))
-        integer("wav_block", "Audio samples per frame", p.wav_block, "Doppler mode: samples per velocity "
-                "spectrum. 4410 at 44.1 kHz = 0.1 s; longer = finer velocity resolution but slower updates.",
-                ("wav_doppler",))
-        integer("ramps_per_frame", "Ramps per frame", p.ramps_per_frame, "Ranging mode: up-ramps (20 ms each) "
-                "grouped into one frame for the Doppler FFT.", ("wav_ranging",))
+        integer(
+            "wav_block",
+            "Audio samples per frame",
+            p.wav_block,
+            "Doppler mode: samples per velocity "
+            "spectrum. 4410 at 44.1 kHz = 0.1 s; longer = finer velocity resolution but slower updates.",
+            ("wav_doppler",),
+        )
+        integer(
+            "ramps_per_frame",
+            "Ramps per frame",
+            p.ramps_per_frame,
+            "Ranging mode: up-ramps (20 ms each) grouped into one frame for the Doppler FFT.",
+            ("wav_ranging",),
+        )
         self.device = QtWidgets.QComboBox()
         self.device.addItem("auto-detect from file name", "")
         for name, kind, desc in core.device_names():
@@ -623,22 +778,36 @@ class FileDialog(QtWidgets.QDialog):
         self.device.setToolTip(
             "Which radar recorded the file. Each adapter knows one product's file format and what it contains:\n"
             "raw = ADC samples (both chains run in full); rd = ready-made range-Doppler maps (CFAR onward);\n"
-            "points / speed / tracks = detections only (detection filter + tracker; nothing to detect).")
+            "points / speed / tracks = detections only (detection filter + tracker; nothing to detect)."
+        )
         form.addRow("Device", self.device)
         self.dev_params = QtWidgets.QLineEdit(", ".join(f"{k}={v}" for k, v in (p.extra.get("params") or {}).items()))
         self.dev_params.setPlaceholderText("e.g. cfg=C:/captures/profile.cfg (only if the adapter asks)")
-        self.dev_params.setToolTip("Extra settings for the adapter as key=value pairs, comma separated. "
-                                   "See the adapter's documentation (python -c \"import radarbench.devices\").")
+        self.dev_params.setToolTip(
+            "Extra settings for the adapter as key=value pairs, comma separated. "
+            'See the adapter\'s documentation (python -c "import radarbench.devices").'
+        )
         form.addRow("Device settings", self.dev_params)
         self.rows["device"] = (self.device, None, ("device",), form.labelForField(self.device))
         self.rows["dev_params"] = (self.dev_params, None, ("device",), form.labelForField(self.dev_params))
-        integer("subframe", "Sub-frame (0 or 1)", int(p.extra.get("subframe", 0)), "AERIS-10 sends two "
-                "16-chirp sub-frames with different pulse spacing (167 us and 175 us). Its FPGA has already "
-                "done the range and Doppler FFTs, so only the CFAR and detection filter of A and B run, on "
-                "this sub-frame's map. Magenta diamonds show the radar's own CFAR detections.", ("aeris10",))
-        integer("max_frames", "Max frames (0 = all)", p.max_frames or 0, "Stop after this many frames "
-                "(0 = read the whole file). Useful to try settings quickly on a long recording.",
-                tuple(core.FILE_KINDS))
+        integer(
+            "subframe",
+            "Sub-frame (0 or 1)",
+            int(p.extra.get("subframe", 0)),
+            "AERIS-10 sends two "
+            "16-chirp sub-frames with different pulse spacing (167 us and 175 us). Its FPGA has already "
+            "done the range and Doppler FFTs, so only the CFAR and detection filter of A and B run, on "
+            "this sub-frame's map. Magenta diamonds show the radar's own CFAR detections.",
+            ("aeris10",),
+        )
+        integer(
+            "max_frames",
+            "Max frames (0 = all)",
+            p.max_frames or 0,
+            "Stop after this many frames "
+            "(0 = read the whole file). Useful to try settings quickly on a long recording.",
+            tuple(core.FILE_KINDS),
+        )
         self.sign = QtWidgets.QComboBox()
         self.sign.addItem("+1  (as recorded)", 1)
         self.sign.addItem("-1  (flip: receding <-> approaching)", -1)
@@ -656,29 +825,37 @@ class FileDialog(QtWidgets.QDialog):
 
     def _browse(self):
         k = self.kind.currentData()
-        flt = ("All files (*)" if k == "device" else
-               "Coffee-can audio (*.wav)" if k.startswith("wav") else
-               "AERIS-10 capture (*.bin *.h5 *.hdf5);;All files (*)" if k == "aeris10" else
-               "Binary (*.bin *.dat *.raw);;All files (*)")
+        flt = (
+            "All files (*)"
+            if k == "device"
+            else "Coffee-can audio (*.wav)"
+            if k.startswith("wav")
+            else "AERIS-10 capture (*.bin *.h5 *.hdf5);;All files (*)"
+            if k == "aeris10"
+            else "Binary (*.bin *.dat *.raw);;All files (*)"
+        )
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Open recording", str(Path.home()), flt)
         if path:
             self.path.setText(path)
             if k == "device":  # suggest the adapter whose file pattern matches
                 try:
                     from ..devices import guess_device
+
                     cands = guess_device(path)
                 except Exception:
                     cands = []
                 if len(cands) == 1:
                     self.device.setCurrentIndex(max(self.device.findData(cands[0]), 0))
 
-    SIGN_HELP = ("Doppler sign - which way is 'moving away'?\n\n"
-                 "Velocity comes from the direction the echo's phase turns from one chirp to the next. If a "
-                 "receiver's mixer swaps its I and Q outputs (a wiring or firmware convention), the spectrum is "
-                 "mirrored and every object moving away reads as approaching.\n"
-                 "radarbench's convention: + = moving away (receding). Check once: record someone walking AWAY from "
-                 "the radar; if their velocity reads negative, choose -1. It flips only the sign of velocity; "
-                 "range is unchanged.")
+    SIGN_HELP = (
+        "Doppler sign - which way is 'moving away'?\n\n"
+        "Velocity comes from the direction the echo's phase turns from one chirp to the next. If a "
+        "receiver's mixer swaps its I and Q outputs (a wiring or firmware convention), the spectrum is "
+        "mirrored and every object moving away reads as approaching.\n"
+        "radarbench's convention: + = moving away (receding). Check once: record someone walking AWAY from "
+        "the radar; if their velocity reads negative, choose -1. It flips only the sign of velocity; "
+        "range is unchanged."
+    )
 
     def _update_sign(self):
         k = self.kind.currentData()
@@ -829,8 +1006,9 @@ class ResponsiveGrid(QtWidgets.QWidget):
     def sizeHint(self):
         # ask the scroll area for the cards' comfortable heights, not their preferred plot sizes
         rows = self._rows(self._mode or "wide")
-        h = sum(max(self._cards[i].sizeHint().height() for i in row) for row in rows) \
-            + self._grid.spacing() * (len(rows) - 1)
+        h = sum(max(self._cards[i].sizeHint().height() for i in row) for row in rows) + self._grid.spacing() * (
+            len(rows) - 1
+        )
         return QtCore.QSize(super().sizeHint().width(), h)
 
     @property
@@ -906,9 +1084,13 @@ def _scrolling(widget: QtWidgets.QWidget, name: str, sideways: bool = False) -> 
 
 def _table_rows(table: QtWidgets.QTableWidget, stretch: bool = True):
     """Row heights from the font (crisp at any DPI), row names never cut off, honest minimum height."""
-    for c, tip in enumerate(("Chain A, the baseline (left settings card with the blue stripe).",
-                             "Chain B, the candidate (settings card with the orange stripe).",
-                             "Which chain did better on this row, if the difference is bigger than noise.")):
+    for c, tip in enumerate(
+        (
+            "Chain A, the baseline (left settings card with the blue stripe).",
+            "Chain B, the candidate (settings card with the orange stripe).",
+            "Which chain did better on this row, if the difference is bigger than noise.",
+        )
+    ):
         it = table.horizontalHeaderItem(c)
         if it is not None:
             it.setToolTip(tip)
@@ -916,7 +1098,8 @@ def _table_rows(table: QtWidgets.QTableWidget, stretch: bool = True):
     row_h = fm.height() + 8
     table.verticalHeader().setDefaultSectionSize(row_h)
     table.verticalHeader().setSectionResizeMode(
-        QtWidgets.QHeaderView.Stretch if stretch else QtWidgets.QHeaderView.Fixed)
+        QtWidgets.QHeaderView.Stretch if stretch else QtWidgets.QHeaderView.Fixed
+    )
     table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
     table.horizontalHeader().setMinimumSectionSize(fm.horizontalAdvance("0.00000") + 12)
     table.setShowGrid(False)
@@ -1012,11 +1195,18 @@ class RDView(pg.PlotWidget):
 
     def show_frame(self, f: SlimFrame | None, truth, cut_range: float | None, others=None):
         if f is None:
-            self.img.clear(); self.dets.clear(); self.truth.clear(); self.other.clear(); self.fpga.clear()
+            self.img.clear()
+            self.dets.clear()
+            self.truth.clear()
+            self.other.clear()
+            self.fpga.clear()
             return
         self.set_message(None)
         if not f.has_map:  # detection-only recording: range-velocity scatter, no map
-            self.img.clear(); self.cut.hide(); self.truth.clear(); self.other.clear()
+            self.img.clear()
+            self.cut.hide()
+            self.truth.clear()
+            self.other.clear()
             r, v, _, _ = core.detection_points(f.detections)
             self.dets.setData(r, v)
             fr_, fv_, _, _ = core.detection_points(f.device)
@@ -1055,16 +1245,20 @@ class RDView(pg.PlotWidget):
         tr, tv, _, _ = core.truth_points(truth)
         orr, ov, _, _ = core.truth_points(others)
         if cw:
-            r = np.full_like(v, 0.5); tr = np.full_like(tv, 0.5); orr = np.full_like(ov, 0.5)
+            r = np.full_like(v, 0.5)
+            tr = np.full_like(tv, 0.5)
+            orr = np.full_like(ov, 0.5)
         self.dets.setData(r, v)
         self.truth.setData(tr, tv)
         self.other.setData(orr, ov)
         fr_, fv_, _, _ = core.detection_points(f.device)
         self.fpga.setData(fr_, fv_)
         if cut_range is not None and not cw:
-            self.cut.setPos(cut_range); self.cut.show()
+            self.cut.setPos(cut_range)
+            self.cut.show()
         else:
-            self.cut.setPos(0.5 if cw else 0); self.cut.setVisible(cw)
+            self.cut.setPos(0.5 if cw else 0)
+            self.cut.setVisible(cw)
 
 
 class SARWorker(QtCore.QThread):
@@ -1080,8 +1274,9 @@ class SARWorker(QtCore.QThread):
 
     def run(self):
         try:
-            res = core.run_sar_compare(self.scene, self.spec_a, self.spec_b,
-                                       progress=lambda c, img, m: self.image.emit(c, img, m))
+            res = core.run_sar_compare(
+                self.scene, self.spec_a, self.spec_b, progress=lambda c, img, m: self.image.emit(c, img, m)
+            )
         except Exception as exc:
             self.failed.emit(core.explain_error(exc, self.plugin_files))
             return
@@ -1111,18 +1306,25 @@ class SARImageView(pg.PlotWidget):
 
     def set_message(self, text):
         if text:
-            self.msg.setText(text); self.msg.adjustSize(); self.msg.move(10, 10); self.msg.show()
+            self.msg.setText(text)
+            self.msg.adjustSize()
+            self.msg.move(10, 10)
+            self.msg.show()
         else:
             self.msg.hide()
 
     def show_image(self, img, x, y, truth, sel=None, dynamic_range_db: float = 40.0):
         from .. import sar
+
         if img is None:
-            self.img.clear(); self.truth.clear(); self.sel.clear()
+            self.img.clear()
+            self.truth.clear()
+            self.sel.clear()
             return
         self.set_message(None)
-        self.img.setImage(np.asarray(sar.image_db(img, dynamic_range_db), dtype=np.float32),
-                          levels=(-dynamic_range_db, 0.0))
+        self.img.setImage(
+            np.asarray(sar.image_db(img, dynamic_range_db), dtype=np.float32), levels=(-dynamic_range_db, 0.0)
+        )
         dx = (x[-1] - x[0]) / max(len(x) - 1, 1)
         dy = (y[-1] - y[0]) / max(len(y) - 1, 1)
         self.img.setRect(QtCore.QRectF(x[0] - dx / 2, y[0] - dy / 2, (x[-1] - x[0]) + dx, (y[-1] - y[0]) + dy))
@@ -1136,6 +1338,7 @@ def _reader_is_beta(p, dev: str) -> bool:
         return False
     try:
         from radarbench.devices import get_device, guess_device
+
         guesses = [] if dev else guess_device(p.path)
         name = dev or (guesses[0] if guesses else "")
         return bool(name) and not getattr(get_device(name), "hardware_verified", False)
@@ -1229,14 +1432,19 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.src_scn = QtWidgets.QRadioButton("Scenario")
         self.src_file = QtWidgets.QRadioButton("Recording")
         self.src_scn.setChecked(True)
-        self.src_scn.setToolTip("A simulated scene: the true position and speed of every target is known, so "
-                                "detection rate and range / velocity / angle errors can be scored.")
-        self.src_file.setToolTip("A real recording from disk. There is no truth, so only detection counts and "
-                                 "processing time are compared.")
+        self.src_scn.setToolTip(
+            "A simulated scene: the true position and speed of every target is known, so "
+            "detection rate and range / velocity / angle errors can be scored."
+        )
+        self.src_file.setToolTip(
+            "A real recording from disk. There is no truth, so only detection counts and processing time are compared."
+        )
         self.src_sar = QtWidgets.QRadioButton("SAR")
-        self.src_sar.setToolTip("Synthetic aperture radar: the radar moves along a rail and the echoes from every "
-                                "position are combined into a sharp 2-D image (x along the rail, y in front of it). "
-                                "Chains A and B then differ in how the image is formed.")
+        self.src_sar.setToolTip(
+            "Synthetic aperture radar: the radar moves along a rail and the echoes from every "
+            "position are combined into a sharp 2-D image (x along the rail, y in front of it). "
+            "Chains A and B then differ in how the image is formed."
+        )
         seg = QtWidgets.QWidget()
         seg.setObjectName("segmented")
         seg.setAttribute(QtCore.Qt.WA_StyledBackground, True)
@@ -1258,24 +1466,30 @@ class StudioWindow(QtWidgets.QMainWindow):
         except Exception as exc:
             self._pending_log = [f"could not list scenarios: {exc}"]
         self.scenario.currentIndexChanged.connect(self._scenario_changed)
-        self.scenario.setToolTip("A simulated scene. Because it is simulated, the true range, velocity and angle "
-                                 "of every target are known, so each chain's answers can be checked against the "
-                                 "truth. Hover over an entry to read what is in that scene.")
+        self.scenario.setToolTip(
+            "A simulated scene. Because it is simulated, the true range, velocity and angle "
+            "of every target are known, so each chain's answers can be checked against the "
+            "truth. Hover over an entry to read what is in that scene."
+        )
         sf.addRow("Scenario", self.scenario)
         sf.addRow(self.scn_desc)
         self.n_frames = QtWidgets.QSpinBox()
         self.n_frames.setRange(0, 10000)
         self.n_frames.setSpecialValueText("scenario default")
-        self.n_frames.setToolTip("How many frames to process. One frame = one dwell: the burst of chirps/pulses "
-                                 "that becomes one range-Doppler map. Noise is random, so a single frame can be "
-                                 "lucky or unlucky; averaging over more frames gives more trustworthy pd and "
-                                 "error numbers, at the cost of time. 0 = the scenario's own default.")
+        self.n_frames.setToolTip(
+            "How many frames to process. One frame = one dwell: the burst of chirps/pulses "
+            "that becomes one range-Doppler map. Noise is random, so a single frame can be "
+            "lucky or unlucky; averaging over more frames gives more trustworthy pd and "
+            "error numbers, at the cost of time. 0 = the scenario's own default."
+        )
         sf.addRow("Frames", self.n_frames)
         self.open_rec = QtWidgets.QPushButton("Open recording...")
-        self.open_rec.setToolTip("Load real data from disk: any radar with a radarbench device adapter (TI, "
-                                 "Infineon, Acconeer, AERIS-10, SDR/SigMF, datasets ...), a raw binary file, or a "
-                                 "coffee-can radar .wav. A recording has no truth, so pd and errors cannot be "
-                                 "scored; only detection counts and run time are compared.")
+        self.open_rec.setToolTip(
+            "Load real data from disk: any radar with a radarbench device adapter (TI, "
+            "Infineon, Acconeer, AERIS-10, SDR/SigMF, datasets ...), a raw binary file, or a "
+            "coffee-can radar .wav. A recording has no truth, so pd and errors cannot be "
+            "scored; only detection counts and run time are compared."
+        )
         self.open_rec.clicked.connect(self.open_recording)
         self.rec_label = QtWidgets.QLabel("(no recording)")
         self.rec_label.setWordWrap(True)
@@ -1288,15 +1502,19 @@ class StudioWindow(QtWidgets.QMainWindow):
                 self.sar_scene.setItemData(self.sar_scene.count() - 1, desc, QtCore.Qt.ToolTipRole)
         except Exception as exc:
             self._pending_log = getattr(self, "_pending_log", []) + [f"SAR scenes unavailable: {exc}"]
-        self.sar_scene.setToolTip("A simulated SAR scene: point reflectors at known positions, so each chain's "
-                                  "image can be scored (resolution, sidelobes, position error).")
-        self.sar_scene.currentIndexChanged.connect(lambda *_: (self.src_sar.setChecked(True),
-                                                               setattr(self, "sar_file", None),
-                                                               self._sar_label()))
+        self.sar_scene.setToolTip(
+            "A simulated SAR scene: point reflectors at known positions, so each chain's "
+            "image can be scored (resolution, sidelobes, position error)."
+        )
+        self.sar_scene.currentIndexChanged.connect(
+            lambda *_: (self.src_sar.setChecked(True), setattr(self, "sar_file", None), self._sar_label())
+        )
         sf.addRow("SAR scene", self.sar_scene)
         self.open_sar = QtWidgets.QPushButton("Open SAR recording (.wav)...")
-        self.open_sar.setToolTip("A coffee-can radar recording made in SAR mode (the radar stepped along a rail, "
-                                 "2 inches per step). It has no truth: the images can be compared by eye and by time.")
+        self.open_sar.setToolTip(
+            "A coffee-can radar recording made in SAR mode (the radar stepped along a rail, "
+            "2 inches per step). It has no truth: the images can be compared by eye and by time."
+        )
         self.open_sar.clicked.connect(self.open_sar_recording)
         sf.addRow(self.open_sar)
         self.sar_label = QtWidgets.QLabel()
@@ -1309,11 +1527,13 @@ class StudioWindow(QtWidgets.QMainWindow):
 
         self.chain_a = ChainPanel("Chain A - baseline", COLOR_A)
         self.chain_b = ChainPanel("Chain B - candidate", COLOR_B)
-        self.chain_a.setToolTip("Chain A is the reference: usually the stock settings. Same data as B.\n\n"
-                                + MATURITY_HELP)
-        self.chain_b.setToolTip("Chain B is the candidate: change one thing here (e.g. pick your plugin as the "
-                                "CFAR detector) so any difference in the results comes from that change alone.\n\n"
-                                + MATURITY_HELP)
+        self.chain_a.setToolTip(
+            "Chain A is the reference: usually the stock settings. Same data as B.\n\n" + MATURITY_HELP
+        )
+        self.chain_b.setToolTip(
+            "Chain B is the candidate: change one thing here (e.g. pick your plugin as the "
+            "CFAR detector) so any difference in the results comes from that change alone.\n\n" + MATURITY_HELP
+        )
 
         plg = QtWidgets.QGroupBox("Plugins (your own stages)")
         pv = QtWidgets.QVBoxLayout(plg)
@@ -1323,31 +1543,37 @@ class StudioWindow(QtWidgets.QMainWindow):
         pv.addWidget(self.plugin_dir_label)
         ph = QtWidgets.QHBoxLayout()
         b_open = QtWidgets.QPushButton("Open plugin...")
-        b_open.setToolTip("Load one plugin .py file from anywhere. A plugin is a Python function marked with "
-                          "@register(kind, name); once loaded, its name appears in the stage dropdowns.")
+        b_open.setToolTip(
+            "Load one plugin .py file from anywhere. A plugin is a Python function marked with "
+            "@register(kind, name); once loaded, its name appears in the stage dropdowns."
+        )
         b_open.clicked.connect(self.open_plugin)
         b_dir = QtWidgets.QPushButton("Folder...")
         b_dir.setToolTip("Choose the folder whose .py files are loaded as plugins (default ~/.radarbench/plugins).")
         b_dir.clicked.connect(self.choose_plugin_dir)
         self.b_reload = QtWidgets.QPushButton("Reload")
-        self.b_reload.setToolTip("Re-import every plugin file after you edit it. Errors go to the log; "
-                                 "the app keeps running.")
+        self.b_reload.setToolTip(
+            "Re-import every plugin file after you edit it. Errors go to the log; the app keeps running."
+        )
         self.b_reload.clicked.connect(self.reload_plugins)
         for b in (b_open, b_dir, self.b_reload):
             ph.addWidget(b)
         pv.addLayout(ph)
         self.auto_reload = QtWidgets.QCheckBox("Auto-reload when a plugin file is saved")
         self.auto_reload.setChecked(True)
-        self.auto_reload.setToolTip("Hot reload: Studio watches your plugin files; when you save one in your "
-                                    "editor it is re-imported at once (the new version replaces the old one), "
-                                    "so you can edit and re-run without restarting. During a run the reload "
-                                    "waits until the run ends.")
+        self.auto_reload.setToolTip(
+            "Hot reload: Studio watches your plugin files; when you save one in your "
+            "editor it is re-imported at once (the new version replaces the old one), "
+            "so you can edit and re-run without restarting. During a run the reload "
+            "waits until the run ends."
+        )
         pv.addWidget(self.auto_reload)
         self.plugin_problem = QtWidgets.QLabel()
         self.plugin_problem.setWordWrap(True)
         self.plugin_problem.setObjectName("error")
-        self.plugin_problem.setToolTip("The full explanation (file, line, what it usually means) is in the log "
-                                       "panel at the bottom.")
+        self.plugin_problem.setToolTip(
+            "The full explanation (file, line, what it usually means) is in the log panel at the bottom."
+        )
         self.plugin_problem.hide()
         pv.addWidget(self.plugin_problem)
         lv.addWidget(plg)
@@ -1359,9 +1585,11 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.b_run = QtWidgets.QPushButton("Run A vs B")
         self.b_run.setObjectName("primary")
         self.b_run.setMinimumHeight(38)
-        self.b_run.setToolTip("Process every frame of the source with both chains and score them. Each frame is "
-                              "simulated (or read) once and handed to A and to B, so both see exactly the same "
-                              "numbers, noise included. Processing runs in the background; the window stays usable.")
+        self.b_run.setToolTip(
+            "Process every frame of the source with both chains and score them. Each frame is "
+            "simulated (or read) once and handed to A and to B, so both see exactly the same "
+            "numbers, noise included. Processing runs in the background; the window stays usable."
+        )
         self.b_run.clicked.connect(self.run)
         self.b_stop = QtWidgets.QPushButton("Stop")
         self.b_stop.setEnabled(False)
@@ -1420,16 +1648,21 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.cut_bin = QtWidgets.QSpinBox()
         self.cut_bin.setRange(0, 0)
         self.cut_bin.setPrefix("range bin ")
-        self.cut_bin.setToolTip("Which range bin to slice. A range bin is one column of the range-Doppler map: all "
-                                "echoes from one distance, spread out by velocity. The slice shows the power there "
-                                "and each chain's CFAR threshold. It is the pink dashed line on the maps; it starts "
-                                "on the first true target (or the strongest echo).")
+        self.cut_bin.setToolTip(
+            "Which range bin to slice. A range bin is one column of the range-Doppler map: all "
+            "echoes from one distance, spread out by velocity. The slice shows the power there "
+            "and each chain's CFAR threshold. It is the pink dashed line on the maps; it starts "
+            "on the first true target (or the strongest echo)."
+        )
         self.cut_bin.valueChanged.connect(lambda _: self.show_frame(self.cur))
         self.cut_range_lab = QtWidgets.QLabel()
         cutbox = QtWidgets.QWidget()
         cv = QtWidgets.QVBoxLayout(cutbox)
         cv.setContentsMargins(0, 0, 0, 0)
-        ch = QtWidgets.QHBoxLayout(); ch.addWidget(self.cut_bin); ch.addWidget(self.cut_range_lab); ch.addStretch(1)
+        ch = QtWidgets.QHBoxLayout()
+        ch.addWidget(self.cut_bin)
+        ch.addWidget(self.cut_range_lab)
+        ch.addStretch(1)
         cv.addLayout(ch)
         cv.addWidget(self.cut, 1)
 
@@ -1443,10 +1676,12 @@ class StudioWindow(QtWidgets.QMainWindow):
         # A drawn bigger than B so a detection made by both chains shows both markers
         self.top_a = pg.ScatterPlotItem(size=15, pen=pg.mkPen(COLOR_A, width=2), brush=None, symbol="o", name="A")
         self.top_b = pg.ScatterPlotItem(size=8, pen=pg.mkPen(COLOR_B, width=2), brush=None, symbol="s", name="B")
-        self.top_t = pg.ScatterPlotItem(size=12, pen=pg.mkPen(COLOR_TRUTH, width=2), brush=None, symbol="x",
-                                        name="truth")
-        self.top_o = pg.ScatterPlotItem(size=10, pen=pg.mkPen("#9aa0aa", width=1.5), brush=None, symbol="x",
-                                        name="not scored (e.g. parked)")
+        self.top_t = pg.ScatterPlotItem(
+            size=12, pen=pg.mkPen(COLOR_TRUTH, width=2), brush=None, symbol="x", name="truth"
+        )
+        self.top_o = pg.ScatterPlotItem(
+            size=10, pen=pg.mkPen("#9aa0aa", width=1.5), brush=None, symbol="x", name="not scored (e.g. parked)"
+        )
         self.trk_a = pg.ScatterPlotItem(size=16, pen=pg.mkPen(COLOR_A, width=2), brush=None, symbol="+")
         self.trk_b = pg.ScatterPlotItem(size=16, pen=pg.mkPen(COLOR_B, width=2), brush=None, symbol="+")
         # per chain: trails, velocity arrows (1 s ahead), 2-sigma ellipses, tentative tracks, ID labels
@@ -1456,22 +1691,23 @@ class StudioWindow(QtWidgets.QMainWindow):
                 "trail": pg.PlotCurveItem(pen=pg.mkPen(col, width=1.5), connect="finite"),
                 "vel": pg.PlotCurveItem(pen=pg.mkPen(col, width=2.5), connect="finite"),
                 "ell": pg.PlotCurveItem(pen=pg.mkPen(col, width=1, style=QtCore.Qt.DotLine), connect="finite"),
-                "tent": pg.ScatterPlotItem(size=10, pen=pg.mkPen(col, width=1, style=QtCore.Qt.DashLine), brush=None,
-                                           symbol="+"),
+                "tent": pg.ScatterPlotItem(
+                    size=10, pen=pg.mkPen(col, width=1, style=QtCore.Qt.DashLine), brush=None, symbol="+"
+                ),
                 "labels": [],
                 "color": col,
             }
         self.trk_dev = pg.ScatterPlotItem(size=14, pen=pg.mkPen("#e05cff", width=1.5), brush=None, symbol="d")
         self.top_dev = pg.ScatterPlotItem(size=6, pen=None, brush=pg.mkBrush(120, 120, 130, 160), symbol="o")
-        for it in (self.top_dev, self.top_a, self.top_b, self.top_o, self.top_t, self.trk_a, self.trk_b,
-                   self.trk_dev):
+        for it in (self.top_dev, self.top_a, self.top_b, self.top_o, self.top_t, self.trk_a, self.trk_b, self.trk_dev):
             self.top.addItem(it)
         for art in self.trk_art.values():
             for key in ("trail", "vel", "ell", "tent"):
                 self.top.addItem(art[key])
         self.top.plot([0], [0], symbol="t1", symbolBrush="#aaa", pen=None)
         self.top_msg = QtWidgets.QLabel(
-            "CW radar: speed only.\nNo range, so detections\nhave no position to plot.", self.top)
+            "CW radar: speed only.\nNo range, so detections\nhave no position to plot.", self.top
+        )
         self.top_msg.setStyleSheet(theme.overlay_css(8))
         self.top_msg.setProperty("overlay", 8)
         self.top_msg.adjustSize()
@@ -1483,15 +1719,17 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.table.setVerticalHeaderLabels([r for r, *_ in core.summary_rows({}, {})])
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         _table_rows(self.table)
-        tips = {"pd": "Probability of detection: fraction of true targets found (higher is better).",
-                "false_per_frame": "Detections that match no real target, per frame (lower is better).",
-                "range_rmse": "Root-mean-square range error of matched detections vs truth.",
-                "velocity_rmse": "Root-mean-square radial-velocity error: Doppler measurement vs true speed.",
-                "angle_rmse": "Root-mean-square azimuth error vs truth.",
-                "detections_per_frame": "Average number of detections per frame (the only accuracy-free count "
-                                        "available for recordings, which have no truth).",
-                "mean_ms": "Processing time per frame in milliseconds.",
-                "n_frames": "Number of frames scored."}
+        tips = {
+            "pd": "Probability of detection: fraction of true targets found (higher is better).",
+            "false_per_frame": "Detections that match no real target, per frame (lower is better).",
+            "range_rmse": "Root-mean-square range error of matched detections vs truth.",
+            "velocity_rmse": "Root-mean-square radial-velocity error: Doppler measurement vs true speed.",
+            "angle_rmse": "Root-mean-square azimuth error vs truth.",
+            "detections_per_frame": "Average number of detections per frame (the only accuracy-free count "
+            "available for recordings, which have no truth).",
+            "mean_ms": "Processing time per frame in milliseconds.",
+            "n_frames": "Number of frames scored.",
+        }
         for i, k in enumerate(core.SUMMARY_ROWS):
             self.table.verticalHeaderItem(i).setToolTip(tips[k])
         self.verdict = QtWidgets.QLabel("Press 'Run A vs B'.")
@@ -1512,13 +1750,18 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.track_note = QtWidgets.QLabel("Tracks follow each chain's detections over time (see the top-down view).")
         self.track_note.setWordWrap(True)
         trbox = QtWidgets.QWidget()
-        trl = QtWidgets.QVBoxLayout(trbox); trl.setContentsMargins(0, 0, 0, 0)
-        trl.addWidget(self.track_table, 1); trl.addWidget(self.track_note)
+        trl = QtWidgets.QVBoxLayout(trbox)
+        trl.setContentsMargins(0, 0, 0, 0)
+        trl.addWidget(self.track_table, 1)
+        trl.addWidget(self.track_note)
         tbox = QtWidgets.QTabWidget()
         tbox.addTab(detbox, "Detections")
         tbox.addTab(trbox, "Tracking")
-        tbox.setTabToolTip(1, "A tracker links each chain's detections into objects over time. Better detections "
-                              "should give fewer false tracks and ID mix-ups and smaller position and velocity errors.")
+        tbox.setTabToolTip(
+            1,
+            "A tracker links each chain's detections into objects over time. Better detections "
+            "should give fewer false tracks and ID mix-ups and smaller position and velocity errors.",
+        )
         self.metrics_tabs = tbox
 
         self.pf = pg.PlotWidget(axisItems={"bottom": IntAxis("bottom")})
@@ -1535,13 +1778,17 @@ class StudioWindow(QtWidgets.QMainWindow):
 
         metrics_h = self.table.minimumHeight() + 70
         self.radar_grid = ResponsiveGrid(
-            [_titled(self.rd_a, "Range-Doppler · chain A", VIEW_HELP["rd"], 240),
-             _titled(self.rd_b, "Range-Doppler · chain B", VIEW_HELP["rd"], 240),
-             _titled(cutbox, "CFAR cut (both thresholds)", VIEW_HELP["cut"], 210),
-             _titled(self.top, "Top-down view", VIEW_HELP["topdown"], 210),
-             _titled(tbox, "Metrics A vs B (all frames)", VIEW_HELP["metrics"], metrics_h),
-             _titled(self.pf, "Per-frame detections / false alarms", VIEW_HELP["perframe"], 210)],
-            weights=[5, 5, 4, 4, 4, 3], full=(4, 5))
+            [
+                _titled(self.rd_a, "Range-Doppler · chain A", VIEW_HELP["rd"], 240),
+                _titled(self.rd_b, "Range-Doppler · chain B", VIEW_HELP["rd"], 240),
+                _titled(cutbox, "CFAR cut (both thresholds)", VIEW_HELP["cut"], 210),
+                _titled(self.top, "Top-down view", VIEW_HELP["topdown"], 210),
+                _titled(tbox, "Metrics A vs B (all frames)", VIEW_HELP["metrics"], metrics_h),
+                _titled(self.pf, "Per-frame detections / false alarms", VIEW_HELP["perframe"], 210),
+            ],
+            weights=[5, 5, 4, 4, 4, 3],
+            full=(4, 5),
+        )
         radar_views = _scrolling(self.radar_grid, "viewsScroll")
 
         self.sar_a, self.sar_b = SARImageView(COLOR_A), SARImageView(COLOR_B)
@@ -1560,19 +1807,27 @@ class StudioWindow(QtWidgets.QMainWindow):
             plot.addItem(pg.InfiniteLine(pos=-3.0, angle=0, pen=pg.mkPen("#888", style=QtCore.Qt.DotLine)))
             self.sar_curves[key + "T1"] = pg.InfiniteLine(angle=90, pen=pg.mkPen("#4cd6ff", style=QtCore.Qt.DashLine))
             self.sar_curves[key + "T2"] = pg.InfiniteLine(angle=90, pen=pg.mkPen("#4cd6ff", style=QtCore.Qt.DashLine))
-            plot.addItem(self.sar_curves[key + "T1"]); plot.addItem(self.sar_curves[key + "T2"])
+            plot.addItem(self.sar_curves[key + "T1"])
+            plot.addItem(self.sar_curves[key + "T2"])
         self.sar_target = QtWidgets.QComboBox()
-        self.sar_target.setToolTip("Which reflector the two cuts go through. The dashed cyan lines mark the "
-                                   "theoretical -3 dB width (resolution) around its true position; the dotted grey "
-                                   "line is -3 dB. A peak narrower at -3 dB = finer resolution.")
+        self.sar_target.setToolTip(
+            "Which reflector the two cuts go through. The dashed cyan lines mark the "
+            "theoretical -3 dB width (resolution) around its true position; the dotted grey "
+            "line is -3 dB. A peak narrower at -3 dB = finer resolution."
+        )
         self.sar_target.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToContents)
         self.sar_target.currentIndexChanged.connect(lambda *_: self._show_sar())
         cuts = QtWidgets.QWidget()
-        cl = QtWidgets.QVBoxLayout(cuts); cl.setContentsMargins(0, 0, 0, 0)
-        th = QtWidgets.QHBoxLayout(); th.addWidget(QtWidgets.QLabel("cut through")); th.addWidget(self.sar_target)
+        cl = QtWidgets.QVBoxLayout(cuts)
+        cl.setContentsMargins(0, 0, 0, 0)
+        th = QtWidgets.QHBoxLayout()
+        th.addWidget(QtWidgets.QLabel("cut through"))
+        th.addWidget(self.sar_target)
         th.addStretch(1)
         cl.addLayout(th)
-        ch2 = QtWidgets.QHBoxLayout(); ch2.addWidget(self.sar_xcut); ch2.addWidget(self.sar_rcut)
+        ch2 = QtWidgets.QHBoxLayout()
+        ch2.addWidget(self.sar_xcut)
+        ch2.addWidget(self.sar_rcut)
         cl.addLayout(ch2, 1)
         self.sar_table = QtWidgets.QTableWidget(len(core.SAR_ROWS), 3)
         self.sar_table.setHorizontalHeaderLabels(["A", "B", "Better"])
@@ -1585,16 +1840,22 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.sar_verdict.setObjectName("verdict")
         self.sar_verdict.setWordWrap(True)
         sbox = QtWidgets.QWidget()
-        sv2 = QtWidgets.QVBoxLayout(sbox); sv2.setContentsMargins(0, 0, 0, 0)
-        sv2.addWidget(self.sar_table, 1); sv2.addWidget(self.sar_verdict)
+        sv2 = QtWidgets.QVBoxLayout(sbox)
+        sv2.setContentsMargins(0, 0, 0, 0)
+        sv2.addWidget(self.sar_table, 1)
+        sv2.addWidget(self.sar_verdict)
         for v in (self.sar_a, self.sar_b):
             v.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Ignored)
         self.sar_grid = ResponsiveGrid(
-            [_titled(self.sar_a, "SAR image · chain A", VIEW_HELP["sar_image"], 300),
-             _titled(self.sar_b, "SAR image · chain B", VIEW_HELP["sar_image"], 300),
-             _titled(cuts, "Cuts through one reflector (cross-range | range)", VIEW_HELP["sar_cut"], 260),
-             _titled(sbox, "Image quality A vs B", VIEW_HELP["sar_metrics"], self.sar_table.minimumHeight() + 70)],
-            weights=[3, 3, 2, 2], full=(2, 3))
+            [
+                _titled(self.sar_a, "SAR image · chain A", VIEW_HELP["sar_image"], 300),
+                _titled(self.sar_b, "SAR image · chain B", VIEW_HELP["sar_image"], 300),
+                _titled(cuts, "Cuts through one reflector (cross-range | range)", VIEW_HELP["sar_cut"], 260),
+                _titled(sbox, "Image quality A vs B", VIEW_HELP["sar_metrics"], self.sar_table.minimumHeight() + 70),
+            ],
+            weights=[3, 3, 2, 2],
+            full=(2, 3),
+        )
         sar_views = _scrolling(self.sar_grid, "viewsScroll")
         self.views_stack = QtWidgets.QStackedWidget()
         self.views_stack.addWidget(radar_views)
@@ -1607,8 +1868,10 @@ class StudioWindow(QtWidgets.QMainWindow):
         # narrow on any screen (the tooltips say what each one does)
         self.b_play = QtWidgets.QPushButton("▶")
         self.b_play.setCheckable(True)
-        self.b_play.setToolTip("Play / pause: step through the processed frames automatically (4 per second), like a video of the "
-                               "scene: watch targets move in range and keep (or lose) their detections.")
+        self.b_play.setToolTip(
+            "Play / pause: step through the processed frames automatically (4 per second), like a video of the "
+            "scene: watch targets move in range and keep (or lose) their detections."
+        )
         self.b_play.toggled.connect(self._toggle_play)
         b_prev = QtWidgets.QPushButton("‹")
         b_next = QtWidgets.QPushButton("›")
@@ -1623,8 +1886,10 @@ class StudioWindow(QtWidgets.QMainWindow):
         b_next.clicked.connect(lambda: self.goto(self.cur + 1))
         self.slider = QtWidgets.QSlider(QtCore.Qt.Horizontal)
         self.slider.setRange(0, 0)
-        self.slider.setToolTip("Drag to pick a frame. Every view (maps, cut, top-down) shows that frame; the "
-                               "metrics table always covers all frames.")
+        self.slider.setToolTip(
+            "Drag to pick a frame. Every view (maps, cut, top-down) shows that frame; the "
+            "metrics table always covers all frames."
+        )
         self.slider.valueChanged.connect(self.goto)
         self.frame_lab = QtWidgets.QLabel("frame - / -")
         for w in (self.b_play, b_prev, b_next):
@@ -1651,8 +1916,10 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.logbox = QtWidgets.QPlainTextEdit()
         self.logbox.setReadOnly(True)
         self.logbox.setMaximumBlockCount(5000)
-        self.logbox.setToolTip("Messages: plugin loading, errors explained in plain words (file, line, what it "
-                               "usually means), and the final A/B table.")
+        self.logbox.setToolTip(
+            "Messages: plugin loading, errors explained in plain words (file, line, what it "
+            "usually means), and the final A/B table."
+        )
         split = QtWidgets.QSplitter(QtCore.Qt.Vertical)
         split.addWidget(centre)
         split.addWidget(self.logbox)
@@ -1808,8 +2075,9 @@ class StudioWindow(QtWidgets.QMainWindow):
 
     def _update_cursor(self, *_):
         """Blink the prompt cursor only in a look that has one, on a real screen, without Reduce motion."""
-        blink = bool(theme.CURSOR) and QtGui.QGuiApplication.platformName() != "offscreen" \
-            and not self.blip.reduce_motion()
+        blink = (
+            bool(theme.CURSOR) and QtGui.QGuiApplication.platformName() != "offscreen" and not self.blip.reduce_motion()
+        )
         if blink:
             self.cursor_timer.start()
         else:
@@ -1885,8 +2153,11 @@ class StudioWindow(QtWidgets.QMainWindow):
         if i >= 0:
             self.scn_desc.setText(self.scenario.itemData(i, QtCore.Qt.ToolTipRole) or "")
             self.src_scn.setChecked(True)
-            self.blip_event("scenario", name=self.scenario.currentData(),
-                            desc=self.scenario.itemData(i, QtCore.Qt.ToolTipRole) or "")
+            self.blip_event(
+                "scenario",
+                name=self.scenario.currentData(),
+                desc=self.scenario.itemData(i, QtCore.Qt.ToolTipRole) or "",
+            )
 
     # ---------------- SAR ----------------
     def _sar_mode_changed(self, on: bool):
@@ -1909,8 +2180,9 @@ class StudioWindow(QtWidgets.QMainWindow):
 
     def open_sar_recording(self, path: str | None = None):
         if not path:
-            path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Open SAR recording", str(Path.home()),
-                                                            "Coffee-can audio (*.wav)")
+            path, _ = QtWidgets.QFileDialog.getOpenFileName(
+                self, "Open SAR recording", str(Path.home()), "Coffee-can audio (*.wav)"
+            )
         if not path:
             return
         self.sar_file = str(path)
@@ -1921,6 +2193,7 @@ class StudioWindow(QtWidgets.QMainWindow):
 
     def _make_sar_scene(self):
         from .. import sar
+
         if self.sar_file is not None:
             return sar.load_coffeecan_sar(self.sar_file)
         name = self.sar_scene.currentData()
@@ -2020,14 +2293,17 @@ class StudioWindow(QtWidgets.QMainWindow):
         for c in ("A", "B"):
             img = self.sar_imgs.get(c)
             if img is None:
-                self.sar_curves["x" + c].setData([], []); self.sar_curves["r" + c].setData([], [])
+                self.sar_curves["x" + c].setData([], [])
+                self.sar_curves["r" + c].setData([], [])
                 continue
             xs, xc, ys, rc = core.sar_cut(img, x, y, *sel)
             self.sar_curves["x" + c].setData(xs, xc)
             self.sar_curves["r" + c].setData(ys, rc)
         m = self.sar_res.get("a") or self.sar_res.get("b") or {}
-        for key, centre, w in (("x", sel[0], m.get("cross_range_res_theory_m")),
-                               ("r", sel[1], m.get("range_res_theory_m"))):
+        for key, centre, w in (
+            ("x", sel[0], m.get("cross_range_res_theory_m")),
+            ("r", sel[1], m.get("range_res_theory_m")),
+        ):
             ok = w is not None and np.isfinite(w)
             for i, sgn in ((1, -1), (2, 1)):
                 line = self.sar_curves[f"{key}T{i}"]
@@ -2059,8 +2335,10 @@ class StudioWindow(QtWidgets.QMainWindow):
         errs = self.plugins.errors
         if errs:
             first = next(iter(errs))
-            parts.append(f"Plugin problem in {Path(first).name}: {errs[first]}"
-                         + (f"  (+{len(errs) - 1} more)" if len(errs) > 1 else ""))
+            parts.append(
+                f"Plugin problem in {Path(first).name}: {errs[first]}"
+                + (f"  (+{len(errs) - 1} more)" if len(errs) > 1 else "")
+            )
         if getattr(self, "_chain_problem", ""):
             parts.append(self._chain_problem)
         if parts:
@@ -2088,8 +2366,9 @@ class StudioWindow(QtWidgets.QMainWindow):
 
     def open_plugin(self, path: str | None = None):
         if not path:
-            path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Open plugin", str(self.plugins.folder),
-                                                            "Python (*.py)")
+            path, _ = QtWidgets.QFileDialog.getOpenFileName(
+                self, "Open plugin", str(self.plugins.folder), "Python (*.py)"
+            )
         if path:
             lines = self.plugins.add(path)
             for line in lines:
@@ -2150,19 +2429,24 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.file_params = p
         kind = getattr(source, "kind", "raw")
         stages = {"raw": "full chains", "rd": "CFAR onward (map is pre-processed)"}.get(
-            kind, "detection filter + tracker (detections only)")
+            kind, "detection filter + tracker (detections only)"
+        )
         dev = p.extra.get("device") if p.kind == "device" else ""
         sign = "  (Doppler sign flipped)" if int(p.doppler_sign) == -1 else ""
         beta = _reader_is_beta(p, dev)
-        self.rec_label.setText(f"{Path(p.path).name}\n{FileDialog.KIND_LABELS[p.kind]}"
-                               f"{' - ' + dev if dev else ''} - {stages}{sign}"
-                               + ("\nAlpha reader: not yet checked on a real file from this radar" if beta else ""))
+        self.rec_label.setText(
+            f"{Path(p.path).name}\n{FileDialog.KIND_LABELS[p.kind]}"
+            f"{' - ' + dev if dev else ''} - {stages}{sign}"
+            + ("\nAlpha reader: not yet checked on a real file from this radar" if beta else "")
+        )
         self.src_file.setChecked(True)
         self.log(f"recording ready: {p.path}")
         if beta:
-            self.log("note: this device reader is alpha - it was tested on files built from the vendor's "
-                     "documents, not yet on a real recording. Check range and velocity (and its sign) on a "
-                     "known target before trusting it. See docs/maturity.md.")
+            self.log(
+                "note: this device reader is alpha - it was tested on files built from the vendor's "
+                "documents, not yet on a real recording. Check range and velocity (and its sign) on a "
+                "known target before trusting it. See docs/maturity.md."
+            )
         self.blip_event("recording", name=Path(p.path).name)
 
     def _make_source(self):
@@ -2243,7 +2527,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         if chain == "A" or i == self.cur:
             if chain == "A" and not self.b_play.isChecked():
                 self.cur = i
-                self.slider.blockSignals(True); self.slider.setValue(i); self.slider.blockSignals(False)
+                self.slider.blockSignals(True)
+                self.slider.setValue(i)
+                self.slider.blockSignals(False)
             self.show_frame(self.cur)
         self._update_perframe()
 
@@ -2257,11 +2543,13 @@ class StudioWindow(QtWidgets.QMainWindow):
 
     def _on_chain_done(self, chain, summary):
         self.summary[chain] = summary
-        self.log(f"chain {chain} done: pd={core.fmt('pd', summary.get('pd'))}, "
-                 f"false/frame={core.fmt('false_per_frame', summary.get('false_per_frame'))}, "
-                 f"range_rmse={core.fmt('range_rmse', summary.get('range_rmse'))} m, "
-                 f"velocity_rmse={core.fmt('velocity_rmse', summary.get('velocity_rmse'))} m/s, "
-                 f"{core.fmt('mean_ms', summary.get('mean_ms'))} ms/frame")
+        self.log(
+            f"chain {chain} done: pd={core.fmt('pd', summary.get('pd'))}, "
+            f"false/frame={core.fmt('false_per_frame', summary.get('false_per_frame'))}, "
+            f"range_rmse={core.fmt('range_rmse', summary.get('range_rmse'))} m, "
+            f"velocity_rmse={core.fmt('velocity_rmse', summary.get('velocity_rmse'))} m/s, "
+            f"{core.fmt('mean_ms', summary.get('mean_ms'))} ms/frame"
+        )
         self._update_table()
 
     def _on_all_truth(self, all_truth):
@@ -2273,8 +2561,10 @@ class StudioWindow(QtWidgets.QMainWindow):
 
     def _on_failed(self, chain, msg):
         other = "" if chain == "A+B" else " (the other chain still runs)"
-        self.log(f"ERROR in chain {chain}{other}:\n{msg}\n  Fix the plugin, save it (auto-reload) or press "
-                 "Reload, then Run again.")
+        self.log(
+            f"ERROR in chain {chain}{other}:\n{msg}\n  Fix the plugin, save it (auto-reload) or press "
+            "Reload, then Run again."
+        )
         self.summary[chain] = {}
         self.failed_chains.add(chain)
         first = msg.split("\n")[1] if "\n" in msg else msg
@@ -2306,12 +2596,18 @@ class StudioWindow(QtWidgets.QMainWindow):
         self._zoom_topdown()
         self._update_table()
         if self.summary["A"] and self.summary["B"]:
-            self.log("\n" + core.format_table(self.summary["A"], self.summary["B"],
-                                               paired=getattr(self, "_paired", None)))
+            self.log(
+                "\n" + core.format_table(self.summary["A"], self.summary["B"], paired=getattr(self, "_paired", None))
+            )
             self.log(self.verdict.text())
             truth = core.has_truth(self.summary["A"]) or core.has_truth(self.summary["B"])
-            self.blip_event("run_done" if truth else "run_no_truth", sa=self.summary["A"], sb=self.summary["B"],
-                            paired=getattr(self, "_paired", None), stopped=getattr(self, "_stopped", False))
+            self.blip_event(
+                "run_done" if truth else "run_no_truth",
+                sa=self.summary["A"],
+                sb=self.summary["B"],
+                paired=getattr(self, "_paired", None),
+                stopped=getattr(self, "_stopped", False),
+            )
         if self._reload_pending:
             self._reload_pending = False
             self._auto_reload()
@@ -2322,11 +2618,29 @@ class StudioWindow(QtWidgets.QMainWindow):
             v.show_frame(None, None, None)
             v.set_message("processing...")
             v.reset_axes()
-        for c in (self.cut_pa, self.cut_pb, self.cut_ta, self.cut_tb, self.pf_da, self.pf_db, self.pf_fa,
-                  self.pf_fb, self.pf_nt):
+        for c in (
+            self.cut_pa,
+            self.cut_pb,
+            self.cut_ta,
+            self.cut_tb,
+            self.pf_da,
+            self.pf_db,
+            self.pf_fa,
+            self.pf_fb,
+            self.pf_nt,
+        ):
             c.setData([], [])
-        for s in (self.top_a, self.top_b, self.top_t, self.top_o, self.cut_truth, self.trk_a, self.trk_b,
-                  self.trk_dev, self.top_dev):
+        for s in (
+            self.top_a,
+            self.top_b,
+            self.top_t,
+            self.top_o,
+            self.cut_truth,
+            self.trk_a,
+            self.trk_b,
+            self.trk_dev,
+            self.top_dev,
+        ):
             s.clear()
         self.table.clearContents()
         self.track_table.clearContents()
@@ -2344,7 +2658,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         i = int(np.clip(i, 0, n_av - 1))
         self.cur = i
         if self.slider.value() != i:
-            self.slider.blockSignals(True); self.slider.setValue(i); self.slider.blockSignals(False)
+            self.slider.blockSignals(True)
+            self.slider.setValue(i)
+            self.slider.blockSignals(False)
         self.show_frame(i)
 
     def _toggle_play(self, on):
@@ -2378,8 +2694,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.rd_b.show_frame(fb, truth, cut_r, others)
         note = None
         if ref is not None and len(ref.velocity_axis) > 1:
-            note = core.ambiguity_note(ref.velocity_axis, list((fa.detections if fa else []) or [])
-                                       + list((fb.detections if fb else []) or []))
+            note = core.ambiguity_note(
+                ref.velocity_axis, list((fa.detections if fa else []) or []) + list((fb.detections if fb else []) or [])
+            )
         if note:
             self.amb_banner.setText(note + "  (hover for why)")
             if note != getattr(self, "_amb_logged", None) and "Speed limit" in note and "detection(s)" not in note:
@@ -2391,15 +2708,18 @@ class StudioWindow(QtWidgets.QMainWindow):
             self._cut_zoom = zoom
             if zoom is not None:
                 self.cut.setXRange(*zoom, padding=0)
-                self.log(f"velocity axis spans {np.ptp(ref.velocity_axis) if ref is not None else 0:.0f} m/s; "
-                         f"views zoomed to {zoom[0]:.0f}..{zoom[1]:.0f} m/s where the echoes are "
-                         "(scroll or drag on a plot to see everything; right-click > View All).")
+                self.log(
+                    f"velocity axis spans {np.ptp(ref.velocity_axis) if ref is not None else 0:.0f} m/s; "
+                    f"views zoomed to {zoom[0]:.0f}..{zoom[1]:.0f} m/s where the echoes are "
+                    "(scroll or drag on a plot to see everything; right-click > View All)."
+                )
             else:
                 self.cut.enableAutoRange()
         # CFAR cut
         for f, cp, ct in ((fa, self.cut_pa, self.cut_ta), (fb, self.cut_pb, self.cut_tb)):
             if f is None or not f.has_map:
-                cp.setData([], []); ct.setData([], [])
+                cp.setData([], [])
+                ct.setData([], [])
                 continue
             v, p, t = core.cfar_cut(f, self.cut_bin.value())
             cp.setData(v, p)
@@ -2424,8 +2744,11 @@ class StudioWindow(QtWidgets.QMainWindow):
                 ok = np.isfinite(x) & np.isfinite(y)
                 sc.setData(x[ok], y[ok])
         cw_ref = fa or fb
-        is_cw = cw_ref is not None and cw_ref.has_map and (len(cw_ref.range_axis) < 2
-                                                           or not np.all(np.isfinite(cw_ref.range_axis)))
+        is_cw = (
+            cw_ref is not None
+            and cw_ref.has_map
+            and (len(cw_ref.range_axis) < 2 or not np.all(np.isfinite(cw_ref.range_axis)))
+        )
         self.top_msg.setVisible(bool(is_cw))
         if is_cw:  # truth would sit at a position the radar cannot measure: do not suggest otherwise
             truth_xy, others_xy = None, None
@@ -2453,14 +2776,17 @@ class StudioWindow(QtWidgets.QMainWindow):
         xs, ys = [0.0], [0.0]  # always keep the radar in view
         for i, t in self.truth.items():
             _, _, x, y = core.truth_points(t)
-            xs += list(x); ys += list(y)
+            xs += list(x)
+            ys += list(y)
         for c in ("A", "B"):
             for f in self.frames[c].values():
                 _, _, x, y = core.detection_points(f.detections)
-                xs += list(x); ys += list(y)
+                xs += list(x)
+                ys += list(y)
                 for t in f.tracks or []:
                     if isinstance(t, dict):
-                        xs.append(t.get("x", np.nan)); ys.append(t.get("y", np.nan))
+                        xs.append(t.get("x", np.nan))
+                        ys.append(t.get("y", np.nan))
         xs, ys = np.asarray(xs, float), np.asarray(ys, float)
         ok = np.isfinite(xs) & np.isfinite(ys)
         if ok.sum() < 2:
@@ -2476,8 +2802,15 @@ class StudioWindow(QtWidgets.QMainWindow):
         for lab in art["labels"]:
             self.top.removeItem(lab)
         art["labels"] = []
-        snaps = [t for t in snaps if t.get("kind", "xy") == "xy" and np.isfinite(t.get("x", np.nan))
-                 and np.isfinite(t.get("y", np.nan))] if not hide else []
+        snaps = (
+            [
+                t
+                for t in snaps
+                if t.get("kind", "xy") == "xy" and np.isfinite(t.get("x", np.nan)) and np.isfinite(t.get("y", np.nan))
+            ]
+            if not hide
+            else []
+        )
         conf = [t for t in snaps if t["confirmed"]]
         tent = [t for t in snaps if not t["confirmed"]]
         marker.setData([t["x"] for t in conf], [t["y"] for t in conf])
@@ -2489,9 +2822,13 @@ class StudioWindow(QtWidgets.QMainWindow):
                 return np.zeros(0), np.zeros(0)
             seq = np.vstack([np.vstack([p, [[np.nan, np.nan]]]) for p in parts])
             return seq[:, 0], seq[:, 1]
+
         art["trail"].setData(*joined([np.vstack([t["trail"], [[t["x"], t["y"]]]]) for t in conf]))
-        vel = [np.array([[t["x"], t["y"]], [t["x"] + t["vx"], t["y"] + t["vy"]]]) for t in conf
-               if np.isfinite(t["vx"]) and np.isfinite(t["vy"])]
+        vel = [
+            np.array([[t["x"], t["y"]], [t["x"] + t["vx"], t["y"] + t["vy"]]])
+            for t in conf
+            if np.isfinite(t["vx"]) and np.isfinite(t["vy"])
+        ]
         art["vel"].setData(*joined(vel))
         art["ell"].setData(*joined([core.ellipse_points(t["x"], t["y"], t["cov"]) for t in conf]))
         for t in conf[:max_labels]:
@@ -2512,15 +2849,21 @@ class StudioWindow(QtWidgets.QMainWindow):
                     it.setForeground(QtGui.QColor(theme.GOOD_TEXT))
                 self.track_table.setItem(r, c, it)
         if not (ta or tb) and chain == "B":
-            self.track_note.setText("No truth available: the tracks are drawn in the top-down view, but they "
-                                    "cannot be scored without knowing where the real objects were.")
+            self.track_note.setText(
+                "No truth available: the tracks are drawn in the top-down view, but they "
+                "cannot be scored without knowing where the real objects were."
+            )
         elif ta and tb:
-            note = ("Tracks follow each chain's detections over time (top-down view: trail, velocity arrow = where "
-                    "the object will be in 1 s, dotted 2-sigma ellipse).")
+            note = (
+                "Tracks follow each chain's detections over time (top-down view: trail, velocity arrow = where "
+                "the object will be in 1 s, dotted 2-sigma ellipse)."
+            )
             pt = core.paired_track_errors(ta, tb)
             if pt["n_pairs"] and (pt["n_a"] != pt["n_pairs"] or pt["n_b"] != pt["n_pairs"]):
-                note += (" The chains tracked different objects, so the error marks compare them like for like. "
-                         + core.paired_track_text(pt))
+                note += (
+                    " The chains tracked different objects, so the error marks compare them like for like. "
+                    + core.paired_track_text(pt)
+                )
             self.track_note.setText(note)
             self.log(core.format_track_table(ta, tb))
 
@@ -2560,8 +2903,10 @@ class StudioWindow(QtWidgets.QMainWindow):
             no_truth = not (core.has_truth(sa) or core.has_truth(sb))
             self.verdict.setStyleSheet(f"color: {theme.WARN_TEXT};" if no_truth else "")
         elif self.failed_chains and not self.is_running():
-            self.verdict.setText(f"Chain {' and '.join(sorted(self.failed_chains))} failed: no comparison. "
-                                 "See the red box on the left and the log.")
+            self.verdict.setText(
+                f"Chain {' and '.join(sorted(self.failed_chains))} failed: no comparison. "
+                "See the red box on the left and the log."
+            )
         elif sa or sb:
             self.verdict.setText("waiting for the other chain...")
 
@@ -2569,9 +2914,12 @@ class StudioWindow(QtWidgets.QMainWindow):
         name = self.scenario.currentData()
         if not name:
             return
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Save scenario as recording",
-                                                        str(Path.home() / f"{name}.orad.npz"),
-                                                        "radarbench recording (*.orad.npz)")
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self,
+            "Save scenario as recording",
+            str(Path.home() / f"{name}.orad.npz"),
+            "radarbench recording (*.orad.npz)",
+        )
         if not path:
             return
         try:
@@ -2579,12 +2927,15 @@ class StudioWindow(QtWidgets.QMainWindow):
         except Exception as exc:
             self.log(f"ERROR saving recording: {type(exc).__name__}: {exc}")
             return
-        self.log(f"saved {n} frames of {name} (raw data + truth) to {path}; open it with "
-                 "'Any radar (device adapters)' -> radarbench to compare chains on it with full scoring")
+        self.log(
+            f"saved {n} frames of {name} (raw data + truth) to {path}; open it with "
+            "'Any radar (device adapters)' -> radarbench to compare chains on it with full scoring"
+        )
 
     def copy_table(self):
-        QtWidgets.QApplication.clipboard().setText(core.format_table(self.summary["A"], self.summary["B"],
-                                                                     paired=getattr(self, "_paired", None)))
+        QtWidgets.QApplication.clipboard().setText(
+            core.format_table(self.summary["A"], self.summary["B"], paired=getattr(self, "_paired", None))
+        )
         self.log("metrics table copied to the clipboard")
 
     # ---------------- help ----------------
@@ -2603,10 +2954,14 @@ class StudioWindow(QtWidgets.QMainWindow):
 
     def show_about(self):
         from .. import __version__
-        QtWidgets.QMessageBox.about(self, "About RadarBench Studio",
-                                    f"<b>RadarBench Studio</b> (radarbench {__version__})<br>"
-                                    "Compare two radar processing chains on the same data.<br>"
-                                    "MIT licence. Pure NumPy processing; PySide6 + pyqtgraph interface.")
+
+        QtWidgets.QMessageBox.about(
+            self,
+            "About RadarBench Studio",
+            f"<b>RadarBench Studio</b> (radarbench {__version__})<br>"
+            "Compare two radar processing chains on the same data.<br>"
+            "MIT licence. Pure NumPy processing; PySide6 + pyqtgraph interface.",
+        )
 
     def closeEvent(self, ev):
         if self.worker is not None and self.worker.isRunning():
@@ -2635,13 +2990,24 @@ def _qapp() -> QtWidgets.QApplication:
 
 def _install_excepthook(win: StudioWindow):
     """Unexpected exceptions in GUI callbacks go to the log panel instead of killing the app."""
+
     def hook(etype, value, tb):
         win.log("UNEXPECTED ERROR (please report):\n" + "".join(traceback.format_exception(etype, value, tb)))
+
     sys.excepthook = hook
 
 
-def build_window(scenario=None, plugins=(), spec_a=None, spec_b=None, n_frames=None, plugin_dir=None,
-                 recording: core.FileParams | None = None, sar: dict | None = None, ui_theme: str | None = None):
+def build_window(
+    scenario=None,
+    plugins=(),
+    spec_a=None,
+    spec_b=None,
+    n_frames=None,
+    plugin_dir=None,
+    recording: core.FileParams | None = None,
+    sar: dict | None = None,
+    ui_theme: str | None = None,
+):
     """The main window, set up from command-line style arguments.
 
     ``recording`` (a :class:`core.FileParams`) makes that recording the source instead of a
@@ -2685,8 +3051,7 @@ def build_window(scenario=None, plugins=(), spec_a=None, spec_b=None, n_frames=N
     return win
 
 
-def screenshot(path, frame=None, timeout_s: float = 600.0, hard_exit: bool = False, size=(1680, 1050),
-               **kw) -> int:
+def screenshot(path, frame=None, timeout_s: float = 600.0, hard_exit: bool = False, size=(1680, 1050), **kw) -> int:
     """Run A vs B offscreen, show a frame, save the window (``size`` = width, height) as PNG. Returns an exit code."""
     app = _qapp()
     apply_dark_palette(app)

@@ -35,8 +35,7 @@ from pathlib import Path
 
 from ._metrics import binary_scores, confusion_matrix, error_stats, format_confusion, per_class_scores
 
-__all__ = ["data_paths", "binary_scores", "confusion_matrix", "error_stats", "per_class_scores",
-           "format_confusion"]
+__all__ = ["data_paths", "binary_scores", "confusion_matrix", "error_stats", "per_class_scores", "format_confusion"]
 
 
 def data_paths(root: str | os.PathLike | None = None) -> dict:

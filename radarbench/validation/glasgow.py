@@ -83,8 +83,16 @@ def list_files(root) -> list[dict]:
             info = parse_name(f.name)
             if info is None:
                 continue
-            out.append({"path": f, "subset": d.name, "subset_index": si, "activity": info["activity"],
-                        "person": f"{si}:P{info['person']:02d}", "repeat": info["repeat"]})
+            out.append(
+                {
+                    "path": f,
+                    "subset": d.name,
+                    "subset_index": si,
+                    "activity": info["activity"],
+                    "person": f"{si}:P{info['person']:02d}",
+                    "repeat": info["repeat"],
+                }
+            )
     return out
 
 
@@ -112,7 +120,7 @@ def slow_time_signal(chirps: np.ndarray, bins: tuple[int, int] = (4, 40)) -> np.
     conjugate gives the phase :func:`radarbench.microdoppler.spectrogram` expects (moving away = falling
     phase), so positive velocities mean moving away."""
     x = chirps - chirps.mean()
-    rp = np.fft.fft(x * np.hanning(x.shape[1]), axis=1)[:, bins[0]:bins[1]]
+    rp = np.fft.fft(x * np.hanning(x.shape[1]), axis=1)[:, bins[0] : bins[1]]
     rp = remove_static_clutter(rp, axis=0)
     return np.conj(rp.sum(axis=1))
 
@@ -123,7 +131,7 @@ def best_window(x: np.ndarray, n: int) -> np.ndarray:
         return x
     e = np.cumsum(np.concatenate([[0.0], np.abs(x) ** 2]))
     s = int(np.argmax(e[n:] - e[:-n]))
-    return x[s:s + n]
+    return x[s : s + n]
 
 
 def take_spectrogram(header: dict, chirps: np.ndarray, seconds: float = 5.0, window_len: int = 128, hop: int = 16):
@@ -161,8 +169,14 @@ def feature_table(files: Sequence[dict], seconds: float = 5.0) -> dict:
         y.append(f["activity"])
         person.append(f["person"])
         subset.append(f["subset_index"])
-    return {"X": np.array(X), "y": np.array(y, int), "person": np.array(person), "subset": np.array(subset, int),
-            "speed_median": np.array(med), "speed_p95": np.array(p95)}
+    return {
+        "X": np.array(X),
+        "y": np.array(y, int),
+        "person": np.array(person),
+        "subset": np.array(subset, int),
+        "speed_median": np.array(med),
+        "speed_p95": np.array(p95),
+    }
 
 
 def _fit(X, y, kind, seed, n_classes):
@@ -171,10 +185,10 @@ def _fit(X, y, kind, seed, n_classes):
     rng = np.random.default_rng(seed)
     counts = np.bincount(y, minlength=n_classes)
     n = int(np.median(counts[counts > 0]))
-    sel = np.concatenate([rng.choice(np.flatnonzero(y == c), n, replace=counts[c] < n)
-                          for c in range(n_classes) if counts[c]])
-    ds = MLDataset(X[sel], y[sel], np.full((len(sel), 1, 6), np.nan), np.zeros(len(sel), int),
-                   ACTIVITIES, "features")
+    sel = np.concatenate(
+        [rng.choice(np.flatnonzero(y == c), n, replace=counts[c] < n) for c in range(n_classes) if counts[c]]
+    )
+    ds = MLDataset(X[sel], y[sel], np.full((len(sel), 1, 6), np.nan), np.zeros(len(sel), int), ACTIVITIES, "features")
     return train_numpy_classifier(ds, kind)
 
 

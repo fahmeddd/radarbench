@@ -149,6 +149,7 @@ def _scipy_signal():
 # 1. I/Q conditioning: circle and ellipse fits
 # =============================================================================
 
+
 @dataclass
 class CircleFit:
     """Circle through the I/Q trace: centre (the DC offset) and radius (echo amplitude)."""
@@ -273,8 +274,9 @@ def fit_ellipse(z, max_points: int = 50_000) -> EllipseFit:
     return EllipseFit(center, g, math.degrees(math.asin(sp)), radius * s, arc_span_deg(z, center))
 
 
-def apply_iq_imbalance(z, dc: complex = 0j, amplitude_imbalance: float = 1.0,
-                       phase_imbalance_deg: float = 0.0) -> np.ndarray:
+def apply_iq_imbalance(
+    z, dc: complex = 0j, amplitude_imbalance: float = 1.0, phase_imbalance_deg: float = 0.0
+) -> np.ndarray:
     """Spoil ideal I/Q samples the way a real receiver does (for simulations and tests).
 
     ``I = Re z + Re dc``, ``Q = g (Im z cos p + Re z sin p) + Im dc``: the Q channel
@@ -305,11 +307,11 @@ def correct_iq(z, method: str = "auto", segment: int | None = None):
         out = np.empty_like(z)
         fit = None
         for k in range(0, len(z), segment):
-            blk = z[k:k + segment]
+            blk = z[k : k + segment]
             if len(blk) < segment // 4 and k:  # tiny tail: reuse the previous fit
                 out[k:] = _apply_fit(blk, fit)
                 break
-            out[k:k + segment], fit = correct_iq(blk, method, None)
+            out[k : k + segment], fit = correct_iq(blk, method, None)
         return out, fit
     if method == "none":
         return z.copy(), None
@@ -384,6 +386,7 @@ def displacement_mm(z, wavelength: float, phase_sign: float = -1.0) -> np.ndarra
 # 2. filters and rate estimators
 # =============================================================================
 
+
 def _detrend(x):
     n = len(x)
     if n < 2:
@@ -408,7 +411,7 @@ def bandpass(x, fs: float, lo: float, hi: float, order: int = 4) -> np.ndarray:
         sos = sig.butter(order, [lo, hi], btype="bandpass", fs=fs, output="sos")
         return sig.sosfiltfilt(sos, x, padlen=min(n - 1, int(3 * fs / lo)))
     pad = min(n - 1, int(3 * fs / lo))
-    xp = np.concatenate([2 * x[0] - x[pad:0:-1], x, 2 * x[-1] - x[-2:-pad - 2:-1]])
+    xp = np.concatenate([2 * x[0] - x[pad:0:-1], x, 2 * x[-1] - x[-2 : -pad - 2 : -1]])
     nf = 1 << int(math.ceil(math.log2(len(xp))))
     f = np.fft.rfftfreq(nf, 1 / fs)
     f0, bw = math.sqrt(lo * hi), hi - lo
@@ -416,7 +419,7 @@ def bandpass(x, fs: float, lo: float, hi: float, order: int = 4) -> np.ndarray:
         u = np.where(f > 0, (f**2 - f0**2) / (np.maximum(f, 1e-12) * bw), np.inf)
     h2 = 1.0 / (1.0 + u ** (2 * order))
     y = np.fft.irfft(np.fft.rfft(xp, nf) * h2, nf)[: len(xp)]
-    return y[pad:pad + n]
+    return y[pad : pad + n]
 
 
 def _decimate(x, factor: int):
@@ -476,7 +479,7 @@ def _peaks_in(fr, p, band):
 def _parabolic(y, k):
     if k <= 0 or k >= len(y) - 1:
         return 0.0
-    a, b, c = np.log(np.maximum(y[k - 1:k + 2], 1e-300))
+    a, b, c = np.log(np.maximum(y[k - 1 : k + 2], 1e-300))
     den = a - 2 * b + c
     return 0.0 if den >= 0 else float(np.clip(0.5 * (a - c) / den, -0.5, 0.5))
 
@@ -498,7 +501,7 @@ def _candidates(x, fs, band, reject_harmonics_of, harmonic_sum, duration):
         for m in range(2, 1 + int(harmonic_sum) * N_HARMONIC_SUM):
             km = int(round(m * f / df))
             if km + half < len(p):
-                score += p[km - half:km + half + 1].max()
+                score += p[km - half : km + half + 1].max()
         out.append((f, score, p[k], _is_harmonic(f, reject_harmonics_of, tol)))
     return out, fr, p, sel
 
@@ -520,8 +523,9 @@ def _confidence(snr_db, n_bins) -> float:
     return float(np.clip((snr_db - _noise_peak_db(n_bins) - 3) / 9, 0, 1))
 
 
-def spectral_rate(x, fs: float, band=HEART_BAND, reject_harmonics_of: float | None = None,
-                  harmonic_sum: bool = False) -> RateEstimate:
+def spectral_rate(
+    x, fs: float, band=HEART_BAND, reject_harmonics_of: float | None = None, harmonic_sum: bool = False
+) -> RateEstimate:
     """Rate from the strongest spectral peak in ``band`` (Hann window, zero-padded FFT, parabolic peak).
 
     ``reject_harmonics_of``: a breathing frequency (Hz); peaks within
@@ -580,7 +584,7 @@ def autocorr_rate(x, fs: float, band=HEART_BAND, reject_harmonics_of: float | No
     k_lo, k_hi = max(1, int(math.floor(fs / band[1]))), min(n - 2, int(math.ceil(fs / band[0])))
     if k_hi <= k_lo + 1:
         return RateEstimate(float("nan"), float("nan"), float("-inf"), 0.0, "autocorr", ("too_short",))
-    seg = r[k_lo:k_hi + 1]
+    seg = r[k_lo : k_hi + 1]
     loc = np.flatnonzero((seg[1:-1] >= seg[:-2]) & (seg[1:-1] > seg[2:])) + 1 + k_lo
     if len(loc) == 0:
         return RateEstimate(float("nan"), float("nan"), float("-inf"), 0.0, "autocorr", ("no_peak",))
@@ -588,7 +592,7 @@ def autocorr_rate(x, fs: float, band=HEART_BAND, reject_harmonics_of: float | No
     tol = lambda k: (1.0 + 0.5 * k) / duration  # noqa: E731
     cands = []
     for k in loc:
-        y = r[k - 1:k + 2]
+        y = r[k - 1 : k + 2]
         den = y[0] - 2 * y[1] + y[2]
         dk = 0.0 if den >= 0 else float(np.clip(0.5 * (y[0] - y[2]) / den, -0.5, 0.5))
         f = fs / (k + dk)
@@ -625,9 +629,17 @@ class RateTrack:
     hop_s: float
 
 
-def track_rate(x, fs: float, band=HEART_BAND, window_s: float = 20.0, hop_s: float = 2.0,
-               reject_harmonics_of=None, harmonic_sum: bool = False, max_jump_bpm_per_s: float = 2.0,
-               n_candidates: int = 4) -> RateTrack:
+def track_rate(
+    x,
+    fs: float,
+    band=HEART_BAND,
+    window_s: float = 20.0,
+    hop_s: float = 2.0,
+    reject_harmonics_of=None,
+    harmonic_sum: bool = False,
+    max_jump_bpm_per_s: float = 2.0,
+    n_candidates: int = 4,
+) -> RateTrack:
     """Short-time rate tracker over sliding windows.
 
     Each window (``window_s`` long, every ``hop_s``) yields up to
@@ -641,13 +653,13 @@ def track_rate(x, fs: float, band=HEART_BAND, window_s: float = 20.0, hop_s: flo
     """
     x = np.asarray(x, float)
     starts, nw, times = _windows(len(x), fs, window_s, hop_s)
-    fb = np.broadcast_to(np.asarray(reject_harmonics_of if reject_harmonics_of is not None else np.nan,
-                                    dtype=float), (len(starts),))
+    fb = np.broadcast_to(
+        np.asarray(reject_harmonics_of if reject_harmonics_of is not None else np.nan, dtype=float), (len(starts),)
+    )
     cand_f, cand_s, cand_snr = [], [], []
     for i, s0 in enumerate(starts):
-        seg = x[s0:s0 + nw]
-        cands, fr, p, sel = _candidates(seg, fs, band, fb[i] if np.isfinite(fb[i]) else None, harmonic_sum,
-                                        nw / fs)
+        seg = x[s0 : s0 + nw]
+        cands, fr, p, sel = _candidates(seg, fs, band, fb[i] if np.isfinite(fb[i]) else None, harmonic_sum, nw / fs)
         noise = float(np.median(p[sel])) if len(sel) else 1.0
         clean = [c for c in cands if not c[3]] or cands
         clean = sorted(clean, key=lambda c: -c[1])[:n_candidates]
@@ -679,15 +691,14 @@ def track_rate(x, fs: float, band=HEART_BAND, window_s: float = 20.0, hop_s: flo
     return RateTrack(times, rate, snr, np.array([_confidence(v, nb) for v in snr]), window_s, hop_s)
 
 
-def detect_beats(heart_signal, fs: float, heart_rate_bpm: float | None = None,
-                 min_fraction: float = 0.6) -> np.ndarray:
+def detect_beats(heart_signal, fs: float, heart_rate_bpm: float | None = None, min_fraction: float = 0.6) -> np.ndarray:
     """Beat times (s) from a heartbeat signal: one peak per beat.
 
     Peaks are taken strongest first, each one blocking a neighbourhood of
     ``min_fraction`` x the beat period (from ``heart_rate_bpm``: one number, or
     one per sample for a rate that changes; else from the spectral estimate), so a ripple on the slope of a beat is
     not counted twice. Only peaks above zero count (the signal is zero-mean). Each peak time is refined by parabolic
-    interpolation. """
+    interpolation."""
     x = np.asarray(heart_signal, float)
     if heart_rate_bpm is None or not np.all(np.isfinite(heart_rate_bpm)):
         heart_rate_bpm = spectral_rate(x, fs).rate_bpm
@@ -703,7 +714,7 @@ def detect_beats(heart_signal, fs: float, heart_rate_bpm: float | None = None,
         if taken[k]:
             continue
         keep.append(k)
-        taken[max(0, k - gaps[k]):k + gaps[k] + 1] = True
+        taken[max(0, k - gaps[k]) : k + gaps[k] + 1] = True
     t = []
     for k in sorted(keep):
         a, b, c = x[k - 1], x[k], x[k + 1]
@@ -734,7 +745,7 @@ def _pulse_polarity(p, fs, heart_rate_bpm) -> float:
     series (smaller median change between successive intervals) is kept.
     """
     s = p / (np.std(p) + 1e-300)
-    sk = float(np.mean(s ** 3))
+    sk = float(np.mean(s**3))
     if abs(sk) > 0.5:
         return 1.0 if sk > 0 else -1.0
     jit = []
@@ -744,8 +755,9 @@ def _pulse_polarity(p, fs, heart_rate_bpm) -> float:
     return 1.0 if jit[0] <= jit[1] else -1.0
 
 
-def motion_mask(displacement_mm_, fs: float, window_s: float = 2.0, factor: float = 4.0,
-                floor_mm: float = 3.0) -> np.ndarray:
+def motion_mask(
+    displacement_mm_, fs: float, window_s: float = 2.0, factor: float = 4.0, floor_mm: float = 3.0
+) -> np.ndarray:
     """True where the subject moved (body motion), at the input's sample rate.
 
     In windows of ``window_s`` the peak-to-peak swing of the displacement is
@@ -772,7 +784,7 @@ def motion_mask(displacement_mm_, fs: float, window_s: float = 2.0, factor: floa
     bad |= step
     mask[: nb * n] = np.repeat(bad, n)
     if nb * n < len(d):
-        mask[nb * n:] = bad[-1]
+        mask[nb * n :] = bad[-1]
     return mask
 
 
@@ -784,14 +796,20 @@ def _analytic(x):
     h[0] = 1
     if n % 2 == 0:
         h[n // 2] = 1
-        h[1:n // 2] = 2
+        h[1 : n // 2] = 2
     else:
-        h[1:(n + 1) // 2] = 2
+        h[1 : (n + 1) // 2] = 2
     return np.fft.ifft(X * h)
 
 
-def remove_breathing_harmonics(displacement_mm_, fs: float, breathing_band=BREATHING_BAND, n_harmonics: int = 4,
-                               block_s: float = 30.0, breathing_hz=None) -> np.ndarray:
+def remove_breathing_harmonics(
+    displacement_mm_,
+    fs: float,
+    breathing_band=BREATHING_BAND,
+    n_harmonics: int = 4,
+    block_s: float = 30.0,
+    breathing_hz=None,
+) -> np.ndarray:
     """The displacement with its breathing harmonics subtracted, so they cannot pose as a heartbeat.
 
     First principles: breathing is periodic but not a sine, so its waveform is
@@ -838,7 +856,7 @@ def remove_breathing_harmonics(displacement_mm_, fs: float, breathing_band=BREAT
         if i == 0:
             ww[: L // 2] = 1.0  # the first and last blocks cover the ends alone
         if i == len(starts) - 1:
-            ww[L // 2:] = 1.0
+            ww[L // 2 :] = 1.0
         model[sl] += ww * (a[sl] @ coef)
         wsum[sl] += ww
     return d - model / np.maximum(wsum, 1e-12)
@@ -874,13 +892,20 @@ def fuse_heart_tracks(spectral: RateTrack, beats, band=HEART_BAND) -> RateTrack:
     """
     br = beat_rate_track(beats, spectral.times_s, spectral.window_s)
     ok = np.isfinite(br) & (br >= 60 * band[0]) & (br <= 60 * band[1])
-    return RateTrack(spectral.times_s, np.where(ok, br, spectral.rate_bpm), spectral.snr_db,
-                     np.where(ok, 1.0, spectral.confidence), spectral.window_s, spectral.hop_s)
+    return RateTrack(
+        spectral.times_s,
+        np.where(ok, br, spectral.rate_bpm),
+        spectral.snr_db,
+        np.where(ok, 1.0, spectral.confidence),
+        spectral.window_s,
+        spectral.hop_s,
+    )
 
 
 # =============================================================================
 # 3. the result object and the end-to-end estimator
 # =============================================================================
+
 
 @dataclass
 class VitalSigns:
@@ -923,33 +948,56 @@ class VitalSigns:
 
     def summary(self) -> str:
         rb = f", chest at {self.range_m:.2f} m (bin {self.range_bin})" if self.range_m is not None else ""
-        return (f"breathing {self.breathing_rate_bpm:.1f} /min (SNR {self.breathing.snr_db:.1f} dB), "
-                f"heart {self.heart_rate_bpm:.1f} /min (SNR {self.heart.snr_db:.1f} dB, autocorr "
-                f"{self.heart_autocorr.rate_bpm:.1f}), {len(self.beat_times_s)} beats, "
-                f"motion {100 * self.motion_fraction:.0f} %, quality {self.quality} "
-                f"(confidence {self.confidence:.2f}){rb}" + (f" [{', '.join(self.flags)}]" if self.flags else ""))
+        return (
+            f"breathing {self.breathing_rate_bpm:.1f} /min (SNR {self.breathing.snr_db:.1f} dB), "
+            f"heart {self.heart_rate_bpm:.1f} /min (SNR {self.heart.snr_db:.1f} dB, autocorr "
+            f"{self.heart_autocorr.rate_bpm:.1f}), {len(self.beat_times_s)} beats, "
+            f"motion {100 * self.motion_fraction:.0f} %, quality {self.quality} "
+            f"(confidence {self.confidence:.2f}){rb}" + (f" [{', '.join(self.flags)}]" if self.flags else "")
+        )
 
     def to_dict(self) -> dict:
         """Plain numbers and lists (JSON-friendly), for Studio panels and logs."""
         return {
-            "breathing_rate_bpm": self.breathing_rate_bpm, "heart_rate_bpm": self.heart_rate_bpm,
+            "breathing_rate_bpm": self.breathing_rate_bpm,
+            "heart_rate_bpm": self.heart_rate_bpm,
             "heart_rate_autocorr_bpm": self.heart_autocorr.rate_bpm,
-            "breathing_snr_db": self.breathing.snr_db, "heart_snr_db": self.heart.snr_db,
-            "confidence": self.confidence, "quality": self.quality, "flags": list(self.flags),
-            "motion_fraction": self.motion_fraction, "n_beats": int(len(self.beat_times_s)),
-            "mean_beat_interval_ms": float(1e3 * np.mean(self.beat_intervals_s)) if len(self.beat_intervals_s)
+            "breathing_snr_db": self.breathing.snr_db,
+            "heart_snr_db": self.heart.snr_db,
+            "confidence": self.confidence,
+            "quality": self.quality,
+            "flags": list(self.flags),
+            "motion_fraction": self.motion_fraction,
+            "n_beats": int(len(self.beat_times_s)),
+            "mean_beat_interval_ms": float(1e3 * np.mean(self.beat_intervals_s))
+            if len(self.beat_intervals_s)
             else float("nan"),
             "heart_track": {"t": self.heart_track.times_s.tolist(), "bpm": self.heart_track.rate_bpm.tolist()},
-            "breathing_track": {"t": self.breathing_track.times_s.tolist(),
-                                "bpm": self.breathing_track.rate_bpm.tolist()},
-            "range_bin": self.range_bin, "range_m": self.range_m,
+            "breathing_track": {
+                "t": self.breathing_track.times_s.tolist(),
+                "bpm": self.breathing_track.rate_bpm.tolist(),
+            },
+            "range_bin": self.range_bin,
+            "range_m": self.range_m,
         }
 
 
-def estimate_vitals(iq, fs: float, wavelength: float, *, correction: str = "auto", phase_sign: float = -1.0,
-                    fs_work: float = 100.0, breathing_band=BREATHING_BAND, heart_band=HEART_BAND,
-                    window_s: float = 20.0, hop_s: float = 2.0, segment_s: float | None = None,
-                    displacement: np.ndarray | None = None, harmonics: str = "subtract") -> VitalSigns:
+def estimate_vitals(
+    iq,
+    fs: float,
+    wavelength: float,
+    *,
+    correction: str = "auto",
+    phase_sign: float = -1.0,
+    fs_work: float = 100.0,
+    breathing_band=BREATHING_BAND,
+    heart_band=HEART_BAND,
+    window_s: float = 20.0,
+    hop_s: float = 2.0,
+    segment_s: float | None = None,
+    displacement: np.ndarray | None = None,
+    harmonics: str = "subtract",
+) -> VitalSigns:
     """Breathing and heart rate from a CW (or FMCW slow-time) I/Q signal.
 
     ``iq``: complex samples at ``fs`` (or pass ``displacement`` in mm instead and
@@ -987,14 +1035,16 @@ def estimate_vitals(iq, fs: float, wavelength: float, *, correction: str = "auto
     bwin = max(window_s, 30.0) if len(d) / fsw >= 45 else window_s  # breathing needs a few cycles per window
     btrack = track_rate(br, fsw, breathing_band, bwin, hop_s, max_jump_bpm_per_s=1.0)
     if harmonics == "subtract":
-        fb_range = (np.percentile(btrack.rate_bpm, [5, 95]) / 60 if len(btrack.times_s)
-                    else (fb if fb else None))
+        fb_range = np.percentile(btrack.rate_bpm, [5, 95]) / 60 if len(btrack.times_s) else (fb if fb else None)
         dh = remove_breathing_harmonics(d, fsw, breathing_band, breathing_hz=fb_range)
         rej, rej_track = None, None
     elif harmonics == "reject":
         dh, rej = d, fb
-        rej_track = (np.interp(_windows(len(d), fsw, window_s, hop_s)[2], btrack.times_s, btrack.rate_bpm / 60)
-                     if len(btrack.times_s) else None)
+        rej_track = (
+            np.interp(_windows(len(d), fsw, window_s, hop_s)[2], btrack.times_s, btrack.rate_bpm / 60)
+            if len(btrack.times_s)
+            else None
+        )
     elif harmonics == "none":
         dh, rej, rej_track = d, None, None
     else:
@@ -1004,8 +1054,7 @@ def estimate_vitals(iq, fs: float, wavelength: float, *, correction: str = "auto
     h_est = spectral_rate(hw, fsw, heart_band, reject_harmonics_of=rej, harmonic_sum=True)
     h_ac = autocorr_rate(hw, fsw, heart_band, reject_harmonics_of=rej)
     htrack_spec = track_rate(hw, fsw, heart_band, window_s, hop_s, reject_harmonics_of=rej_track, harmonic_sum=True)
-    local_hr = (np.interp(t, htrack_spec.times_s, htrack_spec.rate_bpm) if len(htrack_spec.times_s)
-                else h_est.rate_bpm)
+    local_hr = np.interp(t, htrack_spec.times_s, htrack_spec.rate_bpm) if len(htrack_spec.times_s) else h_est.rate_bpm
     pulse = pulse_signal(dh, fsw)
     pulse = pulse * _pulse_polarity(pulse, fsw, np.median(np.atleast_1d(local_hr)))
     beats = detect_beats(pulse, fsw, local_hr)
@@ -1035,14 +1084,36 @@ def estimate_vitals(iq, fs: float, wavelength: float, *, correction: str = "auto
         quality, conf = "poor", min(conf, 0.19)
     elif "estimators_disagree" in flags and quality == "good":
         quality = "fair"
-    return VitalSigns(b_est.rate_bpm, hr_final, b_est, h_est, h_ac, btrack, htrack, beats, ibi, t, d, br, hb,
-                      fsw, mot, mf, float(conf), quality, tuple(dict.fromkeys(flags)), fit,
-                      heart_track_spectral=htrack_spec, iq_snr_db=iq_snr)
+    return VitalSigns(
+        b_est.rate_bpm,
+        hr_final,
+        b_est,
+        h_est,
+        h_ac,
+        btrack,
+        htrack,
+        beats,
+        ibi,
+        t,
+        d,
+        br,
+        hb,
+        fsw,
+        mot,
+        mf,
+        float(conf),
+        quality,
+        tuple(dict.fromkeys(flags)),
+        fit,
+        heart_track_spectral=htrack_spec,
+        iq_snr_db=iq_snr,
+    )
 
 
 # =============================================================================
 # 4. FMCW: pick the chest's range bin, then its slow-time phase
 # =============================================================================
+
 
 def select_chest_bin(rc, slow_fs: float, ranges=None, range_limits=None, band=(0.1, 3.0)) -> int:
     """Index of the range bin whose complex value varies most inside ``band`` over slow time.
@@ -1099,6 +1170,7 @@ def vitals_from_fmcw(raw, wf, range_limits=(0.2, 3.0), **kw) -> VitalSigns:
 # 5. the chest-motion simulator
 # =============================================================================
 
+
 @dataclass
 class ChestMotion:
     """Simulated chest-wall displacement: breathing + heartbeat + optional body motion (metres).
@@ -1149,6 +1221,7 @@ class ChestMotion:
         n = int(math.ceil(self.duration_s * self.grid_hz)) + 1
         t = np.arange(n) / self.grid_hz
         self._t = t
+
         # breathing: slowly wandering rate (low-pass filtered noise), phase = integral of rate
         def slow_noise(tau_s):
             w = rng.standard_normal(n)
@@ -1156,6 +1229,7 @@ class ChestMotion:
             ker = np.hanning(2 * k + 1)
             s = np.convolve(w, ker / ker.sum(), mode="same")
             return s / (s.std() + 1e-300)
+
         fb = self.breathing_rate_bpm / 60 * (1 + self.breathing_rate_jitter * slow_noise(10.0))
         cyc = np.concatenate([[0.0], np.cumsum(0.5 * (fb[1:] + fb[:-1]) / self.grid_hz)])
         self._breath_cycles = cyc
@@ -1281,6 +1355,7 @@ class ChestTarget:
 
     def at(self, t: float):
         from .simulate import Target
+
         d = float(self.motion.displacement(t))
         v = float(self.motion.velocity(t)) if hasattr(self.motion, "velocity") else 0.0
         return Target(self.range + d, v, self.angle_deg, self.rcs, self.snr_db, self.label, self.elevation_deg)
@@ -1311,10 +1386,17 @@ class ChestEffect:
 
     def scatterers(self, wf, t0, targets, hardware, rng):
         from .simulate import Scatterers, sample_times
+
         t, _ = sample_times(wf, t0)
         t_row = t[:, 0] + 0.5 * (t[:, -1] - t[:, 0])
         t_mid = t0 + wf.dwell_time / 2
         d_mid = float(self.motion.displacement(t_mid))
         phase = -4 * np.pi * (self.motion.displacement(t_row) - d_mid) / wf.wavelength
-        return Scatterers(self.range + d_mid, 0.0, self.azimuth_deg, self.elevation_deg,
-                          math.sqrt(10 ** (self.snr_db / 10)), np.exp(1j * phase)[None, :])
+        return Scatterers(
+            self.range + d_mid,
+            0.0,
+            self.azimuth_deg,
+            self.elevation_deg,
+            math.sqrt(10 ** (self.snr_db / 10)),
+            np.exp(1j * phase)[None, :],
+        )

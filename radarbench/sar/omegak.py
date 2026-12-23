@@ -52,14 +52,29 @@ def _bilinear(img: np.ndarray, xa: np.ndarray, ya: np.ndarray, xq: np.ndarray, y
     ok = (ix >= 0) & (ix < len(xa) - 1) & (iy >= 0) & (iy < len(ya) - 1)
     ix, iy = np.clip(ix, 0, len(xa) - 2), np.clip(iy, 0, len(ya) - 2)
     tx, ty = fx - ix, fy - iy
-    v = ((1 - tx) * (1 - ty) * img[iy, ix] + tx * (1 - ty) * img[iy, ix + 1]
-         + (1 - tx) * ty * img[iy + 1, ix] + tx * ty * img[iy + 1, ix + 1])
+    v = (
+        (1 - tx) * (1 - ty) * img[iy, ix]
+        + tx * (1 - ty) * img[iy, ix + 1]
+        + (1 - tx) * ty * img[iy + 1, ix]
+        + tx * ty * img[iy + 1, ix + 1]
+    )
     return np.where(ok, v, 0)
 
 
-def omega_k(raw: np.ndarray, wf, positions_x=None, x_grid=None, y_grid=None, window="hann",
-            upsample: int = 4, r_ref: float | None = None, aperture_window=None, pad_x: int = 2,
-            track: Track | None = None, return_native: bool = False):
+def omega_k(
+    raw: np.ndarray,
+    wf,
+    positions_x=None,
+    x_grid=None,
+    y_grid=None,
+    window="hann",
+    upsample: int = 4,
+    r_ref: float | None = None,
+    aperture_window=None,
+    pad_x: int = 2,
+    track: Track | None = None,
+    return_native: bool = False,
+):
     """Omega-k (range-migration) image of a straight, uniformly sampled track along x.
 
     Same calling convention as :func:`~radarbench.sar.backproject`: returns a complex
@@ -98,8 +113,12 @@ def omega_k(raw: np.ndarray, wf, positions_x=None, x_grid=None, y_grid=None, win
     # Range gate + decimate in k: only echoes whose slant range can reach a pixel matter. Keeping just
     # those range bins lets the band be sampled more coarsely (fewer k samples, smaller Stolt grid) and
     # stops echoes from outside the scene folding into it.
-    d, k = _range_gate(d, k, float(rho_of_y.min()), float(np.sqrt(rho_of_y.max() ** 2 + (np.max(
-        np.abs(np.concatenate([xg.min() - xs, xg.max() - xs])))) ** 2)))
+    d, k = _range_gate(
+        d,
+        k,
+        float(rho_of_y.min()),
+        float(np.sqrt(rho_of_y.max() ** 2 + (np.max(np.abs(np.concatenate([xg.min() - xs, xg.max() - xs])))) ** 2)),
+    )
     n_k = len(k)
     xc = 0.5 * (xs[0] + xs[-1])
     span = 2 * max(np.max(np.abs(xg - xc)), 0.5 * (xs[-1] - xs[0])) + (xs[-1] - xs[0])  # image + track

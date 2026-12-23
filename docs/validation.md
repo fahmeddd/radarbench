@@ -99,7 +99,7 @@ Earlier texts, release notes and comments in the code say "section 14 of the rea
 | apparent speed of stationary things predicted from logged motion (`platform`, stable), final exam | RadarScenes / ColoRadar | car 0.051 m/s (chance 2.6); rig 0.053 (chance 0.37) |
 | ego speed, four radars combined | RadarScenes | median 0.9–1.6 cm/s (with 120 ms lag fix), 0 scans off by > 0.5 m/s |
 | stationary/moving per detection | RadarScenes | 97–99 % agreement with the dataset's compensation |
-| drone or not, from 2 s of Doppler pictures (`dronebird`, beta), 64 exam recordings | St Andrews 24 GHz | drones found and others left alone 98.1 % on average [94.6, 100.0] (chance 50 %); birds called a drone 3.8 %; moving drones 96.2 %, but 85 % (42 % when faint) without the flying session that training and exam share |
+| drone or not, from 2 s of Doppler pictures (`dronebird`, beta), 64 exam recordings | St Andrews 24 GHz | drones found and others left alone 98.1 % on average [94.6, 100.0] (chance 50 %); birds called a drone 3.8 %; moving drones 96.2 %, but 85 % (42 % when faint) without the flying session that training and exam share; with faded blades in training 91 % (60 %) on a flight held out |
 | road users with automatic groups (`roadusers`, stable), 28 untouched recordings | RadarScenes | macro F1 over 5 moving classes 0.774 [0.725, 0.797] per point (published 0.49 to 0.78; all cars 0.10); 81 % of objects named correctly (always car 57 %) |
 | five road-user classes, object-disjoint | RadarScenes | balanced acc. 0.73 (two-wheeler precision 0.11) |
 | heart rate at rest, 20 s windows vs ECG | clinical 24 GHz CW | 91 % within ±5 /min, MAE 1.8 /min, no 2x errors |

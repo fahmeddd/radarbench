@@ -12,13 +12,29 @@ def error_stats(err) -> dict:
     e = np.asarray(err, float)
     e = e[np.isfinite(e)]
     if e.size == 0:
-        return {"n": 0, "bias": np.nan, "rms": np.nan, "std": np.nan, "p50_abs": np.nan, "p90_abs": np.nan,
-                "p95_abs": np.nan, "p99_abs": np.nan, "max_abs": np.nan}
+        return {
+            "n": 0,
+            "bias": np.nan,
+            "rms": np.nan,
+            "std": np.nan,
+            "p50_abs": np.nan,
+            "p90_abs": np.nan,
+            "p95_abs": np.nan,
+            "p99_abs": np.nan,
+            "max_abs": np.nan,
+        }
     a = np.abs(e)
-    return {"n": int(e.size), "bias": float(e.mean()), "rms": float(np.sqrt(np.mean(e**2))), "std": float(e.std()),
-            "p50_abs": float(np.percentile(a, 50)), "p90_abs": float(np.percentile(a, 90)),
-            "p95_abs": float(np.percentile(a, 95)), "p99_abs": float(np.percentile(a, 99)),
-            "max_abs": float(a.max())}
+    return {
+        "n": int(e.size),
+        "bias": float(e.mean()),
+        "rms": float(np.sqrt(np.mean(e**2))),
+        "std": float(e.std()),
+        "p50_abs": float(np.percentile(a, 50)),
+        "p90_abs": float(np.percentile(a, 90)),
+        "p95_abs": float(np.percentile(a, 95)),
+        "p99_abs": float(np.percentile(a, 99)),
+        "max_abs": float(a.max()),
+    }
 
 
 def confusion_matrix(y_true, y_pred, n_classes: int) -> np.ndarray:
@@ -52,10 +68,17 @@ def binary_scores(truth, pred) -> dict:
     tp, tn = int((t & p).sum()), int((~t & ~p).sum())
     fp, fn = int((~t & p).sum()), int((t & ~p).sum())
     n = max(t.size, 1)
-    return {"n": int(t.size), "accuracy": (tp + tn) / n, "tp": tp, "tn": tn, "fp": fp, "fn": fn,
-            "precision": tp / (tp + fp) if tp + fp else float("nan"),
-            "recall": tp / (tp + fn) if tp + fn else float("nan"),
-            "specificity": tn / (tn + fp) if tn + fp else float("nan")}
+    return {
+        "n": int(t.size),
+        "accuracy": (tp + tn) / n,
+        "tp": tp,
+        "tn": tn,
+        "fp": fp,
+        "fn": fn,
+        "precision": tp / (tp + fp) if tp + fp else float("nan"),
+        "recall": tp / (tp + fn) if tp + fn else float("nan"),
+        "specificity": tn / (tn + fp) if tn + fp else float("nan"),
+    }
 
 
 def format_confusion(cm: np.ndarray, class_names: Sequence[str]) -> str:
@@ -65,7 +88,10 @@ def format_confusion(cm: np.ndarray, class_names: Sequence[str]) -> str:
     sep = "|" + "---|" * (len(class_names) + 3)
     rows = [head, sep]
     for i, c in enumerate(class_names):
-        rows.append(f"| **{c}** | " + " | ".join(str(int(v)) for v in cm[i])
-                    + f" | {s[c]['recall']:.2f} | {s[c]['precision']:.2f} |")
+        rows.append(
+            f"| **{c}** | "
+            + " | ".join(str(int(v)) for v in cm[i])
+            + f" | {s[c]['recall']:.2f} | {s[c]['precision']:.2f} |"
+        )
     rows.append(f"\naccuracy {s['_accuracy']:.3f}, balanced accuracy (mean recall) {s['_balanced_accuracy']:.3f}")
     return "\n".join(rows)

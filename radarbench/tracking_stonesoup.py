@@ -49,6 +49,7 @@ exactly RadarBench's ``angle_deg`` and no sign flips are needed. Returned tracks
 are :class:`StoneSoupTrack` views with RadarBench's names (``range``,
 ``radial_velocity``, ``angle_deg``, ``state`` = [x, y, vx, vy]).
 """
+
 from __future__ import annotations
 
 import math
@@ -98,20 +99,42 @@ class StoneSoupTracker:
     module notes for the Stone Soup component behind each one.
     """
 
-    def __init__(self, sigma_a: float = 2.0, range_std: float = 1.0, angle_std_deg: float = 1.5,
-                 velocity_std: float = 0.3, *, association: str = "gnn", filter: str = "ekf",
-                 use_angle: bool = True, gate: float = 11.34, min_points: int = 3, init_max_misses: int = 2,
-                 max_misses: int = 3, pd: float = 0.9, clutter_density: float = 1e-3,
-                 cross_velocity_std: float = 15.0):
+    def __init__(
+        self,
+        sigma_a: float = 2.0,
+        range_std: float = 1.0,
+        angle_std_deg: float = 1.5,
+        velocity_std: float = 0.3,
+        *,
+        association: str = "gnn",
+        filter: str = "ekf",
+        use_angle: bool = True,
+        gate: float = 11.34,
+        min_points: int = 3,
+        init_max_misses: int = 2,
+        max_misses: int = 3,
+        pd: float = 0.9,
+        clutter_density: float = 1e-3,
+        cross_velocity_std: float = 15.0,
+    ):
         _require()
         if association not in ("gnn", "jpda"):
             raise ValueError("association must be 'gnn' or 'jpda'")
         if filter not in ("ekf", "ukf"):
             raise ValueError("filter must be 'ekf' or 'ukf'")
         self.sigma_a, self.range_std, self.angle_std, self.velocity_std = (
-            sigma_a, range_std, math.radians(angle_std_deg), velocity_std)
+            sigma_a,
+            range_std,
+            math.radians(angle_std_deg),
+            velocity_std,
+        )
         self.association, self.filter, self.use_angle = association, filter, use_angle
-        self.gate, self.min_points, self.init_max_misses, self.max_misses = gate, min_points, init_max_misses, max_misses
+        self.gate, self.min_points, self.init_max_misses, self.max_misses = (
+            gate,
+            min_points,
+            init_max_misses,
+            max_misses,
+        )
         self.pd, self.clutter_density, self.cross_velocity_std = pd, clutter_density, cross_velocity_std
         self._build()
         self.tracks: set = set()
@@ -134,18 +157,22 @@ class StoneSoupTracker:
         from stonesoup.types.state import GaussianState
         from stonesoup.updater.kalman import ExtendedKalmanUpdater, UnscentedKalmanUpdater
 
-        q = self.sigma_a ** 2
+        q = self.sigma_a**2
         if self.use_angle:
             self.transition = CombinedLinearGaussianTransitionModel([ConstantVelocity(q), ConstantVelocity(q)])
         else:
             self.transition = CombinedLinearGaussianTransitionModel([ConstantVelocity(q)])
         self.measurement_model = self._model(None)
-        pred_cls, upd_cls = ((ExtendedKalmanPredictor, ExtendedKalmanUpdater) if self.filter == "ekf"
-                             else (UnscentedKalmanPredictor, UnscentedKalmanUpdater))
+        pred_cls, upd_cls = (
+            (ExtendedKalmanPredictor, ExtendedKalmanUpdater)
+            if self.filter == "ekf"
+            else (UnscentedKalmanPredictor, UnscentedKalmanUpdater)
+        )
         self.predictor = pred_cls(self.transition)
         self.updater = upd_cls(self.measurement_model)
         dof = 3 if self.use_angle else 2
         from .tracking import chi2_cdf, chi2_ppf
+
         p_gate = min(max(chi2_cdf(self.gate, 3), 1e-9), 1 - 1e-9)
         missed = math.sqrt(chi2_ppf(p_gate, dof))
         gnn_hyp = DistanceHypothesiser(self.predictor, self.updater, measure=Mahalanobis(), missed_distance=missed)
@@ -153,16 +180,26 @@ class StoneSoupTracker:
         if self.association == "gnn":
             self.associator = gnn
         else:
-            hyp = PDAHypothesiser(self.predictor, self.updater, clutter_spatial_density=self.clutter_density,
-                                  prob_detect=self.pd, prob_gate=p_gate)
+            hyp = PDAHypothesiser(
+                self.predictor,
+                self.updater,
+                clutter_spatial_density=self.clutter_density,
+                prob_detect=self.pd,
+                prob_gate=p_gate,
+            )
             self.associator = JPDAwithEHM(hyp)  # exact JPDA, efficient hypothesis management
         self.deleter = UpdateTimeStepsDeleter(time_steps_since_update=self.max_misses + 1)
         n = 4 if self.use_angle else 2
         prior = GaussianState(np.zeros((n, 1)), np.eye(n))
         self.initiator = MultiMeasurementInitiator(
-            prior_state=prior, deleter=UpdateTimeStepsDeleter(time_steps_since_update=self.init_max_misses),
-            data_associator=gnn, updater=self.updater, measurement_model=self.measurement_model,
-            min_points=self.min_points, initiator=_RadarInitiator(self))
+            prior_state=prior,
+            deleter=UpdateTimeStepsDeleter(time_steps_since_update=self.init_max_misses),
+            data_associator=gnn,
+            updater=self.updater,
+            measurement_model=self.measurement_model,
+            min_points=self.min_points,
+            initiator=_RadarInitiator(self),
+        )
 
     def _model(self, det):
         from stonesoup.models.measurement.linear import LinearGaussian
@@ -171,10 +208,11 @@ class StoneSoupTracker:
         rs = det.range_std if det is not None and det.range_std else self.range_std
         vs = det.velocity_std if det is not None and det.velocity_std else self.velocity_std
         if not self.use_angle:
-            return LinearGaussian(ndim_state=2, mapping=(0, 1), noise_covar=np.diag([rs ** 2, vs ** 2]))
-        a = (math.radians(det.angle_std_deg) if det is not None and det.angle_std_deg else self.angle_std)
-        return CartesianToBearingRangeRate2D(ndim_state=4, mapping=(0, 2), velocity_mapping=(1, 3),
-                                             noise_covar=np.diag([a ** 2, rs ** 2, vs ** 2]))
+            return LinearGaussian(ndim_state=2, mapping=(0, 1), noise_covar=np.diag([rs**2, vs**2]))
+        a = math.radians(det.angle_std_deg) if det is not None and det.angle_std_deg else self.angle_std
+        return CartesianToBearingRangeRate2D(
+            ndim_state=4, mapping=(0, 2), velocity_mapping=(1, 3), noise_covar=np.diag([a**2, rs**2, vs**2])
+        )
 
     def _to_ss(self, dets, when):
         from stonesoup.types.angle import Bearing
@@ -218,13 +256,17 @@ class StoneSoupTracker:
             for h in hyp:
                 states.append(self.updater.update(h) if h else h.prediction)
                 weights.append(h.probability)
-            mean, cov = gm_reduce_single(StateVectors([s.state_vector for s in states]),
-                                         np.stack([s.covar for s in states], axis=2), np.asarray(weights, float))
+            mean, cov = gm_reduce_single(
+                StateVectors([s.state_vector for s in states]),
+                np.stack([s.covar for s in states], axis=2),
+                np.asarray(weights, float),
+            )
             miss_w = next(h.weight for h in hyp if not h)
             if any(h.weight > miss_w for h in hyp):
                 track.append(GaussianStateUpdate(mean, cov, hyp, when))
             else:
                 from stonesoup.types.prediction import GaussianStatePrediction
+
                 track.append(GaussianStatePrediction(mean, cov, when))
             for h in hyp:
                 if h and h.weight > miss_w:
@@ -241,9 +283,14 @@ class StoneSoupTracker:
     def _ordered(self) -> list:
         """The tracks in a fixed order (first timestamp, then first state), so ids do not depend on the
         memory addresses that order a Python set."""
-        return sorted(self.tracks, key=lambda tr: (tr.states[0].timestamp,
-                                                   tuple(np.asarray(tr.states[0].state_vector, float).ravel()),
-                                                   len(tr.states)))
+        return sorted(
+            self.tracks,
+            key=lambda tr: (
+                tr.states[0].timestamp,
+                tuple(np.asarray(tr.states[0].state_vector, float).ravel()),
+                len(tr.states),
+            ),
+        )
 
     def _view(self, tr) -> StoneSoupTrack:
         if tr.id not in self._ids:
@@ -253,15 +300,25 @@ class StoneSoupTracker:
         p = np.asarray(tr.covar, float)
         age = len(tr.states)
         if not self.use_angle:
-            return StoneSoupTrack(self._ids[tr.id], float(x[0]), float(x[1]), float("nan"), np.full(4, np.nan),
-                                  p, age, kind="range", source=tr)
+            return StoneSoupTrack(
+                self._ids[tr.id],
+                float(x[0]),
+                float(x[1]),
+                float("nan"),
+                np.full(4, np.nan),
+                p,
+                age,
+                kind="range",
+                source=tr,
+            )
         b, vb, s, vs = x  # boresight, its rate, side, its rate
         r = math.hypot(b, s)
         rv = float((b * vb + s * vs) / max(r, 1e-9))
         state = np.array([s, b, vs, vb])  # RadarBench order [x (side), y (boresight), vx, vy]
         perm = [2, 0, 3, 1]
-        return StoneSoupTrack(self._ids[tr.id], r, rv, math.degrees(math.atan2(s, b)), state,
-                              p[np.ix_(perm, perm)], age, source=tr)
+        return StoneSoupTrack(
+            self._ids[tr.id], r, rv, math.degrees(math.atan2(s, b)), state, p[np.ix_(perm, perm)], age, source=tr
+        )
 
 
 class _RadarInitiator:
@@ -286,17 +343,17 @@ class _RadarInitiator:
             rs = d.range_std if d.range_std else o.range_std
             vs = d.velocity_std if d.velocity_std else o.velocity_std
             if not o.use_angle:
-                x, p = np.array([[d.range], [d.velocity]]), np.diag([rs ** 2, vs ** 2])
+                x, p = np.array([[d.range], [d.velocity]]), np.diag([rs**2, vs**2])
             else:
                 a = math.radians(d.angle_std_deg) if d.angle_std_deg else o.angle_std
                 th = math.radians(d.angle_deg)
-                u = np.array([math.cos(th), math.sin(th)])     # line of sight in (boresight, side)
-                w = np.array([-math.sin(th), math.cos(th)])    # across it
+                u = np.array([math.cos(th), math.sin(th)])  # line of sight in (boresight, side)
+                w = np.array([-math.sin(th), math.cos(th)])  # across it
                 pos = d.range * u
                 vel = d.velocity * u
                 jp = np.column_stack([u, d.range * w])
-                pp = jp @ np.diag([rs ** 2, a ** 2]) @ jp.T
-                pv = np.column_stack([u, w]) @ np.diag([vs ** 2, o.cross_velocity_std ** 2]) @ np.column_stack([u, w]).T
+                pp = jp @ np.diag([rs**2, a**2]) @ jp.T
+                pv = np.column_stack([u, w]) @ np.diag([vs**2, o.cross_velocity_std**2]) @ np.column_stack([u, w]).T
                 x = np.array([[pos[0]], [vel[0]], [pos[1]], [vel[1]]])
                 p = np.zeros((4, 4))
                 p[np.ix_([0, 2], [0, 2])] = pp

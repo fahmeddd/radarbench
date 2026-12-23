@@ -27,16 +27,52 @@ import numpy as np
 from ..pipeline import PipelineSettings
 
 STAGE_KINDS = ("clutter", "cfar", "angle", "detections")
-WINDOWS = ("default", "rect", "hann", "hamming", "blackman", "blackmanharris", "nuttall", "taylor", "chebyshev", "kaiser")
-SUMMARY_ROWS = ("pd", "false_per_frame", "range_rmse", "velocity_rmse", "angle_rmse", "detections_per_frame",
-                "mean_ms", "n_frames")
+WINDOWS = (
+    "default",
+    "rect",
+    "hann",
+    "hamming",
+    "blackman",
+    "blackmanharris",
+    "nuttall",
+    "taylor",
+    "chebyshev",
+    "kaiser",
+)
+SUMMARY_ROWS = (
+    "pd",
+    "false_per_frame",
+    "range_rmse",
+    "velocity_rmse",
+    "angle_rmse",
+    "detections_per_frame",
+    "mean_ms",
+    "n_frames",
+)
 TRUTH_ROWS = ("pd", "false_per_frame", "range_rmse", "velocity_rmse", "angle_rmse")  # need ground truth
 # For each row: does a larger value mean better (True), worse (False) or neither (None)?
-HIGHER_IS_BETTER = {"pd": True, "false_per_frame": False, "range_rmse": False, "velocity_rmse": False,
-                    "angle_rmse": False, "detections_per_frame": None, "mean_ms": False, "n_frames": None,
-                    "ground_velocity_rmse": False}
-UNITS = {"pd": "", "false_per_frame": "", "range_rmse": "m", "velocity_rmse": "m/s", "angle_rmse": "deg",
-         "detections_per_frame": "", "mean_ms": "ms", "n_frames": "", "ground_velocity_rmse": "m/s"}
+HIGHER_IS_BETTER = {
+    "pd": True,
+    "false_per_frame": False,
+    "range_rmse": False,
+    "velocity_rmse": False,
+    "angle_rmse": False,
+    "detections_per_frame": None,
+    "mean_ms": False,
+    "n_frames": None,
+    "ground_velocity_rmse": False,
+}
+UNITS = {
+    "pd": "",
+    "false_per_frame": "",
+    "range_rmse": "m",
+    "velocity_rmse": "m/s",
+    "angle_rmse": "deg",
+    "detections_per_frame": "",
+    "mean_ms": "ms",
+    "n_frames": "",
+    "ground_velocity_rmse": "m/s",
+}
 # Shown after velocity_rmse only when a summary has it (a radar on a moving platform, radarbench.platform):
 # the ego-compensated, world-frame velocity error. Other tables stay exactly as they were.
 GROUND_ROW = "ground_velocity_rmse"
@@ -49,9 +85,14 @@ def _rows_for(sa: dict, sb: dict) -> tuple:
     i = SUMMARY_ROWS.index("velocity_rmse") + 1
     return SUMMARY_ROWS[:i] + (GROUND_ROW,) + SUMMARY_ROWS[i:]
 
+
 # Fallback stage names if the registry is unavailable (keeps the GUI usable for layout work).
-_BUILTIN = {"clutter": ["none", "notch", "mti1", "mti2"], "cfar": ["ca", "os"],
-            "angle": ["bartlett", "mvdr", "music", "fft"], "detections": ["none"]}
+_BUILTIN = {
+    "clutter": ["none", "notch", "mti1", "mti2"],
+    "cfar": ["ca", "os"],
+    "angle": ["bartlett", "mvdr", "music", "fft"],
+    "detections": ["none"],
+}
 
 
 # --------------------------------------------------------------------------
@@ -63,6 +104,7 @@ def available(kind: str) -> list[tuple[str, str]]:
     """``[(name, description)]`` for a stage kind, from :mod:`radarbench.registry`."""
     try:
         from .. import registry
+
         return list(registry.available(kind))
     except Exception:  # registry missing or broken: still show the built-ins
         return [(n, "") for n in _BUILTIN.get(kind, [])]
@@ -75,34 +117,33 @@ def default_plugin_dir() -> Path:
 
 _STAGE_SHAPES = {
     "clutter": "a raw cube shaped (n_rx, n_pulses, n_fast) and must return a cube with the same n_rx and n_fast",
-    "cfar": "a 2-D power map shaped (n_doppler, n_range) and must return a CFARResult or a bool mask of the "
-            "same shape",
+    "cfar": "a 2-D power map shaped (n_doppler, n_range) and must return a CFARResult or a bool mask of the same shape",
     "angle": "a 1-D vector of n_rx complex numbers (one per antenna) and must return (azimuth_deg, elevation_deg)",
     "detections": "a list of Detection objects and must return a list of Detection objects",
 }
 
 _HINTS = {
     "SyntaxError": "Python could not read the file. Look at that line (and the one above it): usually a missing "
-                   "':' at the end of a 'def' or 'if' line, an unclosed bracket or quote, or wrong indentation.",
+    "':' at the end of a 'def' or 'if' line, an unclosed bracket or quote, or wrong indentation.",
     "IndentationError": "The spaces at the start of a line do not line up. Python uses indentation to know which "
-                        "lines belong to a function; use 4 spaces per level and do not mix tabs and spaces.",
+    "lines belong to a function; use 4 spaces per level and do not mix tabs and spaces.",
     "ModuleNotFoundError": "The plugin imports a package that is not installed. Install it with "
-                           "'pip install <name>', or remove the import.",
+    "'pip install <name>', or remove the import.",
     "ImportError": "An import failed: check the spelling of what you import (e.g. 'from radarbench.registry import "
-                   "register').",
+    "register').",
     "NameError": "A name is used before it is defined: usually a typo, or a missing import (e.g. 'import numpy "
-                 "as np').",
+    "as np').",
     "IndexError": "An index is outside the array, or the array has fewer dimensions than you indexed. "
-                  "Print power.shape to see what you really received.",
+    "Print power.shape to see what you really received.",
     "ValueError": "A value has the wrong size or shape: often two arrays that should match do not. "
-                  "Print the shapes of the arrays on that line.",
+    "Print the shapes of the arrays on that line.",
     "TypeError": "Something got the wrong kind of object: check what the function receives and returns, and the "
-                 "number of arguments (every stage function takes (data, ctx)).",
+    "number of arguments (every stage function takes (data, ctx)).",
     "AttributeError": "The object has no attribute of that name: a typo, or the object is not what you think "
-                      "(e.g. a mask returned where a CFARResult was expected). ctx fields: settings, guard, train, "
-                      "exclude, range_axis, velocity_axis, rd_cube, frame_index, wf.",
+    "(e.g. a mask returned where a CFARResult was expected). ctx fields: settings, guard, train, "
+    "exclude, range_axis, velocity_axis, rd_cube, frame_index, wf.",
     "ZeroDivisionError": "A division by zero: guard against empty training windows or zero noise, e.g. "
-                         "np.maximum(noise, 1e-30).",
+    "np.maximum(noise, 1e-30).",
     "KeyError": "A dictionary key that does not exist: check the spelling.",
     "MemoryError": "The plugin tried to allocate too much memory: avoid building huge arrays per cell.",
 }
@@ -135,13 +176,18 @@ def explain_error(exc: BaseException, plugin_files: Iterable = (), kind: str | N
             hint = None  # Studio's own message already lists the valid names
         elif "got NoneType" in text or "returned None" in text:
             # radarbench's own check caught a missing 'return': say exactly that, nothing generic
-            hint = ("Your function returned nothing (None). In Python a function without a 'return' line "
-                    "gives back None: add 'return ...' with the result at the end of the function.")
+            hint = (
+                "Your function returned nothing (None). In Python a function without a 'return' line "
+                "gives back None: add 'return ...' with the result at the end of the function."
+            )
         elif "must return" in text:
-            hint = "radarbench checked what your stage returned and it is not what this stage must give back (see above)."
+            hint = (
+                "radarbench checked what your stage returned and it is not what this stage must give back (see above)."
+            )
         else:
-            hint = _HINTS.get(name) or next((h for n, h in _HINTS.items()
-                                             if any(c.__name__ == n for c in type(root).__mro__)), None)
+            hint = _HINTS.get(name) or next(
+                (h for n, h in _HINTS.items() if any(c.__name__ == n for c in type(root).__mro__)), None
+            )
         if hint:
             lines.append(f"  what it usually means: {hint}")
         if kind in _STAGE_SHAPES:
@@ -201,6 +247,7 @@ class PluginManager:
     def _load(self, p: Path) -> list[str]:
         try:
             from .. import registry
+
             got = list(registry.load_plugin(str(p)) or [])
         except BaseException as exc:  # SyntaxError, ImportError, SystemExit in a plugin ... never crash
             if isinstance(exc, KeyboardInterrupt):
@@ -219,10 +266,11 @@ class PluginManager:
             detail = explain_error(exc, [p]).split("\n", 1)
             extra = ("\n" + detail[1]) if len(detail) > 1 else ""
             kept = [f"{k}/{n}" for k, n in self.loaded.get(str(p), [])]
-            keep = (" The previous working version stays registered." if kept or self._ever.get(str(p))
-                    else "")
-            return [f"ERROR loading {p.name}: {msg}{extra}\n  Fix the file and press Reload (or save it again "
-                    f"with auto-reload on); the app keeps running.{keep}"]
+            keep = " The previous working version stays registered." if kept or self._ever.get(str(p)) else ""
+            return [
+                f"ERROR loading {p.name}: {msg}{extra}\n  Fix the file and press Reload (or save it again "
+                f"with auto-reload on); the app keeps running.{keep}"
+            ]
         self._ever[str(p)] = True
         self.loaded[str(p)] = got
         if not got:
@@ -263,12 +311,21 @@ class ChainSpec:
 
     def to_settings(self) -> PipelineSettings:
         """Translate to :class:`PipelineSettings` (registry names are passed through)."""
-        angle = self.angle if self.angle_method in ("default", "", None) \
+        angle = (
+            self.angle
+            if self.angle_method in ("default", "", None)
             else ported_angle_stage(self.angle_method, self.angle)
-        kw = dict(range_window=self.range_window, doppler_window=self.doppler_window,
-                  cfar_method=self.cfar, cfar_guard=tuple(int(v) for v in self.guard),
-                  cfar_train=tuple(int(v) for v in self.train), pfa=float(self.pfa),
-                  os_k_frac=float(self.os_k_frac), angle_method=angle)
+        )
+        kw = dict(
+            range_window=self.range_window,
+            doppler_window=self.doppler_window,
+            cfar_method=self.cfar,
+            cfar_guard=tuple(int(v) for v in self.guard),
+            cfar_train=tuple(int(v) for v in self.train),
+            pfa=float(self.pfa),
+            os_k_frac=float(self.os_k_frac),
+            angle_method=angle,
+        )
         names = {f.name for f in fields(PipelineSettings)}
         # the CFAR options are passed only when set, so the stock chain is built exactly as before
         if self.equalise:
@@ -322,6 +379,7 @@ def ported_methods() -> tuple:
     """``angle.PORTED_METHODS`` (doatools, CLEAN-SC and SRP-PHAT ports), or () if unavailable."""
     try:
         from ..angle import PORTED_METHODS
+
         return tuple(PORTED_METHODS)
     except Exception:
         return ()
@@ -369,9 +427,11 @@ def ported_angle_stage(method: str, fallback: str = "bartlett"):
         if wf.n_rx < 2 or np.ptp(wf.positions[:, 0]) == 0:
             return fb(x, ctx)
         if _angle._ula_order(wf.positions) is None:
-            raise ValueError(f"angle method {method!r} (a ported method) needs a uniform linear array (antennas "
-                             "evenly spaced on one horizontal line); this radar's antennas are not. Set the angle "
-                             "method back to 'default'.")
+            raise ValueError(
+                f"angle method {method!r} (a ported method) needs a uniform linear array (antennas "
+                "evenly spaced on one horizontal line); this radar's antennas are not. Set the angle "
+                "method back to 'default'."
+            )
         snaps = registry._snapshots(ctx)
         est = _angle.estimate_angles(np.asarray(x)[None, :] if snaps is None else snaps, wf, 1, method=method)
         if len(est):
@@ -405,16 +465,23 @@ _MATURITY_ENTRY = {  # option group -> start of the radarbench.maturity entry na
 # appears there, and cfar_stable_scope() re-reads the Pfa range from that text, so the two cannot drift
 # apart silently. A Studio chain is inside the claim only when EVERY item holds at once.
 CFAR_STABLE_SCOPE = {
-    "methods": ("ca", "os", "log"),     # scope: "for CA, OS and log-CFAR"
-    "equalise": True,                   # scope: "with equalise=True"
-    "looks": "balanced",                # scope: "measured looks and balanced channels"
-    "neighbours": 0,                    # scope: "neighbours=0"
-    "signal_gate": None,                # the scored configuration had no signal gate
-    "pfa": (1e-5, 1e-3),                # scope: "False-alarm control at 1e-3 to 1e-5"
-    "reported_pfa": (1e-6,),            # scope: "1e-6 reported, not validated"
-    "radar": "the TI AWR1843",          # scope: "on the TI AWR1843"
-    "phrases": ("1e-3 to 1e-5", "CA, OS and log-CFAR", "equalise=True", "balanced channels", "neighbours=0",
-                "1e-6 reported, not validated", "TI AWR1843"),
+    "methods": ("ca", "os", "log"),  # scope: "for CA, OS and log-CFAR"
+    "equalise": True,  # scope: "with equalise=True"
+    "looks": "balanced",  # scope: "measured looks and balanced channels"
+    "neighbours": 0,  # scope: "neighbours=0"
+    "signal_gate": None,  # the scored configuration had no signal gate
+    "pfa": (1e-5, 1e-3),  # scope: "False-alarm control at 1e-3 to 1e-5"
+    "reported_pfa": (1e-6,),  # scope: "1e-6 reported, not validated"
+    "radar": "the TI AWR1843",  # scope: "on the TI AWR1843"
+    "phrases": (
+        "1e-3 to 1e-5",
+        "CA, OS and log-CFAR",
+        "equalise=True",
+        "balanced channels",
+        "neighbours=0",
+        "1e-6 reported, not validated",
+        "TI AWR1843",
+    ),
 }
 _CFAR_OPTIONS = ("cfar", "pfa", "equalise", "looks", "neighbours", "signal_gate")
 
@@ -422,13 +489,14 @@ _CFAR_OPTIONS = ("cfar", "pfa", "equalise", "looks", "neighbours", "signal_gate"
 def _maturity_entry(prefix: str):
     try:
         from .. import maturity
+
         return next((e for e in maturity.all_entries() if e.name.startswith(prefix)), None)
     except Exception:
         return None
 
 
 def _entry_level(prefix: str) -> str:
-    """"stable", "stable, re-audit pending", "beta" or "alpha" for the maturity entry named ``prefix...``."""
+    """ "stable", "stable, re-audit pending", "beta" or "alpha" for the maturity entry named ``prefix...``."""
     e = _maturity_entry(prefix)
     if e is None:
         return "unrated"
@@ -507,14 +575,18 @@ def maturity_note(option: str, value=None, spec: "ChainSpec | None" = None) -> s
         inside, why = cfar_claim(s)
         if inside:
             sc = cfar_stable_scope()
-            return f"Maturity: CFAR is {level}, and this combination is within its stable claim (Pfa " \
-                   f"{_fmt_p(sc['pfa'][1])} to {_fmt_p(sc['pfa'][0])}, on {sc['radar']})."
+            return (
+                f"Maturity: CFAR is {level}, and this combination is within its stable claim (Pfa "
+                f"{_fmt_p(sc['pfa'][1])} to {_fmt_p(sc['pfa'][0])}, on {sc['radar']})."
+            )
         return f"Maturity: CFAR is {level}, but not this combination: {'; '.join(why)}."
     if option == "angle_method" and value in ("default", None, ""):
         return "Maturity: as the Angle estimator above."
     if option == "angle_method":
-        return f"Maturity: {_entry_level(_MATURITY_ENTRY['angle_method'])} (verified port; real-data accuracy " \
-               "reported, not claimed)."
+        return (
+            f"Maturity: {_entry_level(_MATURITY_ENTRY['angle_method'])} (verified port; real-data accuracy "
+            "reported, not claimed)."
+        )
     if option in ("range_window", "doppler_window"):
         return f"Maturity: {_entry_level(_MATURITY_ENTRY['window'])} (signal processing)."
     if option in ("clutter", "angle", "detections"):
@@ -529,6 +601,7 @@ def maturity_note(option: str, value=None, spec: "ChainSpec | None" = None) -> s
 def _builtin_names(kind: str):
     try:
         from .. import registry
+
         return [(n, e) for n, e in registry._BUILTINS.get(kind, {}).items()]
     except Exception:
         return [(n, None) for n in _BUILTIN.get(kind, [])]
@@ -589,8 +662,16 @@ def parse_chain_arg(text: str | None, base: ChainSpec | None = None) -> ChainSpe
         if key == "looks" and val not in ("channels", "measured", "balanced"):
             raise ValueError("looks must be channels, measured or balanced")
         if key == "equalise":
-            b = {"on": True, "true": True, "1": True, "yes": True,
-                 "off": False, "false": False, "0": False, "no": False}.get(val.lower())
+            b = {
+                "on": True,
+                "true": True,
+                "1": True,
+                "yes": True,
+                "off": False,
+                "false": False,
+                "0": False,
+                "no": False,
+            }.get(val.lower())
             if b is None:
                 raise ValueError("equalise must be on or off")
             spec.equalise = b
@@ -614,7 +695,7 @@ def parse_chain_arg(text: str | None, base: ChainSpec | None = None) -> ChainSpe
         else:
             setattr(spec, key, val)
     if keys & {"association", "motion"} and "tracker" not in keys:
-        spec.tracker = "radarbench"   # association and motion are RadarBench-tracker settings
+        spec.tracker = "radarbench"  # association and motion are RadarBench-tracker settings
     check_cfar_options(spec)
     return spec
 
@@ -699,23 +780,49 @@ def make_file_source(p: FileParams):
     if sign == -1 and p.kind not in ("aeris10", "device", "raw"):
         raise ValueError(doppler_sign_support(p.kind)[1])
     if p.kind == "aeris10":
-        return aeris10_source(path, subframe=int(p.extra.get("subframe", 0)), max_frames=p.max_frames,
-                              doppler_sign=sign)
+        return aeris10_source(
+            path, subframe=int(p.extra.get("subframe", 0)), max_frames=p.max_frames, doppler_sign=sign
+        )
     if p.kind == "device":
-        return make_device_source(path, p.extra.get("device") or None, p.extra.get("params"), p.max_frames,
-                                  doppler_sign=sign)
+        return make_device_source(
+            path, p.extra.get("device") or None, p.extra.get("params"), p.max_frames, doppler_sign=sign
+        )
     if p.kind == "raw":
         real = p.sample_format.endswith("_real")
-        wf = FMCW(fc=p.fc, bandwidth=p.bandwidth, chirp_duration=p.chirp_duration, idle_time=p.idle_time,
-                  sample_rate=p.sample_rate, n_samples=p.n_fast, n_chirps=p.n_pulses, n_rx=p.n_rx,
-                  complex_adc=not real, chirps_reversed=sign == -1)  # see _flip_slow_time
-        frames = _Reiterable(lambda: (_flip_slow_time(c, sign) for c in datasets.read_raw_cube(
-            path, p.n_rx, p.n_pulses, p.n_fast, p.sample_format, p.order, p.offset_bytes, p.max_frames)))
+        wf = FMCW(
+            fc=p.fc,
+            bandwidth=p.bandwidth,
+            chirp_duration=p.chirp_duration,
+            idle_time=p.idle_time,
+            sample_rate=p.sample_rate,
+            n_samples=p.n_fast,
+            n_chirps=p.n_pulses,
+            n_rx=p.n_rx,
+            complex_adc=not real,
+            chirps_reversed=sign == -1,
+        )  # see _flip_slow_time
+        frames = _Reiterable(
+            lambda: (
+                _flip_slow_time(c, sign)
+                for c in datasets.read_raw_cube(
+                    path, p.n_rx, p.n_pulses, p.n_fast, p.sample_format, p.order, p.offset_bytes, p.max_frames
+                )
+            )
+        )
     elif p.kind == "dca1000":
-        wf = FMCW(fc=p.fc, bandwidth=p.bandwidth, chirp_duration=p.chirp_duration, idle_time=p.idle_time,
-                  sample_rate=p.sample_rate, n_samples=p.n_fast, n_chirps=p.n_pulses, n_rx=p.n_rx * p.n_tx)
-        frames = _Reiterable(lambda: datasets.read_ti_dca1000(path, p.n_fast, p.n_pulses, p.n_rx, p.n_tx,
-                                                               p.max_frames, "virtual"))
+        wf = FMCW(
+            fc=p.fc,
+            bandwidth=p.bandwidth,
+            chirp_duration=p.chirp_duration,
+            idle_time=p.idle_time,
+            sample_rate=p.sample_rate,
+            n_samples=p.n_fast,
+            n_chirps=p.n_pulses,
+            n_rx=p.n_rx * p.n_tx,
+        )
+        frames = _Reiterable(
+            lambda: datasets.read_ti_dca1000(path, p.n_fast, p.n_pulses, p.n_rx, p.n_tx, p.max_frames, "virtual")
+        )
     elif p.kind == "wav_doppler":
         fs, data = coffeecan.read_wav(path)
         # which channel is the video? coffeecan.split_channels decides from the signals themselves
@@ -736,9 +843,10 @@ def make_file_source(p: FileParams):
             for s in range(0, len(video) - n + 1, n):
                 if p.max_frames is not None and k >= p.max_frames:
                     return
-                blk = video[s: s + n] - np.mean(video[s: s + n])
+                blk = video[s : s + n] - np.mean(video[s : s + n])
                 yield blk.astype(float).reshape(1, n, 1)
                 k += 1
+
         frames = _Reiterable(gen)
     elif p.kind == "wav_ranging":
         fs, data = coffeecan.read_wav(path)
@@ -747,14 +855,17 @@ def make_file_source(p: FileParams):
         m = p.ramps_per_frame
         wf = coffeecan.coffee_can_fmcw(fs=fs, n_ramps=m)
         if len(prof) < m:
-            raise ValueError(f"only {len(prof)} ramps found in {Path(path).name}; need {m} per frame "
-                             "(is the sync channel on the left?)")
+            raise ValueError(
+                f"only {len(prof)} ramps found in {Path(path).name}; need {m} per frame "
+                "(is the sync channel on the left?)"
+            )
 
         def gen():
             for k, s in enumerate(range(0, len(prof) - m + 1, m)):
                 if p.max_frames is not None and k >= p.max_frames:
                     return
-                yield prof[s: s + m][None]
+                yield prof[s : s + m][None]
+
         frames = _Reiterable(gen)
     else:
         raise ValueError(f"unknown file kind {p.kind!r}; choose from {FILE_KINDS}")
@@ -799,8 +910,15 @@ class MapSource:
 
     is_map_source = True
 
-    def __init__(self, make_frames, kind: str = "rd", name: str = "recording", description: str = "",
-                 waveform=None, frame_period: float = 0.1):
+    def __init__(
+        self,
+        make_frames,
+        kind: str = "rd",
+        name: str = "recording",
+        description: str = "",
+        waveform=None,
+        frame_period: float = 0.1,
+    ):
         self._make = make_frames
         self.kind = kind
         self.name = name
@@ -827,30 +945,54 @@ def aeris10_source(path, subframe: int = 0, max_frames: int | None = None, doppl
     path = str(path)
 
     def make():
-        reader = aeris10.read_hdf5(path) if Path(path).suffix.lower() in (".h5", ".hdf5") else \
-            aeris10.read_capture(path)
+        reader = (
+            aeris10.read_hdf5(path) if Path(path).suffix.lower() in (".h5", ".hdf5") else aeris10.read_capture(path)
+        )
         for i, fr in enumerate(reader):
             if max_frames is not None and i >= max_frames:
                 return
             power, ra, va = fr.to_radarbench_power(subframe, doppler_sign)
             order = np.argsort(va)  # keep velocity ascending whichever sign was chosen
-            yield MapFrame(i * 32 * aeris10.PRI_LONG, power[order], ra, va[order],
-                           aeris10.detections(fr, doppler_sign=doppler_sign))
+            yield MapFrame(
+                i * 32 * aeris10.PRI_LONG,
+                power[order],
+                ra,
+                va[order],
+                aeris10.detections(fr, doppler_sign=doppler_sign),
+            )
 
-    return MapSource(make, "rd", Path(path).name, "AERIS-10 capture (already range-Doppler processed)",
-                     aeris10.aeris10_waveform("long", subframe), 32 * aeris10.PRI_LONG)
+    return MapSource(
+        make,
+        "rd",
+        Path(path).name,
+        "AERIS-10 capture (already range-Doppler processed)",
+        aeris10.aeris10_waveform("long", subframe),
+        32 * aeris10.PRI_LONG,
+    )
 
 
 def _points_to_detections(points) -> list:
     """radarbench PointCloud -> list of Detection (no range/Doppler bins: -1)."""
     from ..detection import Detection
+
     if points is None:
         return []
     n = len(np.atleast_1d(points.range))
     snr = np.atleast_1d(points.snr_db) if len(np.atleast_1d(points.snr_db)) == n else np.zeros(n)
     el = np.atleast_1d(points.elevation_deg) if len(np.atleast_1d(points.elevation_deg)) == n else np.zeros(n)
-    return [Detection(float(points.range[k]), float(points.velocity[k]), float(points.azimuth_deg[k]),
-                      float(snr[k]), 0.0, -1, -1, float(el[k])) for k in range(n)]
+    return [
+        Detection(
+            float(points.range[k]),
+            float(points.velocity[k]),
+            float(points.azimuth_deg[k]),
+            float(snr[k]),
+            0.0,
+            -1,
+            -1,
+            float(el[k]),
+        )
+        for k in range(n)
+    ]
 
 
 def _rd_to_power(rd, axes: dict | None):
@@ -873,6 +1015,7 @@ def device_names() -> list[tuple[str, str, str]]:
     """``[(name, kind, description)]`` of the device adapters in :mod:`radarbench.devices` (may be empty)."""
     try:
         from .. import devices
+
         return list(devices.list_devices())
     except Exception:
         return []
@@ -911,16 +1054,22 @@ def doppler_sign_support(kind: str, device: str | None = None) -> tuple[bool, st
     someone walking *away* from the radar: their velocity must read positive.
     """
     if kind == "wav_doppler":
-        return False, ("A coffee-can recording in Doppler mode has a single real audio channel. A real signal "
-                       "cannot tell +f from -f, so the direction (towards / away) is unknowable and there is "
-                       "nothing to flip: only the speed is measured.")
+        return False, (
+            "A coffee-can recording in Doppler mode has a single real audio channel. A real signal "
+            "cannot tell +f from -f, so the direction (towards / away) is unknowable and there is "
+            "nothing to flip: only the speed is measured."
+        )
     if kind == "wav_ranging":
-        return False, ("The coffee-can ranging decoder follows the published design, whose sign is fixed by the "
-                       "ramp direction; no flip is needed.")
+        return False, (
+            "The coffee-can ranging decoder follows the published design, whose sign is fixed by the "
+            "ramp direction; no flip is needed."
+        )
     if kind == "dca1000":
-        return False, ("For TI DCA1000 captures use File type 'Any radar (device adapters)' with device "
-                       "ti-dca1000, which has its own documented doppler_sign switch (it also handles TDM-MIMO "
-                       "phase correction consistently).")
+        return False, (
+            "For TI DCA1000 captures use File type 'Any radar (device adapters)' with device "
+            "ti-dca1000, which has its own documented doppler_sign switch (it also handles TDM-MIMO "
+            "phase correction consistently)."
+        )
     if kind in ("raw", "aeris10"):
         return True, "flip by reversing the order of the pulses (raw) or the velocity axis (AERIS-10)"
     if kind == "device":
@@ -930,6 +1079,7 @@ def doppler_sign_support(kind: str, device: str | None = None) -> tuple[bool, st
             import inspect
 
             from .. import devices
+
             adapter = devices.get_device(device)
             if "doppler_sign" in inspect.signature(adapter.open).parameters:
                 return True, f"{device} accepts doppler_sign"
@@ -938,13 +1088,16 @@ def doppler_sign_support(kind: str, device: str | None = None) -> tuple[bool, st
             return False, f"unknown device {device!r}"
         if "doppler_sign" in src:
             return True, f"{device} accepts doppler_sign"
-        return False, (f"The {device} adapter has no doppler_sign option: its velocity sign is fixed by its "
-                       "format documentation, so there is nothing to flip.")
+        return False, (
+            f"The {device} adapter has no doppler_sign option: its velocity sign is fixed by its "
+            "format documentation, so there is nothing to flip."
+        )
     return False, f"no Doppler-sign switch for file kind {kind!r}"
 
 
-def make_device_source(path, device: str | None = None, params: dict | None = None, max_frames=None,
-                       doppler_sign: int = 1):
+def make_device_source(
+    path, device: str | None = None, params: dict | None = None, max_frames=None, doppler_sign: int = 1
+):
     """Open any radar's recording through the :mod:`radarbench.devices` adapter registry.
 
     Routing by the adapter's ``kind``:
@@ -964,8 +1117,10 @@ def make_device_source(path, device: str | None = None, params: dict | None = No
         cands = devices.guess_device(path)
         if len(cands) != 1:
             names = [n for n, _, _ in device_names()]
-            raise ValueError(f"cannot tell which device recorded {Path(path).name}: matching adapters "
-                             f"{cands or 'none'}. Pick one from the list (installed: {names or 'none yet'}).")
+            raise ValueError(
+                f"cannot tell which device recorded {Path(path).name}: matching adapters "
+                f"{cands or 'none'}. Pick one from the list (installed: {names or 'none yet'})."
+            )
         device = cands[0]
     adapter = devices.get_device(device)
     kind = adapter.kind
@@ -975,8 +1130,10 @@ def make_device_source(path, device: str | None = None, params: dict | None = No
         if not ok:
             raise ValueError(why)
         if int(params.get("doppler_sign", 1)) == -1:
-            raise ValueError("doppler_sign=-1 given twice (Studio switch and device settings): the two flips "
-                             "would cancel. Use only one.")
+            raise ValueError(
+                "doppler_sign=-1 given twice (Studio switch and device settings): the two flips "
+                "would cancel. Use only one."
+            )
         params["doppler_sign"] = -1
     name = f"{Path(path).name} [{device}]"
 
@@ -991,12 +1148,15 @@ def make_device_source(path, device: str | None = None, params: dict | None = No
         if first is None or first.raw is None:
             raise ValueError(f"{device}: the recording contains no raw frames")
         if first.waveform is None:
-            raise ValueError(f"{device}: the adapter could not describe the waveform; give its parameters "
-                             "(see the adapter's documentation)")
+            raise ValueError(
+                f"{device}: the adapter could not describe the waveform; give its parameters "
+                "(see the adapter's documentation)"
+            )
         if (first.meta or {}).get("truth") is not None:  # e.g. a radarbench .orad.npz saved from a simulation
             return TruthRecording(frames, first.waveform, name, adapter.description + " (with ground truth)")
-        return FileSource(_Reiterable(lambda: (f.raw for f in frames())), first.waveform, name=name,
-                          description=adapter.description)
+        return FileSource(
+            _Reiterable(lambda: (f.raw for f in frames())), first.waveform, name=name, description=adapter.description
+        )
 
     def make():
         for k, fr in enumerate(frames()):
@@ -1058,19 +1218,22 @@ def export_scenario(name: str, path, n_frames: int | None = None) -> int:
     recording-reading path with known answers. Returns the number of frames.
     """
     from ..devices import Frame, native
+
     sc = get_scenario(name, n_frames)
     frames, truth = [], []
     for t, raw, _, all_truth in sc.frames_full():
         frames.append(Frame(t=t, raw=raw, waveform=sc.waveform))
         truth.append(all_truth)
-    native.write_recording(str(path), frames, waveform=sc.waveform, truth=truth,
-                           attrs={"scenario": name, "description": sc.description})
+    native.write_recording(
+        str(path), frames, waveform=sc.waveform, truth=truth, attrs={"scenario": name, "description": sc.description}
+    )
     return len(frames)
 
 
 def _map_detections(power, mask, noise, ra, va, max_detections):
     """Detections from CFAR hits on a ready-made map (no channels: angle 0), with sub-bin interpolation."""
     from ..detection import Detection, parabolic_offset
+
     n_d, n_r = power.shape
     db = 10 * np.log10(np.maximum(power, 1e-30))
     dr = ra[1] - ra[0] if len(ra) > 1 else 0.0
@@ -1085,8 +1248,9 @@ def _map_detections(power, mask, noise, ra, va, max_detections):
         r_off = parabolic_offset(db[d, r - 1], db[d, r], db[d, r + 1]) if 0 < r < n_r - 1 else 0.0
         v_off = parabolic_offset(db[(d - 1) % n_d, r], db[d, r], db[(d + 1) % n_d, r]) if n_d > 2 else 0.0
         snr = float(10 * np.log10(max(power[d, r], 1e-30) / max(float(noise[d, r]), 1e-30)))
-        out.append(Detection(float(ra[r] + r_off * dr), float(va[d] + v_off * dv), 0.0, snr, float(power[d, r]),
-                             r, d, 0.0))
+        out.append(
+            Detection(float(ra[r] + r_off * dr), float(va[d] + v_off * dv), 0.0, snr, float(power[d, r]), r, d, 0.0)
+        )
     return out
 
 
@@ -1106,10 +1270,15 @@ def run_map_compare(source: MapSource, spec_a: ChainSpec, spec_b: ChainSpec, pro
     from ..cfar import CFARResult
     from ..detection import local_maxima
     from ..pipeline import FrameResult
+
     settings = [sp.to_settings() for sp in (spec_a, spec_b)]
-    fns = [(registry.resolve("cfar", s.cfar_method),
-            None if s.detection_filter is None else registry.resolve("detections", s.detection_filter))
-           for s in settings]
+    fns = [
+        (
+            registry.resolve("cfar", s.cfar_method),
+            None if s.detection_filter is None else registry.resolve("detections", s.detection_filter),
+        )
+        for s in settings
+    ]
     trackers = [ChainTracker(sp.association, sp.motion, tracker=sp.tracker) for sp in (spec_a, spec_b)]
     scores = ([], [])
     for i, mf in enumerate(source.maps()):
@@ -1183,8 +1352,13 @@ def better(key: str, a, b, bin_size: float | None = None) -> str | None:
         return None
     # Small differences are noise, not evidence: errors must differ by >5 %, timing by >20 %
     # (CPU load varies), pd / false alarms by any visible amount.
-    rel = {"mean_ms": 0.20, "range_rmse": 0.05, "velocity_rmse": 0.05, "angle_rmse": 0.05,
-           "ground_velocity_rmse": 0.05}.get(key, 0.0)
+    rel = {
+        "mean_ms": 0.20,
+        "range_rmse": 0.05,
+        "velocity_rmse": 0.05,
+        "angle_rmse": 0.05,
+        "ground_velocity_rmse": 0.05,
+    }.get(key, 0.0)
     tol = max(1e-9, rel * max(abs(a), abs(b)))
     bs = _num(bin_size)
     if key in _BIN_KEY and math.isfinite(bs) and bs > 0:
@@ -1212,11 +1386,13 @@ def has_truth(s: dict) -> bool:
     return math.isfinite(_num(s.get("pd")))
 
 
-NO_TRUTH_TEXT = ("No truth available: this is a recording, so nobody knows where the real targets were. "
-                 "Detection rate (pd), false alarms and range / velocity / angle errors cannot be measured; "
-                 "only detection counts and run time are compared. More detections is NOT automatically "
-                 "better - they may be false alarms. To score a chain, use a simulated scenario or a "
-                 "recording saved with truth (.orad.npz).")
+NO_TRUTH_TEXT = (
+    "No truth available: this is a recording, so nobody knows where the real targets were. "
+    "Detection rate (pd), false alarms and range / velocity / angle errors cannot be measured; "
+    "only detection counts and run time are compared. More detections is NOT automatically "
+    "better - they may be false alarms. To score a chain, use a simulated scenario or a "
+    "recording saved with truth (.orad.npz)."
+)
 
 
 def fmt(key: str, v) -> str:
@@ -1258,15 +1434,18 @@ def summary_rows(sa: dict, sb: dict, paired: dict | None = None) -> list[tuple[s
     return out
 
 
-def format_table(sa: dict, sb: dict, label_a: str = "A (baseline)", label_b: str = "B (candidate)",
-                 paired: dict | None = None) -> str:
+def format_table(
+    sa: dict, sb: dict, label_a: str = "A (baseline)", label_b: str = "B (candidate)", paired: dict | None = None
+) -> str:
     """Plain-text A vs B table (batch mode and the GUI's copy)."""
     rows = summary_rows(sa, sb, paired)
     w0 = max(len(r[0]) for r in rows)
     w1 = max(len(label_a), *(len(r[1]) for r in rows))
     w2 = max(len(label_b), *(len(r[2]) for r in rows))
-    lines = [f"{'metric':<{w0}}  {label_a:>{w1}}  {label_b:>{w2}}  better",
-             f"{'-' * w0}  {'-' * w1}  {'-' * w2}  ------"]
+    lines = [
+        f"{'metric':<{w0}}  {label_a:>{w1}}  {label_b:>{w2}}  better",
+        f"{'-' * w0}  {'-' * w1}  {'-' * w2}  ------",
+    ]
     for name, a, b, win in rows:
         lines.append(f"{name:<{w0}}  {a:>{w1}}  {b:>{w2}}  {win}")
     return "\n".join(lines)
@@ -1300,15 +1479,22 @@ def verdict(sa: dict, sb: dict, paired: dict | None = None) -> str:
     if paired and paired.get("n_scored"):
         a_only, b_only = paired["discordant"]
         if (a_only or b_only) and pd_better(paired) is None:
-            text += (f" The pd difference ({a_only} target-frames found only by A, {b_only} only by B) is within "
-                     "what chance alone produces; run more frames to tell.")
+            text += (
+                f" The pd difference ({a_only} target-frames found only by A, {b_only} only by B) is within "
+                "what chance alone produces; run more frames to tell."
+            )
         if paired["hits"][0] != paired["hits"][1] and paired.get("n_pairs"):
-            text += (" The chains found different targets, so the error marks compare them on the targets both "
-                     "found. " + paired_text(paired))
+            text += (
+                " The chains found different targets, so the error marks compare them on the targets both "
+                "found. " + paired_text(paired)
+            )
     elif better("pd", sa_.get("pd"), sb_.get("pd")) and any(
-            k in wins["a"] + wins["b"] for k in ("range_rmse", "velocity_rmse", "angle_rmse")):
-        text += (" Note: the errors are averaged over the targets each chain found; the chain with the higher "
-                 "pd also measured weaker targets, whose estimates are noisier.")
+        k in wins["a"] + wins["b"] for k in ("range_rmse", "velocity_rmse", "angle_rmse")
+    ):
+        text += (
+            " Note: the errors are averaged over the targets each chain found; the chain with the higher "
+            "pd also measured weaker targets, whose estimates are noisier."
+        )
     return text
 
 
@@ -1364,11 +1550,14 @@ def paired_errors(scores_a, scores_b) -> dict:
                 continue  # missed by one of the chains: not a common pair
             n += 1
             for k in acc:
-                a, b = _num(getattr(ea[label], f"{k}_error", math.nan)), _num(getattr(eb[label], f"{k}_error", math.nan))
+                a, b = (
+                    _num(getattr(ea[label], f"{k}_error", math.nan)),
+                    _num(getattr(eb[label], f"{k}_error", math.nan)),
+                )
                 if math.isfinite(a) and math.isfinite(b):
                     acc[k][0].append(a)
                     acc[k][1].append(b)
-    rms = (lambda v: float(np.sqrt(np.mean(np.square(v)))) if v else math.nan)
+    rms = lambda v: float(np.sqrt(np.mean(np.square(v)))) if v else math.nan
     out = {f"{k}_rmse": (rms(a), rms(b)) for k, (a, b) in acc.items()}
     out["n_pairs"] = n
     out["n_scored"] = n_scored  # (frame, target) cases scored for both chains
@@ -1452,12 +1641,21 @@ def paired_text(paired: dict | None) -> str:
     for k, unit in (("range_rmse", "m"), ("velocity_rmse", "m/s"), ("angle_rmse", "deg")):
         a, b = paired[k]
         parts.append(f"{k.split('_')[0]} A {fmt(k, a)} / B {fmt(k, b)} {unit}")
-    return (f"Like-for-like errors on the {paired['n_pairs']} (frame, target) pairs both chains found: "
-            + "; ".join(parts) + ".")
+    return (
+        f"Like-for-like errors on the {paired['n_pairs']} (frame, target) pairs both chains found: "
+        + "; ".join(parts)
+        + "."
+    )
 
 
-def regression_check(sa: dict, sb: dict, max_regression: float = 0.05, fa_margin: float = 0.1,
-                     max_slowdown: float | None = None, paired: dict | None = None) -> GateResult:
+def regression_check(
+    sa: dict,
+    sb: dict,
+    max_regression: float = 0.05,
+    fa_margin: float = 0.1,
+    max_slowdown: float | None = None,
+    paired: dict | None = None,
+) -> GateResult:
     """Is chain B worse than chain A by more than the allowed margin? (for CI)
 
     Physics of the margins (from first principles):
@@ -1512,8 +1710,9 @@ def regression_check(sa: dict, sb: dict, max_regression: float = 0.05, fa_margin
             bad = b > limit + 1e-12
             rule = f"B <= {limit:.3g}"
         unit = f" {UNITS[k]}" if UNITS[k] else ""
-        lines.append(f"{'FAIL' if bad else 'ok  '} {k}: A {fmt(k, a)}{unit}, B {fmt(k, b)}{unit} "
-                     f"(allowed: {rule}){note}")
+        lines.append(
+            f"{'FAIL' if bad else 'ok  '} {k}: A {fmt(k, a)}{unit}, B {fmt(k, b)}{unit} (allowed: {rule}){note}"
+        )
         if bad:
             fails.append(k)
     if max_slowdown is not None:
@@ -1607,12 +1806,14 @@ def score_counts(score) -> tuple[int, int]:
 
 def scenario_names() -> list[tuple[str, str]]:
     from ..bench import SCENARIOS
+
     return [(k, getattr(v, "description", "")) for k, v in SCENARIOS.items()]
 
 
 def get_scenario(name: str, n_frames: int | None = None):
     """A scenario by name, optionally with a different number of frames."""
     from ..bench import SCENARIOS
+
     if name not in SCENARIOS:
         raise KeyError(f"unknown scenario {name!r}; choose from {sorted(SCENARIOS)}")
     sc = SCENARIOS[name]
@@ -1624,17 +1825,28 @@ def get_scenario(name: str, n_frames: int | None = None):
 def run_one(source, spec: ChainSpec, progress=None, stop=None, max_frames: int | None = None):
     """Run one chain with :func:`radarbench.bench.run_chain` (frames not kept: the caller streams them)."""
     from ..bench import run_chain
-    return run_chain(source, spec.to_settings(), max_frames=max_frames, keep_frames="none",
-                     progress=progress, stop=stop)
+
+    return run_chain(
+        source, spec.to_settings(), max_frames=max_frames, keep_frames="none", progress=progress, stop=stop
+    )
 
 
-def run_batch(scenario: str | None, spec_a: ChainSpec, spec_b: ChainSpec, plugins: Iterable[str] = (),
-              n_frames: int | None = None, plugin_dir: Path | None = None, out=print, source=None) -> dict:
+def run_batch(
+    scenario: str | None,
+    spec_a: ChainSpec,
+    spec_b: ChainSpec,
+    plugins: Iterable[str] = (),
+    n_frames: int | None = None,
+    plugin_dir: Path | None = None,
+    out=print,
+    source=None,
+) -> dict:
     """Headless A/B comparison: load plugins, run both chains, print the table. Returns compare()'s dict.
 
     ``source`` (e.g. from :func:`make_device_source`) replaces the scenario for recordings.
     """
     from ..bench import compare
+
     pm = PluginManager(plugin_dir if plugin_dir is not None else default_plugin_dir(), plugins)
     for line in pm.reload():
         if "does not exist yet" in line and plugin_dir is None:
@@ -1646,12 +1858,16 @@ def run_batch(scenario: str | None, spec_a: ChainSpec, spec_b: ChainSpec, plugin
         for kind, name in custom_kinds(spec):
             names = [n for n, _ in available(kind)]
             if name not in names:
-                raise ValueError(f"no {kind} stage called {name!r}. Available {kind} stages: {', '.join(names)}. "
-                                 "If it comes from a plugin, pass the file with --plugin FILE (or put it in the "
-                                 "plugin folder) and check above that it loaded.")
+                raise ValueError(
+                    f"no {kind} stage called {name!r}. Available {kind} stages: {', '.join(names)}. "
+                    "If it comes from a plugin, pass the file with --plugin FILE (or put it in the "
+                    "plugin folder) and check above that it loaded."
+                )
     sc = source if source is not None else get_scenario(scenario, n_frames)
-    out(f"{'source' if source is not None else 'scenario'}:{getattr(sc, 'name', scenario)} - "
-        f"{getattr(sc, 'description', '')}")
+    out(
+        f"{'source' if source is not None else 'scenario'}:{getattr(sc, 'name', scenario)} - "
+        f"{getattr(sc, 'description', '')}"
+    )
     out(f"A (baseline):  {spec_a.label()}")
     out(f"B (candidate): {spec_b.label()}")
     try:
@@ -1660,8 +1876,10 @@ def run_batch(scenario: str | None, spec_a: ChainSpec, spec_b: ChainSpec, plugin
             res = run_map_compare(sc, spec_a, spec_b)
         else:
             period = float(getattr(sc, "frame_period", 0.0) or 0.0) or 0.1
-            trk = (ChainTracker(spec_a.association, spec_a.motion, tracker=spec_a.tracker),
-                   ChainTracker(spec_b.association, spec_b.motion, tracker=spec_b.tracker))
+            trk = (
+                ChainTracker(spec_a.association, spec_a.motion, tracker=spec_a.tracker),
+                ChainTracker(spec_b.association, spec_b.motion, tracker=spec_b.tracker),
+            )
 
             dwell = float(getattr(getattr(sc, "waveform", None), "dwell_time", 0.0) or 0.0)
             targets = getattr(sc, "targets", None)
@@ -1672,17 +1890,28 @@ def run_batch(scenario: str | None, spec_a: ChainSpec, spec_b: ChainSpec, plugin
                 for ct, fr in zip(trk, frs):
                     ct.step(fr.detections, tc, tv)
 
-            res = compare(sc, spec_a.to_settings(), spec_b.to_settings(), keep_frames="none",
-                          max_frames=n_frames if source is not None else None, progress=_track)
-            res["tracking"] = (tracking_summary(res["a"], trk[0].summary()),
-                               tracking_summary(res["b"], trk[1].summary()))
+            res = compare(
+                sc,
+                spec_a.to_settings(),
+                spec_b.to_settings(),
+                keep_frames="none",
+                max_frames=n_frames if source is not None else None,
+                progress=_track,
+            )
+            res["tracking"] = (
+                tracking_summary(res["a"], trk[0].summary()),
+                tracking_summary(res["b"], trk[1].summary()),
+            )
     except Exception as exc:
         kinds = custom_kinds(spec_a) + custom_kinds(spec_b)
         if not kinds:
             raise
-        raise PluginRunError("a chain raised an error while processing (plugin stages in use: "
-                             + ", ".join(f"{k}={n}" for k, n in kinds) + ")\n"
-                             + explain_error(exc, pm.files(), kinds[0][0] if len(kinds) == 1 else None)) from exc
+        raise PluginRunError(
+            "a chain raised an error while processing (plugin stages in use: "
+            + ", ".join(f"{k}={n}" for k, n in kinds)
+            + ")\n"
+            + explain_error(exc, pm.files(), kinds[0][0] if len(kinds) == 1 else None)
+        ) from exc
     runs = res.get("runs") or []
     paired = paired_errors(runs[0].scores, runs[1].scores) if len(runs) == 2 else None
     res["paired"] = paired
@@ -1707,9 +1936,11 @@ def run_batch(scenario: str | None, spec_a: ChainSpec, spec_b: ChainSpec, plugin
     if note:
         out("")
         out("NOTE: " + note)
-        out("  why: the radar looks once every T seconds and reads speed from how far the echo phase turns "
+        out(
+            "  why: the radar looks once every T seconds and reads speed from how far the echo phase turns "
             "between looks; a turn of more than half a circle cannot be told from a smaller turn the other way, "
-            "so speeds beyond wavelength / (4T) wrap around.")
+            "so speeds beyond wavelength / (4T) wrap around."
+        )
     return res
 
 
@@ -1726,26 +1957,56 @@ def run_batch(scenario: str | None, spec_a: ChainSpec, spec_b: ChainSpec, plugin
 # A SAR image is of a stationary scene: it does not measure velocity (an object
 # that moves shows up displaced in cross-range instead), so there is no velocity row.
 
-SAR_ROWS = ("n_found", "range_error_m", "cross_range_error_m", "range_res_m", "cross_range_res_m",
-            "pslr_db", "islr_db", "ms")
-SAR_HIGHER_IS_BETTER = {"n_found": True, "range_error_m": False, "cross_range_error_m": False,
-                        "range_res_m": False, "cross_range_res_m": False, "pslr_db": False, "islr_db": False,
-                        "ms": False}
-SAR_UNITS = {"n_found": "", "range_error_m": "m", "cross_range_error_m": "m", "range_res_m": "m",
-             "cross_range_res_m": "m", "pslr_db": "dB", "islr_db": "dB", "ms": "ms"}
-SAR_TRUTH_ROWS = ("n_found", "range_error_m", "cross_range_error_m", "range_res_m", "cross_range_res_m",
-                  "pslr_db", "islr_db")
+SAR_ROWS = (
+    "n_found",
+    "range_error_m",
+    "cross_range_error_m",
+    "range_res_m",
+    "cross_range_res_m",
+    "pslr_db",
+    "islr_db",
+    "ms",
+)
+SAR_HIGHER_IS_BETTER = {
+    "n_found": True,
+    "range_error_m": False,
+    "cross_range_error_m": False,
+    "range_res_m": False,
+    "cross_range_res_m": False,
+    "pslr_db": False,
+    "islr_db": False,
+    "ms": False,
+}
+SAR_UNITS = {
+    "n_found": "",
+    "range_error_m": "m",
+    "cross_range_error_m": "m",
+    "range_res_m": "m",
+    "cross_range_res_m": "m",
+    "pslr_db": "dB",
+    "islr_db": "dB",
+    "ms": "ms",
+}
+SAR_TRUTH_ROWS = (
+    "n_found",
+    "range_error_m",
+    "cross_range_error_m",
+    "range_res_m",
+    "cross_range_res_m",
+    "pslr_db",
+    "islr_db",
+)
 SAR_HELP = {
     "n_found": "Point targets whose image peak lies within about 2 resolution cells of the truth (higher is better).",
     "range_error_m": "RMS distance between each target's image peak and its true position, along range (lower is better).",
     "cross_range_error_m": "RMS peak-position error along the rail direction (cross-range).",
     "range_res_m": "Measured -3 dB width of a target's peak along range. Theory: about c / (2 x bandwidth), "
-                   "widened by the window. Smaller = two nearby objects can be told apart.",
+    "widened by the window. Smaller = two nearby objects can be told apart.",
     "cross_range_res_m": "Measured -3 dB width along cross-range. Theory: wavelength x range / (2 x rail length).",
     "pslr_db": "Peak sidelobe ratio: the strongest sidelobe relative to the peak. -13.3 dB for no window (sinc); "
-               "a Hann window lowers it to about -31 dB but widens the peak. More negative = a strong target hides "
-               "fewer weak neighbours. This row is the WORST of the range and cross-range cuts, so a range window "
-               "alone does not lower it while the cross-range sidelobes (no taper along the rail) stay at -13 dB.",
+    "a Hann window lowers it to about -31 dB but widens the peak. More negative = a strong target hides "
+    "fewer weak neighbours. This row is the WORST of the range and cross-range cuts, so a range window "
+    "alone does not lower it while the cross-range sidelobes (no taper along the rail) stay at -13 dB.",
     "islr_db": "Integrated sidelobe ratio: all sidelobe energy relative to the main lobe (more negative is better).",
     "ms": "Time to form the image, in milliseconds.",
 }
@@ -1762,8 +2023,10 @@ class SARSpec:
     aperture_window: str = "rect"  # taper along the rail (cross-range); "rect" = none
 
     def label(self) -> str:
-        return (f"sar_image={self.method}, window={self.window}, aperture_window={self.aperture_window}, "
-                f"upsample={self.upsample}, autofocus={'on' if self.autofocus else 'off'}")
+        return (
+            f"sar_image={self.method}, window={self.window}, aperture_window={self.aperture_window}, "
+            f"upsample={self.upsample}, autofocus={'on' if self.autofocus else 'off'}"
+        )
 
     @property
     def aperture(self):
@@ -1789,8 +2052,9 @@ def parse_sar_arg(text: str | None, base: SARSpec | None = None) -> SARSpec:
         elif k == "autofocus":
             spec.autofocus = v.lower() in ("1", "on", "true", "yes")
         else:
-            raise ValueError(f"unknown SAR key {k!r}; valid keys: sar_image, window, aperture_window, upsample, "
-                             "autofocus")
+            raise ValueError(
+                f"unknown SAR key {k!r}; valid keys: sar_image, window, aperture_window, upsample, autofocus"
+            )
     if spec.upsample < 1:
         raise ValueError("upsample must be >= 1")
     return spec
@@ -1800,6 +2064,7 @@ def sar_methods() -> list[tuple[str, str]]:
     """``[(name, description)]`` of the SAR image formers (registry kind ``sar_image``)."""
     try:
         from .. import registry
+
         got = list(registry.available("sar_image"))
         if got:
             return got
@@ -1807,6 +2072,7 @@ def sar_methods() -> list[tuple[str, str]]:
         pass
     try:
         from .. import sar
+
         return [(n, (getattr(f, "__doc__", "") or "").strip().split("\n")[0]) for n, f in sar.IMAGE_FORMERS.items()]
     except Exception:
         return []
@@ -1814,6 +2080,7 @@ def sar_methods() -> list[tuple[str, str]]:
 
 def sar_scene_names() -> list[tuple[str, str]]:
     from .. import sar
+
     out = []
     for name, make in sar.SAR_SCENES.items():
         doc = (getattr(make, "__doc__", "") or "").strip().split("\n")[0]
@@ -1823,6 +2090,7 @@ def sar_scene_names() -> list[tuple[str, str]]:
 
 def get_sar_scene(name: str):
     from .. import sar
+
     if name not in sar.SAR_SCENES:
         raise KeyError(f"unknown SAR scene {name!r}; choose from {sorted(sar.SAR_SCENES)}")
     return sar.SAR_SCENES[name]()
@@ -1830,15 +2098,19 @@ def get_sar_scene(name: str):
 
 def _resolve_sar(method: str):
     from .. import sar
+
     try:
         from .. import registry
+
         return registry.get("sar_image", method)
     except Exception:
         if method in sar.IMAGE_FORMERS:
             return sar.IMAGE_FORMERS[method]
     names = [n for n, _ in sar_methods()]
-    raise ValueError(f"no sar_image stage called {method!r}. Available: {', '.join(names)}. If it comes from a "
-                     "plugin, load the file (--plugin FILE) and check that it loaded.")
+    raise ValueError(
+        f"no sar_image stage called {method!r}. Available: {', '.join(names)}. If it comes from a "
+        "plugin, load the file (--plugin FILE) and check that it loaded."
+    )
 
 
 def form_sar_image(scene, spec: SARSpec):
@@ -1846,32 +2118,49 @@ def form_sar_image(scene, spec: SARSpec):
     import time
 
     from .. import sar
+
     fn = _resolve_sar(spec.method)
     t0 = time.perf_counter()
     if spec.method in getattr(sar, "IMAGE_FORMERS", {}) and fn is sar.IMAGE_FORMERS.get(spec.method):
-        img = sar.form_image(scene, method=spec.method, window=spec.window, upsample=spec.upsample,
-                             autofocus=spec.autofocus, aperture_window=spec.aperture)
+        img = sar.form_image(
+            scene,
+            method=spec.method,
+            window=spec.window,
+            upsample=spec.upsample,
+            autofocus=spec.autofocus,
+            aperture_window=spec.aperture,
+        )
     else:
         img = fn(scene.raw, scene.context(spec.window, spec.upsample, spec.aperture))
         img = np.asarray(img)
         want = (len(scene.y_grid), len(scene.x_grid))
         if img.shape != want:
-            raise ValueError(f"sar_image stage {spec.method!r} must return a complex image shaped "
-                             f"(len(y_grid), len(x_grid)) = {want}; got shape {img.shape}")
+            raise ValueError(
+                f"sar_image stage {spec.method!r} must return a complex image shaped "
+                f"(len(y_grid), len(x_grid)) = {want}; got shape {img.shape}"
+            )
     return img, 1e3 * (time.perf_counter() - t0)
 
 
 def sar_metrics(scene, img, spec: SARSpec, ms: float) -> dict:
     """Point-target quality of one image (or only timing when the scene has no truth)."""
     from .. import sar
+
     out = {k: math.nan for k in SAR_ROWS}
     out.update(ms=float(ms), has_truth=bool(scene.truth))
     if scene.truth:
         win = None if spec.window == "rect" else spec.window
         try:
-            m = sar.point_target_metrics(img, scene.x_grid, scene.y_grid, scene.truth, scene.wf, scene.aperture_m,
-                                         window=win if win is not None else "rect",
-                                         aperture_window=spec.aperture)
+            m = sar.point_target_metrics(
+                img,
+                scene.x_grid,
+                scene.y_grid,
+                scene.truth,
+                scene.wf,
+                scene.aperture_m,
+                window=win if win is not None else "rect",
+                aperture_window=spec.aperture,
+            )
         except TypeError:  # older signature without window=
             m = sar.point_target_metrics(img, scene.x_grid, scene.y_grid, scene.truth, scene.wf, scene.aperture_m)
         out.update({k: float(v) for k, v in m.items() if isinstance(v, (int, float, np.floating, np.integer))})
@@ -1951,8 +2240,10 @@ def format_sar_table(sa: dict, sb: dict) -> str:
         if math.isfinite(va) or math.isfinite(vb):
             th.append(f"{lab} A {va:.3g} m / B {vb:.3g} m")
     w0 = max(len(r[0]) for r in rows)
-    lines = [f"{'metric':<{w0}}  {'A (baseline)':>14}  {'B (candidate)':>14}  better",
-             f"{'-' * w0}  {'-' * 14}  {'-' * 14}  ------"]
+    lines = [
+        f"{'metric':<{w0}}  {'A (baseline)':>14}  {'B (candidate)':>14}  better",
+        f"{'-' * w0}  {'-' * 14}  {'-' * 14}  ------",
+    ]
     lines += [f"{n:<{w0}}  {a:>14}  {b:>14}  {w}" for n, a, b, w in rows]
     if th:
         lines.append(f"theoretical -3 dB resolution for each chain's window: {'; '.join(th)}")
@@ -1968,18 +2259,27 @@ def sar_verdict(sa: dict, sb: dict) -> str:
     if not wins["a"] and not wins["b"]:
         text = "A and B formed equally good images on this data."
     else:
-        text = "; ".join(f"{nm} is better on {', '.join(wins[s])}"
-                         for s, nm in (("b", "B (candidate)"), ("a", "A (baseline)")) if wins[s]) + "."
+        text = (
+            "; ".join(
+                f"{nm} is better on {', '.join(wins[s])}"
+                for s, nm in (("b", "B (candidate)"), ("a", "A (baseline)"))
+                if wins[s]
+            )
+            + "."
+        )
     if not truth:
-        text += (" No truth available: this is a recording, so nobody knows where the real reflectors were; "
-                 "resolution, sidelobes and position errors cannot be measured, only time is compared. Judge "
-                 "the images by eye, or use a simulated SAR scene.")
+        text += (
+            " No truth available: this is a recording, so nobody knows where the real reflectors were; "
+            "resolution, sidelobes and position errors cannot be measured, only time is compared. Judge "
+            "the images by eye, or use a simulated SAR scene."
+        )
     text += " (A SAR image is of a stationary scene: velocity is not measured.)"
     return text
 
 
-def sar_regression_check(sa: dict, sb: dict, max_regression: float = 0.05, max_slowdown: float | None = None,
-                         db_margin: float = 1.0) -> GateResult:
+def sar_regression_check(
+    sa: dict, sb: dict, max_regression: float = 0.05, max_slowdown: float | None = None, db_margin: float = 1.0
+) -> GateResult:
     """CI gate for SAR: B fails if it finds fewer targets, places them worse, blurs them more,
     or has sidelobes more than ``db_margin`` dB higher than A. Skipped without truth."""
     if not (sa.get("has_truth") and sb.get("has_truth")):
@@ -2079,8 +2379,10 @@ def ambiguity_note(velocity_axis, detections=None, threshold: float = LOW_UNAMBI
     near_edge = [d for d in (detections or []) if abs(getattr(d, "velocity", 0.0)) > 0.8 * v_max]
     if v_max >= threshold and not near_edge:
         return None
-    text = (f"Speed limit: this radar can only measure speeds up to +-{v_max:.2f} m/s (= wavelength / 4T). "
-            f"Faster targets wrap around")
+    text = (
+        f"Speed limit: this radar can only measure speeds up to +-{v_max:.2f} m/s (= wavelength / 4T). "
+        f"Faster targets wrap around"
+    )
     if v_max < threshold:
         text += f" - e.g. 2 m/s would read {wrap_speed(2.0, v_max):+.2f} m/s"
     text += "."
@@ -2101,67 +2403,97 @@ def ambiguity_note(velocity_axis, detections=None, threshold: float = LOW_UNAMBI
 # should give cleaner tracks: fewer false tracks, fewer identity mix-ups, smaller
 # position AND velocity errors.
 
-TRACK_ROWS = ("ospa", "gospa", "id_switches", "fragmentations", "track_purity", "false_tracks_per_frame",
-              "mean_time_to_confirm", "position_rmse", "radial_velocity_rmse", "velocity_rmse_2d")
-TRACK_UNITS = {"ospa": "m", "gospa": "m", "id_switches": "", "fragmentations": "", "track_purity": "",
-               "false_tracks_per_frame": "", "mean_time_to_confirm": "s", "position_rmse": "m",
-               "radial_velocity_rmse": "m/s", "velocity_rmse_2d": "m/s"}
+TRACK_ROWS = (
+    "ospa",
+    "gospa",
+    "id_switches",
+    "fragmentations",
+    "track_purity",
+    "false_tracks_per_frame",
+    "mean_time_to_confirm",
+    "position_rmse",
+    "radial_velocity_rmse",
+    "velocity_rmse_2d",
+)
+TRACK_UNITS = {
+    "ospa": "m",
+    "gospa": "m",
+    "id_switches": "",
+    "fragmentations": "",
+    "track_purity": "",
+    "false_tracks_per_frame": "",
+    "mean_time_to_confirm": "s",
+    "position_rmse": "m",
+    "radial_velocity_rmse": "m/s",
+    "velocity_rmse_2d": "m/s",
+}
 TRACK_HIGHER_IS_BETTER = {k: (k == "track_purity") for k in TRACK_ROWS}
 TRACK_HELP = {
     "ospa": "OSPA (m): the typical mismatch between the set of tracks and the set of true objects, with a fixed "
-            "penalty c for every missing or extra object, averaged per object. 0 = perfect.",
+    "penalty c for every missing or extra object, averaged per object. 0 = perfect.",
     "gospa": "GOSPA (m): like OSPA but summed instead of averaged, so it splits into localisation error, missed "
-             "objects and false tracks. 0 = perfect.",
+    "objects and false tracks. 0 = perfect.",
     "id_switches": "ID switches: a true object is suddenly followed by a different track number than before (the "
-                   "tracker mixed two objects up). 0 = perfect.",
+    "tracker mixed two objects up). 0 = perfect.",
     "fragmentations": "Fragmentations: an object's track stopped and later resumed (it was lost for a while). "
-                      "0 = perfect.",
+    "0 = perfect.",
     "track_purity": "Track purity: the share of a track's life spent on one and the same object. 1 = perfect "
-                    "(higher is better).",
+    "(higher is better).",
     "false_tracks_per_frame": "False tracks per frame: confirmed tracks that sit on nothing real.",
     "mean_time_to_confirm": "Time to confirm (s): how long after an object appears its track is confirmed. The "
-                            "M-of-N rule (seen M times in N frames) makes this at least (M-1) frame periods: the "
-                            "price of not believing a single noise spike.",
+    "M-of-N rule (seen M times in N frames) makes this at least (M-1) frame periods: the "
+    "price of not believing a single noise spike.",
     "position_rmse": "Track position RMSE (m): typical distance between a track and its true object.",
     "radial_velocity_rmse": "Track radial-velocity RMSE (m/s): error of the speed towards/away from the radar. "
-                            "Shown next to position: a track can sit on the right spot with the wrong velocity.",
+    "Shown next to position: a track can sit on the right spot with the wrong velocity.",
     "velocity_rmse_2d": "Track 2-D velocity RMSE (m/s): error of the full velocity vector (needs truth that knows "
-                        "the direction of motion; n/a otherwise).",
+    "the direction of motion; n/a otherwise).",
 }
 TRACKER_HELP = {
-    "tracker": ("Tracker - which tracker follows the detections.\n\n"
-                "- gnn (default): the global nearest neighbour tracker ported from the Stone Soup tracking "
-                "framework. Keeps hold of more objects, people especially, but makes more false tracks.\n"
-                "- radarbench: RadarBench's own tracker (beta). Fewer false tracks and duplicates, loses more "
-                "people. The association and motion settings below apply to it only."),
-    "association": ("Association - which detection belongs to which track, each frame.\n\n"
-                    "- gnn (global nearest neighbour): the single best one-to-one assignment over all tracks; "
-                    "fast and usually right when objects are apart.\n"
-                    "- jpda (joint probabilistic): when several detections could fit, the track takes a "
-                    "probability-weighted average instead of betting on one; better in crowds and clutter.\n"
-                    "- nn (nearest neighbour): each track greedily grabs its closest detection; simplest, "
-                    "mixes objects up most."),
-    "motion": ("Motion model - how a track predicts where its object will be next frame.\n\n"
-               "- cv: constant velocity (straight lines); good for cars on a road.\n"
-               "- ct: constant turn rate; follows curves.\n"
-               "- imm: runs several models at once and weights them by how well each explains the data; handles "
-               "objects that sometimes go straight and sometimes turn.\n"
-               "- adaptive: also runs several models, including a very smooth one, so a steady but noisy "
-               "target's speed is averaged over several frames (more accurate than one measurement). Trade-off: "
-               "it reacts a frame or two late when an object suddenly speeds up or turns."),
+    "tracker": (
+        "Tracker - which tracker follows the detections.\n\n"
+        "- gnn (default): the global nearest neighbour tracker ported from the Stone Soup tracking "
+        "framework. Keeps hold of more objects, people especially, but makes more false tracks.\n"
+        "- radarbench: RadarBench's own tracker (beta). Fewer false tracks and duplicates, loses more "
+        "people. The association and motion settings below apply to it only."
+    ),
+    "association": (
+        "Association - which detection belongs to which track, each frame.\n\n"
+        "- gnn (global nearest neighbour): the single best one-to-one assignment over all tracks; "
+        "fast and usually right when objects are apart.\n"
+        "- jpda (joint probabilistic): when several detections could fit, the track takes a "
+        "probability-weighted average instead of betting on one; better in crowds and clutter.\n"
+        "- nn (nearest neighbour): each track greedily grabs its closest detection; simplest, "
+        "mixes objects up most."
+    ),
+    "motion": (
+        "Motion model - how a track predicts where its object will be next frame.\n\n"
+        "- cv: constant velocity (straight lines); good for cars on a road.\n"
+        "- ct: constant turn rate; follows curves.\n"
+        "- imm: runs several models at once and weights them by how well each explains the data; handles "
+        "objects that sometimes go straight and sometimes turn.\n"
+        "- adaptive: also runs several models, including a very smooth one, so a steady but noisy "
+        "target's speed is averaged over several frames (more accurate than one measurement). Trade-off: "
+        "it reacts a frame or two late when an object suddenly speeds up or turns."
+    ),
 }
 
 
 class ChainTracker:
     """A tracker plus a scorer for one chain. ``step`` once per frame; ``summary`` at the end."""
 
-    def __init__(self, association: str = "gnn", motion: str = "cv", frame_period: float | None = None,
-                 tracker: str = "gnn"):
+    def __init__(
+        self, association: str = "gnn", motion: str = "cv", frame_period: float | None = None, tracker: str = "gnn"
+    ):
         from ..tracking import TrackScorer
         from ..tracking_gnn import make_tracker
+
         self.kind = {"classic": "radarbench"}.get(tracker, tracker)
-        self.tracker = (make_tracker("radarbench", association=association, motion=motion)
-                        if self.kind == "radarbench" else make_tracker("gnn"))
+        self.tracker = (
+            make_tracker("radarbench", association=association, motion=motion)
+            if self.kind == "radarbench"
+            else make_tracker("gnn")
+        )
         self.scorer = TrackScorer()
         self.frame_period = frame_period
         self.scored = False
@@ -2169,7 +2501,7 @@ class ChainTracker:
 
     def step(self, detections, t: float, truth=None) -> list[dict]:
         """Update with this frame's detections; returns drawable snapshots of the tracks (all statuses)."""
-        if self.kind == "gnn":   # the GNN port reports confirmed tracks only; keep their trails here
+        if self.kind == "gnn":  # the GNN port reports confirmed tracks only; keep their trails here
             confirmed = self.tracker.update(list(detections or []), float(t))
             if truth is not None:
                 self.scorer.add(float(t), confirmed, list(truth))
@@ -2190,17 +2522,24 @@ class ChainTracker:
         if truth is not None:
             self.scorer.add(float(t), confirmed, list(truth))
             self.scored = True
-        return [track_snapshot(tr) for tr in self.tracker.tracks if tr.status != "deleted"] if tracks is not None \
-            else []
+        return (
+            [track_snapshot(tr) for tr in self.tracker.tracks if tr.status != "deleted"] if tracks is not None else []
+        )
 
     def summary(self) -> dict:
         if not self.scored:
             return {}
         out = self.scorer.summary()
         # per (frame number, true object) errors, for like-for-like A/B comparison (paired_track_errors)
-        out["_pairs"] = {(k, p["truth"]): (p.get("position_error", math.nan), p.get("radial_velocity_error", math.nan),
-                                           p.get("velocity_error_2d", math.nan))
-                         for k, rec in enumerate(self.scorer.frames) for p in rec["pairs"]}
+        out["_pairs"] = {
+            (k, p["truth"]): (
+                p.get("position_error", math.nan),
+                p.get("radial_velocity_error", math.nan),
+                p.get("velocity_error_2d", math.nan),
+            )
+            for k, rec in enumerate(self.scorer.frames)
+            for p in rec["pairs"]
+        }
         return out
 
 
@@ -2208,13 +2547,18 @@ def track_snapshot(tr, trail: int = 20) -> dict:
     """A frozen copy of what the top-down view draws (tracks keep changing after this frame)."""
     st = np.asarray(tr.state, float)
     hist = [np.asarray(h[1], float)[:2] for h in (getattr(tr, "history", None) or [])[-trail:]]
-    cov = np.asarray(tr.cov, float)[:2, :2] if getattr(tr, "cov", None) is not None and np.size(tr.cov) >= 4 \
-        else None
-    return {"id": int(tr.id), "x": float(st[0]) if st.size > 0 else math.nan,
-            "y": float(st[1]) if st.size > 1 else math.nan,
-            "vx": float(st[2]) if st.size > 2 else math.nan, "vy": float(st[3]) if st.size > 3 else math.nan,
-            "confirmed": bool(tr.confirmed), "kind": getattr(tr, "kind", "xy"),
-            "trail": np.array(hist) if hist else np.zeros((0, 2)), "cov": cov}
+    cov = np.asarray(tr.cov, float)[:2, :2] if getattr(tr, "cov", None) is not None and np.size(tr.cov) >= 4 else None
+    return {
+        "id": int(tr.id),
+        "x": float(st[0]) if st.size > 0 else math.nan,
+        "y": float(st[1]) if st.size > 1 else math.nan,
+        "vx": float(st[2]) if st.size > 2 else math.nan,
+        "vy": float(st[3]) if st.size > 3 else math.nan,
+        "confirmed": bool(tr.confirmed),
+        "kind": getattr(tr, "kind", "xy"),
+        "trail": np.array(hist) if hist else np.zeros((0, 2)),
+        "cov": cov,
+    }
 
 
 def ellipse_points(cx: float, cy: float, cov, n_sigma: float = 2.0, n: int = 40) -> np.ndarray:
@@ -2264,8 +2608,11 @@ def track_rows(ta: dict, tb: dict) -> list[tuple[str, str, str, str]]:
         else:
             w = track_better(k, a, b)
         unit = f" [{TRACK_UNITS[k]}]" if TRACK_UNITS[k] else ""
-        f = (lambda v, k=k: "n/a" if not math.isfinite(_num(v)) else
-             (str(int(v)) if k in ("id_switches", "fragmentations") else f"{_num(v):.3g}"))
+        f = lambda v, k=k: (
+            "n/a"
+            if not math.isfinite(_num(v))
+            else (str(int(v)) if k in ("id_switches", "fragmentations") else f"{_num(v):.3g}")
+        )
         out.append((k + unit, f(a), f(b), (w or "").upper()))
     return out
 
@@ -2273,9 +2620,11 @@ def track_rows(ta: dict, tb: dict) -> list[tuple[str, str, str, str]]:
 def format_track_table(ta: dict, tb: dict) -> str:
     rows = track_rows(ta, tb)
     w0 = max(len(r[0]) for r in rows)
-    lines = ["tracking (tracker on each chain's detections):",
-             f"{'metric':<{w0}}  {'A (baseline)':>12}  {'B (candidate)':>13}  better",
-             f"{'-' * w0}  {'-' * 12}  {'-' * 13}  ------"]
+    lines = [
+        "tracking (tracker on each chain's detections):",
+        f"{'metric':<{w0}}  {'A (baseline)':>12}  {'B (candidate)':>13}  better",
+        f"{'-' * w0}  {'-' * 12}  {'-' * 13}  ------",
+    ]
     lines += [f"{n:<{w0}}  {a:>12}  {b:>13}  {w}" for n, a, b, w in rows]
     pt = paired_track_errors(ta, tb)
     if pt["n_pairs"] and (pt["n_a"] != pt["n_pairs"] or pt["n_b"] != pt["n_pairs"]):
@@ -2296,16 +2645,28 @@ def truth_with_velocity(truth, source_targets=None, t: float | None = None) -> l
     ``source_targets`` the scenario's own target objects (looked up by label).
     """
     from ..tracking import TruthPoint
+
     by_label = {getattr(o, "label", None): o for o in (source_targets or [])}
     out = []
     for i, snap in enumerate(truth or []):
         lab = getattr(snap, "label", "") or f"truth{i}"
         src = by_label.get(lab)
         if src is not None and hasattr(src, "vx") and t is not None:
-            out.append(TruthPoint(lab, src.x + src.vx * t, src.y + src.vy * t, src.vx, src.vy,
-                                  float(getattr(snap, "velocity", math.nan))))
+            out.append(
+                TruthPoint(
+                    lab,
+                    src.x + src.vx * t,
+                    src.y + src.vy * t,
+                    src.vx,
+                    src.vy,
+                    float(getattr(snap, "velocity", math.nan)),
+                )
+            )
             continue
-        az, el = math.radians(float(getattr(snap, "angle_deg", 0.0))), math.radians(float(getattr(snap, "elevation_deg", 0.0) or 0.0))
+        az, el = (
+            math.radians(float(getattr(snap, "angle_deg", 0.0))),
+            math.radians(float(getattr(snap, "elevation_deg", 0.0) or 0.0)),
+        )
         r, v = float(snap.range), float(snap.velocity)
         radial_only = src is None or not hasattr(src, "vx")  # polar Target: angles held constant
         vx, vy = (v * math.sin(az) * math.cos(el), v * math.cos(az) * math.cos(el)) if radial_only else (math.nan,) * 2
@@ -2327,7 +2688,7 @@ def paired_track_errors(ta: dict, tb: dict) -> dict:
     for j, k in enumerate(("position_rmse", "radial_velocity_rmse", "velocity_rmse_2d")):
         va = [pa[c][j] for c in common if math.isfinite(_num(pa[c][j])) and math.isfinite(_num(pb[c][j]))]
         vb = [pb[c][j] for c in common if math.isfinite(_num(pa[c][j])) and math.isfinite(_num(pb[c][j]))]
-        rms = (lambda v: float(np.sqrt(np.mean(np.square(v)))) if v else math.nan)
+        rms = lambda v: float(np.sqrt(np.mean(np.square(v)))) if v else math.nan
         out[k] = (rms(va), rms(vb))
     return out
 
@@ -2335,7 +2696,12 @@ def paired_track_errors(ta: dict, tb: dict) -> dict:
 def paired_track_text(p: dict) -> str:
     if not p or not p.get("n_pairs"):
         return ""
-    parts = [f"{k.replace('_rmse', '').replace('_', ' ')} A {fmt(k, p[k][0])} / B {fmt(k, p[k][1])}"
-             for k in ("position_rmse", "radial_velocity_rmse", "velocity_rmse_2d")]
-    return (f"Like-for-like track errors on the {p['n_pairs']} (frame, object) cases both chains tracked: "
-            + "; ".join(parts) + " (m, m/s, m/s).")
+    parts = [
+        f"{k.replace('_rmse', '').replace('_', ' ')} A {fmt(k, p[k][0])} / B {fmt(k, p[k][1])}"
+        for k in ("position_rmse", "radial_velocity_rmse", "velocity_rmse_2d")
+    ]
+    return (
+        f"Like-for-like track errors on the {p['n_pairs']} (frame, object) cases both chains tracked: "
+        + "; ".join(parts)
+        + " (m, m/s, m/s)."
+    )

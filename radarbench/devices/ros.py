@@ -169,21 +169,27 @@ class PointCloud2:
         if self.height and len(self.data) < (self.height - 1) * self.row_step + need:
             raise ValueError("PointCloud2 data is shorter than height * row_step")
         buf = np.frombuffer(self.data, dtype=np.uint8)
-        rows = [buf[r * self.row_step: r * self.row_step + need] for r in range(self.height)]
+        rows = [buf[r * self.row_step : r * self.row_step + need] for r in range(self.height)]
         flat = np.concatenate(rows) if rows else np.zeros(0, np.uint8)
         return flat.view(dt) if flat.size else np.zeros(0, dt)
 
 
-def array_to_pointcloud2(arr: np.ndarray, header: Header | None = None, is_bigendian: bool = False,
-                         point_step: int | None = None, height: int = 1, row_padding: int = 0,
-                         is_dense: bool = True) -> PointCloud2:
+def array_to_pointcloud2(
+    arr: np.ndarray,
+    header: Header | None = None,
+    is_bigendian: bool = False,
+    point_step: int | None = None,
+    height: int = 1,
+    row_padding: int = 0,
+    is_dense: bool = True,
+) -> PointCloud2:
     """Pack a structured array into a PointCloud2 (optional point and row padding)."""
     bo = ">" if is_bigendian else "<"
     fields, off = [], 0
     names, formats, offsets = [], [], []
     for name in arr.dtype.names:
         sub = arr.dtype.fields[name][0]
-        base, shape = (sub.subdtype if sub.subdtype else (sub, ()))
+        base, shape = sub.subdtype if sub.subdtype else (sub, ())
         count = int(np.prod(shape)) if shape else 1
         key = np.dtype(base).str[1:]
         if key not in _DT_INV:
@@ -205,9 +211,10 @@ def array_to_pointcloud2(arr: np.ndarray, header: Header | None = None, is_bigen
     width = len(arr) // height
     raw = out.tobytes()
     row_bytes = width * step
-    data = b"".join(raw[r * row_bytes:(r + 1) * row_bytes] + b"\0" * row_padding for r in range(height))
-    return PointCloud2(header or Header(), height, width, fields, is_bigendian, step, row_bytes + row_padding,
-                       data, is_dense)
+    data = b"".join(raw[r * row_bytes : (r + 1) * row_bytes] + b"\0" * row_padding for r in range(height))
+    return PointCloud2(
+        header or Header(), height, width, fields, is_bigendian, step, row_bytes + row_padding, data, is_dense
+    )
 
 
 _VEL_NAMES = ("velocity", "doppler", "doppler_velocity", "v_r", "vr", "radial_velocity", "vel")
@@ -225,9 +232,14 @@ def snr_field_used(msg: PointCloud2, snr_field: str | None = None) -> str | None
     return _pick_fields([f.name for f in msg.fields], None, snr_field)[1]
 
 
-def pointcloud2_to_pointcloud(msg: PointCloud2, frame: str = "ros", doppler_sign: int = 1,
-                              velocity_field: str | None = None, snr_field: str | None = None,
-                              frame_number: int = 0):
+def pointcloud2_to_pointcloud(
+    msg: PointCloud2,
+    frame: str = "ros",
+    doppler_sign: int = 1,
+    velocity_field: str | None = None,
+    snr_field: str | None = None,
+    frame_number: int = 0,
+):
     """PointCloud2 -> (radarbench PointCloud, extras dict of all other fields).
 
     ``velocity_field`` / ``snr_field`` default to the first present of the
@@ -252,16 +264,30 @@ def pointcloud2_to_pointcloud(msg: PointCloud2, frame: str = "ros", doppler_sign
         x, y, z, v, snr = x[keep], y[keep], z[keep], v[keep], snr[keep]
         a = a[keep]
     rng = np.sqrt(x * x + y * y + z * z)
-    pc = PointCloud(x=x, y=y, z=z, range=rng, velocity=v, azimuth_deg=np.degrees(np.arctan2(x, y)),
-                    elevation_deg=np.degrees(np.arctan2(z, np.hypot(x, y))), snr_db=snr,
-                    frame=np.full(len(x), frame_number, dtype=int), time=np.full(len(x), msg.header.t))
+    pc = PointCloud(
+        x=x,
+        y=y,
+        z=z,
+        range=rng,
+        velocity=v,
+        azimuth_deg=np.degrees(np.arctan2(x, y)),
+        elevation_deg=np.degrees(np.arctan2(z, np.hypot(x, y))),
+        snr_db=snr,
+        frame=np.full(len(x), frame_number, dtype=int),
+        time=np.full(len(x), msg.header.t),
+    )
     extras = {n: np.array(a[n]) for n in names if n not in ("x", "y", "z", vf)}
     return pc, extras
 
 
-def pointcloud_to_pointcloud2(pc: PointCloud, header: Header | None = None, frame: str = "ros",
-                              extras: dict | None = None, is_bigendian: bool = False,
-                              dtype=np.float32) -> PointCloud2:
+def pointcloud_to_pointcloud2(
+    pc: PointCloud,
+    header: Header | None = None,
+    frame: str = "ros",
+    extras: dict | None = None,
+    is_bigendian: bool = False,
+    dtype=np.float32,
+) -> PointCloud2:
     """radarbench PointCloud -> PointCloud2 with fields x, y, z, velocity, snr (dB), range (+ extras).
 
     ``frame="ros"`` writes REP-103 axes (x forward, y left); velocity keeps the
@@ -286,6 +312,7 @@ def pointcloud_to_pointcloud2(pc: PointCloud, header: Header | None = None, fram
 # --------------------------------------------------------------------------
 # radar_msgs: RadarReturn / RadarScan / RadarTrack / RadarTracks
 # --------------------------------------------------------------------------
+
 
 @dataclass
 class RadarReturn:
@@ -343,16 +370,29 @@ def radarscan_to_pointcloud(scan: RadarScan, doppler_sign: int = 1, frame_number
     amp = np.array([x.amplitude for x in scan.returns], dtype=float)
     ce = np.cos(np.radians(el))
     n = len(r)
-    return PointCloud(x=r * ce * np.sin(np.radians(az)), y=r * ce * np.cos(np.radians(az)), z=r * np.sin(np.radians(el)),
-                      range=r, velocity=v, azimuth_deg=az, elevation_deg=el, snr_db=amp,
-                      frame=np.full(n, frame_number, dtype=int), time=np.full(n, scan.header.t))
+    return PointCloud(
+        x=r * ce * np.sin(np.radians(az)),
+        y=r * ce * np.cos(np.radians(az)),
+        z=r * np.sin(np.radians(el)),
+        range=r,
+        velocity=v,
+        azimuth_deg=az,
+        elevation_deg=el,
+        snr_db=amp,
+        frame=np.full(n, frame_number, dtype=int),
+        time=np.full(n, scan.header.t),
+    )
 
 
 def pointcloud_to_radarscan(pc: PointCloud, header: Header | None = None) -> RadarScan:
     """radarbench PointCloud -> RadarScan (amplitude = snr_db)."""
-    return RadarScan(header or Header(), [
-        RadarReturn(float(r), -math.radians(float(a)), math.radians(float(e)), float(v), float(s))
-        for r, a, e, v, s in zip(pc.range, pc.azimuth_deg, pc.elevation_deg, pc.velocity, pc.snr_db)])
+    return RadarScan(
+        header or Header(),
+        [
+            RadarReturn(float(r), -math.radians(float(a)), math.radians(float(e)), float(v), float(s))
+            for r, a, e, v, s in zip(pc.range, pc.azimuth_deg, pc.elevation_deg, pc.velocity, pc.snr_db)
+        ],
+    )
 
 
 def _ros_to_or(p):
@@ -371,11 +411,25 @@ def radartracks_to_tracks(msg: RadarTracks) -> list:
         vx, vy, vz = _ros_to_or(tr.velocity)
         ax, ay, az = _ros_to_or(tr.acceleration)
         sx, sy, sz = abs(tr.size[1]), abs(tr.size[0]), abs(tr.size[2])
-        out.append({"id": _uuid.UUID(bytes=bytes(tr.uuid)).hex, "x": x, "y": y, "z": z, "vx": vx, "vy": vy,
-                    "vz": vz, "ax": ax, "ay": ay, "az": az, "size": (sx, sy, sz),
-                    "classification": int(tr.classification), "uuid": bytes(tr.uuid),
-                    "position_covariance_ros": tuple(tr.position_covariance),
-                    "velocity_covariance_ros": tuple(tr.velocity_covariance)})
+        out.append(
+            {
+                "id": _uuid.UUID(bytes=bytes(tr.uuid)).hex,
+                "x": x,
+                "y": y,
+                "z": z,
+                "vx": vx,
+                "vy": vy,
+                "vz": vz,
+                "ax": ax,
+                "ay": ay,
+                "az": az,
+                "size": (sx, sy, sz),
+                "classification": int(tr.classification),
+                "uuid": bytes(tr.uuid),
+                "position_covariance_ros": tuple(tr.position_covariance),
+                "velocity_covariance_ros": tuple(tr.velocity_covariance),
+            }
+        )
     return out
 
 
@@ -391,11 +445,16 @@ def tracks_to_radartracks(tracks: Sequence[dict], header: Header | None = None) 
         else:
             ub = int(tid).to_bytes(16, "big")
         sx, sy, sz = t.get("size", (0.0, 0.0, 0.0))
-        msgs.append(RadarTrack(
-            ub, _or_to_ros((t["x"], t["y"], t.get("z", 0.0))),
-            _or_to_ros((t.get("vx", 0.0), t.get("vy", 0.0), t.get("vz", 0.0))),
-            _or_to_ros((t.get("ax", 0.0), t.get("ay", 0.0), t.get("az", 0.0))), (float(sy), float(sx), float(sz)),
-            int(t.get("classification", NO_CLASSIFICATION))))
+        msgs.append(
+            RadarTrack(
+                ub,
+                _or_to_ros((t["x"], t["y"], t.get("z", 0.0))),
+                _or_to_ros((t.get("vx", 0.0), t.get("vy", 0.0), t.get("vz", 0.0))),
+                _or_to_ros((t.get("ax", 0.0), t.get("ay", 0.0), t.get("az", 0.0))),
+                (float(sy), float(sx), float(sz)),
+                int(t.get("classification", NO_CLASSIFICATION)),
+            )
+        )
     return RadarTracks(header or Header(), msgs)
 
 
@@ -466,7 +525,7 @@ class CdrReader:
         n = self.prim("I")
         if self.pos + n > len(self.d):
             raise ValueError("CDR string runs past the end of the buffer")
-        b = self.d[self.pos:self.pos + n]
+        b = self.d[self.pos : self.pos + n]
         self.pos += n
         return b.rstrip(b"\0").decode("utf-8")
 
@@ -475,7 +534,7 @@ class CdrReader:
             n = self.prim("I")
         if self.pos + n > len(self.d):
             raise ValueError("CDR sequence runs past the end of the buffer")
-        b = self.d[self.pos:self.pos + n]
+        b = self.d[self.pos : self.pos + n]
         self.pos += n
         return b
 
@@ -510,8 +569,9 @@ def deserialize_pointcloud2(data: bytes) -> PointCloud2:
     h = r.header()
     height, width = r.prim("I"), r.prim("I")
     fields = [PointField(r.string(), r.prim("I"), r.prim("B"), r.prim("I")) for _ in range(r.prim("I"))]
-    return PointCloud2(h, height, width, fields, bool(r.prim("?")), r.prim("I"), r.prim("I"), r.octets(),
-                       bool(r.prim("?")))
+    return PointCloud2(
+        h, height, width, fields, bool(r.prim("?")), r.prim("I"), r.prim("I"), r.octets(), bool(r.prim("?"))
+    )
 
 
 def serialize_radarscan(msg: RadarScan, big_endian: bool = False) -> bytes:
@@ -586,18 +646,24 @@ def write_rosbag2(path, messages: Sequence[tuple], qos: str = "") -> Path:
     try:
         con.execute("CREATE TABLE schema(schema_version INTEGER PRIMARY KEY, ros_distro TEXT NOT NULL)")
         con.execute("INSERT INTO schema VALUES (3, 'humble')")
-        con.execute("CREATE TABLE topics(id INTEGER PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, "
-                    "serialization_format TEXT NOT NULL, offered_qos_profiles TEXT NOT NULL)")
-        con.execute("CREATE TABLE messages(id INTEGER PRIMARY KEY, topic_id INTEGER NOT NULL, "
-                    "timestamp INTEGER NOT NULL, data BLOB NOT NULL)")
+        con.execute(
+            "CREATE TABLE topics(id INTEGER PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, "
+            "serialization_format TEXT NOT NULL, offered_qos_profiles TEXT NOT NULL)"
+        )
+        con.execute(
+            "CREATE TABLE messages(id INTEGER PRIMARY KEY, topic_id INTEGER NOT NULL, "
+            "timestamp INTEGER NOT NULL, data BLOB NOT NULL)"
+        )
         topic_ids: dict = {}
         for topic, typ, ts, msg in messages:
             if topic not in topic_ids:
                 topic_ids[topic] = len(topic_ids) + 1
                 con.execute("INSERT INTO topics VALUES (?, ?, ?, 'cdr', ?)", (topic_ids[topic], topic, typ, qos))
             data = msg if isinstance(msg, (bytes, bytearray)) else SERIALIZERS[typ][0](msg)
-            con.execute("INSERT INTO messages(topic_id, timestamp, data) VALUES (?, ?, ?)",
-                        (topic_ids[topic], int(ts), sqlite3.Binary(bytes(data))))
+            con.execute(
+                "INSERT INTO messages(topic_id, timestamp, data) VALUES (?, ?, ?)",
+                (topic_ids[topic], int(ts), sqlite3.Binary(bytes(data))),
+            )
         con.commit()
     finally:
         con.close()
@@ -610,8 +676,10 @@ def list_rosbag2_topics(path) -> list[tuple[str, str, int]]:
     for f in _db3_files(path):
         con = sqlite3.connect(f"file:{f}?mode=ro", uri=True)
         try:
-            for name, typ, n in con.execute("SELECT t.name, t.type, COUNT(m.id) FROM topics t LEFT JOIN messages m "
-                                            "ON m.topic_id = t.id GROUP BY t.id"):
+            for name, typ, n in con.execute(
+                "SELECT t.name, t.type, COUNT(m.id) FROM topics t LEFT JOIN messages m "
+                "ON m.topic_id = t.id GROUP BY t.id"
+            ):
                 prev = out.get(name, (typ, 0))
                 out[name] = (typ, prev[1] + n)
         finally:
@@ -626,8 +694,10 @@ def read_rosbag2(path, topics: Sequence[str] | None = None, decode: bool = True)
     for f in _db3_files(path):
         con = sqlite3.connect(f"file:{f}?mode=ro", uri=True)
         try:
-            tmap = {tid: (name, typ, fmt) for tid, name, typ, fmt in
-                    con.execute("SELECT id, name, type, serialization_format FROM topics")}
+            tmap = {
+                tid: (name, typ, fmt)
+                for tid, name, typ, fmt in con.execute("SELECT id, name, type, serialization_format FROM topics")
+            }
             for tid, ts, data in con.execute("SELECT topic_id, timestamp, data FROM messages ORDER BY timestamp, id"):
                 name, typ, fmt = tmap[tid]
                 if topics is not None and name not in topics:
@@ -645,7 +715,7 @@ MCAP_MAGIC = b"\x89MCAP0\r\n"
 
 def _mcap_str(b: bytes, o: int):
     n = struct.unpack_from("<I", b, o)[0]
-    return b[o + 4:o + 4 + n].decode("utf-8"), o + 4 + n
+    return b[o + 4 : o + 4 + n].decode("utf-8"), o + 4 + n
 
 
 def _mcap_records(buf: bytes, start: int, end: int):
@@ -654,7 +724,7 @@ def _mcap_records(buf: bytes, start: int, end: int):
         op, n = struct.unpack_from("<BQ", buf, o)
         if o + 9 + n > end:
             raise ValueError("MCAP record runs past the end of the file (truncated?)")
-        yield op, buf[o + 9:o + 9 + n]
+        yield op, buf[o + 9 : o + 9 + n]
         o += 9 + n
 
 
@@ -711,7 +781,7 @@ def read_mcap(path, topics: Sequence[str] | None = None, decode: bool = True) ->
                 _s, _e, usize, _crc = struct.unpack_from("<QQQI", c, 0)
                 comp, o = _mcap_str(c, 28)
                 n = struct.unpack_from("<Q", c, o)[0]
-                inner = _mcap_decompress(comp, bytes(c[o + 8:o + 8 + n]), usize)
+                inner = _mcap_decompress(comp, bytes(c[o + 8 : o + 8 + n]), usize)
                 yield from walk(inner, 0, len(inner))
             elif op == 0x0F:  # Data End: summary section follows (duplicates schemas/channels only)
                 return
@@ -722,6 +792,7 @@ def read_mcap(path, topics: Sequence[str] | None = None, decode: bool = True) ->
 def write_mcap(path, messages: Sequence[tuple], chunked: bool = True) -> Path:
     """Write ``(topic, type, timestamp_ns, msg)`` tuples as a minimal ROS 2 MCAP file
     (profile 'ros2', uncompressed chunk). For tests and export."""
+
     def s_(x: str) -> bytes:
         b = x.encode("utf-8")
         return struct.pack("<I", len(b)) + b
@@ -739,8 +810,10 @@ def write_mcap(path, messages: Sequence[tuple], chunked: bool = True) -> Path:
             body += rec(0x03, struct.pack("<H", schema_ids[typ]) + s_(typ) + s_("ros2msg") + struct.pack("<I", 0))
         if topic not in chan_ids:
             chan_ids[topic] = len(chan_ids) + 1
-            body += rec(0x04, struct.pack("<HH", chan_ids[topic], schema_ids[typ]) + s_(topic) + s_("cdr")
-                        + struct.pack("<I", 0))
+            body += rec(
+                0x04,
+                struct.pack("<HH", chan_ids[topic], schema_ids[typ]) + s_(topic) + s_("cdr") + struct.pack("<I", 0),
+            )
         data = msg if isinstance(msg, (bytes, bytearray)) else SERIALIZERS[typ][0](msg)
         body += rec(0x05, struct.pack("<HIQQ", chan_ids[topic], 0, int(ts), int(ts)) + bytes(data))
         t0 = min(t0 or ts, ts)
@@ -787,15 +860,21 @@ class Rosbag2Radar(Adapter):
     )
     hardware_verified = False
 
-    def open(self, path, topics: Sequence[str] | None = None, frame: str = "ros", doppler_sign: int = 1,
-             **params) -> Iterator[Frame]:
+    def open(
+        self, path, topics: Sequence[str] | None = None, frame: str = "ros", doppler_sign: int = 1, **params
+    ) -> Iterator[Frame]:
         """One Frame per supported message: PointCloud2/RadarScan -> points, RadarTracks -> tracks.
 
         ``frame``: axes of PointCloud2 data ('ros' REP-103 or 'radarbench')."""
         k = 0
         for topic, typ, ts, msg in read_bag(path, topics):
-            meta = {"frame_number": k, "device_convention": ROS_CONVENTION, "topic": topic, "type": typ,
-                    "bag_timestamp_ns": ts}
+            meta = {
+                "frame_number": k,
+                "device_convention": ROS_CONVENTION,
+                "topic": topic,
+                "type": typ,
+                "bag_timestamp_ns": ts,
+            }
             if isinstance(msg, PointCloud2):
                 pc, extras = pointcloud2_to_pointcloud(msg, frame, doppler_sign, frame_number=k)
                 meta.update(frame_id=msg.header.frame_id, point_extras=extras)

@@ -122,8 +122,13 @@ def max_unambiguous(spans: list) -> float:
     return lcm * q / 2
 
 
-def ambiguity_function(signal: np.ndarray, fs: float, max_delay: float | None = None,
-                       dopplers: np.ndarray | None = None, n_delay: int = 201):
+def ambiguity_function(
+    signal: np.ndarray,
+    fs: float,
+    max_delay: float | None = None,
+    dopplers: np.ndarray | None = None,
+    n_delay: int = 201,
+):
     """Narrowband ambiguity function |chi(tau, f_d)| of a sampled complex pulse.
 
     Returns ``(delays_s, dopplers_hz, magnitude)`` with magnitude normalised to 1

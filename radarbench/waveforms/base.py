@@ -263,8 +263,10 @@ class Waveform(ABC):
             ("Angle resolution", f"{self.angle_resolution_deg:.1f} deg (boresight)"),
         ]
         if self.has_elevation:
-            rows += [("Elevation FOV", f"+/-{self.unambiguous_elevation_deg:.1f} deg"),
-                     ("Elevation resolution", f"{self.elevation_resolution_deg:.1f} deg")]
+            rows += [
+                ("Elevation FOV", f"+/-{self.unambiguous_elevation_deg:.1f} deg"),
+                ("Elevation resolution", f"{self.elevation_resolution_deg:.1f} deg"),
+            ]
         width = max(len(k) for k, _ in rows)
         return "\n".join(f"{k:<{width}} : {v}" for k, v in rows)
 

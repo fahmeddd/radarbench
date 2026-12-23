@@ -70,11 +70,11 @@ def chebyshev_window(n: int, sll_db: float = 60.0) -> np.ndarray:
     if n % 2:
         w = np.real(np.fft.fft(p))
         h = (n + 1) // 2
-        w = np.concatenate((w[h - 1:0:-1], w[:h]))
+        w = np.concatenate((w[h - 1 : 0 : -1], w[:h]))
     else:
         w = np.real(np.fft.fft(p * np.exp(1j * np.pi / n * np.arange(n))))
         h = n // 2 + 1
-        w = np.concatenate((w[h - 1:0:-1], w[1:h]))
+        w = np.concatenate((w[h - 1 : 0 : -1], w[1:h]))
     return w / w.max()
 
 
@@ -243,7 +243,7 @@ def mti_filter(cube: np.ndarray, order: int = 2, axis: int = -2) -> np.ndarray:
     n = x.shape[-1] - order
     if n < 1:
         raise ValueError("not enough repetitions for this MTI order")
-    y = sum(w[k] * x[..., order - k: order - k + n] for k in range(order + 1))
+    y = sum(w[k] * x[..., order - k : order - k + n] for k in range(order + 1))
     return np.moveaxis(y, -1, axis)
 
 
@@ -280,8 +280,9 @@ def _doppler_bins(range_cube: np.ndarray, bins, window="hann", n_fft: int | None
     return spec[..., src, :]
 
 
-def clutter_notch_bins(doppler_window="hann", n_pulses: int = 128, n_fft: int | None = None,
-                       threshold_db: float = -1.0) -> np.ndarray:
+def clutter_notch_bins(
+    doppler_window="hann", n_pulses: int = 128, n_fft: int | None = None, threshold_db: float = -1.0
+) -> np.ndarray:
     """Which Doppler bins static-clutter removal suppresses (bool per bin).
 
     Pushes test tones through the same weighted-mean subtraction and

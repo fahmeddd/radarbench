@@ -160,5 +160,8 @@ def range_fft(raw, waveform, window="default", n_fft=None):
 
 def functions() -> list[str]:
     """Names of the top-level functions and classes (like ``dir(cv2)``, but curated)."""
-    return sorted(n for n, v in globals().items() if not n.startswith("_") and callable(v)
-                  and getattr(v, "__module__", "").startswith("radarbench"))
+    return sorted(
+        n
+        for n, v in globals().items()
+        if not n.startswith("_") and callable(v) and getattr(v, "__module__", "").startswith("radarbench")
+    )

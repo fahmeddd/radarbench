@@ -84,6 +84,7 @@ SCENARIOS = ("Resting", "Apnea")
 # finding and reading the files
 # -----------------------------------------------------------------------------
 
+
 def data_dir(root: str | os.PathLike | None = None) -> Path | None:
     """The folder holding ``GDN0001/``, ``GDN0002/``, ... or None.
 
@@ -156,14 +157,24 @@ def load_recording(path) -> Recording:
     subject, scenario = stem[0], stem[-1]
     f = lambda k: float(np.asarray(m[k]).item())  # noqa: E731
     arr = lambda k: _fill_nan(np.asarray(m[k], float).ravel())  # noqa: E731
-    return Recording(subject, scenario, f("fs_radar"), arr("radar_i") + 1j * arr("radar_q"), f("fs_ecg"),
-                     (arr("tfm_ecg1"), arr("tfm_ecg2")), f("fs_z0"), arr("tfm_z0"), f("fs_intervention"),
-                     arr("tfm_intervention"))
+    return Recording(
+        subject,
+        scenario,
+        f("fs_radar"),
+        arr("radar_i") + 1j * arr("radar_q"),
+        f("fs_ecg"),
+        (arr("tfm_ecg1"), arr("tfm_ecg2")),
+        f("fs_z0"),
+        arr("tfm_z0"),
+        f("fs_intervention"),
+        arr("tfm_intervention"),
+    )
 
 
 # -----------------------------------------------------------------------------
 # ECG truth: a Pan-Tompkins-style R-peak detector
 # -----------------------------------------------------------------------------
+
 
 def detect_r_peaks(ecg, fs: float, fs_work: float = 500.0) -> np.ndarray:
     """R-peak times (s) of an ECG lead, Pan-Tompkins style (our own implementation).
@@ -200,7 +211,7 @@ def detect_r_peaks(ecg, fs: float, fs_work: float = 500.0) -> np.ndarray:
     for k in order:
         if not taken[k]:
             cand.append(k)
-            taken[max(0, k - refr):k + refr + 1] = True
+            taken[max(0, k - refr) : k + refr + 1] = True
     cand = np.sort(np.array(cand, int))
     if len(cand) < 3:
         return np.zeros(0)
@@ -242,12 +253,21 @@ def detect_r_peaks(ecg, fs: float, fs_work: float = 500.0) -> np.ndarray:
     beats = np.array(sorted(set(beats)), int)
     # locate R: polarity from the median sign of the band-passed peaks
     half = int(0.075 * f)
-    pol = np.sign(np.median([bp[max(0, b - half):b + half + 1][np.argmax(np.abs(bp[max(0, b - half):b + half + 1]))]
-                             for b in beats])) or 1.0
+    pol = (
+        np.sign(
+            np.median(
+                [
+                    bp[max(0, b - half) : b + half + 1][np.argmax(np.abs(bp[max(0, b - half) : b + half + 1]))]
+                    for b in beats
+                ]
+            )
+        )
+        or 1.0
+    )
     t = []
     for b in beats:
         lo = max(1, b - half)
-        seg = pol * bp[lo:min(len(bp) - 1, b + half + 1)]
+        seg = pol * bp[lo : min(len(bp) - 1, b + half + 1)]
         k = lo + int(np.argmax(seg))
         a, c0, c = pol * bp[k - 1], pol * bp[k], pol * bp[k + 1]
         den = a - 2 * c0 + c
@@ -297,6 +317,7 @@ def breath_holds(rec: Recording, threshold: float | None = None) -> list[tuple[f
 # scoring
 # -----------------------------------------------------------------------------
 
+
 def _rate_between(beats, t0, t1):
     b = beats[(beats >= t0) & (beats <= t1)]
     if len(b) < 3:
@@ -341,19 +362,33 @@ def ibi_agreement(radar_beats, ecg_r) -> dict:
     """Interval agreement (ms) for consecutive matched beats: bias, RMSE, % within 10/50 ms, coverage."""
     pairs, delay = match_beats(radar_beats, ecg_r)
     if len(pairs) < 3:
-        return {"n": 0, "coverage": 0.0, "delay_ms": float("nan"), "bias_ms": float("nan"),
-                "rmse_ms": float("nan"), "within_10ms": float("nan"), "within_50ms": float("nan"),
-                "corr": float("nan"), "loa_ms": (float("nan"), float("nan"))}
+        return {
+            "n": 0,
+            "coverage": 0.0,
+            "delay_ms": float("nan"),
+            "bias_ms": float("nan"),
+            "rmse_ms": float("nan"),
+            "within_10ms": float("nan"),
+            "within_50ms": float("nan"),
+            "corr": float("nan"),
+            "loa_ms": (float("nan"), float("nan")),
+        }
     cons = np.flatnonzero((np.diff(pairs[:, 0]) == 1) & (np.diff(pairs[:, 1]) == 1))
     ie = np.diff(np.asarray(ecg_r))[pairs[cons, 0]]
     ir = np.diff(np.asarray(radar_beats))[pairs[cons, 1]]
     e = 1e3 * (ir - ie)
     sd = float(e.std())
-    return {"n": int(len(e)), "coverage": float(len(e) / max(1, len(ecg_r) - 1)), "delay_ms": 1e3 * delay,
-            "bias_ms": float(e.mean()), "rmse_ms": float(np.sqrt(np.mean(e**2))),
-            "within_10ms": float(np.mean(np.abs(e) <= 10)), "within_50ms": float(np.mean(np.abs(e) <= 50)),
-            "corr": float(np.corrcoef(ir, ie)[0, 1]) if len(e) > 2 else float("nan"),
-            "loa_ms": (float(e.mean() - 1.96 * sd), float(e.mean() + 1.96 * sd))}
+    return {
+        "n": int(len(e)),
+        "coverage": float(len(e) / max(1, len(ecg_r) - 1)),
+        "delay_ms": 1e3 * delay,
+        "bias_ms": float(e.mean()),
+        "rmse_ms": float(np.sqrt(np.mean(e**2))),
+        "within_10ms": float(np.mean(np.abs(e) <= 10)),
+        "within_50ms": float(np.mean(np.abs(e) <= 50)),
+        "corr": float(np.corrcoef(ir, ie)[0, 1]) if len(e) > 2 else float("nan"),
+        "loa_ms": (float(e.mean() - 1.96 * sd), float(e.mean() + 1.96 * sd)),
+    }
 
 
 def rate_errors(est, truth, tol: float = 5.0) -> dict:
@@ -363,17 +398,33 @@ def rate_errors(est, truth, tol: float = 5.0) -> dict:
     ok = np.isfinite(est) & np.isfinite(truth)
     e = est[ok] - truth[ok]
     if not len(e):
-        return {"n": 0, "bias": float("nan"), "mae": float("nan"), "rmse": float("nan"), "within": float("nan"),
-                "octave": float("nan")}
+        return {
+            "n": 0,
+            "bias": float("nan"),
+            "mae": float("nan"),
+            "rmse": float("nan"),
+            "within": float("nan"),
+            "octave": float("nan"),
+        }
     ratio = est[ok] / truth[ok]
     octave = (np.abs(ratio - 2) < 0.2) | (np.abs(ratio - 0.5) < 0.05)
-    return {"n": int(len(e)), "bias": float(e.mean()), "mae": float(np.abs(e).mean()),
-            "rmse": float(np.sqrt(np.mean(e**2))), "within": float(np.mean(np.abs(e) <= tol)),
-            "octave": float(np.mean(octave))}
+    return {
+        "n": int(len(e)),
+        "bias": float(e.mean()),
+        "mae": float(np.abs(e).mean()),
+        "rmse": float(np.sqrt(np.mean(e**2))),
+        "within": float(np.mean(np.abs(e) <= tol)),
+        "octave": float(np.mean(octave)),
+    }
 
 
-def evaluate_recording(rec: Recording, window_s: float = 20.0, hop_s: float = 5.0,
-                       breathing_window_s: float = 30.0, harmonics: str = "subtract") -> dict:
+def evaluate_recording(
+    rec: Recording,
+    window_s: float = 20.0,
+    hop_s: float = 5.0,
+    breathing_window_s: float = 30.0,
+    harmonics: str = "subtract",
+) -> dict:
     """Score one recording; returns per-window arrays and summary numbers (see module docstring).
 
     ``harmonics`` is passed to :func:`radarbench.vitals.estimate_vitals` (compare
@@ -388,7 +439,7 @@ def evaluate_recording(rec: Recording, window_s: float = 20.0, hop_s: float = 5.
     hr_ecg = np.array([_rate_between(r_peaks, c - half, c + half) for c in tw])
     nw = int(round(window_s * v.fs))
     hr_plain = v.heart_track_spectral.rate_bpm  # the spectral tracker alone, before fusing with beat counting
-    motion_w = np.array([float(v.motion[max(0, int(round((c - half) * v.fs))):][:nw].mean()) for c in tw])
+    motion_w = np.array([float(v.motion[max(0, int(round((c - half) * v.fs))) :][:nw].mean()) for c in tw])
     # breathing: radar vs impedance, same estimator, longer windows; skip windows touching a breath hold
     holds = breath_holds(rec) if rec.scenario == "Apnea" else []
     z0f = vs.bandpass(rec.z0, rec.fs_z0, *vs.BREATHING_BAND)
@@ -402,15 +453,30 @@ def evaluate_recording(rec: Recording, window_s: float = 20.0, hop_s: float = 5.
     ibi = ibi_agreement(v.beat_times_s, r_peaks)
     hold_w = np.array([any(min(c + half, e) - max(c - half, s) > 0.5 * window_s for s, e in holds) for c in tw])
     return {
-        "subject": rec.subject, "scenario": rec.scenario, "duration_s": rec.duration_s, "ecg_lead": lead,
-        "n_r_peaks": int(len(r_peaks)), "vitals": v,
-        "t": tw, "hr_ecg": hr_ecg, "hr_track": hr_track, "hr_plain": hr_plain, "motion": motion_w,
+        "subject": rec.subject,
+        "scenario": rec.scenario,
+        "duration_s": rec.duration_s,
+        "ecg_lead": lead,
+        "n_r_peaks": int(len(r_peaks)),
+        "vitals": v,
+        "t": tw,
+        "hr_ecg": hr_ecg,
+        "hr_track": hr_track,
+        "hr_plain": hr_plain,
+        "motion": motion_w,
         "hold": hold_w,
-        "hr_track_err": rate_errors(hr_track, hr_ecg), "hr_plain_err": rate_errors(hr_plain, hr_ecg),
+        "hr_track_err": rate_errors(hr_track, hr_ecg),
+        "hr_plain_err": rate_errors(hr_plain, hr_ecg),
         "hr_hold_err": rate_errors(hr_track[hold_w], hr_ecg[hold_w]) if hold_w.any() else rate_errors([], []),
-        "bt": bt, "br_radar": br_radar, "br_z0": br_z0, "br_in_hold": in_hold,
-        "br_err": rate_errors(br_radar_s, br_z0, tol=2.0), "holds": holds,
-        "ibi": ibi, "quality": v.quality, "flags": v.flags,
+        "bt": bt,
+        "br_radar": br_radar,
+        "br_z0": br_z0,
+        "br_in_hold": in_hold,
+        "br_err": rate_errors(br_radar_s, br_z0, tol=2.0),
+        "holds": holds,
+        "ibi": ibi,
+        "quality": v.quality,
+        "flags": v.flags,
     }
 
 
@@ -431,33 +497,42 @@ def pooled(results: list[dict], scenario: str | None = None) -> dict:
         return {}
     cat = lambda k: np.concatenate([np.asarray(r[k], float) for r in rs])  # noqa: E731
     br_r = np.concatenate([np.where(r["br_in_hold"], np.nan, r["br_radar"]) for r in rs])
-    out = {"recordings": len(rs), "hr_track": rate_errors(cat("hr_track"), cat("hr_ecg")),
-           "hr_plain": rate_errors(cat("hr_plain"), cat("hr_ecg")),
-           "br": rate_errors(br_r, cat("br_z0"), tol=2.0)}
+    out = {
+        "recordings": len(rs),
+        "hr_track": rate_errors(cat("hr_track"), cat("hr_ecg")),
+        "hr_plain": rate_errors(cat("hr_plain"), cat("hr_ecg")),
+        "br": rate_errors(br_r, cat("br_z0"), tol=2.0),
+    }
     ibis = [r["ibi"] for r in rs if r["ibi"]["n"]]
     if ibis:
         w = np.array([i["n"] for i in ibis], float)
-        out["ibi"] = {"n": int(w.sum()),
-                      "bias_ms": float(np.sum(w * [i["bias_ms"] for i in ibis]) / w.sum()),
-                      "rmse_ms": float(math.sqrt(np.sum(w * np.square([i["rmse_ms"] for i in ibis])) / w.sum())),
-                      "within_10ms": float(np.sum(w * [i["within_10ms"] for i in ibis]) / w.sum()),
-                      "within_50ms": float(np.sum(w * [i["within_50ms"] for i in ibis]) / w.sum()),
-                      "coverage": float(np.mean([i["coverage"] for i in ibis]))}
+        out["ibi"] = {
+            "n": int(w.sum()),
+            "bias_ms": float(np.sum(w * [i["bias_ms"] for i in ibis]) / w.sum()),
+            "rmse_ms": float(math.sqrt(np.sum(w * np.square([i["rmse_ms"] for i in ibis])) / w.sum())),
+            "within_10ms": float(np.sum(w * [i["within_10ms"] for i in ibis]) / w.sum()),
+            "within_50ms": float(np.sum(w * [i["within_50ms"] for i in ibis]) / w.sum()),
+            "coverage": float(np.mean([i["coverage"] for i in ibis])),
+        }
     return out
 
 
 def format_report(results: list[dict]) -> str:
     """Markdown tables: per recording, then pooled per scenario."""
-    lines = ["| subject | scenario | HR truth (ECG) | HR bias | HR MAE | HR RMSE | within 5/min | 2x/half | spectral-only MAE "
-             "| IBI RMSE ms | IBI within 50 ms | BR diff vs Z0 | BR agree 2/min | quality |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [
+        "| subject | scenario | HR truth (ECG) | HR bias | HR MAE | HR RMSE | within 5/min | 2x/half | spectral-only MAE "
+        "| IBI RMSE ms | IBI within 50 ms | BR diff vs Z0 | BR agree 2/min | quality |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
     for r in results:
         e, p, b, i = r["hr_track_err"], r["hr_plain_err"], r["br_err"], r["ibi"]
-        lines.append(f"| {r['subject']} | {r['scenario']} | {np.nanmean(r['hr_ecg']):.1f} | {e['bias']:+.1f} | "
-                     f"{e['mae']:.1f} | {e['rmse']:.1f} | {100 * e['within']:.0f} % | {100 * e['octave']:.0f} % | "
-                     f"{p['mae']:.1f} | "
-                     f"{i['rmse_ms']:.0f} | {100 * i['within_50ms']:.0f} % | {b['mae']:.1f} | "
-                     f"{100 * b['within']:.0f} % | {r['quality']} |")
+        lines.append(
+            f"| {r['subject']} | {r['scenario']} | {np.nanmean(r['hr_ecg']):.1f} | {e['bias']:+.1f} | "
+            f"{e['mae']:.1f} | {e['rmse']:.1f} | {100 * e['within']:.0f} % | {100 * e['octave']:.0f} % | "
+            f"{p['mae']:.1f} | "
+            f"{i['rmse_ms']:.0f} | {100 * i['within_50ms']:.0f} % | {b['mae']:.1f} | "
+            f"{100 * b['within']:.0f} % | {r['quality']} |"
+        )
     lines += [
         "",
         "| pooled | windows | HR bias | HR MAE | HR RMSE | within 5/min | 2x/half | spectral-only MAE | spectral-only within 5 "

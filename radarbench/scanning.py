@@ -121,6 +121,7 @@ def wrap_deg(a):
 # beam pattern
 # ===========================================================================
 
+
 @dataclass(frozen=True)
 class BeamPattern:
     """Antenna pattern versus angle off the beam axis.
@@ -177,8 +178,13 @@ def blake_beam_shape_loss_db() -> float:
     return -10 * math.log10(math.sqrt(math.pi / (8 * math.log(2))) * math.erf(a))
 
 
-def beam_shape_loss_db(pattern: BeamPattern | str = "gaussian", span: float = 1.0, n_hits: int | None = None,
-                       integration: str = "noncoherent", offset: float = 0.0) -> float:
+def beam_shape_loss_db(
+    pattern: BeamPattern | str = "gaussian",
+    span: float = 1.0,
+    n_hits: int | None = None,
+    integration: str = "noncoherent",
+    offset: float = 0.0,
+) -> float:
     """Loss (positive dB) of integrating pulses spread across the beam instead of all at its peak.
 
     ``span`` is the integration span in beamwidths (1 = the pulses within
@@ -219,6 +225,7 @@ def steering_loss_db(scan_angle_deg) -> float:
 # ===========================================================================
 # scan
 # ===========================================================================
+
 
 @dataclass(frozen=True)
 class Dwell:
@@ -271,8 +278,15 @@ class Scan:
 
     # ---- constructors ----------------------------------------------------
     @classmethod
-    def rotating(cls, rpm: float, beamwidth_deg: float, pattern: str = "gaussian", direction: str = "cw",
-                 sector_deg: tuple[float, float] | None = None, start_deg: float | None = None) -> "Scan":
+    def rotating(
+        cls,
+        rpm: float,
+        beamwidth_deg: float,
+        pattern: str = "gaussian",
+        direction: str = "cw",
+        sector_deg: tuple[float, float] | None = None,
+        start_deg: float | None = None,
+    ) -> "Scan":
         """Mechanically rotating antenna.
 
         ``sector_deg=(a, b)`` sweeps back and forth over the sector that runs
@@ -287,12 +301,24 @@ class Scan:
             sector_deg = (a, b)
             if start_deg is None:
                 start_deg = a if direction == "cw" else b
-        return cls(BeamPattern(beamwidth_deg, pattern), "mechanical", float(rpm), direction, sector_deg,
-                   0.0 if start_deg is None else float(start_deg))
+        return cls(
+            BeamPattern(beamwidth_deg, pattern),
+            "mechanical",
+            float(rpm),
+            direction,
+            sector_deg,
+            0.0 if start_deg is None else float(start_deg),
+        )
 
     @classmethod
-    def step(cls, positions_deg: Sequence[float], dwell_s, beamwidth_deg: float, pattern: str = "gaussian",
-             steering_loss: bool = True) -> "Scan":
+    def step(
+        cls,
+        positions_deg: Sequence[float],
+        dwell_s,
+        beamwidth_deg: float,
+        pattern: str = "gaussian",
+        steering_loss: bool = True,
+    ) -> "Scan":
         """Electronically step-scanned array.
 
         ``positions_deg`` are beam directions relative to the array normal,
@@ -303,8 +329,13 @@ class Scan:
         """
         pos = tuple(float(p) for p in positions_deg)
         d = np.broadcast_to(np.asarray(dwell_s, dtype=float), (len(pos),))
-        return cls(BeamPattern(beamwidth_deg, pattern), "electronic", positions_deg=pos,
-                   dwells_s=tuple(float(x) for x in d), steering_loss=steering_loss)
+        return cls(
+            BeamPattern(beamwidth_deg, pattern),
+            "electronic",
+            positions_deg=pos,
+            dwells_s=tuple(float(x) for x in d),
+            steering_loss=steering_loss,
+        )
 
     # ---- geometry --------------------------------------------------------
     @property
@@ -412,8 +443,14 @@ class Scan:
         return g
 
     # ---- dwell schedule --------------------------------------------------
-    def dwells(self, wf, n_scans: int | None = None, duration: float | None = None, t_start: float = 0.0,
-               frame_period: float | None = None) -> Iterator[Dwell]:
+    def dwells(
+        self,
+        wf,
+        n_scans: int | None = None,
+        duration: float | None = None,
+        t_start: float = 0.0,
+        frame_period: float | None = None,
+    ) -> Iterator[Dwell]:
         """CPIs in time order, each tagged with its pointing angle and time.
 
         Mechanical: back-to-back CPIs of ``frame_period`` (default the waveform's
@@ -472,6 +509,7 @@ class Scan:
         name (as in PipelineSettings) or an array of weights.
         """
         from .processing import get_window
+
         g = self.pulse_gains(wf, t0, azimuth_deg)[0]
         n = g.shape[0]
         w = get_window(window, n)
@@ -492,7 +530,9 @@ class Scan:
             if abs(float(self.offset(self._starts[b] + 1e-12, az))) > self.beamwidth_deg:
                 return np.zeros(0)
             mid = self._starts[b] + self.dwells_s[b] / 2
-            j = np.arange(math.floor((t_start - mid) / self.scan_period), math.ceil((t_end - mid) / self.scan_period) + 1)
+            j = np.arange(
+                math.floor((t_start - mid) / self.scan_period), math.ceil((t_end - mid) / self.scan_period) + 1
+            )
             t = mid + j * self.scan_period
             return t[(t >= t_start) & (t <= t_end)]
         w = self.rotation_rate_dps
@@ -542,6 +582,7 @@ class Scan:
 # ===========================================================================
 # simulator integration (through the effects hook)
 # ===========================================================================
+
 
 def _target_state(tgt, t: float):
     """(range, radial velocity, radial acceleration, azimuth, elevation) at time t."""
@@ -598,8 +639,15 @@ class ScannedTargets:
             return None
         arrive = az if self.scan.mode == "electronic" else np.asarray(self.scan.offset(tm, az))
         pick = lambda v: np.asarray(v)[keep]  # noqa: E731
-        return Scatterers(pick(rng_), pick(vel), pick(arrive), pick(el), pick(amp),
-                          pulse_gain=gains[keep].astype(complex), acceleration=pick(acc))
+        return Scatterers(
+            pick(rng_),
+            pick(vel),
+            pick(arrive),
+            pick(el),
+            pick(amp),
+            pulse_gain=gains[keep].astype(complex),
+            acceleration=pick(acc),
+        )
 
 
 @dataclass
@@ -628,8 +676,9 @@ class ScannedEffect:
         pg = g if sc.pulse_gain is None else sc.pulse_gain * g
         tm = t0 + wf.dwell_time / 2
         arrive = sc.azimuth_deg if self.scan.mode == "electronic" else np.asarray(self.scan.offset(tm, sc.azimuth_deg))
-        return Scatterers(sc.range, sc.velocity, arrive, sc.elevation_deg, sc.amplitude, pg,
-                          sc.acceleration, sc.narrowband)
+        return Scatterers(
+            sc.range, sc.velocity, arrive, sc.elevation_deg, sc.amplitude, pg, sc.acceleration, sc.narrowband
+        )
 
     def echo(self, wf, t0, targets, hardware, rng):
         g = getattr(self.inner, "echo", None)
@@ -652,9 +701,19 @@ def scan_effects(scan: Scan, targets: Sequence, effects: Sequence = ()) -> list:
     return [ScannedTargets(scan, list(targets))] + [ScannedEffect(scan, e, list(targets)) for e in effects]
 
 
-def simulate_scan(wf, scan: Scan, targets: Sequence, hardware=None, n_scans: int | None = None,
-                  duration: float | None = None, rng=None, effects: Sequence = (), noise: bool = True,
-                  t_start: float = 0.0, frame_period: float | None = None) -> Iterator[ScanFrame]:
+def simulate_scan(
+    wf,
+    scan: Scan,
+    targets: Sequence,
+    hardware=None,
+    n_scans: int | None = None,
+    duration: float | None = None,
+    rng=None,
+    effects: Sequence = (),
+    noise: bool = True,
+    t_start: float = 0.0,
+    frame_period: float | None = None,
+) -> Iterator[ScanFrame]:
     """Simulate a scanning radar CPI by CPI.
 
     Yields :class:`ScanFrame` objects in time order; ``truth`` holds each
@@ -671,6 +730,7 @@ def simulate_scan(wf, scan: Scan, targets: Sequence, hardware=None, n_scans: int
 # ===========================================================================
 # plot extraction (detections of one beam passage -> one plot)
 # ===========================================================================
+
 
 @dataclass
 class Plot:
@@ -718,8 +778,14 @@ class PlotExtractor:
     the CPIs' times), and range is moved to that time with the measured velocity.
     """
 
-    def __init__(self, range_gate: float = 30.0, velocity_gate: float = 2.0, max_gap: int = 1, min_hits: int = 2,
-                 azimuth_method: str = "gaussian"):
+    def __init__(
+        self,
+        range_gate: float = 30.0,
+        velocity_gate: float = 2.0,
+        max_gap: int = 1,
+        min_hits: int = 2,
+        azimuth_method: str = "gaussian",
+    ):
         if azimuth_method not in ("centroid", "gaussian"):
             raise ValueError("azimuth_method must be 'centroid' or 'gaussian'")
         self.range_gate, self.velocity_gate = range_gate, velocity_gate
@@ -791,9 +857,20 @@ class PlotExtractor:
         r_t = np.array([x.range for x in dets]) + v * (t_plot - t)  # move each range to t_plot
         r = float(np.sum(wr * r_t) / np.sum(wr))
         best = dets[int(np.argmax(pw))]
-        det = Detection(r, v, float(wrap_deg(az)), best.snr_db, best.power, best.range_bin, best.doppler_bin,
-                        best.elevation_deg, best.cfar_snr_db, float(1 / math.sqrt(np.sum(wv))),
-                        float(1 / math.sqrt(np.sum(wr))), None)
+        det = Detection(
+            r,
+            v,
+            float(wrap_deg(az)),
+            best.snr_db,
+            best.power,
+            best.range_bin,
+            best.doppler_bin,
+            best.elevation_deg,
+            best.cfar_snr_db,
+            float(1 / math.sqrt(np.sum(wv))),
+            float(1 / math.sqrt(np.sum(wr))),
+            None,
+        )
         return Plot(det, t_plot, len(dets), wrap_deg(p), pw, t, int(dw[int(np.argmax(pw))].scan_index))
 
 
@@ -805,6 +882,7 @@ def _half_spacing(t: np.ndarray) -> float:
 # ===========================================================================
 # tracker revisit timing
 # ===========================================================================
+
 
 class ScanTracker:
     """Feed a :class:`~radarbench.tracking.Tracker` from a scanning radar, one scan at a time.
@@ -858,8 +936,10 @@ class ScanTracker:
         plots = sorted(plots, key=lambda p: p.t)
         groups: list[list[Plot]] = []
         for p in plots:
-            if groups and abs(float(wrap_deg(p.detection.angle_deg - groups[-1][-1].detection.angle_deg))) \
-                    <= self.window_deg:
+            if (
+                groups
+                and abs(float(wrap_deg(p.detection.angle_deg - groups[-1][-1].detection.angle_deg))) <= self.window_deg
+            ):
                 groups[-1].append(p)
             else:
                 groups.append([p])
@@ -868,8 +948,13 @@ class ScanTracker:
         for g in groups:
             t = float(np.mean([p.t for p in g]))
             azs = [p.detection.angle_deg for p in g]
-            subset = [tr for tr in tk.tracks if tr.id not in touched and tr.kind == "xy"
-                      and min(abs(float(wrap_deg(self._az_at(tr, t) - a))) for a in azs) <= self.window_deg]
+            subset = [
+                tr
+                for tr in tk.tracks
+                if tr.id not in touched
+                and tr.kind == "xy"
+                and min(abs(float(wrap_deg(self._az_at(tr, t) - a))) for a in azs) <= self.window_deg
+            ]
             before = {tr.id for tr in tk.tracks}
             self._run(subset, [p.detection for p in g], t)
             touched |= {tr.id for tr in subset} | ({tr.id for tr in tk.tracks} - before)
@@ -892,6 +977,7 @@ class ScanTracker:
 # PPI (plan-position indicator) image
 # ===========================================================================
 
+
 def polar_to_xy(range_m, azimuth_deg):
     """(x, y) of a point at a range and azimuth (x = R sin az to the east/right, y = R cos az north/ahead)."""
     a = np.radians(np.asarray(azimuth_deg, dtype=float))
@@ -899,8 +985,15 @@ def polar_to_xy(range_m, azimuth_deg):
     return r * np.sin(a), r * np.cos(a)
 
 
-def ppi_image(polar: np.ndarray, azimuth_deg, range_axis, n_pixels: int = 512, max_range: float | None = None,
-              max_gap_deg: float | None = None, fill: float = np.nan):
+def ppi_image(
+    polar: np.ndarray,
+    azimuth_deg,
+    range_axis,
+    n_pixels: int = 512,
+    max_range: float | None = None,
+    max_gap_deg: float | None = None,
+    fill: float = np.nan,
+):
     """Resample range-azimuth data onto an x-y grid for plotting (a PPI display).
 
     ``polar`` is ``(n_az, n_range)`` (one row per beam position / CPI, e.g. the

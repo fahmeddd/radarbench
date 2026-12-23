@@ -110,9 +110,7 @@ def _resolve_columns(columns: dict[str, str | None] | None) -> dict[str, str | N
         for key, col_name in columns.items():
             canonical = _COLUMN_ALIASES.get(key, key)
             if canonical not in resolved:
-                raise ValueError(
-                    f"unknown column key {key!r}; expected one of {list(DEFAULT_COLUMNS)}"
-                )
+                raise ValueError(f"unknown column key {key!r}; expected one of {list(DEFAULT_COLUMNS)}")
             resolved[canonical] = col_name
     return resolved
 
@@ -284,21 +282,23 @@ class CSVDetections(Adapter):
                 snr = _parse_float(row, active["snr_db"], float("nan"))
                 power = 10.0 ** (snr / 10.0) if math.isfinite(snr) else float("nan")
 
-                grouped[key].append((
-                    t_opt,
-                    Detection(
-                        range=rng,
-                        velocity=vel,
-                        angle_deg=az,
-                        snr_db=snr,
-                        power=power,
-                        range_bin=-1,
-                        doppler_bin=-1,
-                        elevation_deg=el,
-                        range_std=r_std * range_scale if math.isfinite(r_std) else None,
-                        velocity_std=v_std * abs(speed_scale) if math.isfinite(v_std) else None,
-                    ),
-                ))
+                grouped[key].append(
+                    (
+                        t_opt,
+                        Detection(
+                            range=rng,
+                            velocity=vel,
+                            angle_deg=az,
+                            snr_db=snr,
+                            power=power,
+                            range_bin=-1,
+                            doppler_bin=-1,
+                            elevation_deg=el,
+                            range_std=r_std * range_scale if math.isfinite(r_std) else None,
+                            velocity_std=v_std * abs(speed_scale) if math.isfinite(v_std) else None,
+                        ),
+                    )
+                )
 
         convention = (
             f"CSV detections ({range_unit}, {speed_unit}); "
@@ -311,7 +311,7 @@ class CSVDetections(Adapter):
             frame_num = key[1] if key[0] == "f" else idx
             t_candidates = [tv for tv, _ in items if tv is not None]
             if t_candidates:
-                t = sorted(t_candidates)[len(t_candidates) // 2]   # median: rows of one frame may differ slightly
+                t = sorted(t_candidates)[len(t_candidates) // 2]  # median: rows of one frame may differ slightly
             elif frame_period is not None:
                 t = idx * float(frame_period)
             else:
@@ -406,10 +406,7 @@ def write_detections_csv(
     no row and is not returned when the file is read back. Its frame number is
     still skipped, so the gap is visible in ``frame_number``.
     """
-    normalized = [
-        _normalize_frame_item(idx, item, frame_period)
-        for idx, item in enumerate(frames)
-    ]
+    normalized = [_normalize_frame_item(idx, item, frame_period) for idx, item in enumerate(frames)]
 
     all_dets = [det for _, _, dets in normalized for det in dets]
     include_range_std = any(det.range_std is not None for det in all_dets)

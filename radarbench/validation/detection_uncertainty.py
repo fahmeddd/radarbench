@@ -16,6 +16,7 @@ Only the error bars depend on ``PipelineSettings.uncertainty_model``; the detect
 :func:`calibration` widens them with any floors, exactly as the pipeline does
 (:func:`radarbench.pipeline.with_floor`).
 """
+
 from __future__ import annotations
 
 import math
@@ -27,8 +28,11 @@ from . import filters_real as fr
 from . import raw_adc_awr1843 as gao
 from .angle_real import cluster_ci
 
-QUANTITIES = {"range": ("e_range", "s_range"), "velocity": ("e_velocity", "s_velocity"),
-              "angle": ("e_angle", "s_angle")}
+QUANTITIES = {
+    "range": ("e_range", "s_range"),
+    "velocity": ("e_velocity", "s_velocity"),
+    "angle": ("e_angle", "s_angle"),
+}
 BAR_RMS = (0.7, 1.5)
 BAR_WITHIN_2 = (0.90, 0.99)
 
@@ -40,8 +44,9 @@ def pipeline_detections(seq: str, settings=None) -> dict:
     segs = fr.segments(gao.read_labels(path))
     off = gao.CONVENTIONS["frame_offset"]
     need = {k + off for s in segs for k in s["frames"]}
-    files = [f for f in sorted(Path(path, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))
-             if int(f.stem) in need]
+    files = [
+        f for f in sorted(Path(path, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem)) if int(f.stem) in need
+    ]
     return dict(gao._pipeline_detections(files, settings))
 
 
@@ -50,6 +55,7 @@ def samples(seq_names, settings=None) -> list[dict]:
     m/s or NaN when the object is not moving radially, azimuth deg) and the detection's error bars.
     ``settings`` defaults to ``PipelineSettings(uncertainty_model="crb")`` (the per-peak values)."""
     import radarbench as rb
+
     settings = rb.PipelineSettings(uncertainty_model="crb") if settings is None else settings
     vmax = 0.95 * gao.waveform().max_velocity
     out = []
@@ -69,17 +75,30 @@ def samples(seq_names, settings=None) -> list[dict]:
                     continue
                 _x, _y, r, az, rr, _vx, _vy = seg["truth"][k]
                 moving = bool(np.isfinite(rr) and 0.5 < abs(rr) < vmax)
-                out.append({"seq": seq, "obj": f"{seq}/{seg['uid']}", "cls": cls.get(seg["uid"], "?"), "frame": k,
-                            "e_range": d.range - r, "e_velocity": (d.velocity - rr) if moving else float("nan"),
-                            "e_angle": d.angle_deg - az, "s_range": d.range_std, "s_velocity": d.velocity_std,
-                            "s_angle": d.angle_std_deg, "t_range": r, "t_velocity": rr if moving else float("nan"),
-                            "t_angle": az})
+                out.append(
+                    {
+                        "seq": seq,
+                        "obj": f"{seq}/{seg['uid']}",
+                        "cls": cls.get(seg["uid"], "?"),
+                        "frame": k,
+                        "e_range": d.range - r,
+                        "e_velocity": (d.velocity - rr) if moving else float("nan"),
+                        "e_angle": d.angle_deg - az,
+                        "s_range": d.range_std,
+                        "s_velocity": d.velocity_std,
+                        "s_angle": d.angle_std_deg,
+                        "t_range": r,
+                        "t_velocity": rr if moving else float("nan"),
+                        "t_angle": az,
+                    }
+                )
     return out
 
 
 def _arrays(smp, quantity, floor):
     e_key, s_key = QUANTITIES[quantity]
     from radarbench.pipeline import with_floor
+
     e = np.array([s[e_key] for s in smp], float)
     sd = np.array([np.nan if s[s_key] is None else with_floor(s[s_key], floor) for s in smp], float)
     obj = np.array([s["obj"] for s in smp])
@@ -134,6 +153,7 @@ def chance(smp, floors: dict | None = None) -> dict:
     recording away (same detection, same error bar). How far from 1 a meaningless pairing lands."""
     floors = floors or {}
     from radarbench.pipeline import with_floor
+
     by_seq: dict = {}
     for s in smp:
         by_seq.setdefault(s["seq"], []).append(s)
@@ -168,13 +188,14 @@ def tuned_floors(smp) -> dict:
     """The floor per quantity that makes the RMS of z exactly 1 on ``smp`` (bar section 2: on the tuning
     recordings only), and that value rounded up to two significant figures."""
     from scipy.optimize import brentq
+
     out = {}
     for q in QUANTITIES:
         e, sd, _ = _arrays(smp, q, 0.0)
         if _rms(e / sd) <= 1.0:  # already honest (or pessimistic) without a floor
             out[q] = {"exact": 0.0, "rounded_up": 0.0}
             continue
-        f = brentq(lambda f, e=e, sd=sd: _rms(e / np.sqrt(sd ** 2 + f ** 2)) - 1.0, 0.0, 1e3)
+        f = brentq(lambda f, e=e, sd=sd: _rms(e / np.sqrt(sd**2 + f**2)) - 1.0, 0.0, 1e3)
         p = 10 ** (math.floor(math.log10(f)) - 1)
         out[q] = {"exact": float(f), "rounded_up": float(round(math.ceil(f / p - 1e-9) * p, 12))}
     return out

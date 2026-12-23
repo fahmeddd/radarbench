@@ -183,8 +183,15 @@ def _first_doc_line(func) -> str:
     return doc.splitlines()[0].strip() if doc else ""
 
 
-def register(kind: str, name: str, func: Callable | None = None, *, description: str = "",
-             replace: bool = False, notch_bins: Callable | None = None):
+def register(
+    kind: str,
+    name: str,
+    func: Callable | None = None,
+    *,
+    description: str = "",
+    replace: bool = False,
+    notch_bins: Callable | None = None,
+):
     """Register ``func`` as stage ``name`` of ``kind``. Works as a decorator too.
 
     ``replace`` lets you overwrite a name registered elsewhere (including a
@@ -207,7 +214,8 @@ def register(kind: str, name: str, func: Callable | None = None, *, description:
         if old is not None and old.source != source and not replace:
             raise ValueError(
                 f"a {kind} stage called {name!r} already exists (from {old.source}). "
-                f"Pick another name, or pass replace=True to overwrite it.")
+                f"Pick another name, or pass replace=True to overwrite it."
+            )
         if notch_bins is not None:
             f.notch_bins = notch_bins
         _REGISTRY[kind][name] = _Entry(f, description or _first_doc_line(f), source)
@@ -235,7 +243,8 @@ def get(kind: str, name: str) -> Callable:
         names = ", ".join(repr(n) for n in _REGISTRY[kind]) or "(none)"
         raise UnknownStageError(
             f"no {kind} stage called {name!r}. Registered {kind} stages: {names}. "
-            f"If it lives in a plugin file, load it first with radarbench.registry.load_plugin(path).") from None
+            f"If it lives in a plugin file, load it first with radarbench.registry.load_plugin(path)."
+        ) from None
 
 
 def available(kind: str) -> list[tuple[str, str]]:
@@ -370,9 +379,12 @@ def _notch_bins_mean(wf, settings, n_doppler):
     return clutter_notch_bins(settings.doppler_window, wf.n_pulses, n_doppler)
 
 
-@_builtin("clutter", "notch",
-          "Subtract the window-weighted mean pulse: removes exactly-stationary echoes (zero-velocity notch)",
-          notch_bins=_notch_bins_mean)
+@_builtin(
+    "clutter",
+    "notch",
+    "Subtract the window-weighted mean pulse: removes exactly-stationary echoes (zero-velocity notch)",
+    notch_bins=_notch_bins_mean,
+)
 def clutter_notch(cube, ctx):
     """A perfectly still object returns the same echo every pulse; subtracting the
     (Doppler-window-weighted) average pulse deletes it and nothing that moves."""
@@ -396,8 +408,12 @@ def _mti_notch(order):
     return notch
 
 
-@_builtin("clutter", "mti1", "Two-pulse MTI canceller x[m]-x[m-1]: also removes slowly swaying clutter",
-          notch_bins=_mti_notch(1))
+@_builtin(
+    "clutter",
+    "mti1",
+    "Two-pulse MTI canceller x[m]-x[m-1]: also removes slowly swaying clutter",
+    notch_bins=_mti_notch(1),
+)
 def clutter_mti1(cube, ctx):
     """First-order moving-target-indication canceller (one pulse shorter)."""
     from .processing import mti_filter
@@ -405,8 +421,12 @@ def clutter_mti1(cube, ctx):
     return mti_filter(cube, order=1, axis=-2)
 
 
-@_builtin("clutter", "mti2", "Three-pulse MTI canceller (1,-2,1): wider, deeper notch around zero velocity",
-          notch_bins=_mti_notch(2))
+@_builtin(
+    "clutter",
+    "mti2",
+    "Three-pulse MTI canceller (1,-2,1): wider, deeper notch around zero velocity",
+    notch_bins=_mti_notch(2),
+)
 def clutter_mti2(cube, ctx):
     """Second-order MTI canceller (two pulses shorter); attenuates slow targets more."""
     from .processing import mti_filter
@@ -463,10 +483,21 @@ def cfar_ca(power, ctx):
     """2-D CA-CFAR with exact threshold for the requested Pfa."""
     from .cfar import ca_cfar_2d
 
-    return _with_fallback(lambda ex: ca_cfar_2d(power, ctx.guard, ctx.train, ctx.settings.pfa,
-                                                n_integrated=ctx.n_integrated, exclude=ex,
-                                                cell_efficiency=ctx.train_efficiency,
-                                                equalise=_equalise(power, ctx), looks=ctx.looks), power, ctx)
+    return _with_fallback(
+        lambda ex: ca_cfar_2d(
+            power,
+            ctx.guard,
+            ctx.train,
+            ctx.settings.pfa,
+            n_integrated=ctx.n_integrated,
+            exclude=ex,
+            cell_efficiency=ctx.train_efficiency,
+            equalise=_equalise(power, ctx),
+            looks=ctx.looks,
+        ),
+        power,
+        ctx,
+    )
 
 
 @_builtin("cfar", "os", "Ordered-statistic CFAR: noise = k-th smallest training cell (robust to nearby targets)")
@@ -476,11 +507,28 @@ def cfar_os(power, ctx):
 
     def run(ex):
         if power.shape[1] == 1 and ctx.guard[1] == 0 and ctx.train[1] == 0:
-            return _os_doppler_only(power, ctx.guard[0], ctx.train[0], ctx.settings.pfa,
-                                    ctx.settings.os_k_frac, ctx.n_integrated, ex, ctx.train_efficiency)
-        return os_cfar_2d(power, ctx.guard, ctx.train, ctx.settings.pfa, ctx.settings.os_k_frac,
-                          n_integrated=ctx.n_integrated, exclude=ex, cell_efficiency=ctx.train_efficiency,
-                          equalise=_equalise(power, ctx), looks=ctx.looks)
+            return _os_doppler_only(
+                power,
+                ctx.guard[0],
+                ctx.train[0],
+                ctx.settings.pfa,
+                ctx.settings.os_k_frac,
+                ctx.n_integrated,
+                ex,
+                ctx.train_efficiency,
+            )
+        return os_cfar_2d(
+            power,
+            ctx.guard,
+            ctx.train,
+            ctx.settings.pfa,
+            ctx.settings.os_k_frac,
+            n_integrated=ctx.n_integrated,
+            exclude=ex,
+            cell_efficiency=ctx.train_efficiency,
+            equalise=_equalise(power, ctx),
+            looks=ctx.looks,
+        )
 
     return _with_fallback(run, power, ctx)
 
@@ -501,7 +549,7 @@ def _os_doppler_only(power, gd, td, pfa, k_frac, n_integrated, exclude, cell_eff
         x = np.where(np.asarray(exclude, bool)[:, 0], np.inf, x)  # excluded cells sort to the end
     o = gd + td
     win = sliding_window_view(np.pad(x, o, mode="wrap"), 2 * o + 1)  # (n, 2o+1)
-    cells = np.sort(np.concatenate([win[:, :td], win[:, td + 2 * gd + 1:]], axis=1), axis=1)
+    cells = np.sort(np.concatenate([win[:, :td], win[:, td + 2 * gd + 1 :]], axis=1), axis=1)
     n_v = np.isfinite(cells).sum(axis=1)
     k_v = np.clip(np.rint(k_frac * n_v).astype(int), 1, np.maximum(n_v, 1))
     noise = np.take_along_axis(cells, (k_v - 1)[:, None], axis=1)[:, 0]
@@ -520,10 +568,21 @@ def cfar_log(power, ctx):
     """2-D log-CFAR calibrated for the requested Pfa."""
     from .cfar import log_cfar_2d
 
-    return _with_fallback(lambda ex: log_cfar_2d(power, ctx.guard, ctx.train, ctx.settings.pfa,
-                                                 n_integrated=ctx.n_integrated, exclude=ex,
-                                                 cell_efficiency=ctx.train_efficiency,
-                                                 equalise=_equalise(power, ctx), looks=ctx.looks), power, ctx)
+    return _with_fallback(
+        lambda ex: log_cfar_2d(
+            power,
+            ctx.guard,
+            ctx.train,
+            ctx.settings.pfa,
+            n_integrated=ctx.n_integrated,
+            exclude=ex,
+            cell_efficiency=ctx.train_efficiency,
+            equalise=_equalise(power, ctx),
+            looks=ctx.looks,
+        ),
+        power,
+        ctx,
+    )
 
 
 # ---- angle ---------------------------------------------------------------------
@@ -575,15 +634,17 @@ def angle_music(x, ctx):
     snaps = _snapshots(ctx)
     snaps = np.asarray(x)[None, :] if snaps is None else snaps
     cov = covariance(snaps)
-    lin_h = np.ptp(wf.positions[:, 1]) == 0 and np.allclose(np.diff(np.sort(wf.positions[:, 0])),
-                                                          wf.element_spacing)
+    lin_h = np.ptp(wf.positions[:, 1]) == 0 and np.allclose(np.diff(np.sort(wf.positions[:, 0])), wf.element_spacing)
     if lin_h:
         cov = forward_backward(cov)  # valid for a uniform linear array
     cov = cov + 1e-3 * np.trace(cov).real / len(cov) * np.eye(len(cov))
     lim = wf.unambiguous_angle_deg
     if not wf.has_elevation:
-        grid = np.asarray(ctx.settings.angle_grid_deg) if ctx.settings.angle_grid_deg is not None \
+        grid = (
+            np.asarray(ctx.settings.angle_grid_deg)
+            if ctx.settings.angle_grid_deg is not None
             else np.arange(-lim, lim + 1e-9, 0.5)
+        )
         # Coarse grid finds the right peak; golden-section search on the MUSIC
         # spectrum itself then refines it off-grid. A parabola through grid
         # samples is the wrong shape for MUSIC's very narrow peaks and leaves a
@@ -641,8 +702,13 @@ def point_spread_envelope(wf, settings, range_window):
     from .processing import doppler_process, noncoherent_power
     from .simulate import Target, simulate_frame
 
-    key = (repr(wf), str(range_window), str(settings.doppler_window), settings.range_fft_size,
-           settings.doppler_fft_size)
+    key = (
+        repr(wf),
+        str(range_window),
+        str(settings.doppler_window),
+        settings.range_fft_size,
+        settings.doppler_fft_size,
+    )
     if key in _PSF_CACHE:
         return _PSF_CACHE[key]
     ra = wf.range_axis(settings.range_fft_size)
@@ -658,13 +724,19 @@ def point_spread_envelope(wf, settings, range_window):
     env_r = np.zeros(len(ra))
     for frac in (0.0, 0.25, 0.5):
         d_idx = n_d // 2 + n_d // 8
-        tgt = Target(range=float(ra[r_idx] + frac * dr) if measures else 100.0,
-                     velocity=float(va[d_idx] + frac * dv), snr_db=60.0)
+        tgt = Target(
+            range=float(ra[r_idx] + frac * dr) if measures else 100.0,
+            velocity=float(va[d_idx] + frac * dv),
+            snr_db=60.0,
+        )
         raw = simulate_frame(wf, [tgt], noise=False)
         if hasattr(wf, "to_virtual"):
             raw = wf.to_virtual(raw)
-        rd = doppler_process(wf.range_compress(raw, range_window, settings.range_fft_size),
-                             settings.doppler_window, settings.doppler_fft_size or wf.n_pulses)
+        rd = doppler_process(
+            wf.range_compress(raw, range_window, settings.range_fft_size),
+            settings.doppler_window,
+            settings.doppler_fft_size or wf.n_pulses,
+        )
         p = noncoherent_power(rd)
         d0, r0 = np.unravel_index(int(np.argmax(p)), p.shape)
         peak = p[d0, r0]
@@ -683,8 +755,9 @@ def point_spread_envelope(wf, settings, range_window):
     return env_d, env_r
 
 
-@_builtin("detections", "sidelobes",
-          "Drop detections that a stronger target's measured range/Doppler sidelobes can explain")
+@_builtin(
+    "detections", "sidelobes", "Drop detections that a stronger target's measured range/Doppler sidelobes can explain"
+)
 def detections_sidelobes(dets, ctx):
     """Sidelobe blanking: remove detections explainable as a stronger target's sidelobes.
 

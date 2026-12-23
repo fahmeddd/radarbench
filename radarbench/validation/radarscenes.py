@@ -55,8 +55,20 @@ import numpy as np
 from ._metrics import binary_scores, confusion_matrix, error_stats, per_class_scores
 
 #: Label ids of the dataset (Readme): 0 car ... 11 static environment.
-LABEL_NAMES = ("car", "large_vehicle", "truck", "bus", "train", "bicycle", "motorized_two_wheeler",
-               "pedestrian", "pedestrian_group", "animal", "other_dynamic", "static")
+LABEL_NAMES = (
+    "car",
+    "large_vehicle",
+    "truck",
+    "bus",
+    "train",
+    "bicycle",
+    "motorized_two_wheeler",
+    "pedestrian",
+    "pedestrian_group",
+    "animal",
+    "other_dynamic",
+    "static",
+)
 STATIC_LABEL = 11
 
 #: The five main classes (the mapping the dataset paper uses): label id -> class index.
@@ -64,18 +76,18 @@ MAIN_CLASSES = ("car", "large vehicle", "two-wheeler", "pedestrian", "pedestrian
 MAIN_MAP = {0: 0, 1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2, 7: 3, 8: 4}
 
 FEATURE_NAMES = (
-    "log_n_points",        # log10 of the number of points
-    "mean_range",          # m (point count and extent depend on it)
-    "ground_speed_mean",   # mean |ego-compensated radial velocity|, m/s
-    "ground_speed_max",    # max |...|, m/s
-    "velocity_spread",     # max - min of the compensated radial velocities, m/s (limbs, wheels)
-    "velocity_std",        # their standard deviation, m/s
-    "rcs_mean",            # dBsm
-    "rcs_max",             # dBsm
-    "rcs_std",             # dB
-    "extent_major",        # m, 2 x rms spread along the main axis of the points
-    "extent_minor",        # m, across it
-    "max_distance",        # m, largest distance between two points
+    "log_n_points",  # log10 of the number of points
+    "mean_range",  # m (point count and extent depend on it)
+    "ground_speed_mean",  # mean |ego-compensated radial velocity|, m/s
+    "ground_speed_max",  # max |...|, m/s
+    "velocity_spread",  # max - min of the compensated radial velocities, m/s (limbs, wheels)
+    "velocity_std",  # their standard deviation, m/s
+    "rcs_mean",  # dBsm
+    "rcs_max",  # dBsm
+    "rcs_std",  # dB
+    "extent_major",  # m, 2 x rms spread along the main axis of the points
+    "extent_minor",  # m, across it
+    "max_distance",  # m, largest distance between two points
 )
 
 
@@ -89,8 +101,21 @@ def load_sensors(data_dir) -> dict:
     return {int(v["id"]): {"x": float(v["x"]), "y": float(v["y"]), "yaw": float(v["yaw"])} for v in d.values()}
 
 
-_RADAR_COLS = ("timestamp", "sensor_id", "range_sc", "azimuth_sc", "rcs", "vr", "vr_compensated",
-               "x_cc", "y_cc", "x_seq", "y_seq", "track_id", "label_id")
+_RADAR_COLS = (
+    "timestamp",
+    "sensor_id",
+    "range_sc",
+    "azimuth_sc",
+    "rcs",
+    "vr",
+    "vr_compensated",
+    "x_cc",
+    "y_cc",
+    "x_seq",
+    "y_seq",
+    "track_id",
+    "label_id",
+)
 
 
 def load_sequence(seq_dir) -> dict:
@@ -119,11 +144,13 @@ def load_sequence(seq_dir) -> dict:
     with open(seq_dir / "scenes.json") as f:
         sj = json.load(f)
     items = sorted(sj["scenes"].items(), key=lambda kv: int(kv[0]))
-    scenes = {"timestamp": np.array([int(k) for k, _ in items], np.int64),
-              "sensor_id": np.array([v["sensor_id"] for _, v in items], int),
-              "odometry_index": np.array([v["odometry_index"] for _, v in items], int),
-              "start": np.array([v["radar_indices"][0] for _, v in items], int),
-              "end": np.array([v["radar_indices"][1] for _, v in items], int)}
+    scenes = {
+        "timestamp": np.array([int(k) for k, _ in items], np.int64),
+        "sensor_id": np.array([v["sensor_id"] for _, v in items], int),
+        "odometry_index": np.array([v["odometry_index"] for _, v in items], int),
+        "start": np.array([v["radar_indices"][0] for _, v in items], int),
+        "end": np.array([v["radar_indices"][1] for _, v in items], int),
+    }
     return {"name": seq_dir.name, "radar": radar, "odometry": odometry, "scenes": scenes}
 
 
@@ -156,9 +183,19 @@ def scene_detections(seq: dict, k: int) -> dict:
 # ----------------------------------------------------------------------------- task A: ego velocity
 
 
-def ego_velocity_validation(seq: dict, sensors: dict, *, velocity_std: float = 0.1, angle_std_deg: float = 1.0,
-                            moving_threshold: float = 0.5, min_detections: int = 4, max_scenes: int | None = None,
-                            stride: int = 1, odometry_lag_s: float = 0.0, rng=0) -> dict:
+def ego_velocity_validation(
+    seq: dict,
+    sensors: dict,
+    *,
+    velocity_std: float = 0.1,
+    angle_std_deg: float = 1.0,
+    moving_threshold: float = 0.5,
+    min_detections: int = 4,
+    max_scenes: int | None = None,
+    stride: int = 1,
+    odometry_lag_s: float = 0.0,
+    rng=0,
+) -> dict:
     """Run RadarBench's ego-velocity estimator on every scan of a sequence and score it.
 
     For each scan: estimate ``v_ego`` (2-D, RANSAC), compare with the odometry
@@ -232,7 +269,8 @@ def ego_velocity_validation(seq: dict, sensors: dict, *, velocity_std: float = 0
     moving_car = ok & (speed_true > 1.0)
     z = vec_err[ok] / sigma[ok]
     out = {
-        "sequence": seq["name"], "n_scenes": n,
+        "sequence": seq["name"],
+        "n_scenes": n,
         "quality_counts": {q: int((quality == q).sum()) for q in sorted(set(quality.tolist()))},
         "speed_error_ok": error_stats(speed_err[ok]),
         "speed_error_ok_moving": error_stats(speed_err[moving_car]),
@@ -247,8 +285,16 @@ def ego_velocity_validation(seq: dict, sensors: dict, *, velocity_std: float = 0
         "stationary_vs_labels": binary_scores(sl, sp),
         "stationary_vs_dataset_compensation": binary_scores(scmp, sp),
         "dataset_compensation_vs_labels": binary_scores(sl, scmp),
-        "per_scene": {"index": idx, "sensor_id": sc["sensor_id"][idx], "v_est": v_est, "v_true": v_true,
-                      "v_implied": v_implied, "sigma": sigma, "quality": quality, "n_detections": n_det},
+        "per_scene": {
+            "index": idx,
+            "sensor_id": sc["sensor_id"][idx],
+            "v_est": v_est,
+            "v_true": v_true,
+            "v_implied": v_implied,
+            "sigma": sigma,
+            "quality": quality,
+            "n_detections": n_det,
+        },
     }
     return out
 
@@ -263,13 +309,30 @@ def _cluster_features(rng_m, vc, rcs, x, y) -> np.ndarray:
         c = np.cov(pts.T)
         lam = np.clip(np.linalg.eigvalsh(c), 0, None)
         major, minor = 2 * math.sqrt(lam[1]), 2 * math.sqrt(lam[0])
-        d = np.sqrt(((pts[:, None, :] - pts[None, :, :]) ** 2).sum(-1)).max() if n <= 400 else (
-            np.ptp(pts, axis=0).max())
+        d = (
+            np.sqrt(((pts[:, None, :] - pts[None, :, :]) ** 2).sum(-1)).max()
+            if n <= 400
+            else (np.ptp(pts, axis=0).max())
+        )
     else:
         major = minor = d = 0.0
     av = np.abs(vc)
-    return np.array([math.log10(n), float(rng_m.mean()), float(av.mean()), float(av.max()), float(np.ptp(vc)),
-                     float(vc.std()), float(rcs.mean()), float(rcs.max()), float(rcs.std()), major, minor, float(d)])
+    return np.array(
+        [
+            math.log10(n),
+            float(rng_m.mean()),
+            float(av.mean()),
+            float(av.max()),
+            float(np.ptp(vc)),
+            float(vc.std()),
+            float(rcs.mean()),
+            float(rcs.max()),
+            float(rcs.std()),
+            major,
+            minor,
+            float(d),
+        ]
+    )
 
 
 def cluster_dataset(seq: dict, window_s: float = 0.25, min_points: int = 1) -> dict:
@@ -297,15 +360,26 @@ def cluster_dataset(seq: dict, window_s: float = 0.25, min_points: int = 1) -> d
             continue
         labels = cols["label_id"][g]
         lid = int(np.bincount(labels).argmax())
-        X.append(_cluster_features(cols["range_sc"][g].astype(float), cols["vr_compensated"][g].astype(float),
-                                   cols["rcs"][g].astype(float), cols["x_seq"][g].astype(float),
-                                   cols["y_seq"][g].astype(float)))
+        X.append(
+            _cluster_features(
+                cols["range_sc"][g].astype(float),
+                cols["vr_compensated"][g].astype(float),
+                cols["rcs"][g].astype(float),
+                cols["x_seq"][g].astype(float),
+                cols["y_seq"][g].astype(float),
+            )
+        )
         y.append(MAIN_MAP[lid])
         lab.append(lid)
         trk.append(int(tid[g[0]]))
         tw.append(float(win[g[0]] * window_s))
-    return {"X": np.array(X).reshape(-1, len(FEATURE_NAMES)), "y": np.array(y, int), "label_id": np.array(lab, int),
-            "track": np.array(trk, int), "time": np.array(tw)}
+    return {
+        "X": np.array(X).reshape(-1, len(FEATURE_NAMES)),
+        "y": np.array(y, int),
+        "label_id": np.array(lab, int),
+        "track": np.array(trk, int),
+        "time": np.array(tw),
+    }
 
 
 def _balanced_resample(y, rng, n_per_class: int | None = None) -> np.ndarray:
@@ -328,8 +402,15 @@ def train_classifier(X, y, kind: str = "softmax", balance: bool = True, seed: in
         sel = _balanced_resample(y, np.random.default_rng(seed))
         X, y = X[sel], y[sel]
     n = len(y)
-    ds = MLDataset(X, y, np.full((n, 1, 6), np.nan), np.zeros(n, int), MAIN_CLASSES, "features",
-                   axes={"feature": np.array(FEATURE_NAMES)})
+    ds = MLDataset(
+        X,
+        y,
+        np.full((n, 1, 6), np.nan),
+        np.zeros(n, int),
+        MAIN_CLASSES,
+        "features",
+        axes={"feature": np.array(FEATURE_NAMES)},
+    )
     return train_numpy_classifier(ds, kind)
 
 
@@ -346,9 +427,12 @@ def baselines(y_train, y_test, class_names: Sequence[str] = MAIN_CLASSES) -> dic
     cm_major = confusion_matrix(y_test, np.full(len(y_test), major), k)
     prior = np.bincount(y_train, minlength=k) / len(y_train)
     test_frac = np.bincount(y_test, minlength=k) / len(y_test)
-    return {"majority_class": class_names[major], "majority": per_class_scores(cm_major, class_names),
-            "prior_guess_accuracy": float((prior * test_frac).sum()),
-            "chance_balanced_accuracy": 1.0 / max(int((test_frac > 0).sum()), 1)}
+    return {
+        "majority_class": class_names[major],
+        "majority": per_class_scores(cm_major, class_names),
+        "prior_guess_accuracy": float((prior * test_frac).sum()),
+        "chance_balanced_accuracy": 1.0 / max(int((test_frac > 0).sum()), 1),
+    }
 
 
 # ----------------------------------------------------------------------------- task A, part 2: tracked and multi-sensor
@@ -387,19 +471,31 @@ def group_scans(seq: dict, window_s: float = 0.06) -> list[list[int]]:
 
 
 def _summ(err_speed, z, valid, extra=None):
-    out = {"speed_error": error_stats(err_speed[valid]),
-           "outlier_fraction": float(np.mean(np.abs(err_speed[valid]) > 0.5)) if valid.any() else np.nan,
-           "n_valid": int(valid.sum()), "n_total": int(len(valid))}
+    out = {
+        "speed_error": error_stats(err_speed[valid]),
+        "outlier_fraction": float(np.mean(np.abs(err_speed[valid]) > 0.5)) if valid.any() else np.nan,
+        "n_valid": int(valid.sum()),
+        "n_total": int(len(valid)),
+    }
     zz = z[valid]
-    out["normalised_error_rms"] = [float(np.sqrt(np.nanmean(zz[:, i] ** 2))) for i in range(zz.shape[1])] \
-        if zz.size else []
+    out["normalised_error_rms"] = (
+        [float(np.sqrt(np.nanmean(zz[:, i] ** 2))) for i in range(zz.shape[1])] if zz.size else []
+    )
     out.update(extra or {})
     return out
 
 
-def ego_motion_modes(seq: dict, sensors: dict, *, odometry_lag_s: float = 0.0, velocity_std: float = 0.1,
-                     angle_std_deg: float = 1.0, group_window_s: float = 0.06, min_detections: int = 4,
-                     max_scenes: int | None = None) -> dict:
+def ego_motion_modes(
+    seq: dict,
+    sensors: dict,
+    *,
+    odometry_lag_s: float = 0.0,
+    velocity_std: float = 0.1,
+    angle_std_deg: float = 1.0,
+    group_window_s: float = 0.06,
+    min_detections: int = 4,
+    max_scenes: int | None = None,
+) -> dict:
     """Ego-motion from RadarScenes three ways, each scored against the odometry.
 
     * ``"per_scan"``: :func:`radarbench.egomotion.estimate_ego_velocity`, one radar, one scan.
@@ -492,22 +588,40 @@ def ego_motion_modes(seq: dict, sensors: dict, *, odometry_lag_s: float = 0.0, v
             e_mt[i] = np.linalg.norm(step.velocity) - abs(vx_t)
             yaw_err_mt[i] = step.yaw_rate - w_t
             z_mt[i] = (np.array([*step.velocity, step.yaw_rate]) - x_true) / np.sqrt(
-                np.clip(np.diag(step.cov), 1e-24, None))
+                np.clip(np.diag(step.cov), 1e-24, None)
+            )
     group_of = np.full(n, -1)
     for i, g in enumerate(groups):
         group_of[g] = i
     return {
-        "sequence": seq["name"], "odometry_lag_s": odometry_lag_s, "n_scenes": n, "n_groups": ng,
+        "sequence": seq["name"],
+        "odometry_lag_s": odometry_lag_s,
+        "n_scenes": n,
+        "n_groups": ng,
         "per_scan": _summ(e_scan, z_scan, ok_scan),
-        "tracked": _summ(e_trk, z_trk, ok_trk,
-                         {"status_counts": {s: int((status == s).sum()) for s in sorted(set(status.tolist()))}}),
+        "tracked": _summ(
+            e_trk, z_trk, ok_trk, {"status_counts": {s: int((status == s).sum()) for s in sorted(set(status.tolist()))}}
+        ),
         "tracked_accepted": _summ(e_trk, z_trk, ok_trk & np.isin(status, ["init", "ok", "reinit"])),
         "tracked_where_per_scan_ok": _summ(e_trk, z_trk, ok_trk & ok_scan),
-        "multi_sensor": _summ(e_ms, z_ms, ok_ms, {"yaw_rate_error": error_stats(yaw_err_ms[ok_ms]),
-                                                  "linalg_errors": [groups[i] for i in crashes]}),
-        "multi_sensor_tracked": _summ(e_mt, z_mt, ok_mt, {"yaw_rate_error": error_stats(yaw_err_mt[ok_mt]),
-                                                          "linalg_errors": [groups[i] for i in tracker_crashes]}),
-        "per_scene": {"per_scan": e_scan, "tracked": e_trk, "status": status, "group": group_of,
-                      "multi_sensor": np.where(group_of >= 0, e_ms[np.maximum(group_of, 0)], np.nan),
-                      "multi_sensor_tracked": np.where(group_of >= 0, e_mt[np.maximum(group_of, 0)], np.nan)},
+        "multi_sensor": _summ(
+            e_ms,
+            z_ms,
+            ok_ms,
+            {"yaw_rate_error": error_stats(yaw_err_ms[ok_ms]), "linalg_errors": [groups[i] for i in crashes]},
+        ),
+        "multi_sensor_tracked": _summ(
+            e_mt,
+            z_mt,
+            ok_mt,
+            {"yaw_rate_error": error_stats(yaw_err_mt[ok_mt]), "linalg_errors": [groups[i] for i in tracker_crashes]},
+        ),
+        "per_scene": {
+            "per_scan": e_scan,
+            "tracked": e_trk,
+            "status": status,
+            "group": group_of,
+            "multi_sensor": np.where(group_of >= 0, e_ms[np.maximum(group_of, 0)], np.nan),
+            "multi_sensor_tracked": np.where(group_of >= 0, e_mt[np.maximum(group_of, 0)], np.nan),
+        },
     }

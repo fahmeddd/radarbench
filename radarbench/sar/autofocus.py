@@ -48,8 +48,17 @@ def _from_history(h: np.ndarray) -> np.ndarray:
     return np.fft.ifft(np.fft.ifftshift(h, axes=-1), axis=-1)
 
 
-def pga(img: np.ndarray, axis: int = 1, n_iter: int = 12, min_window: int | None = None, tol_rad: float = 0.02,
-        line_fraction: float = 0.5, return_history: bool = False, support_db: float = -20.0, shrink: float = 0.7):
+def pga(
+    img: np.ndarray,
+    axis: int = 1,
+    n_iter: int = 12,
+    min_window: int | None = None,
+    tol_rad: float = 0.02,
+    line_fraction: float = 0.5,
+    return_history: bool = False,
+    support_db: float = -20.0,
+    shrink: float = 0.7,
+):
     """Phase-gradient autofocus of a complex image.
 
     Parameters

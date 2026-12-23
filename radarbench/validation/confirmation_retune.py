@@ -35,6 +35,7 @@ All scores use the camera truth of every labelled object in each frame (not only
 Intervals are 95 % cluster bootstraps (:mod:`radarbench.validation.tracking_scores`): object passes for the
 per-object scores, one-second blocks of each recording for the per-frame rates.
 """
+
 from __future__ import annotations
 
 import math
@@ -62,17 +63,18 @@ def detections(seq: str, settings=None) -> dict:
     import radarbench as rb
 
     from .filters_real import find_sequence
+
     sd = find_sequence(seq) if not Path(str(seq)).is_dir() else Path(seq)
     files = sorted(Path(sd, "radar_raw_frame").glob("*.mat"), key=lambda p: int(p.stem))
     settings = rb.PipelineSettings() if settings is None else settings
-    return {k: rb.cluster_detections(raw, uncertainty="spread")
-            for k, raw in G._pipeline_detections(files, settings)}
+    return {k: rb.cluster_detections(raw, uncertainty="spread") for k, raw in G._pipeline_detections(files, settings)}
 
 
 def truth(seq) -> dict:
     """Per label frame: list of (object id, class name, x, y, range rate, vx, vy), x to the side and y along
     boresight as in the trackers' states; velocities NaN where the slope cannot be taken."""
     from .filters_real import find_sequence
+
     sd = find_sequence(seq) if not Path(str(seq)).is_dir() else Path(seq)
     lab = G.read_labels(sd)
     xs = G.CONVENTIONS["x_sign"]
@@ -102,8 +104,19 @@ def run(dets: dict, tracker) -> dict:
     out = {}
     for k in sorted(dets):
         tr = tracker.update(dets[k], k / G.FPS)
-        out[k] = [(t.id, float(t.state[0]), float(t.state[1]), float(t.state[2]), float(t.state[3]),
-                   float(t.range), float(t.radial_velocity), float(t.angle_deg)) for t in tr]
+        out[k] = [
+            (
+                t.id,
+                float(t.state[0]),
+                float(t.state[1]),
+                float(t.state[2]),
+                float(t.state[3]),
+                float(t.range),
+                float(t.radial_velocity),
+                float(t.angle_deg),
+            )
+            for t in tr
+        ]
     return out
 
 
@@ -120,7 +133,7 @@ def records(name: str, dets: dict, tracks: dict, objs: dict) -> dict:
         f = k + off
         if f not in tracks or f not in dets:
             continue
-        T = np.array([r[1:] for r in tracks[f]], float).reshape(-1, 7)   # x y vx vy r vr az
+        T = np.array([r[1:] for r in tracks[f]], float).reshape(-1, 7)  # x y vx vy r vr az
         ids = [r[0] for r in tracks[f]]
         D = np.array([(d.range, d.angle_deg) for d in dets[f]], float).reshape(-1, 2)
         near_any = np.zeros(len(T), bool)
@@ -140,13 +153,14 @@ def records(name: str, dets: dict, tracks: dict, objs: dict) -> dict:
                     e2 = float(math.hypot(T[j, 2] - vx, T[j, 3] - vy))
             obj_rows.append((name, oid, c, k, seen, int(g.sum()), ev, e2))
             X.append((x, y))
-        cat = [0, 0, 0, 0]   # static short, static persistent, moving short, moving persistent
+        cat = [0, 0, 0, 0]  # static short, static persistent, moving short, moving persistent
         for j in np.flatnonzero(~near_any):
             static = abs(T[j, 5]) < STATIC_MPS
             short = life[ids[j]] < SHORT_FRAMES
             cat[(0 if static else 2) + (0 if short else 1)] += 1
             off_rows.append((name, k, ids[j], bool(static), bool(short), float(T[j, 4]), float(T[j, 5])))
         from radarbench.tracking import gospa
+
         gs = gospa(T[:, :2], np.array(X, float).reshape(-1, 2), c=OFF_M, p=1.0)["gospa"]
         frame_rows.append((name, k, *cat, gs))
     return {"objects": obj_rows, "frames": frame_rows, "off": off_rows, "life": life}
@@ -181,18 +195,21 @@ def pooled(recs: list[dict], n_boot: int = N_BOOT, seed: int = 0) -> dict:
             f0 = seen[0]
             hit = [k for k, s, n in rows if k >= f0 and n >= 1]
             ttc.append(((hit[0] - f0) if hit else (rows[-1][0] - f0 + 1), uu))
-        out[c] = {"passes": len(set(u)), "visible": int(sum(O[i][4] for i in idx)),
-                  "coverage": bootstrap_ratio(*cov, n_boot=n_boot, seed=seed),
-                  "duplicates_per_object": bootstrap_ratio(*dup, n_boot=n_boot, seed=seed),
-                  "radial_velocity_abs_error": bootstrap_median([abs(e) for e, _ in ev], [x for _, x in ev],
-                                                                n_boot=n_boot, seed=seed),
-                  "radial_velocity_bias": bootstrap_median([e for e, _ in ev], [x for _, x in ev],
-                                                           n_boot=n_boot, seed=seed),
-                  "velocity_2d_error": bootstrap_median([e for e, _ in e2], [x for _, x in e2],
-                                                        n_boot=n_boot, seed=seed),
-                  "velocity_frames": len(ev),
-                  "time_to_confirm_frames": bootstrap_median([t for t, _ in ttc], [x for _, x in ttc],
-                                                             n_boot=n_boot, seed=seed)}
+        out[c] = {
+            "passes": len(set(u)),
+            "visible": int(sum(O[i][4] for i in idx)),
+            "coverage": bootstrap_ratio(*cov, n_boot=n_boot, seed=seed),
+            "duplicates_per_object": bootstrap_ratio(*dup, n_boot=n_boot, seed=seed),
+            "radial_velocity_abs_error": bootstrap_median(
+                [abs(e) for e, _ in ev], [x for _, x in ev], n_boot=n_boot, seed=seed
+            ),
+            "radial_velocity_bias": bootstrap_median([e for e, _ in ev], [x for _, x in ev], n_boot=n_boot, seed=seed),
+            "velocity_2d_error": bootstrap_median([e for e, _ in e2], [x for _, x in e2], n_boot=n_boot, seed=seed),
+            "velocity_frames": len(ev),
+            "time_to_confirm_frames": bootstrap_median(
+                [t for t, _ in ttc], [x for _, x in ttc], n_boot=n_boot, seed=seed
+            ),
+        }
     bs = int(round(G.FPS))
     blocks = [(r[0], r[1] // bs) for r in Fr]
 
@@ -229,6 +246,7 @@ def close_pairs(dets: dict, tracks: dict, objs: dict, sep: float = 1.0, gate: fl
     with the smallest total distance, no pair further apart than ``gate`` m. Added after the re-tune was
     scored; not part of its bar."""
     from ..bench import assign_min_cost
+
     own = n = 0
     for k, rows in objs.items():
         f = k + G.CONVENTIONS["frame_offset"]
@@ -266,11 +284,13 @@ def passes(cand: dict, base: dict, bar: dict) -> dict:
     for c in ("person", "cyclist", "car"):
         if c in base and c in cand:
             out[f"G1_coverage_{c}"] = _v(cand[c]["coverage"]) >= _v(base[c]["coverage"]) - n["coverage_margin"]
-            out[f"G2_time_to_confirm_{c}"] = (_v(cand[c]["time_to_confirm_frames"])
-                                             <= _v(base[c]["time_to_confirm_frames"]) + n["time_to_confirm_frames"])
+            out[f"G2_time_to_confirm_{c}"] = (
+                _v(cand[c]["time_to_confirm_frames"])
+                <= _v(base[c]["time_to_confirm_frames"]) + n["time_to_confirm_frames"]
+            )
     for m in ("radial_velocity_abs_error", "velocity_2d_error"):
         a, b = cand["all"][m], base["all"][m]
-        out[f"G3_{m}"] = bool(a[1] <= b[2])      # candidate's lower end not above today's upper end
+        out[f"G3_{m}"] = bool(a[1] <= b[2])  # candidate's lower end not above today's upper end
     out["G4_gospa"] = _v(cand["gospa"]) <= n["gospa_ratio"] * _v(base["gospa"])
     out["all"] = all(out.values())
     return out

@@ -95,8 +95,10 @@ import numpy as np
 from ..waveforms import FMCW
 from . import Adapter, Frame, register_device
 
-DEVICE_CONVENTION = ("BGT60 real 12-bit ADC (0..4095, mid-scale offset), frame (n_rx, n_chirps, n_samples); "
-                     "real beat signal -> velocity sign follows from physics (+ = receding for up-chirps)")
+DEVICE_CONVENTION = (
+    "BGT60 real 12-bit ADC (0..4095, mid-scale offset), frame (n_rx, n_chirps, n_samples); "
+    "real beat signal -> velocity sign follows from physics (+ = receding for up-chirps)"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -111,15 +113,17 @@ def _mask_to_count(mask: int) -> int:
 def normalize_config(cfg: dict) -> dict:
     """Bring any supported metadata dict to one flat form::
 
-        {f_start, f_end, sample_rate, n_samples, n_chirps, n_rx, chirp_repetition_time,
-         frame_repetition_time, rx_antennas}
+    {f_start, f_end, sample_rate, n_samples, n_chirps, n_rx, chirp_repetition_time,
+     frame_repetition_time, rx_antennas}
     """
     c = dict(cfg)
     if "device_config" in c:
         dc = c["device_config"]
         if "fmcw_single_shape" not in dc:
-            raise ValueError("device_config has no 'fmcw_single_shape' (only that documented shape is supported; "
-                             f"found keys {sorted(dc)})")
+            raise ValueError(
+                "device_config has no 'fmcw_single_shape' (only that documented shape is supported; "
+                f"found keys {sorted(dc)})"
+            )
         c = dict(dc["fmcw_single_shape"])
     if "chirp" in c and isinstance(c["chirp"], dict):
         c = {**c, **c.pop("chirp")}
@@ -137,8 +141,9 @@ def normalize_config(cfg: dict) -> dict:
     nc = pick("num_chirps_per_frame", "num_chirps")
     crt = pick("chirp_repetition_time_s")
     if None in (f0, f1, fs, ns, nc):
-        raise ValueError("metadata needs start/end (lower/upper) frequency, sample rate, samples per chirp "
-                         "and chirps per frame")
+        raise ValueError(
+            "metadata needs start/end (lower/upper) frequency, sample rate, samples per chirp and chirps per frame"
+        )
     rx = pick("rx_antennas")
     if rx is not None:
         rx = [int(a) for a in (rx if isinstance(rx, (list, tuple)) else [rx])]
@@ -151,10 +156,17 @@ def normalize_config(cfg: dict) -> dict:
         n_rx = int(pick("num_rx_antennas", "num_rx", default=1))
         rx = list(range(1, n_rx + 1))
     ramp = int(ns) / float(fs)
-    return {"f_start": float(f0), "f_end": float(f1), "sample_rate": float(fs), "n_samples": int(ns),
-            "n_chirps": int(nc), "n_rx": int(n_rx), "rx_antennas": rx,
-            "chirp_repetition_time": float(crt) if crt is not None else ramp,
-            "frame_repetition_time": pick("frame_repetition_time_s")}
+    return {
+        "f_start": float(f0),
+        "f_end": float(f1),
+        "sample_rate": float(fs),
+        "n_samples": int(ns),
+        "n_chirps": int(nc),
+        "n_rx": int(n_rx),
+        "rx_antennas": rx,
+        "chirp_repetition_time": float(crt) if crt is not None else ramp,
+        "frame_repetition_time": pick("frame_repetition_time_s"),
+    }
 
 
 def parse_configurator_header(text: str, preset: str | None = None) -> dict:
@@ -165,11 +177,16 @@ def parse_configurator_header(text: str, preset: str | None = None) -> dict:
         if preset is not None and pre != preset:
             continue
         out.setdefault(key, float(val))
-    need = {"START_FREQ_HZ": "start_frequency_Hz", "END_FREQ_HZ": "end_frequency_Hz",
-            "SAMPLE_RATE": "sample_rate_Hz", "NUM_SAMPLES_PER_CHIRP": "num_samples",
-            "NUM_CHIRPS_PER_FRAME": "num_chirps", "NUM_RX_ANTENNAS": "num_rx_antennas",
-            "CHIRP_REPETITION_TIME_S": "chirp_repetition_time_s",
-            "FRAME_REPETITION_TIME_S": "frame_repetition_time_s"}
+    need = {
+        "START_FREQ_HZ": "start_frequency_Hz",
+        "END_FREQ_HZ": "end_frequency_Hz",
+        "SAMPLE_RATE": "sample_rate_Hz",
+        "NUM_SAMPLES_PER_CHIRP": "num_samples",
+        "NUM_CHIRPS_PER_FRAME": "num_chirps",
+        "NUM_RX_ANTENNAS": "num_rx_antennas",
+        "CHIRP_REPETITION_TIME_S": "chirp_repetition_time_s",
+        "FRAME_REPETITION_TIME_S": "frame_repetition_time_s",
+    }
     cfg = {v: out[k] for k, v in need.items() if k in out}
     for k in ("num_samples", "num_chirps", "num_rx_antennas"):
         if k in cfg:
@@ -182,9 +199,19 @@ def bgt60_waveform(cfg: dict, rx_spacing: float | None = None, rx_positions: tup
     n = normalize_config(cfg)
     ramp = n["n_samples"] / n["sample_rate"]
     idle = max(n["chirp_repetition_time"] - ramp, 0.0)
-    return FMCW(fc=min(n["f_start"], n["f_end"]), bandwidth=abs(n["f_end"] - n["f_start"]), chirp_duration=ramp,
-                sample_rate=n["sample_rate"], n_samples=n["n_samples"], n_chirps=n["n_chirps"], idle_time=idle,
-                n_rx=n["n_rx"], rx_spacing=rx_spacing, rx_positions=rx_positions, complex_adc=False)
+    return FMCW(
+        fc=min(n["f_start"], n["f_end"]),
+        bandwidth=abs(n["f_end"] - n["f_start"]),
+        chirp_duration=ramp,
+        sample_rate=n["sample_rate"],
+        n_samples=n["n_samples"],
+        n_chirps=n["n_chirps"],
+        idle_time=idle,
+        n_rx=n["n_rx"],
+        rx_spacing=rx_spacing,
+        rx_positions=rx_positions,
+        complex_adc=False,
+    )
 
 
 def _load_config(data_path: Path, config):
@@ -206,8 +233,9 @@ def _load_config(data_path: Path, config):
     jsons = sorted(data_path.parent.glob("*.json"))
     if len(jsons) == 1:
         return json.loads(jsons[0].read_text(encoding="utf-8"))
-    raise FileNotFoundError(f"no metadata for {data_path.name}: put {stem}.json or config.json next to it, "
-                            "or pass config=")
+    raise FileNotFoundError(
+        f"no metadata for {data_path.name}: put {stem}.json or config.json next to it, or pass config="
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -282,9 +310,18 @@ def _yield_frames(frames, cfg, wf, doppler_sign, remove_dc, source):
             x = x - x.mean(axis=(-2, -1), keepdims=True)
         if flip:
             x = x[:, ::-1, :]
-        yield Frame(t=k * float(frt), raw=x, waveform=wf,
-                    meta={"frame_number": k, "device_convention": DEVICE_CONVENTION, "source": source,
-                          "rx_antennas": n["rx_antennas"], "down_chirp": down})
+        yield Frame(
+            t=k * float(frt),
+            raw=x,
+            waveform=wf,
+            meta={
+                "frame_number": k,
+                "device_convention": DEVICE_CONVENTION,
+                "source": source,
+                "rx_antennas": n["rx_antennas"],
+                "down_chirp": down,
+            },
+        )
 
 
 def _check_sign(doppler_sign):
@@ -328,8 +365,17 @@ class InfineonBGT60(Adapter):
         except Exception:  # noqa: BLE001 - no/other sidecar: not ours
             return False
 
-    def open(self, path, config=None, key: str | None = None, remove_dc: bool = True, doppler_sign: int = 1,
-             rx_spacing: float | None = None, rx_positions: tuple | None = None, **_):
+    def open(
+        self,
+        path,
+        config=None,
+        key: str | None = None,
+        remove_dc: bool = True,
+        doppler_sign: int = 1,
+        rx_spacing: float | None = None,
+        rx_positions: tuple | None = None,
+        **_,
+    ):
         _check_sign(doppler_sign)
         p = Path(path)
         cfg = _load_config(p, config)
@@ -365,15 +411,27 @@ class InfineonBGT60Fifo(Adapter):
     vendor_docs = InfineonBGT60.vendor_docs
     hardware_verified = False
 
-    def open(self, path, config=None, packed: bool = False, remove_dc: bool = True, doppler_sign: int = 1,
-             rx_spacing: float | None = None, rx_positions: tuple | None = None, **_):
+    def open(
+        self,
+        path,
+        config=None,
+        packed: bool = False,
+        remove_dc: bool = True,
+        doppler_sign: int = 1,
+        rx_spacing: float | None = None,
+        rx_positions: tuple | None = None,
+        **_,
+    ):
         _check_sign(doppler_sign)
         p = Path(path)
         cfg = _load_config(p, config)
         n = normalize_config(cfg)
         wf = bgt60_waveform(cfg, rx_spacing, rx_positions)
         buf = p.read_bytes()
-        samples = unpack12(buf[: len(buf) - len(buf) % 3]) if packed else np.frombuffer(
-            buf[: len(buf) - len(buf) % 2], dtype="<u2")
+        samples = (
+            unpack12(buf[: len(buf) - len(buf) % 3])
+            if packed
+            else np.frombuffer(buf[: len(buf) - len(buf) % 2], dtype="<u2")
+        )
         frames = fifo_to_frames(samples, n["n_rx"], n["n_chirps"], n["n_samples"])
         yield from _yield_frames(frames, cfg, wf, doppler_sign, remove_dc, "fifo-packed12" if packed else "fifo-u16")

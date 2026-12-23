@@ -77,14 +77,32 @@ import numpy as np
 
 from .pulsed import barker, frank, p4
 
-__all__ = ["barker", "frank", "p1", "p2", "p3", "p4", "zadoff_chu", "mps_binary", "MPS_PSL", "mls",
-           "autocorrelation", "periodic_autocorrelation", "psl_db", "isl_db", "periodic_psl_db",
-           "ls_mismatched_filter", "MismatchedFilter", "mismatch_loss_db"]
+__all__ = [
+    "barker",
+    "frank",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "zadoff_chu",
+    "mps_binary",
+    "MPS_PSL",
+    "mls",
+    "autocorrelation",
+    "periodic_autocorrelation",
+    "psl_db",
+    "isl_db",
+    "periodic_psl_db",
+    "ls_mismatched_filter",
+    "MismatchedFilter",
+    "mismatch_loss_db",
+]
 
 
 # --------------------------------------------------------------------------
 # polyphase codes
 # --------------------------------------------------------------------------
+
 
 def p1(m: int) -> np.ndarray:
     """P1 polyphase code of length ``m^2`` (Lewis & Kretschmer, 1981).
@@ -164,23 +182,73 @@ def zadoff_chu(n: int, root: int = 1) -> np.ndarray:
 # length 68" (arXiv:1212.4930, 2012), extending Coxson & Russo (2005) and Nunn & Coxson
 # (2008). Every entry is verified by tests/test_waveforms_v2.py (its PSL is recomputed).
 _MPS = {
-    2: (1, "0"), 3: (1, "1"), 4: (1, "2"), 5: (1, "02"), 6: (2, "02"), 7: (1, "0D"), 8: (2, "1A"),
-    9: (2, "02C"), 10: (2, "02C"), 11: (1, "0ED"), 12: (2, "0A6"), 13: (1, "00CA"), 14: (2, "00CA"),
-    15: (2, "0329"), 16: (2, "1DDA"), 17: (2, "0192B"), 18: (2, "0168C"), 19: (2, "0EEDA"),
-    20: (2, "04D4E"), 21: (2, "005D39"), 22: (3, "013538"), 23: (3, "084BA3"), 24: (3, "31FAB6"),
-    25: (2, "031FAB6"), 26: (3, "07015B2"), 27: (3, "0F1112D"), 28: (2, "4B7770E"),
-    29: (3, "04B7770E"), 30: (3, "03F6D5CE"), 31: (3, "07E736D5"), 32: (3, "01E5AACC"),
-    33: (3, "003CB5599"), 34: (3, "0CC01E5AA"), 35: (3, "00796AB33"), 36: (3, "3314A083E"),
-    37: (3, "031D5AD93F"), 38: (3, "003C34AA66"), 39: (3, "13350BEF3C"), 40: (3, "2223DC3A5A"),
-    41: (3, "038EA520364"), 42: (3, "04447B874B4"), 43: (3, "005B2ACCE1C"), 44: (3, "202E2714B96"),
-    45: (3, "02AF0CC6DBF6"), 46: (3, "03C0CF7B6556"), 47: (3, "069A7E851988"), 48: (3, "24AC8847B87C"),
-    49: (4, "05E859E984451"), 50: (4, "038FE23225492"), 51: (3, "0E3F88C89524B"),
-    52: (4, "05FB6D5D9D8E3"), 53: (4, "00FF66EAE96B1C"), 54: (4, "043B48A28793B3"),
-    55: (4, "1658A2BC0A133B"), 56: (4, "0C790164F6752A"), 57: (4, "01B4DE3455B93BF"),
-    58: (4, "008D89574E1349E"), 59: (4, "1CAD63EFF126A2E"), 60: (4, "119D01522ED3C34"),
-    61: (4, "0024BA568EB83731"), 62: (4, "000C67247C59568B"), 63: (4, "1B3412F0501539CE"),
-    64: (4, "26C9FD5F5A1D798C"), 65: (4, "04015762C784EC369"), 66: (4, "03FEF2CCB0B8CAC54"),
-    67: (4, "073C2FADC44255264"), 68: (4, "562B8CA48E0C9027E"),
+    2: (1, "0"),
+    3: (1, "1"),
+    4: (1, "2"),
+    5: (1, "02"),
+    6: (2, "02"),
+    7: (1, "0D"),
+    8: (2, "1A"),
+    9: (2, "02C"),
+    10: (2, "02C"),
+    11: (1, "0ED"),
+    12: (2, "0A6"),
+    13: (1, "00CA"),
+    14: (2, "00CA"),
+    15: (2, "0329"),
+    16: (2, "1DDA"),
+    17: (2, "0192B"),
+    18: (2, "0168C"),
+    19: (2, "0EEDA"),
+    20: (2, "04D4E"),
+    21: (2, "005D39"),
+    22: (3, "013538"),
+    23: (3, "084BA3"),
+    24: (3, "31FAB6"),
+    25: (2, "031FAB6"),
+    26: (3, "07015B2"),
+    27: (3, "0F1112D"),
+    28: (2, "4B7770E"),
+    29: (3, "04B7770E"),
+    30: (3, "03F6D5CE"),
+    31: (3, "07E736D5"),
+    32: (3, "01E5AACC"),
+    33: (3, "003CB5599"),
+    34: (3, "0CC01E5AA"),
+    35: (3, "00796AB33"),
+    36: (3, "3314A083E"),
+    37: (3, "031D5AD93F"),
+    38: (3, "003C34AA66"),
+    39: (3, "13350BEF3C"),
+    40: (3, "2223DC3A5A"),
+    41: (3, "038EA520364"),
+    42: (3, "04447B874B4"),
+    43: (3, "005B2ACCE1C"),
+    44: (3, "202E2714B96"),
+    45: (3, "02AF0CC6DBF6"),
+    46: (3, "03C0CF7B6556"),
+    47: (3, "069A7E851988"),
+    48: (3, "24AC8847B87C"),
+    49: (4, "05E859E984451"),
+    50: (4, "038FE23225492"),
+    51: (3, "0E3F88C89524B"),
+    52: (4, "05FB6D5D9D8E3"),
+    53: (4, "00FF66EAE96B1C"),
+    54: (4, "043B48A28793B3"),
+    55: (4, "1658A2BC0A133B"),
+    56: (4, "0C790164F6752A"),
+    57: (4, "01B4DE3455B93BF"),
+    58: (4, "008D89574E1349E"),
+    59: (4, "1CAD63EFF126A2E"),
+    60: (4, "119D01522ED3C34"),
+    61: (4, "0024BA568EB83731"),
+    62: (4, "000C67247C59568B"),
+    63: (4, "1B3412F0501539CE"),
+    64: (4, "26C9FD5F5A1D798C"),
+    65: (4, "04015762C784EC369"),
+    66: (4, "03FEF2CCB0B8CAC54"),
+    67: (4, "073C2FADC44255264"),
+    68: (4, "562B8CA48E0C9027E"),
 }
 
 #: Proven minimum peak sidelobe (in units of one chip) of any binary code of each length.
@@ -205,9 +273,23 @@ def mps_binary(n: int) -> np.ndarray:
 
 # Feedback taps of primitive polynomials over GF(2) (Fibonacci LFSR, taps counted from 1).
 # Primitivity is verified by the tests (period exactly 2^n - 1).
-_MLS_TAPS = {2: (2, 1), 3: (3, 2), 4: (4, 3), 5: (5, 3), 6: (6, 5), 7: (7, 6), 8: (8, 6, 5, 4),
-             9: (9, 5), 10: (10, 7), 11: (11, 9), 12: (12, 11, 10, 4), 13: (13, 12, 11, 8),
-             14: (14, 13, 12, 2), 15: (15, 14), 16: (16, 15, 13, 4)}
+_MLS_TAPS = {
+    2: (2, 1),
+    3: (3, 2),
+    4: (4, 3),
+    5: (5, 3),
+    6: (6, 5),
+    7: (7, 6),
+    8: (8, 6, 5, 4),
+    9: (9, 5),
+    10: (10, 7),
+    11: (11, 9),
+    12: (12, 11, 10, 4),
+    13: (13, 12, 11, 8),
+    14: (14, 13, 12, 2),
+    15: (15, 14),
+    16: (16, 15, 13, 4),
+}
 
 
 def mls(n_bits: int) -> np.ndarray:
@@ -238,6 +320,7 @@ def mls(n_bits: int) -> np.ndarray:
 # --------------------------------------------------------------------------
 # sidelobe metrics
 # --------------------------------------------------------------------------
+
 
 def autocorrelation(code) -> np.ndarray:
     """Aperiodic autocorrelation ``r[k] = sum_n c[n+k] conj(c[n])``, k = -(N-1)..N-1 (length 2N-1)."""
@@ -276,6 +359,7 @@ def periodic_psl_db(code) -> float:
 # least-squares mismatched filter
 # --------------------------------------------------------------------------
 
+
 def ls_mismatched_filter(code, n_taps: int | None = None, loading: float = 0.0) -> tuple[np.ndarray, int]:
     """Least-squares mismatched receive filter for a code (or any sampled pulse).
 
@@ -304,7 +388,7 @@ def ls_mismatched_filter(code, n_taps: int | None = None, loading: float = 0.0) 
     m = n + k - 1
     cm = np.zeros((m, k), complex)
     for j in range(k):
-        cm[j: j + n, j] = c
+        cm[j : j + n, j] = c
     d = np.zeros(m, complex)
     centre = (m - 1) // 2
     d[centre] = 1.0
@@ -332,7 +416,7 @@ def mismatch_loss_db(code, h, offset: int) -> float:
     h = np.asarray(h, complex).ravel()
     seg = np.zeros(len(c), complex)
     lo, hi = max(0, -offset), min(len(c), len(h) - offset)
-    seg[lo:hi] = h[offset + lo: offset + hi]
+    seg[lo:hi] = h[offset + lo : offset + hi]
     gain = abs(np.vdot(seg, c)) ** 2 / np.vdot(h, h).real
     return float(-10 * np.log10(gain / np.vdot(c, c).real))
 

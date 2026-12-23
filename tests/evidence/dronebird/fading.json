@@ -1,0 +1,124 @@
+{
+ "about": "Every recording of split.json, scored by classifiers that never saw its flying session (20 sessions, 5 folds, both radars together). No recording here is untouched: the idea came from looking at the moving drones of the 24 GHz radar.",
+ "recordings_moving_at_24GHz": 12,
+ "without fading": {
+  "24GHz as recorded": {
+   "balanced": 0.9815,
+   "called_drone": {
+    "bird": 0.0384,
+    "clutter": 0.0,
+    "hovering drone": 1.0,
+    "moving drone": 0.8718,
+    "noise": 0.0,
+    "non-drone": 0.016
+   },
+   "other_recordings_called_drone": 0.015
+  },
+  "24GHz weakened": {
+   "balanced": 0.9488,
+   "called_drone": {
+    "bird": 0.0198,
+    "clutter": 0.0,
+    "hovering drone": 1.0,
+    "moving drone": 0.4884,
+    "noise": 0.0,
+    "non-drone": 0.0159
+   },
+   "other_recordings_called_drone": 0.0147
+  },
+  "94GHz as recorded": {
+   "balanced": 0.9925,
+   "called_drone": {
+    "bird": 0.0,
+    "clutter": 0.0247,
+    "hovering drone": 0.9989,
+    "moving drone": 0.986,
+    "noise": 0.0062,
+    "non-drone": 0.021
+   },
+   "other_recordings_called_drone": 0.0118
+  },
+  "94GHz weakened": {
+   "balanced": 0.9659,
+   "called_drone": {
+    "bird": 0.0584,
+    "clutter": 0.0206,
+    "hovering drone": 0.9827,
+    "moving drone": 0.9637,
+    "noise": 0.0265,
+    "non-drone": 0.0307
+   },
+   "other_recordings_called_drone": 0.0477
+  }
+ },
+ "with fading": {
+  "24GHz as recorded": {
+   "balanced": 0.9844,
+   "called_drone": {
+    "bird": 0.0437,
+    "clutter": 0.0,
+    "hovering drone": 1.0,
+    "moving drone": 0.9057,
+    "noise": 0.0,
+    "non-drone": 0.016
+   },
+   "other_recordings_called_drone": 0.015
+  },
+  "24GHz weakened": {
+   "balanced": 0.9581,
+   "called_drone": {
+    "bird": 0.0179,
+    "clutter": 0.0,
+    "hovering drone": 1.0,
+    "moving drone": 0.5994,
+    "noise": 0.0,
+    "non-drone": 0.016
+   },
+   "other_recordings_called_drone": 0.0151
+  },
+  "94GHz as recorded": {
+   "balanced": 0.9893,
+   "called_drone": {
+    "bird": 0.0,
+    "clutter": 0.1605,
+    "hovering drone": 0.9998,
+    "moving drone": 0.9905,
+    "noise": 0.0082,
+    "non-drone": 0.0263
+   },
+   "other_recordings_called_drone": 0.0196
+  },
+  "94GHz weakened": {
+   "balanced": 0.9644,
+   "called_drone": {
+    "bird": 0.0656,
+    "clutter": 0.0726,
+    "hovering drone": 0.9853,
+    "moving drone": 0.9701,
+    "noise": 0.0074,
+    "non-drone": 0.0513
+   },
+   "other_recordings_called_drone": 0.0541
+  }
+ },
+ "gain_moving_24GHz": {
+  "as recorded": {
+   "mean": 0.034,
+   "interval": [
+    0.0094,
+    0.068
+   ],
+   "better": 6,
+   "worse": 0
+  },
+  "weakened": {
+   "mean": 0.111,
+   "interval": [
+    0.0509,
+    0.1881
+   ],
+   "better": 10,
+   "worse": 0
+  }
+ }
+}

@@ -29,8 +29,9 @@ import numpy as np
 from .angle import cfg_steering
 
 
-def estimate_calibration(snapshot: np.ndarray, wf, az_deg: float = 0.0, el_deg: float = 0.0,
-                         amplitude: bool = True) -> np.ndarray:
+def estimate_calibration(
+    snapshot: np.ndarray, wf, az_deg: float = 0.0, el_deg: float = 0.0, amplitude: bool = True
+) -> np.ndarray:
     """Per-channel complex correction from reference-target channel vector(s).
 
     ``snapshot`` is ``(n_rx,)`` or ``(n_snapshots, n_rx)`` taken at the
@@ -49,7 +50,7 @@ def estimate_calibration(snapshot: np.ndarray, wf, az_deg: float = 0.0, el_deg: 
     n = len(x)
     az = np.broadcast_to(np.asarray(az_deg, dtype=float), (n,))
     el = np.broadcast_to(np.asarray(el_deg, dtype=float), (n,))
-    a = np.array([cfg_steering(wf, az[i], el[i])[0] for i in range(n)])   # (n, n_rx)
+    a = np.array([cfg_steering(wf, az[i], el[i])[0] for i in range(n)])  # (n, n_rx)
     if n == 1:
         c = a[0] / x[0]
     else:
@@ -68,8 +69,9 @@ def estimate_calibration(snapshot: np.ndarray, wf, az_deg: float = 0.0, el_deg: 
     return c
 
 
-def estimate_calibration_toeplitz(cov: np.ndarray, amplitude: bool = True, n_iter: int = 50,
-                                  remove_ramp: bool = True) -> np.ndarray:
+def estimate_calibration_toeplitz(
+    cov: np.ndarray, amplitude: bool = True, n_iter: int = 50, remove_ramp: bool = True
+) -> np.ndarray:
     """Blind gain and phase calibration of a uniform linear array from its covariance (no reference
     target, no known angle): the Toeplitz method of Paulraj & Kailath (ICASSP 1985).
 

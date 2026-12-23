@@ -115,12 +115,26 @@ def register_waveform_class(cls):
 def _allowed_classes() -> dict[str, type]:
     from .. import waveforms as W
     from ..simulate import CartesianTarget, Target
+
     # Every waveform and pulse class the library ships. MismatchedFilter is not part of a
     # waveform (it is a receive filter, passed as PipelineSettings.range_window), but it may be
     # stored in a recording's attrs together with the settings used.
-    out = {n: getattr(W, n) for n in ("FMCW", "TDMMIMO", "Pulsed", "CWDoppler", "RectPulse", "LFMPulse",
-                                       "PhaseCodedPulse", "NLFMPulse", "SteppedFrequency", "PMCW",
-                                       "MismatchedFilter")}
+    out = {
+        n: getattr(W, n)
+        for n in (
+            "FMCW",
+            "TDMMIMO",
+            "Pulsed",
+            "CWDoppler",
+            "RectPulse",
+            "LFMPulse",
+            "PhaseCodedPulse",
+            "NLFMPulse",
+            "SteppedFrequency",
+            "PMCW",
+            "MismatchedFilter",
+        )
+    }
     out.update(Target=Target, CartesianTarget=CartesianTarget)
     out.update(_EXTRA_CLASSES)
     return out
@@ -130,8 +144,9 @@ def _encode(obj):
     """Python/numpy value -> JSON-able value (exact for floats, tuples, complex)."""
     if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
         if type(obj).__name__ not in _allowed_classes():
-            raise TypeError(f"{type(obj).__name__} is not a registered waveform/target class "
-                            "(use register_waveform_class)")
+            raise TypeError(
+                f"{type(obj).__name__} is not a registered waveform/target class (use register_waveform_class)"
+            )
         flds = {f.name: _encode(getattr(obj, f.name)) for f in dataclasses.fields(obj) if f.init}
         return {"class": type(obj).__name__, "fields": flds}
     if isinstance(obj, (bool, np.bool_)):
@@ -168,8 +183,10 @@ def _decode(obj):
             classes = _allowed_classes()
             name = obj["class"]
             if name not in classes:
-                raise ValueError(f"recording names class {name!r}, which is not a radarbench waveform/target "
-                                 "class; register it with register_waveform_class to load it")
+                raise ValueError(
+                    f"recording names class {name!r}, which is not a radarbench waveform/target "
+                    "class; register it with register_waveform_class to load it"
+                )
             return classes[name](**{k: _decode(v) for k, v in obj["fields"].items()})
         return {k: _decode(v) for k, v in obj.items()}
     return obj
@@ -236,6 +253,7 @@ def _decode_with(obj, npz):
             return bytes.fromhex(obj["__bytes__"])
         if "__detection__" in obj:
             from ..detection import Detection
+
             return Detection(**obj["__detection__"])
         if "__complex__" in obj or ("class" in obj and "fields" in obj and len(obj) == 2):
             return _decode(obj)
@@ -245,8 +263,17 @@ def _decode_with(obj, npz):
 
 # Detection columns stored. Files written before a field existed simply lack its column; the
 # reader then leaves the Detection default (e.g. cfar_snr_db = nan), so old files keep opening.
-_DET_FIELDS = ("range", "velocity", "angle_deg", "snr_db", "power", "range_bin", "doppler_bin", "elevation_deg",
-               "cfar_snr_db")
+_DET_FIELDS = (
+    "range",
+    "velocity",
+    "angle_deg",
+    "snr_db",
+    "power",
+    "range_bin",
+    "doppler_bin",
+    "elevation_deg",
+    "cfar_snr_db",
+)
 _DET_OPTIONAL = ("cfar_snr_db",)  # default None in Detection: stored as NaN, read back as None
 
 
@@ -261,8 +288,14 @@ def _det_value(det, field):
 # --------------------------------------------------------------------------
 
 
-def write_recording(path, frames: Iterable[Frame], waveform=None, truth: Sequence | None = None,
-                    attrs: dict | None = None, compress: bool = False) -> Path:
+def write_recording(
+    path,
+    frames: Iterable[Frame],
+    waveform=None,
+    truth: Sequence | None = None,
+    attrs: dict | None = None,
+    compress: bool = False,
+) -> Path:
     """Write frames to a radarbench native recording.
 
     Parameters
@@ -300,13 +333,17 @@ def write_recording(path, frames: Iterable[Frame], waveform=None, truth: Sequenc
             d["rd_axes"] = store.encode(dict(fr.rd_axes), f"{p}/rd_axes")
         if fr.points is not None:
             from ..pointcloud import PointCloud
+
             pc = fr.points
             d["points"] = {f: store.put(f"{p}/points/{f}", getattr(pc, f)) for f in PointCloud.FIELDS}
         if fr.detections is not None:
-            d["detections"] = {f: store.put(f"{p}/detections/{f}",
-                                            np.array([_det_value(x, f) for x in fr.detections],
-                                                     dtype=int if f.endswith("_bin") else float))
-                               for f in _DET_FIELDS}
+            d["detections"] = {
+                f: store.put(
+                    f"{p}/detections/{f}",
+                    np.array([_det_value(x, f) for x in fr.detections], dtype=int if f.endswith("_bin") else float),
+                )
+                for f in _DET_FIELDS
+            }
         if fr.tracks is not None:
             d["tracks"] = store.encode(list(fr.tracks), f"{p}/tracks")
         meta = dict(fr.meta)
@@ -318,8 +355,13 @@ def write_recording(path, frames: Iterable[Frame], waveform=None, truth: Sequenc
         d["meta"] = store.encode(meta, f"{p}/meta")
         out_frames.append(d)
 
-    header = {"format": FORMAT_NAME, "version": FORMAT_VERSION, "waveforms": wf_json,
-              "attrs": store.encode(dict(attrs or {}), "attrs"), "frames": out_frames}
+    header = {
+        "format": FORMAT_NAME,
+        "version": FORMAT_VERSION,
+        "waveforms": wf_json,
+        "attrs": store.encode(dict(attrs or {}), "attrs"),
+        "frames": out_frames,
+    }
     blob = json.dumps(header, allow_nan=True, separators=(",", ":")).encode("utf-8")
     store.arrays[META_KEY] = np.frombuffer(blob, dtype=np.uint8)
     path = Path(path)
@@ -388,16 +430,25 @@ class Recording:
             fr.rd_axes = _decode_with(d["rd_axes"], z)
         if "points" in d:
             from ..pointcloud import PointCloud
-            fr.points = PointCloud(**{f: _decode_with(ref, z) for f, ref in d["points"].items()
-                                      if f in PointCloud.FIELDS})
+
+            fr.points = PointCloud(
+                **{f: _decode_with(ref, z) for f, ref in d["points"].items() if f in PointCloud.FIELDS}
+            )
         if "detections" in d:
             from ..detection import Detection
+
             cols = {f: _decode_with(ref, z) for f, ref in d["detections"].items()}
             n = len(cols["range"])
-            fr.detections = [Detection(**{f: (int(cols[f][i]) if f.endswith("_bin") else float(cols[f][i]))
-                                          for f in _DET_FIELDS if f in cols
-                                          and not (f in _DET_OPTIONAL and np.isnan(cols[f][i]))})
-                             for i in range(n)]
+            fr.detections = [
+                Detection(
+                    **{
+                        f: (int(cols[f][i]) if f.endswith("_bin") else float(cols[f][i]))
+                        for f in _DET_FIELDS
+                        if f in cols and not (f in _DET_OPTIONAL and np.isnan(cols[f][i]))
+                    }
+                )
+                for i in range(n)
+            ]
         if "tracks" in d:
             fr.tracks = _decode_with(d["tracks"], z)
         fr.meta = _decode_with(d.get("meta", {}), z) or {}
@@ -442,8 +493,10 @@ def read_recording(path) -> Recording:
         raise ValueError(f"{path.name}: unknown format {header.get('format')!r}")
     if int(header.get("version", 0)) > FORMAT_VERSION:
         z.close()
-        raise ValueError(f"{path.name} is format version {header['version']}; this radarbench reads up to "
-                         f"{FORMAT_VERSION}. Upgrade radarbench.")
+        raise ValueError(
+            f"{path.name} is format version {header['version']}; this radarbench reads up to "
+            f"{FORMAT_VERSION}. Upgrade radarbench."
+        )
     wfs = [waveform_from_dict(w) for w in header.get("waveforms", [])]
     attrs = _decode_with(header.get("attrs", {}), z)
     return Recording(path, header, wfs, attrs, z)
@@ -455,8 +508,10 @@ class RadarBenchNative(Adapter):
     description = "radarbench native recording (.orad.npz): any frame kind + exact waveform + truth"
     kind = "raw"  # container: frames may be raw, rd, points, detections or tracks (see Recording.kinds())
     file_patterns = ("*.orad.npz", "*.orad")
-    vendor_docs = ("https://numpy.org/doc/stable/reference/generated/numpy.lib.format.html",
-                   "radarbench/devices/native.py (this module's docstring is the specification)")
+    vendor_docs = (
+        "https://numpy.org/doc/stable/reference/generated/numpy.lib.format.html",
+        "radarbench/devices/native.py (this module's docstring is the specification)",
+    )
     hardware_verified = False
 
     def open(self, path, **params) -> Iterator[Frame]:

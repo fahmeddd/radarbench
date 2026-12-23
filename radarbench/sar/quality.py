@@ -64,7 +64,7 @@ def measure_irf(values: np.ndarray, coords: np.ndarray, index: int | None = None
     first minima either side of the peak; sidelobe energy is summed over the rest
     of the cut. ``index`` measures the lobe at that sample instead of the cut's
     global maximum (for a cut that also crosses a brighter neighbour). (The walk to the first minimum starts below
-    -10 dB, so a little ripple on the main lobe's skirt does not end the main lobe early.) """
+    -10 dB, so a little ripple on the main lobe's skirt does not end the main lobe early.)"""
     p = np.abs(np.asarray(values)) ** 2
     x = np.asarray(coords, float)
     n = len(p)
@@ -77,7 +77,7 @@ def measure_irf(values: np.ndarray, coords: np.ndarray, index: int | None = None
     dx = x[1] - x[0]
     # sub-sample peak: parabola through log-magnitude
     if 0 < i < n - 1:
-        y0, y1, y2 = np.log(p[i - 1: i + 2] + 1e-300)
+        y0, y1, y2 = np.log(p[i - 1 : i + 2] + 1e-300)
         den = y0 - 2 * y1 + y2
         off = 0.5 * (y0 - y2) / den if den < 0 else 0.0
         res["peak"] = float(x[i] + np.clip(off, -0.5, 0.5) * dx)
@@ -111,8 +111,8 @@ def measure_irf(values: np.ndarray, coords: np.ndarray, index: int | None = None
         return j
 
     a, b = null(-1), null(+1)
-    side = np.concatenate([p[:a], p[b + 1:]])
-    main = p[a: b + 1]
+    side = np.concatenate([p[:a], p[b + 1 :]])
+    main = p[a : b + 1]
     if len(side) and (a > 0 or b < n - 1):
         res["pslr_db"] = float(10 * np.log10(side.max() / pk))
         res["islr_db"] = float(10 * np.log10(side.sum() / main.sum()))
@@ -144,8 +144,7 @@ def range_resolution_theory(wf, window="rect") -> float:
     return float(window_irf(window)["width_factor"] * C / (2 * bandwidth(wf)))
 
 
-def cross_range_resolution_theory(wavelength: float, range_m: float, aperture_m: float,
-                                  window="rect") -> float:
+def cross_range_resolution_theory(wavelength: float, range_m: float, aperture_m: float, window="rect") -> float:
     """Predicted -3 dB cross-range width, m: ``width_factor(window) * lambda R / (2 L)``."""
     return float(window_irf(window)["width_factor"] * wavelength * range_m / (2 * aperture_m))
 
@@ -211,7 +210,7 @@ def _local_peak(mag: np.ndarray, xg, yg, x0, y0, radius_x, radius_y, nearest: bo
     for dy in (-1, 0, 1):
         for dx in (-1, 0, 1):
             if dy or dx:
-                is_max &= core >= pad[1 + dy: pad.shape[0] - 1 + dy, 1 + dx: pad.shape[1] - 1 + dx]
+                is_max &= core >= pad[1 + dy : pad.shape[0] - 1 + dy, 1 + dx : pad.shape[1] - 1 + dx]
     cand = np.argwhere(is_max)
     if len(cand) == 0:
         return iy, ix
@@ -241,14 +240,21 @@ def impulse_response(img: np.ndarray, x_grid, y_grid, near=None, radius=None) ->
     cr = measure_irf(mag[iy, :], xg)
     rg = measure_irf(mag[:, ix], yg)
     # re-centre the sub-pixel peak on the local maximum (the cut's global max could be another target)
-    cr_loc = measure_irf(mag[iy, max(ix - 2, 0): ix + 3], xg[max(ix - 2, 0): ix + 3])
-    rg_loc = measure_irf(mag[max(iy - 2, 0): iy + 3, ix], yg[max(iy - 2, 0): iy + 3])
-    return {"x": cr_loc["peak"], "y": rg_loc["peak"], "cross_range": cr, "range": rg,
-            "peak_value": float(mag[iy, ix]), "index": (int(iy), int(ix))}
+    cr_loc = measure_irf(mag[iy, max(ix - 2, 0) : ix + 3], xg[max(ix - 2, 0) : ix + 3])
+    rg_loc = measure_irf(mag[max(iy - 2, 0) : iy + 3, ix], yg[max(iy - 2, 0) : iy + 3])
+    return {
+        "x": cr_loc["peak"],
+        "y": rg_loc["peak"],
+        "cross_range": cr,
+        "range": rg,
+        "peak_value": float(mag[iy, ix]),
+        "index": (int(iy), int(ix)),
+    }
 
 
-def radial_cuts(img: np.ndarray, x_grid, y_grid, point, origin=(0.0, 0.0), half_length: float = 5.0,
-                step: float | None = None) -> dict:
+def radial_cuts(
+    img: np.ndarray, x_grid, y_grid, point, origin=(0.0, 0.0), half_length: float = 5.0, step: float | None = None
+) -> dict:
     """Range and cross-range cuts through ``point`` along the line of sight from ``origin``.
 
     For a target off to the side, "range" is along the line from the track centre
@@ -278,8 +284,9 @@ def _isolated_cut(mag_line: np.ndarray, coords: np.ndarray, centre_index: int, h
     return mag_line[lo:hi], coords[lo:hi], centre_index - lo
 
 
-def point_target_metrics(img, x_grid, y_grid, truth, wf, aperture_m: float, window="hann",
-                         aperture_window=None) -> dict:
+def point_target_metrics(
+    img, x_grid, y_grid, truth, wf, aperture_m: float, window="hann", aperture_window=None
+) -> dict:
     """Summary metrics for an image of known point targets (the Studio SAR table).
 
     ``truth`` is a list of ``(x, y, ...)``; ``aperture_m`` the synthetic-aperture
@@ -294,8 +301,16 @@ def point_target_metrics(img, x_grid, y_grid, truth, wf, aperture_m: float, wind
     NaN where undefined (e.g. no truth).
     """
     nan = float("nan")
-    keys = ["range_error_m", "cross_range_error_m", "range_res_m", "cross_range_res_m",
-            "range_res_theory_m", "cross_range_res_theory_m", "pslr_db", "islr_db"]
+    keys = [
+        "range_error_m",
+        "cross_range_error_m",
+        "range_res_m",
+        "cross_range_res_m",
+        "range_res_theory_m",
+        "cross_range_res_theory_m",
+        "pslr_db",
+        "islr_db",
+    ]
     out = {k: nan for k in keys}
     out["n_found"] = 0
     if not truth:
@@ -318,7 +333,7 @@ def point_target_metrics(img, x_grid, y_grid, truth, wf, aperture_m: float, wind
         if mag[iy, ix] < 0.1 * mag.max():
             continue
         # ... a true local maximum ...
-        nb = mag[max(iy - 1, 0): iy + 2, max(ix - 1, 0): ix + 2]
+        nb = mag[max(iy - 1, 0) : iy + 2, max(ix - 1, 0) : ix + 2]
         if mag[iy, ix] < nb.max():
             continue
         # ... and not a peak already claimed by another target (two merged targets = one found)
@@ -348,9 +363,16 @@ def point_target_metrics(img, x_grid, y_grid, truth, wf, aperture_m: float, wind
         v = np.asarray(v, float)
         return float(np.nanmax(v)) if len(v) and np.isfinite(v).any() else nan
 
-    out.update(range_error_m=rms(errs_r), cross_range_error_m=rms(errs_x), range_res_m=mean(w_r),
-               cross_range_res_m=mean(w_x), range_res_theory_m=rr_th,
-               cross_range_res_theory_m=mean(th_x), pslr_db=worst(psl), islr_db=worst(isl))
+    out.update(
+        range_error_m=rms(errs_r),
+        cross_range_error_m=rms(errs_x),
+        range_res_m=mean(w_r),
+        cross_range_res_m=mean(w_x),
+        range_res_theory_m=rr_th,
+        cross_range_res_theory_m=mean(th_x),
+        pslr_db=worst(psl),
+        islr_db=worst(isl),
+    )
     return out
 
 

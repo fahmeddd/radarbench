@@ -36,16 +36,23 @@ from .pointcloud import PointCloud
 _SAMPLE_FORMATS = {
     "complex64": (np.complex64, 1),
     "complex128": (np.complex128, 1),
-    "int16_iq": (np.int16, 2),    # I, Q interleaved per sample
+    "int16_iq": (np.int16, 2),  # I, Q interleaved per sample
     "float32_iq": (np.float32, 2),
     "int16_real": (np.int16, 1),  # real ADC (FMCW with complex_adc=False)
     "float32_real": (np.float32, 1),
 }
 
 
-def read_raw_cube(path: str, n_rx: int, n_pulses: int, n_fast: int, sample_format: str = "complex64",
-                  order: str = "pulse,rx,fast", offset_bytes: int = 0, max_frames: int | None = None
-                  ) -> Iterator[np.ndarray]:
+def read_raw_cube(
+    path: str,
+    n_rx: int,
+    n_pulses: int,
+    n_fast: int,
+    sample_format: str = "complex64",
+    order: str = "pulse,rx,fast",
+    offset_bytes: int = 0,
+    max_frames: int | None = None,
+) -> Iterator[np.ndarray]:
     """Yield dwells ``(n_rx, n_pulses, n_fast)`` from a flat binary file.
 
     ``order`` is the storage order of the three axes, slowest first, e.g.
@@ -73,8 +80,9 @@ def read_raw_cube(path: str, n_rx: int, n_pulses: int, n_fast: int, sample_forma
             k += 1
 
 
-def organize_ti_frame(raw_int16: np.ndarray, n_samples: int, n_chirps: int, n_rx: int, n_tx: int = 1,
-                      layout: str = "virtual") -> np.ndarray:
+def organize_ti_frame(
+    raw_int16: np.ndarray, n_samples: int, n_chirps: int, n_rx: int, n_tx: int = 1, layout: str = "virtual"
+) -> np.ndarray:
     """Turn one frame of TI complex ADC words into a data cube.
 
     Byte layout (xWR16xx / xWR18xx / IWR6843 complex mode, 2 LVDS lanes):
@@ -99,8 +107,15 @@ def organize_ti_frame(raw_int16: np.ndarray, n_samples: int, n_chirps: int, n_rx
     return cube.transpose(1, 2, 0, 3).reshape(n_tx * n_rx, n_chirps, n_samples)
 
 
-def read_ti_dca1000(path: str, n_samples: int, n_chirps: int, n_rx: int = 4, n_tx: int = 1,
-                    max_frames: int | None = None, layout: str = "virtual") -> Iterator[np.ndarray]:
+def read_ti_dca1000(
+    path: str,
+    n_samples: int,
+    n_chirps: int,
+    n_rx: int = 4,
+    n_tx: int = 1,
+    max_frames: int | None = None,
+    layout: str = "virtual",
+) -> Iterator[np.ndarray]:
     """Yield frames from a TI mmWave + DCA1000 capture file (``adc_data.bin``).
 
     See :func:`organize_ti_frame` for the byte layout and the two output
@@ -139,8 +154,15 @@ def write_ti_dca1000(path: str, frames: Sequence[np.ndarray], n_tx: int = 1) -> 
 # --------------------------------------------------------------------------
 
 
-def features_from_recording(dwells: Sequence[np.ndarray], wf, range_m: float, az_deg: float | None = None,
-                            el_deg: float = 0.0, window_len: int = 256, hop: int = 32) -> np.ndarray:
+def features_from_recording(
+    dwells: Sequence[np.ndarray],
+    wf,
+    range_m: float,
+    az_deg: float | None = None,
+    el_deg: float = 0.0,
+    window_len: int = 256,
+    hop: int = 32,
+) -> np.ndarray:
     """Micro-Doppler features of one target from consecutive raw dwells.
 
     The slow-time signal at ``range_m`` (beamformed toward ``az_deg``) is
@@ -219,7 +241,14 @@ def read_pointcloud_csv(path: str, columns: dict | None = None, delimiter: str =
     if np.all(np.isnan(rng)):
         rng = np.sqrt(x**2 + y**2 + z**2)
     return PointCloud(
-        x=x, y=y, z=z, range=rng, velocity=col("velocity"),
-        azimuth_deg=np.degrees(np.arctan2(x, y)), elevation_deg=np.degrees(np.arctan2(z, np.hypot(x, y))),
-        snr_db=col("snr_db"), frame=col("frame").astype(int), time=col("time"),
+        x=x,
+        y=y,
+        z=z,
+        range=rng,
+        velocity=col("velocity"),
+        azimuth_deg=np.degrees(np.arctan2(x, y)),
+        elevation_deg=np.degrees(np.arctan2(z, np.hypot(x, y))),
+        snr_db=col("snr_db"),
+        frame=col("frame").astype(int),
+        time=col("time"),
     )

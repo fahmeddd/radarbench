@@ -81,13 +81,18 @@ APPROX_BASE_STEP_M = 2.5e-3
 ENVELOPE_FWHM_M = {1: 0.04, 2: 0.07, 3: 0.14, 4: 0.19, 5: 0.32}
 # PRF setting -> (frequency Hz, max measurable distance m, max unambiguous range m)
 PRF_TABLE = {
-    "PRF_19_5_MHz": (19.5e6, 3.1, 7.7), "PRF_15_6_MHz": (15.6e6, 5.1, 9.6),
-    "PRF_13_0_MHz": (13.0e6, 7.0, 11.5), "PRF_8_7_MHz": (8.7e6, 12.7, 17.3),
-    "PRF_6_5_MHz": (6.5e6, 18.5, 23.1), "PRF_5_2_MHz": (5.2e6, 24.3, 28.8),
+    "PRF_19_5_MHz": (19.5e6, 3.1, 7.7),
+    "PRF_15_6_MHz": (15.6e6, 5.1, 9.6),
+    "PRF_13_0_MHz": (13.0e6, 7.0, 11.5),
+    "PRF_8_7_MHz": (8.7e6, 12.7, 17.3),
+    "PRF_6_5_MHz": (6.5e6, 18.5, 23.1),
+    "PRF_5_2_MHz": (5.2e6, 24.3, 28.8),
 }
 INT16_COMPLEX = np.dtype([("real", "<i2"), ("imag", "<i2")])
-DEVICE_CONVENTION = ("A121 sparse IQ, complex int16 (real, imag) per distance point; phase sign vs distance "
-                     "undocumented, assumed exp(-j4*pi*d/lambda) -> + = receding; doppler_sign=-1 conjugates")
+DEVICE_CONVENTION = (
+    "A121 sparse IQ, complex int16 (real, imag) per distance point; phase sign vs distance "
+    "undocumented, assumed exp(-j4*pi*d/lambda) -> + = receding; doppler_sign=-1 conjugates"
+)
 
 
 def _profile_number(p) -> int:
@@ -150,8 +155,9 @@ class SparseIQ(Waveform):
     default_range_window = None
 
     def __post_init__(self):
-        _check_positive(self, "num_points", "step_length", "sweeps_per_frame", "sweep_rate", "prf_hz",
-                        "base_step_length_m", "fc")
+        _check_positive(
+            self, "num_points", "step_length", "sweeps_per_frame", "sweep_rate", "prf_hz", "base_step_length_m", "fc"
+        )
         object.__setattr__(self, "profile", _profile_number(self.profile))
 
     # ---- repetition --------------------------------------------------------
@@ -207,9 +213,12 @@ class SparseIQ(Waveform):
         return 1.0
 
     def _summary_rows(self):
-        return [("Profile", str(self.profile)), ("Sweep rate", f"{self.sweep_rate:.0f} Hz"),
-                ("Point spacing", f"{self.step_length * self.base_step_length_m * 1e3:.2f} mm"),
-                ("PRF", f"{self.prf_hz / 1e6:.1f} MHz")]
+        return [
+            ("Profile", str(self.profile)),
+            ("Sweep rate", f"{self.sweep_rate:.0f} Hz"),
+            ("Point spacing", f"{self.step_length * self.base_step_length_m * 1e3:.2f} mm"),
+            ("PRF", f"{self.prf_hz / 1e6:.1f} MHz"),
+        ]
 
 
 # ---------------------------------------------------------------------------
@@ -231,11 +240,16 @@ def sensor_config_to_waveform(sensor_config: dict, metadata: dict | None = None,
         rate = metadata.get("max_sweep_rate")
     if rate is None:
         raise ValueError("sweep rate unknown: neither sensor_config.sweep_rate nor metadata.max_sweep_rate is set")
-    return SparseIQ(start_point=int(ss.get("start_point", 80)), num_points=int(ss.get("num_points", 160)),
-                    step_length=int(ss.get("step_length", 1)),
-                    sweeps_per_frame=int(sensor_config.get("sweeps_per_frame", 1)), sweep_rate=float(rate),
-                    profile=ss.get("profile", 3), prf_hz=_prf_hz(ss.get("prf")),
-                    base_step_length_m=float(metadata.get("base_step_length_m", APPROX_BASE_STEP_M)))
+    return SparseIQ(
+        start_point=int(ss.get("start_point", 80)),
+        num_points=int(ss.get("num_points", 160)),
+        step_length=int(ss.get("step_length", 1)),
+        sweeps_per_frame=int(sensor_config.get("sweeps_per_frame", 1)),
+        sweep_rate=float(rate),
+        profile=ss.get("profile", 3),
+        prf_hz=_prf_hz(ss.get("prf")),
+        base_step_length_m=float(metadata.get("base_step_length_m", APPROX_BASE_STEP_M)),
+    )
 
 
 def a121_axes(sensor_config: dict, metadata: dict | None = None, subsweep: int = 0):
@@ -352,8 +366,16 @@ def read_a121_entry(path, session: int = 0, group: int = 0, entry: int = 0):
     return frames, sensor_config, metadata, info
 
 
-def write_a121_record(path, frames, sensor_config: dict, metadata: dict, ticks=None,
-                      ticks_per_second: int = 1_000_000, sensor_id: int = 1, temperature: int = 25) -> None:
+def write_a121_record(
+    path,
+    frames,
+    sensor_config: dict,
+    metadata: dict,
+    ticks=None,
+    ticks_per_second: int = 1_000_000,
+    sensor_id: int = 1,
+    temperature: int = 25,
+) -> None:
     """Write an Exploration-Tool-layout A121 ``.h5`` file (single session/group/entry).
 
     ``frames``: complex ``(n_frames, n_sweeps, n_points)`` (rounded to int16)
@@ -367,8 +389,13 @@ def write_a121_record(path, frames, sensor_config: dict, metadata: dict, ticks=N
     n = frames.shape[0]
     ticks = np.arange(n, dtype=np.int64) if ticks is None else np.asarray(ticks, dtype=np.int64)
     sdt = h5py.special_dtype(vlen=str)
-    server_info = {"rss_version": "a121-v1.0.0", "sensor_count": 1, "ticks_per_second": int(ticks_per_second),
-                   "sensor_infos": {str(sensor_id): {"connected": True}}, "hardware_name": "simulated"}
+    server_info = {
+        "rss_version": "a121-v1.0.0",
+        "sensor_count": 1,
+        "ticks_per_second": int(ticks_per_second),
+        "sensor_infos": {str(sensor_id): {"connected": True}},
+        "hardware_name": "simulated",
+    }
     session_config = {"groups": [{str(sensor_id): sensor_config}], "extended": False, "update_rate": None}
     with h5py.File(path, "w") as f:
         f.create_dataset("generation", data="a121", dtype=sdt)
@@ -391,17 +418,24 @@ def write_a121_record(path, frames, sensor_config: dict, metadata: dict, ticks=N
             r.create_dataset(key, data=np.zeros(n, dtype=bool))
 
 
-def default_metadata(sensor_config: dict, max_sweep_rate: float = 10_000.0,
-                     base_step_length_m: float = APPROX_BASE_STEP_M) -> dict:
+def default_metadata(
+    sensor_config: dict, max_sweep_rate: float = 10_000.0, base_step_length_m: float = APPROX_BASE_STEP_M
+) -> dict:
     """A Metadata dict consistent with ``sensor_config`` (for writing simulated recordings)."""
     subs = sensor_config["subsweeps"]
     lens = [int(s["num_points"]) for s in subs]
     offs = list(np.cumsum([0] + lens[:-1]).astype(int))
     sweep_len = sum(lens)
-    return {"frame_data_length": sweep_len * int(sensor_config["sweeps_per_frame"]),
-            "sweep_data_length": sweep_len, "subsweep_data_offset": [int(o) for o in offs],
-            "subsweep_data_length": lens, "calibration_temperature": 25, "tick_period": 0,
-            "base_step_length_m": float(base_step_length_m), "max_sweep_rate": float(max_sweep_rate)}
+    return {
+        "frame_data_length": sweep_len * int(sensor_config["sweeps_per_frame"]),
+        "sweep_data_length": sweep_len,
+        "subsweep_data_offset": [int(o) for o in offs],
+        "subsweep_data_length": lens,
+        "calibration_temperature": 25,
+        "tick_period": 0,
+        "base_step_length_m": float(base_step_length_m),
+        "max_sweep_rate": float(max_sweep_rate),
+    }
 
 
 @register_device
@@ -439,8 +473,9 @@ class AcconeerA121(Adapter):
         except Exception:  # noqa: BLE001 - not a readable HDF5 file: not an A121 recording
             return False
 
-    def open(self, path, session: int = 0, group: int = 0, entry: int = 0, subsweep: int = 0,
-             doppler_sign: int = 1, **_):
+    def open(
+        self, path, session: int = 0, group: int = 0, entry: int = 0, subsweep: int = 0, doppler_sign: int = 1, **_
+    ):
         if doppler_sign not in (1, -1):
             raise ValueError("doppler_sign must be +1 or -1")
         frames, sc, md, info = read_a121_entry(path, session, group, entry)
@@ -458,8 +493,14 @@ class AcconeerA121(Adapter):
                 t = k / float(frame_rate)
             else:
                 t = k * wf.dwell_time
-            meta = {"frame_number": k, "device_convention": DEVICE_CONVENTION, "sensor_id": info["sensor_id"],
-                    "subsweep": subsweep, "sensor_config": sc, "metadata": md}
+            meta = {
+                "frame_number": k,
+                "device_convention": DEVICE_CONVENTION,
+                "sensor_id": info["sensor_id"],
+                "subsweep": subsweep,
+                "sensor_config": sc,
+                "metadata": md,
+            }
             for key in ("temperature", "data_saturated", "frame_delayed", "calibration_needed"):
                 if key in info:
                     meta[key] = info[key][k].item()

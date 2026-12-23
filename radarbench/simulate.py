@@ -79,11 +79,26 @@ class Target:
     def at(self, t: float) -> "Target":
         """State at time ``t`` (radial motion only, angles held constant)."""
         if self.acceleration == 0.0:
-            return Target(self.range + self.velocity * t, self.velocity, self.angle_deg,
-                          self.rcs, self.snr_db, self.label, self.elevation_deg)
+            return Target(
+                self.range + self.velocity * t,
+                self.velocity,
+                self.angle_deg,
+                self.rcs,
+                self.snr_db,
+                self.label,
+                self.elevation_deg,
+            )
         a = self.acceleration
-        return Target(self.range + self.velocity * t + 0.5 * a * t * t, self.velocity + a * t,
-                      self.angle_deg, self.rcs, self.snr_db, self.label, self.elevation_deg, a)
+        return Target(
+            self.range + self.velocity * t + 0.5 * a * t * t,
+            self.velocity + a * t,
+            self.angle_deg,
+            self.rcs,
+            self.snr_db,
+            self.label,
+            self.elevation_deg,
+            a,
+        )
 
     def trajectory(self, t):
         """``(range, ux, uz)`` at the absolute times ``t`` (any array shape).
@@ -121,8 +136,7 @@ class CartesianTarget:
 
     def _state(self, t):
         h = 0.5 * t * t
-        p = (self.x + self.vx * t + self.ax * h, self.y + self.vy * t + self.ay * h,
-             self.z + self.vz * t + self.az * h)
+        p = (self.x + self.vx * t + self.ax * h, self.y + self.vy * t + self.ay * h, self.z + self.vz * t + self.az * h)
         v = (self.vx + self.ax * t, self.vy + self.ay * t, self.vz + self.az * t)
         return p, v
 
@@ -130,8 +144,15 @@ class CartesianTarget:
         (x, y, z), (vx, vy, vz) = self._state(t)
         r = math.sqrt(x * x + y * y + z * z)
         vr = (x * vx + y * vy + z * vz) / r
-        return Target(r, vr, math.degrees(math.atan2(x, y)), self.rcs, self.snr_db, self.label,
-                      math.degrees(math.atan2(z, math.hypot(x, y))))
+        return Target(
+            r,
+            vr,
+            math.degrees(math.atan2(x, y)),
+            self.rcs,
+            self.snr_db,
+            self.label,
+            math.degrees(math.atan2(z, math.hypot(x, y))),
+        )
 
     def trajectory(self, t):
         """``(range, ux, uz)`` at the absolute times ``t``: ux = x/R, uz = z/R."""
@@ -210,13 +231,22 @@ class Scatterers:
         gains = None
         if any(p.pulse_gain is not None for p in parts):
             n = next(p.pulse_gain.shape[1] for p in parts if p.pulse_gain is not None)
-            gains = np.concatenate([p.pulse_gain if p.pulse_gain is not None else np.ones((len(p), n), complex)
-                                    for p in parts])
+            gains = np.concatenate(
+                [p.pulse_gain if p.pulse_gain is not None else np.ones((len(p), n), complex) for p in parts]
+            )
         cat = lambda f: np.concatenate([getattr(p, f) for p in parts])  # noqa: E731
         if len({p.narrowband for p in parts}) > 1:
             raise ValueError("cannot concatenate narrowband and exact Scatterers; render them separately")
-        return cls(cat("range"), cat("velocity"), cat("azimuth_deg"), cat("elevation_deg"), cat("amplitude"),
-                   gains, cat("acceleration"), parts[0].narrowband)
+        return cls(
+            cat("range"),
+            cat("velocity"),
+            cat("azimuth_deg"),
+            cat("elevation_deg"),
+            cat("amplitude"),
+            gains,
+            cat("acceleration"),
+            parts[0].narrowband,
+        )
 
 
 @runtime_checkable
@@ -254,9 +284,11 @@ def _snr_linear(wf: Waveform, tgt: Target, hardware: RadarHardware | None) -> fl
 # time grid and the generic renderer (all waveform families)
 # --------------------------------------------------------------------------
 
+
 def _kind(wf) -> str:
     from .waveforms.mimo import TDMMIMO
     from .waveforms.pmcw import PMCW
+
     if isinstance(wf, TDMMIMO):
         return "mimo"
     if isinstance(wf, PMCW):
@@ -358,11 +390,17 @@ def _render(wf, track, k_total: int, gain=None, narrowband: bool = False) -> np.
             uz1 = np.broadcast_to(uz, (k, 1, 1))[:, 0, 0]
             flat = tau_r.reshape(k * n_rows, n_f)
             if kind == "pmcw":
-                ys = [wf._code_echo(flat, idx, (lambda qq, m=m: h[m, np.mod(qq, wf.n_tx)])).reshape(k, n_rows, n_f)
-                      for m in range(wf.n_tx)]
+                ys = [
+                    wf._code_echo(flat, idx, (lambda qq, m=m: h[m, np.mod(qq, wf.n_tx)])).reshape(k, n_rows, n_f)
+                    for m in range(wf.n_tx)
+                ]
                 if sign is None:
-                    sign = _carrier_sign(lambda tt: wf._code_echo(tt, rows, lambda qq: h[0, np.mod(qq, wf.n_tx)]),
-                                         tau_r[0], wf.fc, wf.family)
+                    sign = _carrier_sign(
+                        lambda tt: wf._code_echo(tt, rows, lambda qq: h[0, np.mod(qq, wf.n_tx)]),
+                        tau_r[0],
+                        wf.fc,
+                        wf.family,
+                    )
             else:
                 y = echo_fn(flat, idx).reshape(k, n_rows, n_f)
                 if sign is None:
@@ -390,7 +428,7 @@ def _render(wf, track, k_total: int, gain=None, narrowband: bool = False) -> np.
                 y = 0
                 for m in range(wf.n_tx):
                     tau = tau_r - ((txp[m, 0] + rx[n, 0]) * ux + (txp[m, 1] + rx[n, 1]) * uz) / C
-                    signs = (lambda qq, m=m: h[m, np.mod(qq, wf.n_tx)])
+                    signs = lambda qq, m=m: h[m, np.mod(qq, wf.n_tx)]
                     y = y + wf._code_echo(tau.reshape(k * n_rows, n_f), idx, signs)
             else:
                 tau = tau_r - (rx[n, 0] * ux + rx[n, 1] * uz) / C
@@ -412,6 +450,7 @@ def _native_sign(wf) -> float:
 def _fmcw_base(wf):
     """The FMCW waveform behind ``wf`` (itself, or a TDM-MIMO's base), else None."""
     from .waveforms.fmcw import FMCW
+
     kind = _kind(wf)
     base = wf.base if kind == "mimo" else wf
     return base if kind in ("std", "mimo") and isinstance(base, FMCW) else None
@@ -458,7 +497,7 @@ def _render_fmcw_separable(wf, sc: Scatterers, gain: np.ndarray, tol: float = 1e
     x = 2 * np.pi * (np.abs(g) * np.abs(dT).max() + np.abs(b) * np.abs(df).max()) * np.abs(dt).max()
     n_terms = np.ones(len(sc), dtype=int)
     while True:
-        more = (x ** n_terms / np.array([math.factorial(int(v)) for v in n_terms]) >= tol) & (n_terms < 60)
+        more = (x**n_terms / np.array([math.factorial(int(v)) for v in n_terms]) >= tol) & (n_terms < 60)
         if not more.any():
             break
         n_terms[more] += 1
@@ -466,8 +505,16 @@ def _render_fmcw_separable(wf, sc: Scatterers, gain: np.ndarray, tol: float = 1e
         out = 0
         for nt in np.unique(n_terms):
             idx = np.flatnonzero(n_terms == nt)
-            sub = Scatterers(sc.range[idx], sc.velocity[idx], sc.azimuth_deg[idx], sc.elevation_deg[idx],
-                             sc.amplitude[idx], None, sc.acceleration[idx], sc.narrowband)
+            sub = Scatterers(
+                sc.range[idx],
+                sc.velocity[idx],
+                sc.azimuth_deg[idx],
+                sc.elevation_deg[idx],
+                sc.amplitude[idx],
+                None,
+                sc.acceleration[idx],
+                sc.narrowband,
+            )
             out = out + _render_fmcw_separable(wf, sub, gain[idx], tol)
         return out
     n_terms = int(n_terms[0]) if len(sc) else 1
@@ -486,7 +533,7 @@ def _render_fmcw_separable(wf, sc: Scatterers, gain: np.ndarray, tol: float = 1e
         for n in range(len(rx)):
             a = a0 - ((rx[n, 0] + txy[0]) * ux + (rx[n, 1] + txy[1]) * uz) / C
             ab = a[:, None] + b[:, None] * Ts[None, :]
-            P = fc * ab - 0.5 * sl * ab ** 2 + g[:, None] * (Ts[None, :] * tc - Tc * tc)  # (K, rows)
+            P = fc * ab - 0.5 * sl * ab**2 + g[:, None] * (Ts[None, :] * tc - Tc * tc)  # (K, rows)
             if offs is not None:
                 P = P + dfs[None, :] * (ab + b[:, None] * tc)
             Q = (fc * b + sl * a - sl * a * b + g * Tc)[:, None] * t_f[None, :] + q2  # (K, F)
@@ -497,10 +544,15 @@ def _render_fmcw_separable(wf, sc: Scatterers, gain: np.ndarray, tol: float = 1e
                 continue
             if offs is None:
                 # all Taylor terms in one matrix product: term m uses coef_m = (j 2 pi g)^m / m!
-                coef = np.cumprod(np.vstack([np.ones(len(sc)), np.tile(2j * np.pi * g, (n_terms - 1, 1))
-                                             / np.arange(1, n_terms)[:, None]]), axis=0)  # (N, K)
+                coef = np.cumprod(
+                    np.vstack(
+                        [np.ones(len(sc)), np.tile(2j * np.pi * g, (n_terms - 1, 1)) / np.arange(1, n_terms)[:, None]]
+                    ),
+                    axis=0,
+                )  # (N, K)
                 terms = ((B[None] * coef[:, None, :]).reshape(n_terms * len(sel), -1) @ H).reshape(
-                    n_terms, len(sel), -1)
+                    n_terms, len(sel), -1
+                )
                 pw = np.arange(n_terms)[:, None, None]
                 out[n, sel] = np.sum(terms * dTs[None, :, None] ** pw * dt[None, None, :] ** pw, axis=0)
                 continue
@@ -534,8 +586,11 @@ def _render_scatterers(wf, sc: Scatterers) -> np.ndarray:
 
     def track(sl, t_rel):
         dt = (t_rel - t_mid)[None]
-        r = (sc.range[sl, None, None] + sc.velocity[sl, None, None] * dt
-             + 0.5 * sc.acceleration[sl, None, None] * dt * dt)
+        r = (
+            sc.range[sl, None, None]
+            + sc.velocity[sl, None, None] * dt
+            + 0.5 * sc.acceleration[sl, None, None] * dt * dt
+        )
         return r, ux_all[sl, None, None], uz_all[sl, None, None]
 
     return _render(wf, track, len(sc), gain, narrowband=sc.narrowband)
@@ -543,6 +598,7 @@ def _render_scatterers(wf, sc: Scatterers) -> np.ndarray:
 
 def _render_moving(wf, tgt, amp: float, t0: float) -> np.ndarray:
     """One target following its exact trajectory (range and angles per sample)."""
+
     def track(sl, t_rel):
         r, ux, uz = tgt.trajectory(t0 + t_rel)
         return r[None], np.asarray(ux)[None] if np.ndim(ux) else ux, np.asarray(uz)[None] if np.ndim(uz) else uz
@@ -581,8 +637,9 @@ def _effects_echo(wf, effects, t0, targets, hardware, rng) -> np.ndarray | None:
         if g is not None:
             e = np.asarray(g(wf, t0, targets, hardware, rng))
             if e.shape != tuple(wf.raw_shape):
-                raise ValueError(f"effect {type(eff).__name__}.echo returned shape {e.shape}, "
-                                 f"expected {tuple(wf.raw_shape)}")
+                raise ValueError(
+                    f"effect {type(eff).__name__}.echo returned shape {e.shape}, expected {tuple(wf.raw_shape)}"
+                )
             total = e.astype(complex) if total is None else total + e
     for nb in (False, True):
         group = [p for p in parts if p.narrowband == nb]
@@ -618,15 +675,25 @@ def simulate_frame(
     rng = np.random.default_rng(rng)
     if platform is not None:
         from .platform import relative_targets
+
         targets = relative_targets(targets, platform, t0 + wf.dwell_time / 2, blockers)
     for raw in targets:
         tg = raw.at(t0)
         if wf.measures_range and tg.range > wf.max_range:
-            warnings.warn(f"target at {tg.range:.1f} m is beyond the unambiguous range "
-                          f"{wf.max_range:.1f} m and will appear folded/aliased", UserWarning, stacklevel=2)
+            warnings.warn(
+                f"target at {tg.range:.1f} m is beyond the unambiguous range "
+                f"{wf.max_range:.1f} m and will appear folded/aliased",
+                UserWarning,
+                stacklevel=2,
+            )
         v_max = getattr(wf, "max_velocity", None)
-        if (v_max is not None and math.isfinite(v_max) and v_max > 0
-                and getattr(wf, "n_pulses", 2) > 1 and abs(tg.velocity) > v_max):
+        if (
+            v_max is not None
+            and math.isfinite(v_max)
+            and v_max > 0
+            and getattr(wf, "n_pulses", 2) > 1
+            and abs(tg.velocity) > v_max
+        ):
             v_wrap = tg.velocity - 2 * v_max * round(tg.velocity / (2 * v_max))
             warnings.warn(
                 f"target velocity {tg.velocity:.2f} m/s exceeds the unambiguous limit +/-{v_max:.2f} m/s: "
@@ -637,6 +704,7 @@ def simulate_frame(
             )
     if scan is not None:  # scanning antenna: targets and effects rendered with the beam's per-pulse gain
         from .scanning import scan_effects
+
         effects = scan_effects(scan, targets, effects)
         targets = []
     simple = [raw for raw in targets if not _needs_trajectory(raw)]
@@ -723,6 +791,7 @@ def simulate_scene(
     rng = np.random.default_rng(rng)
     if platform is not None:
         from .platform import relative_targets
+
         targets = relative_targets(targets, platform, None, blockers)
     for k in range(n_frames):
         t_start = k * frame_period

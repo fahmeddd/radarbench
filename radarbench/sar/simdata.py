@@ -50,9 +50,18 @@ def _ranges(platform: np.ndarray, target: np.ndarray, geometry: str, far_ref) ->
     raise ValueError("geometry must be 'near' or 'far'")
 
 
-def simulate_sar(wf, track: Track, scatterers, beam: Beam | None = None, motion: str = "stop_and_hop",
-                 geometry: str = "near", far_ref=None, hardware=None, noise: bool = True,
-                 rng=None) -> np.ndarray:
+def simulate_sar(
+    wf,
+    track: Track,
+    scatterers,
+    beam: Beam | None = None,
+    motion: str = "stop_and_hop",
+    geometry: str = "near",
+    far_ref=None,
+    hardware=None,
+    noise: bool = True,
+    rng=None,
+) -> np.ndarray:
     """Raw SAR data ``(len(track), n_fast)``: one chirp/pulse per track position, receiver 0.
 
     ``scatterers``: ``(x, y, snr_db)`` tuples or :class:`~radarbench.simulate.CartesianTarget`

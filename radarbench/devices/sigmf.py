@@ -131,7 +131,9 @@ SIGMF_VERSION = "1.0.0"
 # contains the old name as text, so no future search-and-replace can rewrite it.
 EXT_NAME = __name__.split(".")[0]
 _OLD_EXT_NAME = "open" + "rad"  # the project's name before the rename; see the note above
-LEGACY_EXT_NAMES = tuple(n for n in (_OLD_EXT_NAME, "radar" + "forge") if n != EXT_NAME)  # files written before a rename
+LEGACY_EXT_NAMES = tuple(
+    n for n in (_OLD_EXT_NAME, "radar" + "forge") if n != EXT_NAME
+)  # files written before a rename
 
 
 def _ext(g: dict, key: str, default=None):
@@ -140,6 +142,8 @@ def _ext(g: dict, key: str, default=None):
         if f"{name}:{key}" in g:
             return g[f"{name}:{key}"]
     return default
+
+
 EXT_VERSION = "1.0.0"
 _DT_RE = re.compile(r"^(?P<cplx>[rc])(?P<kind>[fiu])(?P<bits>8|16|32|64)(?P<end>_le|_be)?$")
 SPEC_URL = "https://github.com/sigmf/SigMF/blob/sigmf-v1.x/sigmf-spec.md"
@@ -268,21 +272,32 @@ def waveform_to_dict(wf) -> dict:
         elif isinstance(p, LFMPulse):
             pd = {"type": "lfm", "width": p.width, "bandwidth_hz": p.bandwidth_hz}
         elif isinstance(p, PhaseCodedPulse):
-            pd = {"type": "phase_coded", "chip_width": p.chip_width,
-                  "code": [[complex(c).real, complex(c).imag] for c in p.code]}
+            pd = {
+                "type": "phase_coded",
+                "chip_width": p.chip_width,
+                "code": [[complex(c).real, complex(c).imag] for c in p.code],
+            }
         elif isinstance(p, NLFMPulse):
             if not isinstance(p.window, (str, tuple)):
-                raise ValueError("an NLFM pulse can be stored in SigMF only with a named window "
-                                 "(a string or a tuple such as ('taylor', 6, 40)), not an array")
-            pd = {"type": "nlfm", "width": p.width, "bandwidth_hz": p.bandwidth_hz,
-                  "window": _jsonable(p.window), "iterations": p.iterations}
+                raise ValueError(
+                    "an NLFM pulse can be stored in SigMF only with a named window "
+                    "(a string or a tuple such as ('taylor', 6, 40)), not an array"
+                )
+            pd = {
+                "type": "nlfm",
+                "width": p.width,
+                "bandwidth_hz": p.bandwidth_hz,
+                "window": _jsonable(p.window),
+                "iterations": p.iterations,
+            }
         else:
             raise ValueError(f"cannot describe pulse type {type(p).__name__}")
         d = {"family": "Pulsed", "pulse": pd}
         d.update({f.name: _jsonable(getattr(wf, f.name)) for f in fields(wf) if f.name != "pulse"})
         return d
-    raise ValueError(f"waveform {type(wf).__name__} cannot be stored in SigMF yet "
-                     f"({', '.join(_FLAT_FAMILIES)}, Pulsed)")
+    raise ValueError(
+        f"waveform {type(wf).__name__} cannot be stored in SigMF yet ({', '.join(_FLAT_FAMILIES)}, Pulsed)"
+    )
 
 
 def waveform_from_dict(d: dict):
@@ -324,8 +339,12 @@ def waveform_from_dict(d: dict):
             pulse = PhaseCodedPulse(code=tuple(complex(a, b) for a, b in pd["code"]), chip_width=pd["chip_width"])
         elif t == "nlfm":
             win = pd["window"]
-            pulse = NLFMPulse(width=pd["width"], bandwidth_hz=pd["bandwidth_hz"],
-                              window=tuple(win) if isinstance(win, list) else win, iterations=pd["iterations"])
+            pulse = NLFMPulse(
+                width=pd["width"],
+                bandwidth_hz=pd["bandwidth_hz"],
+                window=tuple(win) if isinstance(win, list) else win,
+                iterations=pd["iterations"],
+            )
         else:
             raise ValueError(f"unknown pulse type {t!r}")
         return Pulsed(pulse=pulse, **d)
@@ -361,8 +380,9 @@ class SigMFRecording:
             data = data[: len(data) - trailing]
         # Remove per-capture header bytes (non-conforming datasets): the samples of
         # capture k start after all headers of captures 0..k.
-        caps = sorted(meta.get("captures", []) or [{"core:sample_start": 0}],
-                      key=lambda c: c.get("core:sample_start", 0))
+        caps = sorted(
+            meta.get("captures", []) or [{"core:sample_start": 0}], key=lambda c: c.get("core:sample_start", 0)
+        )
         if any(c.get("core:header_bytes", 0) for c in caps):
             parts, pos = [], 0
             for k, c in enumerate(caps):
@@ -391,7 +411,7 @@ class SigMFRecording:
     def samples(self, start: int = 0, count: int | None = None) -> np.ndarray:
         start = max(0, int(start))
         count = self.n_samples - start if count is None else max(0, min(int(count), self.n_samples - start))
-        b = self._data[start * self._bytes_per: (start + count) * self._bytes_per]
+        b = self._data[start * self._bytes_per : (start + count) * self._bytes_per]
         return decode(bytes(b), self.datatype, self.num_channels, self.normalize)
 
 
@@ -435,9 +455,18 @@ def read_sigmf(path, normalize: bool = True) -> SigMFRecording:
 # --------------------------------------------------------------------------
 
 
-def write_sigmf(path, samples, sample_rate: float, datatype: str = "cf32_le", frequency: float | None = None,
-                datetime: str | None = None, annotations: list | None = None, extra_global: dict | None = None,
-                description: str = "", normalize: bool = True) -> tuple[Path, Path]:
+def write_sigmf(
+    path,
+    samples,
+    sample_rate: float,
+    datatype: str = "cf32_le",
+    frequency: float | None = None,
+    datetime: str | None = None,
+    annotations: list | None = None,
+    extra_global: dict | None = None,
+    description: str = "",
+    normalize: bool = True,
+) -> tuple[Path, Path]:
     """Write ``samples`` (``(n_channels, n)`` or ``(n,)``) as a SigMF recording.
 
     Returns ``(meta_path, data_path)``. ``extra_global`` keys with an
@@ -447,8 +476,13 @@ def write_sigmf(path, samples, sample_rate: float, datatype: str = "cf32_le", fr
     if x.ndim == 1:
         x = x[None]
     mpath, dpath = _paths(path)
-    g = {"core:datatype": datatype, "core:sample_rate": float(sample_rate), "core:version": SIGMF_VERSION,
-         "core:num_channels": int(x.shape[0]), "core:recorder": "radarbench"}
+    g = {
+        "core:datatype": datatype,
+        "core:sample_rate": float(sample_rate),
+        "core:version": SIGMF_VERSION,
+        "core:num_channels": int(x.shape[0]),
+        "core:recorder": "radarbench",
+    }
     if description:
         g["core:description"] = description
     extra_global = dict(extra_global or {})
@@ -499,8 +533,10 @@ def _stream_layout(wf, pri_samples: int | None = None):
         p = _row_period(wf) * stream_sample_rate(wf)
         pri_samples = int(round(p))
         if abs(p - pri_samples) > 1e-6 * max(1.0, p):
-            raise ValueError(f"PRI x sample_rate = {p:.4f} samples is not an integer; a continuous stream "
-                             "cannot hold this waveform without timing errors (choose idle_time so it is)")
+            raise ValueError(
+                f"PRI x sample_rate = {p:.4f} samples is not an integer; a continuous stream "
+                "cannot hold this waveform without timing errors (choose idle_time so it is)"
+            )
     if pri_samples < n_fast:
         raise ValueError("pri_samples is shorter than the samples kept per pulse")
     return n_fast, pri_samples
@@ -518,13 +554,22 @@ def frames_to_stream(cubes, wf, pri_samples: int | None = None, frame_gap_pulses
     for k, c in enumerate(cubes):
         for m in range(n_p):
             s = (k * stride + m) * pri
-            out[:, s: s + n_fast] = c[:, m, :]
+            out[:, s : s + n_fast] = c[:, m, :]
     return out
 
 
-def write_frames(path, cubes, wf, datatype: str | None = None, frequency: float | None = None,
-                 frame_gap_pulses: int = 0, pri_samples: int | None = None, annotate_pulses: bool = False,
-                 description: str = "radarbench radar recording", normalize: bool | None = None):
+def write_frames(
+    path,
+    cubes,
+    wf,
+    datatype: str | None = None,
+    frequency: float | None = None,
+    frame_gap_pulses: int = 0,
+    pri_samples: int | None = None,
+    annotate_pulses: bool = False,
+    description: str = "radarbench radar recording",
+    normalize: bool | None = None,
+):
     """Share radarbench raw frames (recordings or simulations) as SigMF with the radarbench radar extension.
 
     ``datatype`` defaults to ``cf32_le`` (``rf32_le`` for a real ADC). For
@@ -546,21 +591,41 @@ def write_frames(path, cubes, wf, datatype: str | None = None, frequency: float 
         normalize = True if normalize is None else normalize
     n_fast, pri = _stream_layout(wf, pri_samples)
     n_p = np.asarray(cubes[0]).shape[1]
-    ext = {f"{EXT_NAME}:{k}": v for k, v in (
-        ("waveform", waveform_to_dict(wf)), ("pri_samples", pri), ("pulse_offset", 0), ("fast_offset", 0),
-        ("n_fast", n_fast), ("frame_pulses", n_p), ("frame_stride", n_p + frame_gap_pulses), ("timing", "pri"),
-        ("convention", "radarbench"))}
+    ext = {
+        f"{EXT_NAME}:{k}": v
+        for k, v in (
+            ("waveform", waveform_to_dict(wf)),
+            ("pri_samples", pri),
+            ("pulse_offset", 0),
+            ("fast_offset", 0),
+            ("n_fast", n_fast),
+            ("frame_pulses", n_p),
+            ("frame_stride", n_p + frame_gap_pulses),
+            ("timing", "pri"),
+            ("convention", "radarbench"),
+        )
+    }
     ann = []
     if annotate_pulses:
         label = "chirp" if type(wf).__name__ == "FMCW" else "pulse"
         stride = n_p + frame_gap_pulses
         for k in range(len(cubes)):
             for m in range(n_p):
-                ann.append({"core:sample_start": (k * stride + m) * pri, "core:sample_count": n_fast,
-                            "core:label": label})
+                ann.append(
+                    {"core:sample_start": (k * stride + m) * pri, "core:sample_count": n_fast, "core:label": label}
+                )
     fc = frequency if frequency is not None else float(getattr(wf, "centre_frequency", wf.fc))
-    return write_sigmf(path, stream, stream_sample_rate(wf), datatype, fc, annotations=ann, extra_global=ext,
-                       description=description, normalize=True if normalize is None else normalize)
+    return write_sigmf(
+        path,
+        stream,
+        stream_sample_rate(wf),
+        datatype,
+        fc,
+        annotations=ann,
+        extra_global=ext,
+        description=description,
+        normalize=True if normalize is None else normalize,
+    )
 
 
 # --------------------------------------------------------------------------
@@ -575,14 +640,21 @@ def rising_edges(x: np.ndarray, threshold: float, min_gap: int = 1) -> np.ndarra
     if hi.size and hi[0]:
         r = np.r_[0, r]
     if min_gap > 1 and len(r):
-        ok = [i for i in r if not hi[max(0, i - min_gap): i].any()]
+        ok = [i for i in r if not hi[max(0, i - min_gap) : i].any()]
         r = np.array(ok, dtype=int)
     return r
 
 
-def pulse_starts(rec: SigMFRecording, timing: str = "pri", pri_samples: int | None = None, pulse_offset: int = 0,
-                 sync_channel: int | None = None, threshold: float | None = None, channel: int = 0,
-                 labels=("pulse", "chirp", f"{EXT_NAME}:pulse", f"{_OLD_EXT_NAME}:pulse", "radar" + "forge:pulse")) -> np.ndarray:
+def pulse_starts(
+    rec: SigMFRecording,
+    timing: str = "pri",
+    pri_samples: int | None = None,
+    pulse_offset: int = 0,
+    sync_channel: int | None = None,
+    threshold: float | None = None,
+    channel: int = 0,
+    labels=("pulse", "chirp", f"{EXT_NAME}:pulse", f"{_OLD_EXT_NAME}:pulse", "radar" + "forge:pulse"),
+) -> np.ndarray:
     """Sample index of every pulse/chirp start in the recording."""
     if timing == "pri":
         if not pri_samples:
@@ -616,8 +688,9 @@ def _get(params: dict, g: dict, key: str, default=None):
     return _ext(g, key, default)
 
 
-def iter_frames(rec: SigMFRecording, waveform=None, doppler_sign: int = 1, conjugate: bool = False,
-                channels=None, **params):
+def iter_frames(
+    rec: SigMFRecording, waveform=None, doppler_sign: int = 1, conjugate: bool = False, channels=None, **params
+):
     """Yield :class:`~radarbench.devices.Frame` objects cut from a SigMF recording (see module docstring)."""
     g = rec.global_
     wf = waveform
@@ -626,8 +699,10 @@ def iter_frames(rec: SigMFRecording, waveform=None, doppler_sign: int = 1, conju
     if wf is None and _ext(g, "waveform") is not None:
         wf = waveform_from_dict(_ext(g, "waveform"))
     if wf is None:
-        raise ValueError("this SigMF recording carries no radarbench:waveform; pass waveform=<radarbench Waveform> "
-                         "(and pri_samples=..., the samples from one pulse start to the next)")
+        raise ValueError(
+            "this SigMF recording carries no radarbench:waveform; pass waveform=<radarbench Waveform> "
+            "(and pri_samples=..., the samples from one pulse start to the next)"
+        )
     if doppler_sign not in (1, -1):
         raise ValueError("doppler_sign must be +1 or -1")
     wf_rate = stream_sample_rate(wf)
@@ -651,8 +726,9 @@ def iter_frames(rec: SigMFRecording, waveform=None, doppler_sign: int = 1, conju
     f_if = float(_get(params, g, "if_frequency", 0.0) or 0.0)
     sync_channel = _get(params, g, "sync_channel")
     if n_fast != n_fast_wf or frame_pulses != n_p_wf:
-        raise ValueError(f"cut size ({frame_pulses} pulses x {n_fast}) does not match the waveform "
-                         f"({n_p_wf} x {n_fast_wf})")
+        raise ValueError(
+            f"cut size ({frame_pulses} pulses x {n_fast}) does not match the waveform ({n_p_wf} x {n_fast_wf})"
+        )
     if channels is None:
         channels = [c for c in range(rec.num_channels) if c != sync_channel]
     channels = list(channels)
@@ -661,8 +737,9 @@ def iter_frames(rec: SigMFRecording, waveform=None, doppler_sign: int = 1, conju
     if not rec.is_complex and wf.complex_adc:
         raise ValueError("recording is real-valued but the waveform expects complex (I/Q) samples")
 
-    starts = pulse_starts(rec, timing, pri_samples, pulse_offset, sync_channel,
-                          _get(params, g, "threshold"), channels[0])
+    starts = pulse_starts(
+        rec, timing, pri_samples, pulse_offset, sync_channel, _get(params, g, "threshold"), channels[0]
+    )
     starts = starts[starts + fast_offset + n_fast <= rec.n_samples]
     # doppler_sign=-1 stores the chirps backwards; an FMCW waveform must say so, because its
     # range-Doppler coupling follows the velocity as recorded (see FMCW.chirps_reversed)
@@ -672,7 +749,7 @@ def iter_frames(rec: SigMFRecording, waveform=None, doppler_sign: int = 1, conju
     convention = _ext(g, "convention", "unknown (assumed radarbench)")
     k = 0
     for first in range(0, len(starts) - frame_pulses + 1, frame_stride):
-        st = starts[first: first + frame_pulses] + fast_offset
+        st = starts[first : first + frame_pulses] + fast_offset
         lo, hi = int(st[0]), int(st[-1]) + n_fast
         block = rec.samples(lo, hi - lo)[channels]  # (n_rx, hi-lo)
         if conjugate:
@@ -686,11 +763,18 @@ def iter_frames(rec: SigMFRecording, waveform=None, doppler_sign: int = 1, conju
             cube = cube.real
         if doppler_sign == -1:
             cube = cube[:, ::-1, :]
-        yield Frame(t=(lo + (hi - lo) / 2) / fs, raw=np.ascontiguousarray(cube), waveform=wf_out,
-                    meta={"frame_number": k, "first_sample": lo, "frequency": rec.frequency,
-                          "device_convention": f"SigMF IQ, convention: {convention}"
-                                               + ("; conjugated" if conjugate else ""),
-                          "doppler_sign": doppler_sign})
+        yield Frame(
+            t=(lo + (hi - lo) / 2) / fs,
+            raw=np.ascontiguousarray(cube),
+            waveform=wf_out,
+            meta={
+                "frame_number": k,
+                "first_sample": lo,
+                "frequency": rec.frequency,
+                "device_convention": f"SigMF IQ, convention: {convention}" + ("; conjugated" if conjugate else ""),
+                "doppler_sign": doppler_sign,
+            },
+        )
         k += 1
 
 

@@ -16,8 +16,7 @@ def _plt():
     return plt
 
 
-def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_detections: bool = True,
-                       truth=None):
+def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_detections: bool = True, truth=None):
     """Plot a range-Doppler map (echo strength in dB vs distance and radial speed).
 
     Brighter pixels show stronger echoes against the receiver noise floor.
@@ -51,16 +50,30 @@ def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_det
             lbl = "truth" if idx == 0 else None
             ax.axvline(tgt.velocity, color="c", ls=":", lw=1.2, label=lbl)
             if tgt.label:
-                ax.annotate(tgt.label, xy=(tgt.velocity, vmax), xytext=(4, -4),
-                            textcoords="offset points", color="c", fontsize=8, va="top")
+                ax.annotate(
+                    tgt.label,
+                    xy=(tgt.velocity, vmax),
+                    xytext=(4, -4),
+                    textcoords="offset points",
+                    color="c",
+                    fontsize=8,
+                    va="top",
+                )
         ax.set_xlabel("Radial velocity (m/s, + = away)")
         ax.set_ylabel("Power (dB)")
         ax.set_ylim(vmax - dynamic_range_db, vmax + 3)
         ax.set_title("Doppler spectrum")
         ax.legend(fontsize=8)
         return ax
-    im = ax.imshow(img, aspect="auto", origin="lower", extent=[r[0], r[-1], v[0], v[-1]],
-                   vmin=vmax - dynamic_range_db, vmax=vmax, cmap="viridis")
+    im = ax.imshow(
+        img,
+        aspect="auto",
+        origin="lower",
+        extent=[r[0], r[-1], v[0], v[-1]],
+        vmin=vmax - dynamic_range_db,
+        vmax=vmax,
+        cmap="viridis",
+    )
     if show_detections:
         for idx, d in enumerate(result.detections):
             lbl = "detections" if truth is not None and idx == 0 else None
@@ -70,8 +83,14 @@ def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_det
             lbl = "truth" if idx == 0 else None
             ax.plot(tgt.range, tgt.velocity, "x", color="w", mew=1.8, ms=8, label=lbl)
             if tgt.label:
-                ax.annotate(tgt.label, xy=(tgt.range, tgt.velocity), xytext=(5, 4),
-                            textcoords="offset points", color="w", fontsize=8)
+                ax.annotate(
+                    tgt.label,
+                    xy=(tgt.range, tgt.velocity),
+                    xytext=(5, 4),
+                    textcoords="offset points",
+                    color="w",
+                    fontsize=8,
+                )
         if show_detections and result.detections:
             line_labeled = False
             for m in match_detections(result.detections, truth_list):
@@ -79,9 +98,15 @@ def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_det
                     continue
                 lbl = "match" if not line_labeled else None
                 line_labeled = True
-                ax.plot([m.truth.range, m.truth.range + m.range_error],
-                        [m.truth.velocity, m.truth.velocity + m.velocity_error],
-                        "-", color="w", lw=0.9, alpha=0.85, label=lbl)
+                ax.plot(
+                    [m.truth.range, m.truth.range + m.range_error],
+                    [m.truth.velocity, m.truth.velocity + m.velocity_error],
+                    "-",
+                    color="w",
+                    lw=0.9,
+                    alpha=0.85,
+                    label=lbl,
+                )
         ax.legend(loc="best", fontsize=8)
     ax.set_xlabel("Range (m)")
     ax.set_ylabel("Radial velocity (m/s, + = away)")
@@ -98,8 +123,15 @@ def plot_range_angle(result, wf, ax=None, dynamic_range_db: float = 40.0):
     img = to_db(p)
     vmax = img.max()
     r = result.range_axis
-    im = ax.imshow(img, aspect="auto", origin="lower", extent=[r[0], r[-1], grid[0], grid[-1]],
-                   vmin=vmax - dynamic_range_db, vmax=vmax, cmap="magma")
+    im = ax.imshow(
+        img,
+        aspect="auto",
+        origin="lower",
+        extent=[r[0], r[-1], grid[0], grid[-1]],
+        vmin=vmax - dynamic_range_db,
+        vmax=vmax,
+        cmap="magma",
+    )
     ax.set_xlabel("Range (m)")
     ax.set_ylabel("Azimuth (deg)")
     ax.set_title("Range-angle map")
@@ -128,16 +160,27 @@ def plot_tracks(tracks, ax=None, detections_history=None):
     return ax
 
 
-def plot_spectrogram(spec, ax=None, dynamic_range_db: float = 50.0, title: str = "Micro-Doppler spectrogram",
-                     v_limits: tuple | None = None):
+def plot_spectrogram(
+    spec,
+    ax=None,
+    dynamic_range_db: float = 50.0,
+    title: str = "Micro-Doppler spectrogram",
+    v_limits: tuple | None = None,
+):
     """Velocity vs time spectrogram in dB; ``v_limits`` zooms the velocity axis."""
     plt = _plt()
     ax = ax or plt.subplots(figsize=(8, 4))[1]
     img = spec.db.T
     vmax = img.max()
-    im = ax.imshow(img, aspect="auto", origin="lower",
-                   extent=[spec.times[0], spec.times[-1], spec.velocities[0], spec.velocities[-1]],
-                   vmin=vmax - dynamic_range_db, vmax=vmax, cmap="jet")
+    im = ax.imshow(
+        img,
+        aspect="auto",
+        origin="lower",
+        extent=[spec.times[0], spec.times[-1], spec.velocities[0], spec.velocities[-1]],
+        vmin=vmax - dynamic_range_db,
+        vmax=vmax,
+        cmap="jet",
+    )
     if v_limits is not None:
         ax.set_ylim(*v_limits)
     ax.set_xlabel("Time (s)")
@@ -174,8 +217,15 @@ def plot_rti(times, ranges, db, ax=None, dynamic_range_db: float = 40.0, max_ran
     ax = ax or plt.subplots(figsize=(8, 5))[1]
     r_hi = ranges[-1] if max_range is None else max_range
     keep = ranges <= r_hi
-    im = ax.imshow(db[:, keep], aspect="auto", origin="lower", cmap="jet",
-                   extent=[ranges[0], ranges[keep][-1], times[0], times[-1]], vmin=-dynamic_range_db, vmax=0)
+    im = ax.imshow(
+        db[:, keep],
+        aspect="auto",
+        origin="lower",
+        cmap="jet",
+        extent=[ranges[0], ranges[keep][-1], times[0], times[-1]],
+        vmin=-dynamic_range_db,
+        vmax=0,
+    )
     ax.set_xlabel("Range (m)")
     ax.set_ylabel("Time (s)")
     ax.set_title("Range-time intensity")
@@ -189,8 +239,15 @@ def plot_sar(img, x_grid, y_grid, ax=None, dynamic_range_db: float = 40.0):
 
     plt = _plt()
     ax = ax or plt.subplots(figsize=(7, 6))[1]
-    im = ax.imshow(image_db(img, dynamic_range_db), origin="lower", cmap="gray", aspect="equal",
-                   extent=[x_grid[0], x_grid[-1], y_grid[0], y_grid[-1]], vmin=-dynamic_range_db, vmax=0)
+    im = ax.imshow(
+        image_db(img, dynamic_range_db),
+        origin="lower",
+        cmap="gray",
+        aspect="equal",
+        extent=[x_grid[0], x_grid[-1], y_grid[0], y_grid[-1]],
+        vmin=-dynamic_range_db,
+        vmax=0,
+    )
     ax.set_xlabel("Cross-range x (m)")
     ax.set_ylabel("Down-range y (m)")
     ax.set_title("SAR image")

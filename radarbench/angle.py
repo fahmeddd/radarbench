@@ -68,8 +68,13 @@ def bartlett_spectrum(x: np.ndarray, steering: np.ndarray) -> np.ndarray:
     return np.abs(y) ** 2 / steering.shape[1]
 
 
-def mvdr_spectrum(cov: np.ndarray, steering: np.ndarray, loading=1e-2, noise_power: float | None = None,
-                  n_snapshots: int | None = None) -> np.ndarray:
+def mvdr_spectrum(
+    cov: np.ndarray,
+    steering: np.ndarray,
+    loading=1e-2,
+    noise_power: float | None = None,
+    n_snapshots: int | None = None,
+) -> np.ndarray:
     """Capon/MVDR spectrum ``1 / (a^H (R + delta I)^-1 a)``.
 
     ``loading`` controls the diagonal loading ``delta`` (see :func:`diagonal_loading`):
@@ -83,8 +88,9 @@ def mvdr_spectrum(cov: np.ndarray, steering: np.ndarray, loading=1e-2, noise_pow
     return 1.0 / np.maximum(np.real(denom), 1e-30)
 
 
-def diagonal_loading(cov: np.ndarray, loading=1e-2, noise_power: float | None = None,
-                     n_snapshots: int | None = None) -> np.ndarray:
+def diagonal_loading(
+    cov: np.ndarray, loading=1e-2, noise_power: float | None = None, n_snapshots: int | None = None
+) -> np.ndarray:
     """Return ``R + delta I``: the covariance with diagonal loading.
 
     Why it is needed (first principles). MVDR divides by the covariance: its
@@ -137,14 +143,16 @@ def fft_angle(x: np.ndarray, wf, n_fft: int = 64, window="rect"):
     Returns ``(angles_deg, power)`` restricted to physically valid angles. The elements may be numbered in
     any order: an FFT assumes sample n sits n steps to the right, so the channels are first put in order of
     position (TI boards number theirs from right to left, which would otherwise mirror every angle). Any other layout
-    raises ``ValueError``: an FFT would give a wrong angle. """
+    raises ``ValueError``: an FFT would give a wrong angle."""
     from .processing import get_window
 
     x = np.asarray(x)
     line = _ula_order(wf.positions)
     if line is None:
-        raise ValueError("fft_angle needs at least two antennas, evenly spaced along one horizontal line; for unevenly "
-                         "spaced or 2-D arrays use estimate_angle or estimate_az_el with method='bartlett'")
+        raise ValueError(
+            "fft_angle needs at least two antennas, evenly spaced along one horizontal line; for unevenly "
+            "spaced or 2-D arrays use estimate_angle or estimate_az_el with method='bartlett'"
+        )
     if np.any(np.diff(line[0]) < 0):
         x = x[..., line[0]]
     w = get_window(window, wf.n_rx)
@@ -166,7 +174,7 @@ def peak_angle(angles_deg: np.ndarray, spectrum: np.ndarray) -> float:
     """Peak of an angle spectrum with parabolic (sub-grid) interpolation in dB."""
     i = int(np.argmax(spectrum))
     if 0 < i < len(spectrum) - 1:
-        s = 10 * np.log10(np.maximum(spectrum[i - 1: i + 2], 1e-30))
+        s = 10 * np.log10(np.maximum(spectrum[i - 1 : i + 2], 1e-30))
         step = angles_deg[i + 1] - angles_deg[i]
         return float(angles_deg[i] + _parabolic(*s) * step)
     return float(angles_deg[i])
@@ -251,8 +259,7 @@ def _refine_1d(grid, spec, f_angle, lo_lim, hi_lim):
     return golden_max(f_angle, lo, hi, tol=1e-4 * step)
 
 
-def estimate_angle(x, wf, method="bartlett", grid_deg=None, snapshots=None, loading=1e-2, *,
-                   n_iter: int = 15):
+def estimate_angle(x, wf, method="bartlett", grid_deg=None, snapshots=None, loading=1e-2, *, n_iter: int = 15):
     """Estimate azimuth from a channel vector ``x`` (n_rx,), assuming elevation 0.
 
     Returns ``(angle_deg, grid_deg, spectrum)``. ``method`` is one of
@@ -295,8 +302,18 @@ def estimate_angle(x, wf, method="bartlett", grid_deg=None, snapshots=None, load
     return ang, grid_deg, spec
 
 
-def estimate_az_el(x, wf, method="bartlett", az_grid=None, el_grid=None, snapshots=None,
-                   loading=1e-2, refine: bool = True, *, n_iter: int = 15) -> tuple[float, float]:
+def estimate_az_el(
+    x,
+    wf,
+    method="bartlett",
+    az_grid=None,
+    el_grid=None,
+    snapshots=None,
+    loading=1e-2,
+    refine: bool = True,
+    *,
+    n_iter: int = 15,
+) -> tuple[float, float]:
     """Estimate (azimuth, elevation) in degrees with a 2-D array.
 
     Searches a coarse 2-D grid, then refines each angle with a fine 1-D search
@@ -307,8 +324,9 @@ def estimate_az_el(x, wf, method="bartlett", az_grid=None, el_grid=None, snapsho
     methods fall back to a MUSIC scan on 2-D arrays.
     """
     if not wf.has_elevation:
-        az, _, _ = estimate_angle(x, wf, "bartlett" if method == "fft" else method,
-                                  az_grid, snapshots, loading, n_iter=n_iter)
+        az, _, _ = estimate_angle(
+            x, wf, "bartlett" if method == "fft" else method, az_grid, snapshots, loading, n_iter=n_iter
+        )
         return az, 0.0
     if method == "fft":
         method = "bartlett"
@@ -334,10 +352,18 @@ def estimate_az_el(x, wf, method="bartlett", az_grid=None, el_grid=None, snapsho
         da = float(az_grid[1] - az_grid[0]) if len(az_grid) > 1 else 2.0
         de = float(el_grid[1] - el_grid[0]) if len(el_grid) > 1 else 2.0
         for scale in (1.0, 0.25):
-            az = golden_max(lambda t, el=el: float(fn(cfg_steering(wf, t, el))[0]),
-                            max(az - scale * da, -lim_a), min(az + scale * da, lim_a), 1e-4)
-            el = golden_max(lambda t, az=az: float(fn(cfg_steering(wf, az, t))[0]),
-                            max(el - scale * de, -lim_e), min(el + scale * de, lim_e), 1e-4)
+            az = golden_max(
+                lambda t, el=el: float(fn(cfg_steering(wf, t, el))[0]),
+                max(az - scale * da, -lim_a),
+                min(az + scale * da, lim_a),
+                1e-4,
+            )
+            el = golden_max(
+                lambda t, az=az: float(fn(cfg_steering(wf, az, t))[0]),
+                max(el - scale * de, -lim_e),
+                min(el + scale * de, lim_e),
+                1e-4,
+            )
     return az, el
 
 
@@ -417,7 +443,7 @@ def find_peaks_1d(grid: np.ndarray, spectrum: np.ndarray, n: int) -> np.ndarray:
     idx = sorted(idx, key=lambda i: s[i], reverse=True)[:n]
     out = []
     for i in idx:
-        y = 10 * np.log10(np.maximum(s[i - 1: i + 2], 1e-30))
+        y = 10 * np.log10(np.maximum(s[i - 1 : i + 2], 1e-30))
         out.append(grid[i] + _parabolic(*y) * (grid[1] - grid[0]))
     return np.sort(np.array(out))
 
@@ -504,7 +530,7 @@ def spatial_smoothing(cov: np.ndarray, subarray_size: int, forward_backward: boo
     if not 1 <= L <= n:
         raise ValueError(f"subarray_size must be between 1 and {n}")
     p = n - L + 1
-    r = sum(cov[i: i + L, i: i + L] for i in range(p)) / p
+    r = sum(cov[i : i + L, i : i + L] for i in range(p)) / p
     return _forward_backward(r) if forward_backward else r
 
 
@@ -570,8 +596,9 @@ def _phase_to_deg(psi, d, wavelength):
     return np.degrees(np.arcsin(np.clip(s, -1, 1)))
 
 
-def root_music(cov: np.ndarray, n_sources: int, wf=None, *, spacing: float | None = None,
-               wavelength: float | None = None) -> np.ndarray:
+def root_music(
+    cov: np.ndarray, n_sources: int, wf=None, *, spacing: float | None = None, wavelength: float | None = None
+) -> np.ndarray:
     """Root-MUSIC angles (deg, sorted) for a uniform linear array (Barabell 1983).
 
     MUSIC looks for directions whose steering vector is perpendicular to the
@@ -611,8 +638,7 @@ def _unitary_q(n: int) -> np.ndarray:
     if n % 2 == 0:
         return np.block([[eye, 1j * eye], [ex, -1j * ex]]) / np.sqrt(2)
     z = np.zeros((m, 1))
-    return np.block([[eye, z, 1j * eye], [z.T, np.sqrt(2) * np.ones((1, 1)), z.T],
-                     [ex, z, -1j * ex]]) / np.sqrt(2)
+    return np.block([[eye, z, 1j * eye], [z.T, np.sqrt(2) * np.ones((1, 1)), z.T], [ex, z, -1j * ex]]) / np.sqrt(2)
 
 
 def _unitary_signal_subspace(cov, q, n_sources):
@@ -628,8 +654,9 @@ def _selection_pair(q_left, j2, q_right):
     return 2 * np.real(k), 2 * np.imag(k)
 
 
-def unitary_esprit(cov: np.ndarray, n_sources: int, wf=None, *, spacing: float | None = None,
-                   wavelength: float | None = None) -> np.ndarray:
+def unitary_esprit(
+    cov: np.ndarray, n_sources: int, wf=None, *, spacing: float | None = None, wavelength: float | None = None
+) -> np.ndarray:
     """Unitary ESPRIT angles (deg, sorted) for a uniform linear array.
 
     ESPRIT uses the fact that the array minus its last element and the array
@@ -676,10 +703,8 @@ def unitary_esprit_2d(cov: np.ndarray, n_sources: int, positions, wavelength: fl
     cov = np.asarray(cov)[np.ix_(order, order)]
     q = np.kron(_unitary_q(n_h), _unitary_q(n_v))
     es = _unitary_signal_subspace(cov, q, n_sources)
-    ku1, ku2 = _selection_pair(np.kron(_unitary_q(n_h - 1), _unitary_q(n_v)),
-                               np.kron(np.eye(n_h)[1:], np.eye(n_v)), q)
-    kv1, kv2 = _selection_pair(np.kron(_unitary_q(n_h), _unitary_q(n_v - 1)),
-                               np.kron(np.eye(n_h), np.eye(n_v)[1:]), q)
+    ku1, ku2 = _selection_pair(np.kron(_unitary_q(n_h - 1), _unitary_q(n_v)), np.kron(np.eye(n_h)[1:], np.eye(n_v)), q)
+    kv1, kv2 = _selection_pair(np.kron(_unitary_q(n_h), _unitary_q(n_v - 1)), np.kron(np.eye(n_h), np.eye(n_v)[1:]), q)
     yu = np.linalg.lstsq(ku1 @ es, ku2 @ es, rcond=None)[0]
     yv = np.linalg.lstsq(kv1 @ es, kv2 @ es, rcond=None)[0]
     lam = np.linalg.eigvals(yu + 1j * yv)
@@ -715,7 +740,7 @@ def iaa_spectrum(snapshots: np.ndarray, steering: np.ndarray, n_iter: int = 15, 
     a = np.asarray(steering).T  # (N, K)
     n, m = y.shape
     aa = np.real(np.sum(np.abs(a) ** 2, axis=0))
-    p = np.mean(np.abs(a.conj().T @ y) ** 2, axis=1) / aa ** 2  # beamscan start
+    p = np.mean(np.abs(a.conj().T @ y) ** 2, axis=1) / aa**2  # beamscan start
     eye = np.eye(n)
     for _ in range(int(n_iter)):
         r = (a * p) @ a.conj().T
@@ -731,9 +756,19 @@ def iaa_spectrum(snapshots: np.ndarray, steering: np.ndarray, n_iter: int = 15, 
     return p
 
 
-def estimate_angles(snapshots, wf, n_sources: int, method: str = "root_music", *, grid_deg=None,
-                    smoothing: int | bool | None = None, forward_backward: bool = False, loading=1e-2,
-                    n_iter: int = 15, refine: bool = False) -> np.ndarray:
+def estimate_angles(
+    snapshots,
+    wf,
+    n_sources: int,
+    method: str = "root_music",
+    *,
+    grid_deg=None,
+    smoothing: int | bool | None = None,
+    forward_backward: bool = False,
+    loading=1e-2,
+    n_iter: int = 15,
+    refine: bool = False,
+) -> np.ndarray:
     """Angles (deg, sorted) of ``n_sources`` sources from array snapshots.
 
     ``snapshots`` is ``(n_snap, n_rx)`` (one row = one channel vector; a single
@@ -815,8 +850,10 @@ def estimate_angles(snapshots, wf, n_sources: int, method: str = "root_music", *
     elif method == "iaa":
         spec = iaa_spectrum(x, steer if ula is None else steering_vector(grid_deg, x.shape[1], d, lam), n_iter)
     else:
-        raise ValueError("method must be one of 'beamscan', 'mvdr', 'music', 'iaa', 'root_music', "
-                         f"'esprit', 'unitary_esprit', or a ported method {PORTED_METHODS}")
+        raise ValueError(
+            "method must be one of 'beamscan', 'mvdr', 'music', 'iaa', 'root_music', "
+            f"'esprit', 'unitary_esprit', or a ported method {PORTED_METHODS}"
+        )
     peaks = find_peaks_1d(grid_deg, spec, n_sources)
     if method in ("beamscan", "bartlett") and len(peaks) > 1:
         # A uniform array's highest sidelobe is ~13 dB below its main lobe, so a beamscan
@@ -827,8 +864,20 @@ def estimate_angles(snapshots, wf, n_sources: int, method: str = "root_music", *
     return _ml_refine_best(snapshots, wf, peaks) if refine and len(peaks) else peaks
 
 
-PORTED_METHODS = ("doatools_bartlett", "doatools_mvdr", "doatools_music", "min_norm", "doatools_root_music",
-                  "doatools_esprit", "esprit_tls", "cml", "aml", "wsf", "clean_sc", "srp_phat")
+PORTED_METHODS = (
+    "doatools_bartlett",
+    "doatools_mvdr",
+    "doatools_music",
+    "min_norm",
+    "doatools_root_music",
+    "doatools_esprit",
+    "esprit_tls",
+    "cml",
+    "aml",
+    "wsf",
+    "clean_sc",
+    "srp_phat",
+)
 """Methods ported from published libraries, accepted by :func:`estimate_angles` (uniform linear arrays):
 doatools.py (MIT; :mod:`radarbench.angle_doatools`), Acoular (BSD-3; ``"clean_sc"``,
 :mod:`radarbench.angle_cleansc`) and pyroomacoustics (MIT; ``"srp_phat"``, :mod:`radarbench.angle_srp`).
@@ -972,10 +1021,10 @@ def ml_refine(snapshots, wf, init_deg, n_sweeps: int = 4, half_width_deg: float 
         return _ml_cost(r, wf, angles)
 
     for sweep in range(int(n_sweeps)):  # coarse: one angle at a time
-        step = hw / (10 * 2 ** sweep)
+        step = hw / (10 * 2**sweep)
         for k in range(len(th)):
             grid = np.clip(th[k] + np.arange(-10, 11) * step, -lim, lim)
-            cost = np.array([residual(np.r_[th[:k], g, th[k + 1:]]) for g in grid])
+            cost = np.array([residual(np.r_[th[:k], g, th[k + 1 :]]) for g in grid])
             i = int(np.argmin(cost))
             th[k] = grid[i]
             if 0 < i < len(grid) - 1:
@@ -992,8 +1041,12 @@ def ml_refine(snapshots, wf, init_deg, n_sweeps: int = 4, half_width_deg: float 
         hess = np.empty((kk, kk))
         for i in range(kk):
             for j in range(i, kk):
-                hess[i, j] = hess[j, i] = (residual(th + eye[i] + eye[j]) - residual(th + eye[i] - eye[j])
-                                           - residual(th - eye[i] + eye[j]) + residual(th - eye[i] - eye[j])) / (4 * h * h)
+                hess[i, j] = hess[j, i] = (
+                    residual(th + eye[i] + eye[j])
+                    - residual(th + eye[i] - eye[j])
+                    - residual(th - eye[i] + eye[j])
+                    + residual(th - eye[i] - eye[j])
+                ) / (4 * h * h)
         try:
             w, v = np.linalg.eigh(hess)
             step_vec = -(v / np.maximum(w, 1e-12 * max(abs(w).max(), 1e-300))) @ (v.T @ grad)
@@ -1033,8 +1086,15 @@ class _SimpleULA:
 # --------------------------------------------------------------------------
 
 
-def crb_angle_deg(positions, wavelength: float, angles_deg, snr_db, n_snapshots: int = 1,
-                  model: str = "deterministic", source_cov=None) -> np.ndarray:
+def crb_angle_deg(
+    positions,
+    wavelength: float,
+    angles_deg,
+    snr_db,
+    n_snapshots: int = 1,
+    model: str = "deterministic",
+    source_cov=None,
+) -> np.ndarray:
     """Cramer-Rao bound on azimuth: smallest possible 1-sigma error (deg) per source.
 
     Parameters
@@ -1099,14 +1159,24 @@ def crb_angle_deg(positions, wavelength: float, angles_deg, snr_db, n_snapshots:
     return np.degrees(np.sqrt(np.maximum(np.real(np.diag(crb)), 0.0)))
 
 
-def crb_angle_deg_wf(wf, angles_deg, snr_db, n_snapshots: int = 1, model: str = "deterministic",
-                     source_cov=None) -> np.ndarray:
+def crb_angle_deg_wf(
+    wf, angles_deg, snr_db, n_snapshots: int = 1, model: str = "deterministic", source_cov=None
+) -> np.ndarray:
     """:func:`crb_angle_deg` for the array of waveform ``wf`` (azimuth, elevation 0)."""
     return crb_angle_deg(wf.positions, wf.wavelength, angles_deg, snr_db, n_snapshots, model, source_cov)
 
 
-def rmse_vs_crb(estimator, wf, angles_deg, snr_db, n_snapshots: int, n_trials: int = 200, rng=None,
-                coherent: bool = False, random_amplitude: bool = True):
+def rmse_vs_crb(
+    estimator,
+    wf,
+    angles_deg,
+    snr_db,
+    n_snapshots: int,
+    n_trials: int = 200,
+    rng=None,
+    coherent: bool = False,
+    random_amplitude: bool = True,
+):
     """Monte Carlo check of an angle estimator against the Cramer-Rao bound.
 
     ``estimator(snapshots) -> angles (deg)`` is called on ``n_trials`` simulated
@@ -1143,8 +1213,9 @@ def rmse_vs_crb(estimator, wf, angles_deg, snr_db, n_snapshots: int, n_trials: i
         est = np.sort(np.asarray(estimator(s @ a + noise), dtype=float))
         p_hat = s.T @ s.conj() / n_snapshots
         try:
-            crb_var.append(crb_angle_deg(wf.positions, wf.wavelength, th, 0.0, n_snapshots,
-                                         "deterministic", p_hat) ** 2)
+            crb_var.append(
+                crb_angle_deg(wf.positions, wf.wavelength, th, 0.0, n_snapshots, "deterministic", p_hat) ** 2
+            )
         except np.linalg.LinAlgError:
             pass
         if len(est) == kk and np.all(np.abs(est - th) < sep / 2):
@@ -1160,8 +1231,7 @@ def rmse_vs_crb(estimator, wf, angles_deg, snr_db, n_snapshots: int, n_trials: i
 # --------------------------------------------------------------------------
 
 
-def angle_stage(method: str = "iaa", *, loading=1e-2, n_iter: int = 15, use_neighbours: bool = True,
-                grid_deg=None):
+def angle_stage(method: str = "iaa", *, loading=1e-2, n_iter: int = 15, use_neighbours: bool = True, grid_deg=None):
     """Make an angle stage for :class:`~radarbench.pipeline.RadarPipeline`.
 
     ``PipelineSettings(angle_method=angle_stage("mvdr", loading="auto"))`` uses

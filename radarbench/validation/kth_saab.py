@@ -88,10 +88,18 @@ def load(path, rows: Sequence[int] | None = None) -> list[dict]:
     out = []
     for i in rows:
         label = str(cell[i, 0].ravel()[0])
-        out.append({"label": label, "cls": label_to_class(label), "row": int(i),
-                    "data": np.ascontiguousarray(cell[i, 1].T.astype(np.complex64)),
-                    "range": cell[i, 2].ravel().astype(float), "time": cell[i, 3].ravel().astype(float),
-                    "split": cell[i, 4].ravel().astype(int), "edge": cell[i, 5].ravel().astype(bool)})
+        out.append(
+            {
+                "label": label,
+                "cls": label_to_class(label),
+                "row": int(i),
+                "data": np.ascontiguousarray(cell[i, 1].T.astype(np.complex64)),
+                "range": cell[i, 2].ravel().astype(float),
+                "time": cell[i, 3].ravel().astype(float),
+                "split": cell[i, 4].ravel().astype(int),
+                "edge": cell[i, 5].ravel().astype(bool),
+            }
+        )
     del cell
     return out
 
@@ -114,7 +122,7 @@ def body_velocity(x: np.ndarray, n_fft: int = 1024, sign: float = 1.0) -> float:
     k = int(np.argmax(s))
     # parabolic interpolation of the peak on log power
     if 0 < k < n_fft - 1:
-        a, b, c = np.log(s[k - 1:k + 2] + 1e-30)
+        a, b, c = np.log(s[k - 1 : k + 2] + 1e-30)
         d = 0.5 * (a - c) / (a - 2 * b + c) if (a - 2 * b + c) != 0 else 0.0
     else:
         d = 0.0
@@ -199,8 +207,18 @@ def recording_table(recs: list[dict], max_segments: int | None = None, rng=0) ->
             lst.append(rec[key][sel])
         vt.append(truth[sel])
     cat = np.concatenate
-    return {"X": np.array(X), "y": cat(y), "group": cat(grp), "track": cat(trk), "v_body": np.array(vb),
-            "v_truth": cat(vt), "range": cat(rg), "time": cat(tm), "split": cat(sp), "edge": cat(ed)}
+    return {
+        "X": np.array(X),
+        "y": cat(y),
+        "group": cat(grp),
+        "track": cat(trk),
+        "v_body": np.array(vb),
+        "v_truth": cat(vt),
+        "range": cat(rg),
+        "time": cat(tm),
+        "split": cat(sp),
+        "edge": cat(ed),
+    }
 
 
 def track_features(table: dict, n_segments: int = 10) -> dict:
@@ -211,15 +229,20 @@ def track_features(table: dict, n_segments: int = 10) -> dict:
     for t in np.unique(table["track"]):
         idx = np.flatnonzero(table["track"] == t)
         for s in range(0, len(idx) - n_segments + 1, n_segments):
-            j = idx[s:s + n_segments]
+            j = idx[s : s + n_segments]
             f = table["X"][j]
             X.append(np.concatenate([f.mean(0), f.std(0)]))
             y.append(table["y"][j[0]])
             grp.append(table["group"][j[0]])
             vb.append(np.median(table["v_body"][j]))
             vt.append(np.nanmedian(table["v_truth"][j]) if np.isfinite(table["v_truth"][j]).any() else np.nan)
-    return {"X": np.array(X).reshape(-1, 2 * len(MD_FEATURES)), "y": np.array(y, int), "group": np.array(grp, int),
-            "v_body": np.array(vb), "v_truth": np.array(vt)}
+    return {
+        "X": np.array(X).reshape(-1, 2 * len(MD_FEATURES)),
+        "y": np.array(y, int),
+        "group": np.array(grp, int),
+        "v_body": np.array(vb),
+        "v_truth": np.array(vt),
+    }
 
 
 def grouped_folds(y, group, n_folds: int = 5, seed: int = 0) -> np.ndarray:
@@ -236,8 +259,16 @@ def grouped_folds(y, group, n_folds: int = 5, seed: int = 0) -> np.ndarray:
     return np.array([fold_of[int(g)] for g in group])
 
 
-def cross_validate(X, y, group, kind: str = "softmax", n_folds: int = 5, seed: int = 0,
-                   class_names: Sequence[str] = CLASSES, balance: bool = True) -> dict:
+def cross_validate(
+    X,
+    y,
+    group,
+    kind: str = "softmax",
+    n_folds: int = 5,
+    seed: int = 0,
+    class_names: Sequence[str] = CLASSES,
+    balance: bool = True,
+) -> dict:
     """Grouped k-fold cross-validation with RadarBench's NumPy classifiers.
 
     Every sample is predicted by a model trained on other recordings only.
@@ -261,11 +292,15 @@ def cross_validate(X, y, group, kind: str = "softmax", n_folds: int = 5, seed: i
         if balance:
             counts = np.bincount(yt, minlength=len(class_names))
             n = int(np.median(counts[counts > 0]))
-            sel = np.concatenate([rng.choice(np.flatnonzero(yt == c), n, replace=counts[c] < n)
-                                  for c in range(len(class_names)) if counts[c]])
+            sel = np.concatenate(
+                [
+                    rng.choice(np.flatnonzero(yt == c), n, replace=counts[c] < n)
+                    for c in range(len(class_names))
+                    if counts[c]
+                ]
+            )
             Xt, yt = Xt[sel], yt[sel]
-        ds = MLDataset(Xt, yt, np.full((len(yt), 1, 6), np.nan), np.zeros(len(yt), int), tuple(class_names),
-                       "features")
+        ds = MLDataset(Xt, yt, np.full((len(yt), 1, 6), np.nan), np.zeros(len(yt), int), tuple(class_names), "features")
         model = train_numpy_classifier(ds, kind)
         pred[te] = model.predict(X[te])
     cm = confusion_matrix(y, pred, len(class_names))
@@ -275,9 +310,15 @@ def cross_validate(X, y, group, kind: str = "softmax", n_folds: int = 5, seed: i
         votes[int(g)] = (int(y[m][0]), int(np.bincount(pred[m], minlength=len(class_names)).argmax()))
     vt = np.array(list(votes.values()))
     cm_rec = confusion_matrix(vt[:, 0], vt[:, 1], len(class_names))
-    return {"confusion": cm, "scores": per_class_scores(cm, class_names), "pred": pred, "y": y,
-            "recording_confusion": cm_rec, "recording_scores": per_class_scores(cm_rec, class_names),
-            "n_dropped_nonfinite": int((~ok).sum())}
+    return {
+        "confusion": cm,
+        "scores": per_class_scores(cm, class_names),
+        "pred": pred,
+        "y": y,
+        "recording_confusion": cm_rec,
+        "recording_scores": per_class_scores(cm_rec, class_names),
+        "n_dropped_nonfinite": int((~ok).sum()),
+    }
 
 
 def velocity_report(table: dict, sign: float, min_speed: float = 0.0) -> dict:
@@ -299,6 +340,20 @@ def velocity_report(table: dict, sign: float, min_speed: float = 0.0) -> dict:
     return out
 
 
-__all__ = ["CLASSES", "load", "slow_time", "body_velocity", "segment_spectrogram", "segment_features",
-           "split_tracks", "range_rate_truth", "doppler_sign", "recording_table", "track_features",
-           "grouped_folds", "cross_validate", "velocity_report", "label_to_class"]
+__all__ = [
+    "CLASSES",
+    "load",
+    "slow_time",
+    "body_velocity",
+    "segment_spectrogram",
+    "segment_features",
+    "split_tracks",
+    "range_rate_truth",
+    "doppler_sign",
+    "recording_table",
+    "track_features",
+    "grouped_folds",
+    "cross_validate",
+    "velocity_report",
+    "label_to_class",
+]

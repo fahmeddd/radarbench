@@ -93,9 +93,7 @@ TIPS: dict[str, tuple[str, ...]] = {
         "Don't worry - the SAR image couldn't be formed this time, and nothing else is affected. {error} The log "
         "has the details.",
     ),
-    "error": (
-        "That didn't work, and that's okay - nothing is broken. {error} {hint}",
-    ),
+    "error": ("That didn't work, and that's okay - nothing is broken. {error} {hint}",),
     "general": (),  # filled from GENERAL_TIPS below ("Next tip")
 }
 
@@ -111,8 +109,7 @@ GENERAL_TIPS: tuple[str, ...] = (
     "steady part so the movers stand out.",
     "A false alarm! The horror. CFAR sets each threshold from the local noise, so the chance that pure noise "
     "crosses it stays fixed at Pfa. Lower Pfa = fewer false alarms but weak targets get missed.",
-    "One frame can be luck. Noise is random, so run more frames (the Frames box) before trusting a "
-    "difference.",
+    "One frame can be luck. Noise is random, so run more frames (the Frames box) before trusting a difference.",
     "A bin is the smallest step an FFT can separate. Peak interpolation measures to about 1/20 of a bin, so "
     "two chains closer than that are equally good - practically a hug.",
     "The CFAR cut shows WHY: power along velocity at one range bin, with both chains' thresholds. Where the "
@@ -136,22 +133,38 @@ MOOD = {"plugin_error": "oops", "chain_failed": "oops", "sar_failed": "oops", "e
 
 #: Short title shown above each tip.
 TITLES = {
-    "welcome": "Hi! I'm Blip", "scenario": "Scenario loaded", "recording": "Recording loaded",
-    "sar_mode": "SAR imaging", "sar_recording": "SAR recording", "setting": "Setting changed",
-    "plugin_loaded": "Plugin loaded", "plugin_error": "Plugin problem", "run_started": "Running...",
-    "run_done": "Results", "run_no_truth": "Results (no truth)", "chain_failed": "A chain failed",
-    "sar_done": "SAR results", "sar_failed": "SAR problem", "error": "Something went wrong", "general": "Tip",
+    "welcome": "Hi! I'm Blip",
+    "scenario": "Scenario loaded",
+    "recording": "Recording loaded",
+    "sar_mode": "SAR imaging",
+    "sar_recording": "SAR recording",
+    "setting": "Setting changed",
+    "plugin_loaded": "Plugin loaded",
+    "plugin_error": "Plugin problem",
+    "run_started": "Running...",
+    "run_done": "Results",
+    "run_no_truth": "Results (no truth)",
+    "chain_failed": "A chain failed",
+    "sar_done": "SAR results",
+    "sar_failed": "SAR problem",
+    "error": "Something went wrong",
+    "general": "Tip",
 }
 
 # Friendly "what to try" for common error messages (first match wins).
 ERROR_HINTS: tuple[tuple[str, str], ...] = (
     (r"no recording opened", "Try: File > Open recording..., or pick 'Scenario' to use simulated data."),
-    (r"no such file|not found|FileNotFound|No such file", "Try: check the path - the file may have moved or been "
-     "renamed. 'Browse...' picks it for you."),
+    (
+        r"no such file|not found|FileNotFound|No such file",
+        "Try: check the path - the file may have moved or been renamed. 'Browse...' picks it for you.",
+    ),
     (r"unknown scenario|no scenario", "Try: pick a scenario from the list (radarbench-studio --list shows them all)."),
     (r"SyntaxError", "Try: look at the line the log names - a missing ')' or ':' is the usual culprit."),
-    (r"shape|size|reshape|cannot reshape", "Try: check the numbers in the Open recording dialog (samples per chirp, "
-     "chirps, receivers): if they don't match the file, the data can't be cut into frames."),
+    (
+        r"shape|size|reshape|cannot reshape",
+        "Try: check the numbers in the Open recording dialog (samples per chirp, "
+        "chirps, receivers): if they don't match the file, the data can't be cut into frames.",
+    ),
     (r"permission", "Try: the file may be open in another program or in a protected folder."),
 )
 GENERIC_HINT = "Try: read the log at the bottom - it explains the error in plain words and names the file and line."
@@ -179,21 +192,48 @@ SETTING_FLAVOUR = {
 
 #: Human name for each setting key (titles).
 SETTING_NAMES = {
-    "clutter": "Clutter removal", "cfar": "CFAR detector", "angle": "Angle estimator",
-    "detections": "Detection filter", "pfa": "Pfa", "guard": "Guard cells", "train": "Training cells",
-    "os_k": "OS rank", "range_window": "Range window", "doppler_window": "Doppler window",
-    "association": "Tracker association", "motion": "Tracker motion", "sar_method": "Image former",
-    "sar_window": "Range window", "sar_aperture": "Aperture window", "sar_upsample": "Upsample",
+    "clutter": "Clutter removal",
+    "cfar": "CFAR detector",
+    "angle": "Angle estimator",
+    "detections": "Detection filter",
+    "pfa": "Pfa",
+    "guard": "Guard cells",
+    "train": "Training cells",
+    "os_k": "OS rank",
+    "range_window": "Range window",
+    "doppler_window": "Doppler window",
+    "association": "Tracker association",
+    "motion": "Tracker motion",
+    "sar_method": "Image former",
+    "sar_window": "Range window",
+    "sar_aperture": "Aperture window",
+    "sar_upsample": "Upsample",
     "sar_autofocus": "Autofocus",
 }
 
 #: Which help text explains each setting (reused, never duplicated).
 _HELP_SOURCE = {
-    **{k: STAGE_HELP[k] for k in ("clutter", "cfar", "angle", "detections", "pfa", "guard", "train", "os_k",
-                                  "range_window", "doppler_window")},
-    "association": core.TRACKER_HELP["association"], "motion": core.TRACKER_HELP["motion"],
-    "sar_method": SAR_HELP_UI["method"], "sar_window": SAR_HELP_UI["window"],
-    "sar_aperture": SAR_HELP_UI["aperture"], "sar_upsample": SAR_HELP_UI["upsample"],
+    **{
+        k: STAGE_HELP[k]
+        for k in (
+            "clutter",
+            "cfar",
+            "angle",
+            "detections",
+            "pfa",
+            "guard",
+            "train",
+            "os_k",
+            "range_window",
+            "doppler_window",
+        )
+    },
+    "association": core.TRACKER_HELP["association"],
+    "motion": core.TRACKER_HELP["motion"],
+    "sar_method": SAR_HELP_UI["method"],
+    "sar_window": SAR_HELP_UI["window"],
+    "sar_aperture": SAR_HELP_UI["aperture"],
+    "sar_upsample": SAR_HELP_UI["upsample"],
     "sar_autofocus": SAR_HELP_UI["autofocus"],
 }
 SETTING_KEYS: tuple[str, ...] = tuple(SETTING_NAMES)
@@ -305,9 +345,11 @@ def setting_tip(key: str, value, chain: str = "B", description: str | None = Non
     if key == "pfa":
         try:
             p = float(value)
-            body = (f"Pfa = {p:g} means a cell holding only noise crosses the threshold with probability {p:g} - "
-                    f"about 1 cell in {1 / p:,.0f}. Raise it to catch weaker targets, lower it for fewer false "
-                    "alarms.")
+            body = (
+                f"Pfa = {p:g} means a cell holding only noise crosses the threshold with probability {p:g} - "
+                f"about 1 cell in {1 / p:,.0f}. Raise it to catch weaker targets, lower it for fewer false "
+                "alarms."
+            )
         except (TypeError, ValueError, ZeroDivisionError):
             body = why
         return Tip(title, f"{flavour} {body}")
@@ -323,7 +365,8 @@ def setting_tip(key: str, value, chain: str = "B", description: str | None = Non
         return Tip(title, f"{flavour} {why}")
     text, known = option_text(key, value, description)
     from_help = str(value) in option_lines(_HELP_SOURCE.get(key, "")) or (
-        key in _WINDOW_KEYS and str(value) in WINDOW_HELP)
+        key in _WINDOW_KEYS and str(value) in WINDOW_HELP
+    )
     if not known:
         text = "a custom stage (its author gave no description)"
     body = f"{flavour} {value}: {_sentence(text)}"
@@ -358,30 +401,36 @@ def result_tip(sa: dict, sb: dict, paired: dict | None = None, stopped: bool = F
     n = int(core._num(sa.get("n_frames")) or 0) if math.isfinite(core._num(sa.get("n_frames"))) else 0
     if not (core.has_truth(sa) or core.has_truth(sb)):
         da, db = sa.get("detections_per_frame"), sb.get("detections_per_frame")
-        text = (f"Detections per frame: A {core.fmt('detections_per_frame', da)} vs B "
-                f"{core.fmt('detections_per_frame', db)}. This recording has no truth, so range and velocity "
-                "errors can't be measured - range is half the story, and here we can't even read that half. "
-                "More detections might just be false alarms; to score a chain, use a scenario or a recording "
-                "saved with truth (.orad.npz).")
+        text = (
+            f"Detections per frame: A {core.fmt('detections_per_frame', da)} vs B "
+            f"{core.fmt('detections_per_frame', db)}. This recording has no truth, so range and velocity "
+            "errors can't be measured - range is half the story, and here we can't even read that half. "
+            "More detections might just be false alarms; to score a chain, use a scenario or a recording "
+            "saved with truth (.orad.npz)."
+        )
         return Tip("Results (no truth)", text)
     sa_, sb_ = core._no_truth(sa), core._no_truth(sb)
     win = core._winners(sa_, sb_, paired)
-    differ = bool(paired and paired.get("n_scored") and paired["hits"][0] != paired["hits"][1]
-                  and paired.get("n_pairs"))
+    differ = bool(
+        paired and paired.get("n_scored") and paired["hits"][0] != paired["hits"][1] and paired.get("n_pairs")
+    )
     lines = []
     pd_note = ""
     if paired and paired.get("n_scored"):
         h, ns = paired["hits"], paired["n_scored"]
         pd_note = f" ({h[0]}/{ns} vs {h[1]}/{ns} target-frames)"
-    lines.append(f"Detections (pd): A {_f('pd', sa.get('pd'))} vs B {_f('pd', sb.get('pd'))}{pd_note} - "
-                 f"{_verdict_word(win['pd'], sa.get('pd'), sb.get('pd'), 'pd')}.")
+    lines.append(
+        f"Detections (pd): A {_f('pd', sa.get('pd'))} vs B {_f('pd', sb.get('pd'))}{pd_note} - "
+        f"{_verdict_word(win['pd'], sa.get('pd'), sb.get('pd'), 'pd')}."
+    )
     fa, fb = sa.get("false_per_frame"), sb.get("false_per_frame")
     fa_word = _verdict_word(win["false_per_frame"], fa, fb, "false_per_frame")
-    lines.append(f"False alarms per frame: A {_f('false_per_frame', fa)} vs B {_f('false_per_frame', fb)} - "
-                 f"{fa_word}.")
-    for key, bkey, label in (("range_rmse", "range_bin", "Range error"),
-                             ("velocity_rmse", "velocity_bin", "Velocity error"),
-                             ("ground_velocity_rmse", "velocity_bin", "Velocity error over the ground"))[:3 if "ground_velocity_rmse" in win else 2]:
+    lines.append(f"False alarms per frame: A {_f('false_per_frame', fa)} vs B {_f('false_per_frame', fb)} - {fa_word}.")
+    for key, bkey, label in (
+        ("range_rmse", "range_bin", "Range error"),
+        ("velocity_rmse", "velocity_bin", "Velocity error"),
+        ("ground_velocity_rmse", "velocity_bin", "Velocity error over the ground"),
+    )[: 3 if "ground_velocity_rmse" in win else 2]:
         a, b = sa.get(key), sb.get(key)
         if differ:
             a, b = paired.get(key, (math.nan, math.nan))
@@ -395,8 +444,10 @@ def result_tip(sa: dict, sb: dict, paired: dict | None = None, stopped: bool = F
             extra += ", practically a hug)" if frac < core.BIN_FRACTION else ")"
         lines.append(f"{label} (RMSE): A {_f(key, a)} vs B {_f(key, b)} - {word}{extra}.")
     if differ:
-        lines.append(f"The chains found different targets, so I compared the errors on the {paired['n_pairs']} "
-                     "target-frames BOTH found - like for like.")
+        lines.append(
+            f"The chains found different targets, so I compared the errors on the {paired['n_pairs']} "
+            "target-frames BOTH found - like for like."
+        )
     wins_b = [k for k in ("pd", "false_per_frame", "range_rmse", "velocity_rmse") if win.get(k) == "b"]
     wins_a = [k for k in ("pd", "false_per_frame", "range_rmse", "velocity_rmse") if win.get(k) == "a"]
     if wins_b and not wins_a:
@@ -407,8 +458,10 @@ def result_tip(sa: dict, sb: dict, paired: dict | None = None, stopped: bool = F
         head = "Ping! A mixed result: each chain wins something. Decide which matters more for your job."
         pd_w, fa_w = win.get("pd"), win.get("false_per_frame")
         if pd_w and fa_w and pd_w != fa_w:
-            head = (f"Ping! The classic trade-off: {pd_w.upper()} finds more targets, {fa_w.upper()} makes fewer false "
-                    "alarms. A lower threshold catches weak echoes AND more noise peaks.")
+            head = (
+                f"Ping! The classic trade-off: {pd_w.upper()} finds more targets, {fa_w.upper()} makes fewer false "
+                "alarms. A lower threshold catches weak echoes AND more noise peaks."
+            )
     else:
         head = "Ping! A tie on accuracy: no difference bigger than noise. Scope agrees."
         if n and n < 10:
@@ -426,19 +479,28 @@ def sar_result_tip(sa: dict, sb: dict) -> Tip:
     """SAR images: position error (range and cross-range) and sharpness. A still scene has no velocity."""
     sa, sb = sa or {}, sb or {}
     if not sa.get("has_truth", True):
-        return Tip("SAR results", "Both images are ready. A real recording has no truth, so compare them by "
-                   "eye: sharp, round spots on a dark background are good. A still scene has no velocity to "
-                   "check, only range and cross-range.")
+        return Tip(
+            "SAR results",
+            "Both images are ready. A real recording has no truth, so compare them by "
+            "eye: sharp, round spots on a dark background are good. A still scene has no velocity to "
+            "check, only range and cross-range.",
+        )
     rows = {r[0].split(" [")[0]: r for r in core.sar_rows(sa, sb)}
     lines = []
-    for key, label in (("range_error_m", "Range position error"), ("cross_range_error_m", "Cross-range error"),
-                       ("range_res_m", "Range resolution"), ("cross_range_res_m", "Cross-range resolution")):
+    for key, label in (
+        ("range_error_m", "Range position error"),
+        ("cross_range_error_m", "Cross-range error"),
+        ("range_res_m", "Range resolution"),
+        ("cross_range_res_m", "Cross-range resolution"),
+    ):
         r = rows.get(key)
         if r:
             word = f"{r[3]} is better beyond noise" if r[3] else "a tie within noise"
             lines.append(f"{label}: A {r[1]} vs B {r[2]} m - {word}.")
-    text = ("Ping! Images formed. The scene stands still, so there is no velocity to score here - only where "
-            "each reflector landed (range and cross-range) and how sharp it is.\n" + "\n".join("- " + s for s in lines))
+    text = (
+        "Ping! Images formed. The scene stands still, so there is no velocity to score here - only where "
+        "each reflector landed (range and cross-range) and how sharp it is.\n" + "\n".join("- " + s for s in lines)
+    )
     return Tip("SAR results", text)
 
 
@@ -456,8 +518,11 @@ def event_tip(event: str, index: int = 0, **ctx) -> Tip:
     if event in ("error", "plugin_error", "chain_failed", "sar_failed"):
         err = str(ctx.get("error", "")).strip()
         first = err.split("\n")[0].strip() if err else ""
-        ctx = {**ctx, "error": f"What happened: {first}" + ("" if first.endswith(".") else ".") if first else "",
-               "hint": error_hint(err)}
+        ctx = {
+            **ctx,
+            "error": f"What happened: {first}" + ("" if first.endswith(".") else ".") if first else "",
+            "hint": error_hint(err),
+        }
     fields = dict.fromkeys(re.findall(r"{(\w+)}", text), "")
     fields.update({k: v for k, v in ctx.items() if v is not None})
     text = re.sub(r"\s+", " ", text.format(**fields)).strip()
@@ -471,13 +536,25 @@ def event_tip(event: str, index: int = 0, **ctx) -> Tip:
 NAVY, CYAN, ORANGE = "#070b14", "#3ee6ff", "#ff7a2a"
 SETTINGS_ORG, SETTINGS_APP = "RadarBench", "Studio"
 KEY_VISIBLE, KEY_SKIP_WELCOME, KEY_REDUCE_MOTION = "blip/visible", "blip/skip_welcome", "blip/reduce_motion"
-ASSETS = ("blip.png", "blip_oops.png", "blip_blink.png", "blip_scope.png", "blip_ping.png", "blip_hop.png",
-          "blip_head.png")
+ASSETS = (
+    "blip.png",
+    "blip_oops.png",
+    "blip_blink.png",
+    "blip_scope.png",
+    "blip_ping.png",
+    "blip_hop.png",
+    "blip_head.png",
+)
 
 # Idle animation, one entry per timer tick (TICK_MS each): mostly still, a blink, Scope's trace wiggling.
 TICK_MS = 250
-IDLE_CYCLE = (("blip.png",) * 14 + ("blip_blink.png",) + ("blip.png",) * 9
-              + ("blip_scope.png", "blip.png") * 3 + ("blip.png",) * 6)  # 36 ticks = 9 s
+IDLE_CYCLE = (
+    ("blip.png",) * 14
+    + ("blip_blink.png",)
+    + ("blip.png",) * 9
+    + ("blip_scope.png", "blip.png") * 3
+    + ("blip.png",) * 6
+)  # 36 ticks = 9 s
 # A tip just appeared: hop and ping the antenna, then settle. A finished run gets a double hop.
 CHEER = ("blip_hop.png", "blip_ping.png", "blip_hop.png", "blip_ping.png", "blip.png")
 CHEER_BIG = ("blip_hop.png", "blip.png", "blip_hop.png", "blip_ping.png", "blip_ping.png", "blip.png")
@@ -486,6 +563,7 @@ CHEER_BIG = ("blip_hop.png", "blip.png", "blip_hop.png", "blip_ping.png", "blip_
 def asset_bytes(name: str) -> bytes:
     """Raw PNG bytes of one sprite, read from the installed package (importlib.resources)."""
     from importlib.resources import files
+
     return (files("radarbench.studio") / "assets" / name).read_bytes()
 
 
@@ -510,6 +588,7 @@ def _truthy(v, default=True) -> bool:
 
 def _theme():
     from . import theme  # local: blip's text helpers work without Qt
+
     return theme
 
 
@@ -549,8 +628,7 @@ def pixmap(name: str, scale: int = 1):
     except (OSError, FileNotFoundError):  # Blip is optional: a missing sprite must never break Studio
         return pm
     if scale != 1 and not pm.isNull():
-        pm = pm.scaled(pm.width() * scale, pm.height() * scale, QtCore.Qt.KeepAspectRatio,
-                       QtCore.Qt.FastTransformation)
+        pm = pm.scaled(pm.width() * scale, pm.height() * scale, QtCore.Qt.KeepAspectRatio, QtCore.Qt.FastTransformation)
     return pm
 
 
@@ -595,8 +673,9 @@ if QtWidgets is not None:
             v.setSpacing(0)
             self.sprite = QtWidgets.QLabel()
             self.sprite.setAlignment(QtCore.Qt.AlignLeft | QtCore.Qt.AlignBottom)
-            self.sprite.setToolTip("Blip, RadarBench's lab robot, and Scope, its oscilloscope. "
-                                   "Hide Blip any time with View > Blip.")
+            self.sprite.setToolTip(
+                "Blip, RadarBench's lab robot, and Scope, its oscilloscope. Hide Blip any time with View > Blip."
+            )
             self._set_frame("blip.png")
             v.addWidget(self.sprite)
             self.pointer = _Pointer()
@@ -635,8 +714,9 @@ if QtWidgets is not None:
             self.setWidget(body)
             self.setMinimumWidth(190)
             self.apply_theme()
-            self.setAllowedAreas(QtCore.Qt.LeftDockWidgetArea | QtCore.Qt.RightDockWidgetArea
-                                 | QtCore.Qt.BottomDockWidgetArea)
+            self.setAllowedAreas(
+                QtCore.Qt.LeftDockWidgetArea | QtCore.Qt.RightDockWidgetArea | QtCore.Qt.BottomDockWidgetArea
+            )
 
             act = self.toggleViewAction()
             act.setText("Blip (tutorial guide)")
@@ -689,8 +769,9 @@ if QtWidgets is not None:
                 return
             try:
                 if event == "setting":
-                    tip = setting_tip(ctx.get("key", ""), ctx.get("value", ""), ctx.get("chain", "B"),
-                                      ctx.get("description"))
+                    tip = setting_tip(
+                        ctx.get("key", ""), ctx.get("value", ""), ctx.get("chain", "B"), ctx.get("description")
+                    )
                 elif event in ("run_done", "run_no_truth"):
                     tip = result_tip(ctx.get("sa"), ctx.get("sb"), ctx.get("paired"), ctx.get("stopped", False))
                 elif event == "sar_done":
@@ -713,10 +794,13 @@ if QtWidgets is not None:
             self._set_frame("blip_oops.png" if tip.mood == "oops" else "blip.png")
             parts = [html.escape(x) for x in tip.text.split("\n")]
             body = parts[0] + "".join(
-                ("<br>&nbsp;&bull;&nbsp;" + p[2:]) if p.startswith("- ") else "<br>" + p for p in parts[1:])
+                ("<br>&nbsp;&bull;&nbsp;" + p[2:]) if p.startswith("- ") else "<br>" + p for p in parts[1:]
+            )
             self._last_tip = tip
-            self.bubble.setText(f"<div style='color:{_theme().BLIP_HEADING}; font-weight:bold; margin-bottom:4px'>"
-                                f"{html.escape(tip.title)}</div><div>{body}</div>")
+            self.bubble.setText(
+                f"<div style='color:{_theme().BLIP_HEADING}; font-weight:bold; margin-bottom:4px'>"
+                f"{html.escape(tip.title)}</div><div>{body}</div>"
+            )
             if record:
                 self.history.append((event, tip))
                 del self.history[:-50]
@@ -858,7 +942,8 @@ if QtWidgets is not None:
                 "in the results comes from your change alone.</p>"
                 "<p>Try it: press <b>Run A vs B</b>. I'll pop up in the side panel and explain what you see - "
                 "detections, false alarms, and the range <i>and</i> velocity errors. Hide me any time with "
-                "<b>View &gt; Blip</b>.</p>")
+                "<b>View &gt; Blip</b>.</p>"
+            )
             txt.setWordWrap(True)
             txt.setMinimumWidth(380)
             v.addWidget(txt)
@@ -881,26 +966,36 @@ def connect_chain_panel(panel, chain: str, emit) -> None:
 
     Only user-visible value changes are reported; ``refresh_stages`` blocks signals while it refills.
     """
+
     def combo(key, cb):
         def f(*_):
             desc = cb.itemData(cb.currentIndex(), QtCore.Qt.ToolTipRole) if cb.currentIndex() >= 0 else None
             value = cb.currentData() or cb.currentText()
             if value:
                 emit("setting", chain=chain, key=key, value=value, description=desc)
+
         cb.currentIndexChanged.connect(f)
 
     for kind, cb in panel.combos.items():
         combo(kind, cb)
-    for key, cb in (("range_window", panel.rwin), ("doppler_window", panel.dwin), ("association", panel.assoc),
-                    ("motion", panel.motion), ("sar_method", panel.sar_method), ("sar_window", panel.sar_window),
-                    ("sar_aperture", panel.sar_aperture)):
+    for key, cb in (
+        ("range_window", panel.rwin),
+        ("doppler_window", panel.dwin),
+        ("association", panel.assoc),
+        ("motion", panel.motion),
+        ("sar_method", panel.sar_method),
+        ("sar_window", panel.sar_window),
+        ("sar_aperture", panel.sar_aperture),
+    ):
         combo(key, cb)
     panel.pfa.editingFinished.connect(lambda: emit("setting", chain=chain, key="pfa", value=panel.pfa.text()))
     for key, a, b in (("guard", panel.guard_d, panel.guard_r), ("train", panel.train_d, panel.train_r)):
         for s in (a, b):
-            s.valueChanged.connect(lambda *_, k=key, a=a, b=b: emit("setting", chain=chain, key=k,
-                                                                     value=(a.value(), b.value())))
+            s.valueChanged.connect(
+                lambda *_, k=key, a=a, b=b: emit("setting", chain=chain, key=k, value=(a.value(), b.value()))
+            )
     panel.os_k.valueChanged.connect(lambda v: emit("setting", chain=chain, key="os_k", value=v))
     panel.sar_upsample.valueChanged.connect(lambda v: emit("setting", chain=chain, key="sar_upsample", value=v))
-    panel.sar_autofocus.toggled.connect(lambda on: emit("setting", chain=chain, key="sar_autofocus",
-                                                        value="on" if on else "off"))
+    panel.sar_autofocus.toggled.connect(
+        lambda on: emit("setting", chain=chain, key="sar_autofocus", value="on" if on else "off")
+    )

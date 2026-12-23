@@ -70,13 +70,15 @@ DEFAULT_DOPPLER_FC = 2.495e9
 
 PRESETS = {
     # the course design inside the ISM band
-    "ism": dict(f_start=2.402e9, f_stop=2.495e9, doppler_fc=2.495e9, ramp_s=RAMP_S,
-                doppler_block_s=0.1, polarity="auto"),
+    "ism": dict(
+        f_start=2.402e9, f_stop=2.495e9, doppler_fc=2.495e9, ramp_s=RAMP_S, doppler_block_s=0.1, polarity="auto"
+    ),
     # the settings MIT's processing scripts use for MIT's own example recordings:
     # VCO swept 2260-2590 MHz (wider than ISM), Doppler with Vtune at +5 V (2590 MHz),
     # 0.25 s Doppler blocks, and "the input appears to be inverted" (sync low during the up-ramp).
-    "mit_example": dict(f_start=2.260e9, f_stop=2.590e9, doppler_fc=2.590e9, ramp_s=RAMP_S,
-                        doppler_block_s=0.25, polarity="inverted"),
+    "mit_example": dict(
+        f_start=2.260e9, f_stop=2.590e9, doppler_fc=2.590e9, ramp_s=RAMP_S, doppler_block_s=0.25, polarity="inverted"
+    ),
 }
 
 
@@ -93,8 +95,14 @@ class WavFormatError(ValueError):
 # --------------------------------------------------------------------------
 
 
-def coffee_can_fmcw(f_start: float = DEFAULT_F_START, f_stop: float = DEFAULT_F_STOP, ramp_s: float = RAMP_S,
-                    fs: float = AUDIO_RATE, n_ramps: int = 1, period_s: float | None = None) -> FMCW:
+def coffee_can_fmcw(
+    f_start: float = DEFAULT_F_START,
+    f_stop: float = DEFAULT_F_STOP,
+    ramp_s: float = RAMP_S,
+    fs: float = AUDIO_RATE,
+    n_ramps: int = 1,
+    period_s: float | None = None,
+) -> FMCW:
     """FMCW description of one (or ``n_ramps``) coffee-can up-ramps.
 
     The rest of the triangle period (the down-ramp) is treated as idle time.
@@ -106,9 +114,17 @@ def coffee_can_fmcw(f_start: float = DEFAULT_F_START, f_stop: float = DEFAULT_F_
         raise ValueError("f_stop equals f_start: a radar with no sweep cannot measure range")
     period_s = 2 * ramp_s if period_s is None else period_s
     n = int(round(ramp_s * fs))
-    return FMCW(fc=min(f_start, f_stop), bandwidth=abs(f_stop - f_start), chirp_duration=ramp_s,
-                idle_time=max(period_s - ramp_s, 0.0), sample_rate=fs, n_samples=n, n_chirps=n_ramps,
-                n_rx=1, complex_adc=False)
+    return FMCW(
+        fc=min(f_start, f_stop),
+        bandwidth=abs(f_stop - f_start),
+        chirp_duration=ramp_s,
+        idle_time=max(period_s - ramp_s, 0.0),
+        sample_rate=fs,
+        n_samples=n,
+        n_chirps=n_ramps,
+        n_rx=1,
+        complex_adc=False,
+    )
 
 
 def coffee_can_doppler(fc: float = DEFAULT_DOPPLER_FC, fs: float = AUDIO_RATE, block: int | None = None) -> CWDoppler:
@@ -159,7 +175,8 @@ def _wav_layout(path):
         if len(head) < 12 or head[:4] not in (b"RIFF", b"RF64") or head[8:12] != b"WAVE":
             raise WavFormatError(
                 f"{path}: this is not a WAV file (no RIFF/WAVE header). Save the recording as "
-                "'WAV (uncompressed PCM)' in your audio program; MP3/AAC/M4A lose the fine detail radar needs.")
+                "'WAV (uncompressed PCM)' in your audio program; MP3/AAC/M4A lose the fine detail radar needs."
+            )
         f.seek(0, 2)
         file_len = f.tell()
         f.seek(12)
@@ -208,7 +225,8 @@ def _wav_layout(path):
         name = _TAG_NAMES.get(tag, f"format code {tag:#x}")
         raise WavFormatError(
             f"{path}: the audio is stored as {name}, a compressed format. Compression throws away the "
-            "small tones that carry range and speed. Re-record (or export) as uncompressed PCM WAV.")
+            "small tones that carry range and speed. Re-record (or export) as uncompressed PCM WAV."
+        )
     if nch < 1:
         raise WavFormatError(f"{path}: the WAV says it has 0 channels")
     width = bits // 8
@@ -223,8 +241,9 @@ def wav_info(path) -> WavInfo:
     return _wav_layout(path)[0]
 
 
-def read_wav(path: str, max_seconds: float | None = None, start_seconds: float = 0.0,
-             dtype=np.float64) -> tuple[int, np.ndarray]:
+def read_wav(
+    path: str, max_seconds: float | None = None, start_seconds: float = 0.0, dtype=np.float64
+) -> tuple[int, np.ndarray]:
     """Read a WAV file. Returns ``(sample_rate, data)`` with data shaped
     ``(n_samples, n_channels)``, scaled so integer full scale is [-1, 1].
 
@@ -238,8 +257,11 @@ def read_wav(path: str, max_seconds: float | None = None, start_seconds: float =
     width = info.bits // 8
     frame = width * info.channels
     first = int(round(start_seconds * info.sample_rate))
-    count = info.n_frames - first if max_seconds is None else min(info.n_frames - first,
-                                                                   int(round(max_seconds * info.sample_rate)))
+    count = (
+        info.n_frames - first
+        if max_seconds is None
+        else min(info.n_frames - first, int(round(max_seconds * info.sample_rate)))
+    )
     count = max(count, 0)
     with open(path, "rb") as f:
         f.seek(off + first * frame)
@@ -262,8 +284,14 @@ def read_wav(path: str, max_seconds: float | None = None, start_seconds: float =
     return info.sample_rate, x.reshape(-1, info.channels)
 
 
-_FORMATS = {"pcm8": (1, 8), "pcm16": (1, 16), "pcm24": (1, 24), "pcm32": (1, 32), "float32": (3, 32),
-            "float64": (3, 64)}
+_FORMATS = {
+    "pcm8": (1, 8),
+    "pcm16": (1, 16),
+    "pcm24": (1, 24),
+    "pcm32": (1, 32),
+    "float32": (3, 32),
+    "float64": (3, 64),
+}
 
 
 def write_wav(path: str, fs: int, channels, sample_format: str = "pcm16", extensible: bool = False) -> None:
@@ -291,8 +319,7 @@ def write_wav(path: str, fs: int, channels, sample_format: str = "pcm16", extens
         else:
             pcm = q.astype(f"<i{bits // 8}").tobytes()
     width = bits // 8
-    base = struct.pack("<HHIIHH", 0xFFFE if extensible else tag, nch, int(fs), int(fs) * width * nch,
-                       width * nch, bits)
+    base = struct.pack("<HHIIHH", 0xFFFE if extensible else tag, nch, int(fs), int(fs) * width * nch, width * nch, bits)
     if extensible:
         fmt = base + struct.pack("<HHI", 22, bits, 0) + (_SUB_FLOAT if tag == 3 else _SUB_PCM)
     else:
@@ -346,8 +373,9 @@ def _robust_span(x):
     return lo, hi
 
 
-def identify_channels(data: np.ndarray, fs: float = AUDIO_RATE, sync_channel: int | None = None,
-                      video_channel: int | None = None) -> ChannelRoles:
+def identify_channels(
+    data: np.ndarray, fs: float = AUDIO_RATE, sync_channel: int | None = None, video_channel: int | None = None
+) -> ChannelRoles:
     """Work out which channel is the sync and which is the video, and the radar mode.
 
     * mono file: video only -> Doppler mode (no sync means no ramp timing);
@@ -364,8 +392,10 @@ def identify_channels(data: np.ndarray, fs: float = AUDIO_RATE, sync_channel: in
     nch = data.shape[1]
     notes = []
     if nch == 1:
-        notes.append("Mono file: there is only one channel, so it must be the video. Without the sync "
-                     "channel there is no ramp timing, so only Doppler (speed) processing is possible.")
+        notes.append(
+            "Mono file: there is only one channel, so it must be the video. Without the sync "
+            "channel there is no ramp timing, so only Doppler (speed) processing is possible."
+        )
         return ChannelRoles(None, 0, "doppler", (0.0,), notes)
     if nch > 2:
         notes.append(f"{nch} channels found; only the first two are considered (course wiring is stereo).")
@@ -384,7 +414,8 @@ def identify_channels(data: np.ndarray, fs: float = AUDIO_RATE, sync_channel: in
             raise ValueError(
                 "Both channels look like square waves, so the sync channel cannot be identified. "
                 "Is the video amplifier clipping hard (turn the gain down until the waveform is not flat-topped)? "
-                "Or pass sync_channel=0 (left) or 1 (right).")
+                "Or pass sync_channel=0 (left) or 1 (right)."
+            )
         s = int(np.argmax(scores))
     elif looks[0] or looks[1]:
         s = 0 if looks[0] else 1
@@ -393,16 +424,22 @@ def identify_channels(data: np.ndarray, fs: float = AUDIO_RATE, sync_channel: in
         v = int(np.argmax(rms))
         s = 1 - v
         if rms[s] > rms[v] / 3:
-            notes.append("Neither channel looks like a sync square wave and both carry signal; "
-                         f"treating the louder one ({_side(v)}) as video in Doppler mode.")
+            notes.append(
+                "Neither channel looks like a sync square wave and both carry signal; "
+                f"treating the louder one ({_side(v)}) as video in Doppler mode."
+            )
         else:
-            notes.append(f"No sync square wave found ({_side(s)} channel is nearly silent): Doppler mode, "
-                         f"video on the {_side(v)} channel.")
+            notes.append(
+                f"No sync square wave found ({_side(s)} channel is nearly silent): Doppler mode, "
+                f"video on the {_side(v)} channel."
+            )
         return ChannelRoles(s, v, "doppler", scores, notes)
     v = 1 - s
     if s != 0:
-        notes.append("The sync square wave is on the RIGHT channel (course wiring has it on the left); "
-                     "channels swapped automatically.")
+        notes.append(
+            "The sync square wave is on the RIGHT channel (course wiring has it on the left); "
+            "channels swapped automatically."
+        )
     return ChannelRoles(s, v, _mode_from_sync(data[:, s], fs), scores, notes)
 
 
@@ -430,8 +467,9 @@ def _mode_from_sync(sync, fs):
     return "sar" if np.sum(gaps > 3 * period) >= 2 else "ranging"
 
 
-def split_channels(data: np.ndarray, sync_channel: int | None = None, video_channel: int | None = None,
-                   fs: float = AUDIO_RATE):
+def split_channels(
+    data: np.ndarray, sync_channel: int | None = None, video_channel: int | None = None, fs: float = AUDIO_RATE
+):
     """``(sync, video)`` from a recording.
 
     By default the channels are identified automatically (see
@@ -456,8 +494,10 @@ def check_video(video: np.ndarray, full_scale: float = 1.0) -> list[str]:
     peak = float(np.max(np.abs(x)))
     mean = float(np.mean(x))
     if abs(mean) > 0.02 * full_scale:
-        notes.append(f"Video has a DC offset of {mean:+.3f} (full scale = 1). It is removed from every ramp/block "
-                     "before the FFT, so it does not show up as a fake target at zero range/speed.")
+        notes.append(
+            f"Video has a DC offset of {mean:+.3f} (full scale = 1). It is removed from every ramp/block "
+            "before the FFT, so it does not show up as a fake target at zero range/speed."
+        )
     if peak >= 0.98 * full_scale:
         near = np.abs(x) >= peak * (1 - 1e-3)
         runs = near[1:] & near[:-1]
@@ -466,10 +506,13 @@ def check_video(video: np.ndarray, full_scale: float = 1.0) -> list[str]:
                 f"Video is CLIPPING ({100 * near.mean():.2f} % of samples at full scale). Clipping flattens the "
                 "tops of the beat tone, which creates harmonics: ghost targets at 2x and 3x the true range (or "
                 "speed). The true peaks are still found, but turn the video gain down until the loudest part "
-                "of the recording stays below full scale.")
+                "of the recording stays below full scale."
+            )
     elif peak < 0.01 * full_scale:
-        notes.append(f"Video is very quiet (peak {peak:.4f} of full scale): the sound card's own noise may "
-                     "dominate. Turn up the video gain or the input level.")
+        notes.append(
+            f"Video is very quiet (peak {peak:.4f} of full scale): the sound card's own noise may "
+            "dominate. Turn up the video gain or the input level."
+        )
     return notes
 
 
@@ -498,8 +541,7 @@ class SyncEdges:
         """Median time the sync stays high and low, seconds."""
         h = self.rise_len[np.isfinite(self.rise_len)]
         lo = self.fall_len[np.isfinite(self.fall_len)]
-        return (float(np.median(h)) / fs if len(h) else math.nan,
-                float(np.median(lo)) / fs if len(lo) else math.nan)
+        return (float(np.median(h)) / fs if len(h) else math.nan, float(np.median(lo)) / fs if len(lo) else math.nan)
 
 
 def find_sync_edges(sync: np.ndarray, fs: float = AUDIO_RATE, min_dwell_s: float = 2e-3) -> SyncEdges:
@@ -533,8 +575,10 @@ def find_sync_edges(sync: np.ndarray, fs: float = AUDIO_RATE, min_dwell_s: float
     span = hi - lo
     noise = float(np.median(np.abs(np.diff(x)))) + 1e-12
     if span <= 1e-4 or span < 20 * noise:
-        raise ValueError("the sync channel is flat (no square wave): the ramp is off (Doppler mode) or the "
-                         "sync wire is not connected")
+        raise ValueError(
+            "the sync channel is flat (no square wave): the ramp is off (Doppler mode) or the "
+            "sync wire is not connected"
+        )
     mid, h = 0.5 * (lo + hi), 0.25 * span
     st = np.zeros(n, dtype=np.int8)
     st[x > mid + h] = 1
@@ -553,6 +597,7 @@ def find_sync_edges(sync: np.ndarray, fs: float = AUDIO_RATE, min_dwell_s: float
     for i in range(len(vals)):
         if vals[i] == 0 and lens[i] < min_len and i > 0:
             vals[i] = vals[i - 1]
+
     # 2) merge equal neighbours, then drop short glitches of +-1
     def merge(starts, lens, vals):
         keep = np.concatenate([[True], vals[1:] != vals[:-1]])
@@ -599,7 +644,7 @@ def ramp_starts(sync: np.ndarray, threshold: float = 0.0, min_low: int = 11) -> 
     """
     hi = np.asarray(sync) > threshold
     rising = np.flatnonzero(hi[1:] & ~hi[:-1]) + 1
-    ok = [i for i in rising if i >= min_low and not hi[i - min_low: i].any()]
+    ok = [i for i in rising if i >= min_low and not hi[i - min_low : i].any()]
     return np.array(ok, dtype=int)
 
 
@@ -616,8 +661,9 @@ def _frac_taps(mu: float) -> np.ndarray:
     return h / h.sum()
 
 
-def cut_ramps(video: np.ndarray, starts: np.ndarray, n: int, subsample: bool = True,
-              remove_dc: bool = True) -> tuple[np.ndarray, np.ndarray]:
+def cut_ramps(
+    video: np.ndarray, starts: np.ndarray, n: int, subsample: bool = True, remove_dc: bool = True
+) -> tuple[np.ndarray, np.ndarray]:
     """Cut ``n`` samples of video from each (fractional) start sample.
 
     With ``subsample=True`` the video is interpolated (band-limited windowed
@@ -635,16 +681,16 @@ def cut_ramps(video: np.ndarray, starts: np.ndarray, n: int, subsample: bool = T
             if i0 - pad < 0 or i0 + n + pad > len(v):
                 continue
             if mu < 1e-6:
-                seg = v[i0: i0 + n].copy()
+                seg = v[i0 : i0 + n].copy()
             else:
                 h = _frac_taps(mu)
-                src = v[i0 - _SINC_HALF + 1: i0 + n + _SINC_HALF]
+                src = v[i0 - _SINC_HALF + 1 : i0 + n + _SINC_HALF]
                 seg = np.convolve(src, h[::-1], mode="valid")[:n]
         else:
             i0 = int(round(s))
             if i0 < 0 or i0 + n > len(v):
                 continue
-            seg = v[i0: i0 + n].copy()
+            seg = v[i0 : i0 + n].copy()
         if remove_dc:
             seg = seg - seg.mean()
         out.append(seg)
@@ -681,8 +727,14 @@ class PolarityResult:
     explanation: str
 
 
-def detect_polarity(sync: np.ndarray, video: np.ndarray, fs: float = AUDIO_RATE, ramp_s: float = RAMP_S,
-                    edges: SyncEdges | None = None, min_pairs: int = 20) -> PolarityResult:
+def detect_polarity(
+    sync: np.ndarray,
+    video: np.ndarray,
+    fs: float = AUDIO_RATE,
+    ramp_s: float = RAMP_S,
+    edges: SyncEdges | None = None,
+    min_pairs: int = 20,
+) -> PolarityResult:
     """Is the sync high during the up-ramp (course convention) or during the down-ramp?
 
     Why it is not obvious: one real audio channel cannot tell an up-chirp from
@@ -739,15 +791,23 @@ def detect_polarity(sync: np.ndarray, video: np.ndarray, fs: float = AUDIO_RATE,
         votes.append(np.sign(delta) * np.sign(slope))
         weights.append(1.0)
     if len(votes) < min_pairs:
-        return PolarityResult("unknown", 0.0, len(votes),
-                              f"only {len(votes)} clean moving-target comparisons (need {min_pairs}); "
-                              "no clear mover, so up- and down-ramps look the same")
+        return PolarityResult(
+            "unknown",
+            0.0,
+            len(votes),
+            f"only {len(votes)} clean moving-target comparisons (need {min_pairs}); "
+            "no clear mover, so up- and down-ramps look the same",
+        )
     a = float(np.average(votes, weights=weights))
     if a > 0.4:
         return PolarityResult("normal", a, len(votes), "sync is high during the up-ramp (course convention)")
     if a < -0.4:
-        return PolarityResult("inverted", a, len(votes),
-                              "sync is LOW during the up-ramp: the sync is inverted (falling edges start up-ramps)")
+        return PolarityResult(
+            "inverted",
+            a,
+            len(votes),
+            "sync is LOW during the up-ramp: the sync is inverted (falling edges start up-ramps)",
+        )
     return PolarityResult("unknown", a, len(votes), "the evidence is mixed")
 
 
@@ -768,12 +828,22 @@ def _check_sync(sync):
             "This recording has no sync channel (mono WAV, or the sync was not found). Ranging and SAR need "
             "the sync square wave to know when each ramp starts. This looks like a Doppler recording: use "
             "mode='doppler' / rec.doppler() (in Studio or open_recording: device 'coffeecan-doppler') for "
-            "speed, or re-record in stereo with the sync on one channel.")
+            "speed, or re-record in stereo with the sync on one channel."
+        )
 
 
-def ranging_profiles(sync: np.ndarray, video: np.ndarray, fs: float = AUDIO_RATE, ramp_s: float = RAMP_S,
-                     threshold: float | None = None, ramp: str = "up", polarity: str = "auto",
-                     subsample: bool = True, remove_dc: bool = True, return_info: bool = False):
+def ranging_profiles(
+    sync: np.ndarray,
+    video: np.ndarray,
+    fs: float = AUDIO_RATE,
+    ramp_s: float = RAMP_S,
+    threshold: float | None = None,
+    ramp: str = "up",
+    polarity: str = "auto",
+    subsample: bool = True,
+    remove_dc: bool = True,
+    return_info: bool = False,
+):
     """Cut the video channel into ramps. Returns ``(times_s, profiles)``,
     profiles shaped ``(n_ramps, samples_per_ramp)`` (raw beat samples).
 
@@ -796,11 +866,14 @@ def ranging_profiles(sync: np.ndarray, video: np.ndarray, fs: float = AUDIO_RATE
     try:
         edges = find_sync_edges(sync, fs)
     except ValueError as e:
-        raise ValueError(f"No ramps found: {e}. If this is a Doppler-mode recording, use the Doppler "
-                         "functions instead.") from e
+        raise ValueError(
+            f"No ramps found: {e}. If this is a Doppler-mode recording, use the Doppler functions instead."
+        ) from e
     if len(edges.rising) == 0 or len(edges.falling) == 0:
-        raise ValueError("The sync channel has no complete high/low cycles, so no ramp start can be found. "
-                         "Check the sync wire and that the ramp is switched on.")
+        raise ValueError(
+            "The sync channel has no complete high/low cycles, so no ramp start can be found. "
+            "Check the sync wire and that the ramp is switched on."
+        )
     pol, res = _resolve_polarity(polarity, sync, video, fs, ramp_s, edges)
     up_on_rising = pol == "normal"
     use_rising = up_on_rising == (ramp == "up")
@@ -815,26 +888,35 @@ def ranging_profiles(sync: np.ndarray, video: np.ndarray, fs: float = AUDIO_RATE
             raise ValueError(
                 f"The sync stays in its ramp state for only {1e3 * state_s:.1f} ms, but ramp_s is "
                 f"{1e3 * ramp_s:.1f} ms: each cut would run into the next ramp. Pass ramp_s={state_s:.4f} "
-                "(and the matching sweep) for your unit.")
+                "(and the matching sweep) for your unit."
+            )
         if abs(state_s - ramp_s) > 0.1 * ramp_s:
-            notes.append(f"Sync half-period is {1e3 * state_s:.1f} ms; using the first {1e3 * ramp_s:.1f} ms "
-                         "of each ramp (ramp_s).")
+            notes.append(
+                f"Sync half-period is {1e3 * state_s:.1f} ms; using the first {1e3 * ramp_s:.1f} ms "
+                "of each ramp (ramp_s)."
+            )
     # ramps whose state was cut short (blanked, or file ended) are dropped if shorter than the ramp
     ok = ~(np.isfinite(lens) & (lens < 0.9 * n))
     t, prof = cut_ramps(video, starts[ok], n, subsample, remove_dc)
     if res is not None and res.polarity == "unknown":
-        notes.append("Ramp polarity could not be measured (no clear moving target); assumed the course "
-                     "convention, sync high during the up-ramp.")
+        notes.append(
+            "Ramp polarity could not be measured (no clear moving target); assumed the course "
+            "convention, sync high during the up-ramp."
+        )
     elif res is not None:
         notes.append(f"Ramp polarity: {res.explanation} ({res.n_pairs} comparisons).")
     if return_info:
-        return t / fs, prof, {"polarity": pol, "polarity_test": res, "notes": notes,
-                              "sync_high_low_s": edges.durations_s(fs)}
+        return (
+            t / fs,
+            prof,
+            {"polarity": pol, "polarity_test": res, "notes": notes, "sync_high_low_s": edges.durations_s(fs)},
+        )
     return t / fs, prof
 
 
-def range_time_intensity(profiles: np.ndarray, wf: FMCW, mti: bool = True, upsample: int = 4,
-                         window="hann") -> tuple[np.ndarray, np.ndarray]:
+def range_time_intensity(
+    profiles: np.ndarray, wf: FMCW, mti: bool = True, upsample: int = 4, window="hann"
+) -> tuple[np.ndarray, np.ndarray]:
     """Range-time-intensity map ``(ranges_m, dB)``, dB shaped ``(n_ramps', n_range)``.
 
     ``mti=True`` applies the 2-pulse canceller (each profile minus the previous
@@ -862,8 +944,9 @@ def range_time_intensity(profiles: np.ndarray, wf: FMCW, mti: bool = True, upsam
     return wf.range_axis(n_fft), (10 * np.log10(np.maximum(p / pmax, 1e-30))).astype(np.float32)
 
 
-def track_peak(ranges: np.ndarray, rti_db: np.ndarray, min_range: float = 0.0,
-               max_range: float | None = None) -> np.ndarray:
+def track_peak(
+    ranges: np.ndarray, rti_db: np.ndarray, min_range: float = 0.0, max_range: float | None = None
+) -> np.ndarray:
     """Brightest range in each RTI row, parabolic-interpolated between bins, m."""
     ranges = np.asarray(ranges)
     m = (ranges >= min_range) & (ranges <= (np.inf if max_range is None else max_range))
@@ -881,9 +964,19 @@ def track_peak(ranges: np.ndarray, rti_db: np.ndarray, min_range: float = 0.0,
     return out
 
 
-def follow_target(times: np.ndarray, ranges: np.ndarray, rti_db: np.ndarray, t_start: float, r_start: float,
-                  t_stop: float | None = None, gate_m: float = 1.5, alpha: float = 0.5, beta: float = 0.1,
-                  min_peak_db: float = 10.0, max_misses: int = 25):
+def follow_target(
+    times: np.ndarray,
+    ranges: np.ndarray,
+    rti_db: np.ndarray,
+    t_start: float,
+    r_start: float,
+    t_stop: float | None = None,
+    gate_m: float = 1.5,
+    alpha: float = 0.5,
+    beta: float = 0.1,
+    min_peak_db: float = 10.0,
+    max_misses: int = 25,
+):
     """Follow one target through an RTI image (when several movers make "brightest pixel" jump).
 
     A simple alpha-beta tracker (first principles): predict where the target
@@ -947,9 +1040,9 @@ def _mean_spectra(profiles, w, n_fft, chunk=32, coherent=False):
     c = np.zeros(n_bins)
     nb = 0
     for i in range(0, len(profiles), chunk):
-        blk = profiles[max(i - 1, 0): i + chunk]
+        blk = profiles[max(i - 1, 0) : i + chunk]
         sp = np.fft.rfft(blk * w, n_fft)
-        own = sp[(1 if i > 0 else 0):]
+        own = sp[(1 if i > 0 else 0) :]
         p += (np.abs(own) ** 2).sum(0)
         m += (np.abs(sp[1:] - sp[:-1]) ** 2).sum(0)
         if len(own) >= chunk // 2:
@@ -976,9 +1069,16 @@ def _best_stretch(f, U, D, su, sd, devs):
     return best_s, best
 
 
-def estimate_slope_ratio(up_profiles: np.ndarray, down_profiles: np.ndarray, fs: float = AUDIO_RATE,
-                         min_hz: float = 100.0, max_hz: float | None = None, max_dev: float = 0.1,
-                         min_corr: float = 0.5, return_details: bool = False):
+def estimate_slope_ratio(
+    up_profiles: np.ndarray,
+    down_profiles: np.ndarray,
+    fs: float = AUDIO_RATE,
+    min_hz: float = 100.0,
+    max_hz: float | None = None,
+    max_dev: float = 0.1,
+    min_corr: float = 0.5,
+    return_details: bool = False,
+):
     """How much steeper the down-ramp is than the up-ramp (``S_down / S_up``), from still clutter.
 
     First principles: a still object is at the same range on both ramps, so
@@ -1008,8 +1108,13 @@ def estimate_slope_ratio(up_profiles: np.ndarray, down_profiles: np.ndarray, fs:
 
     def result(ratio, sigma, nb, corr, note):
         if return_details:
-            return {"ratio": float(ratio), "sigma": float(sigma), "n_still_bins": int(nb),
-                    "correlation": float(corr), "note": note}
+            return {
+                "ratio": float(ratio),
+                "sigma": float(sigma),
+                "n_still_bins": int(nb),
+                "correlation": float(corr),
+                "note": note,
+            }
         return float(ratio)
 
     n = up_profiles.shape[-1]
@@ -1026,15 +1131,22 @@ def estimate_slope_ratio(up_profiles: np.ndarray, down_profiles: np.ndarray, fs:
         # line up the COHERENT (still-only) spectra; movers average away in them
         U, D = 10 * np.log10(cu + 1e-30), 10 * np.log10(cd + 1e-30)
         hi = f > 0.6 * fs / 2
-        su = band & (U > np.median(U[hi]) + 6) & (mu < 0.05 * pu)  # the difference keeps < 5 %, i.e. < 2.5 % of the power moves
+        su = (
+            band & (U > np.median(U[hi]) + 6) & (mu < 0.05 * pu)
+        )  # the difference keeps < 5 %, i.e. < 2.5 % of the power moves
         sd = band & (D > np.median(D[hi]) + 6) & (md < 0.05 * pd)
         return U, D, su, sd
 
     U, D, su, sd = masks(up_profiles, down_profiles)
     nb = int(su.sum())
     if nb < 6:
-        return result(1.0, 0.0, nb, 0.0, "not enough still objects (walls, posts) to compare the two slopes; "
-                      "assumed a symmetric triangle")
+        return result(
+            1.0,
+            0.0,
+            nb,
+            0.0,
+            "not enough still objects (walls, posts) to compare the two slopes; assumed a symmetric triangle",
+        )
     coarse = np.arange(1 - max_dev, 1 + max_dev + 1e-12, 1e-3)
 
     def fit(U_, D_, su_, sd_):
@@ -1043,8 +1155,9 @@ def estimate_slope_ratio(up_profiles: np.ndarray, down_profiles: np.ndarray, fs:
 
     ratio, corr = fit(U, D, su, sd)
     if corr < min_corr:
-        return result(1.0, 0.0, nb, corr, "the still clutter on the two ramps does not line up well; "
-                      "assumed a symmetric triangle")
+        return result(
+            1.0, 0.0, nb, corr, "the still clutter on the two ramps does not line up well; assumed a symmetric triangle"
+        )
     # uncertainty: fit four quarters of the recording separately; their scatter / sqrt(4) is the
     # standard error of the whole-recording fit (it captures noise AND a mover leaking in)
     qs = []
@@ -1066,9 +1179,16 @@ def coupling_offset(velocity: float, wf: FMCW, ramp: str = "up") -> float:
     return d if ramp == "up" else -d
 
 
-def triangle_range_velocity(sync: np.ndarray, video: np.ndarray, wf: FMCW, fs: float = AUDIO_RATE,
-                            polarity: str = "auto", min_range: float = 1.0, mti: bool = True,
-                            min_snr_db: float = 12.0):
+def triangle_range_velocity(
+    sync: np.ndarray,
+    video: np.ndarray,
+    wf: FMCW,
+    fs: float = AUDIO_RATE,
+    polarity: str = "auto",
+    min_range: float = 1.0,
+    mti: bool = True,
+    min_snr_db: float = 12.0,
+):
     """Range *and Doppler velocity* of the strongest mover from each up/down ramp pair.
 
     The classic triangle-FMCW trick, using the down-ramp the course discards.
@@ -1117,9 +1237,15 @@ def triangle_range_velocity(sync: np.ndarray, video: np.ndarray, wf: FMCW, fs: f
     return a[:, 0], a[:, 1], a[:, 2], a[:, 3]
 
 
-def calibrate_sweep(profiles: np.ndarray, distance_m: float, fs: float = AUDIO_RATE, ramp_s: float = RAMP_S,
-                    empty_profiles: np.ndarray | None = None, guess_bandwidth: float = DEFAULT_F_STOP - DEFAULT_F_START,
-                    tolerance: float = 0.5) -> dict:
+def calibrate_sweep(
+    profiles: np.ndarray,
+    distance_m: float,
+    fs: float = AUDIO_RATE,
+    ramp_s: float = RAMP_S,
+    empty_profiles: np.ndarray | None = None,
+    guess_bandwidth: float = DEFAULT_F_STOP - DEFAULT_F_START,
+    tolerance: float = 0.5,
+) -> dict:
     """Measure your unit's sweep bandwidth from a reflector at a known distance.
 
     First principles: a still reflector at distance D makes a beat tone
@@ -1155,8 +1281,11 @@ def calibrate_sweep(profiles: np.ndarray, distance_m: float, fs: float = AUDIO_R
     den = y0 - 2 * y1 + y2
     fb = f[i] + (float(np.clip(0.5 * (y0 - y2) / den, -0.5, 0.5)) if den < 0 else 0.0) * (f[1] - f[0])
     ref = 10 * np.log10(bg[i] + 1e-30) if bg is not None else float(np.median(db[m]))
-    return {"bandwidth_hz": float(fb * C * ramp_s / (2 * distance_m)), "beat_hz": float(fb),
-            "peak_above_background_db": float(y1 - ref)}
+    return {
+        "bandwidth_hz": float(fb * C * ramp_s / (2 * distance_m)),
+        "beat_hz": float(fb),
+        "peak_above_background_db": float(y1 - ref),
+    }
 
 
 # --------------------------------------------------------------------------
@@ -1164,8 +1293,9 @@ def calibrate_sweep(profiles: np.ndarray, distance_m: float, fs: float = AUDIO_R
 # --------------------------------------------------------------------------
 
 
-def doppler_time(video: np.ndarray, wf: CWDoppler, overlap: float = 0.0, window="hann", upsample: int = 1
-                 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def doppler_time(
+    video: np.ndarray, wf: CWDoppler, overlap: float = 0.0, window="hann", upsample: int = 1
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Speed vs time from a CW recording: ``(times_s, speeds_mps, dB)``.
 
     Each block of ``wf.n_samples`` has its mean (DC) removed, is windowed and
@@ -1181,7 +1311,7 @@ def doppler_time(video: np.ndarray, wf: CWDoppler, overlap: float = 0.0, window=
     hop = max(1, int(round(n * (1 - overlap))))
     w = get_window(window, n)
     starts = np.arange(0, len(video) - n + 1, hop)
-    blocks = np.stack([(video[s: s + n] - video[s: s + n].mean()) * w for s in starts])
+    blocks = np.stack([(video[s : s + n] - video[s : s + n].mean()) * w for s in starts])
     n_fft = int(upsample) * n
     spec = np.abs(np.fft.rfft(blocks, n=n_fft, axis=1)) ** 2
     f = np.fft.rfftfreq(n_fft, 1 / wf.sample_rate)
@@ -1190,8 +1320,7 @@ def doppler_time(video: np.ndarray, wf: CWDoppler, overlap: float = 0.0, window=
     return (starts + n / 2) / wf.sample_rate, f * wf.wavelength / 2, db
 
 
-def peak_speed(speeds: np.ndarray, db_row: np.ndarray, min_speed: float = 0.2,
-               max_speed: float | None = None) -> float:
+def peak_speed(speeds: np.ndarray, db_row: np.ndarray, min_speed: float = 0.2, max_speed: float | None = None) -> float:
     """Strongest speed in one Doppler-time row, ignoring near-zero clutter."""
     m = np.flatnonzero((speeds >= min_speed) & (speeds <= (np.inf if max_speed is None else max_speed)))
     i = m[np.argmax(db_row[m])]
@@ -1208,9 +1337,18 @@ def peak_speed(speeds: np.ndarray, db_row: np.ndarray, min_speed: float = 0.2,
 # --------------------------------------------------------------------------
 
 
-def sar_positions(sync: np.ndarray, video: np.ndarray, fs: float = AUDIO_RATE, ramp_s: float = RAMP_S,
-                  threshold: float | None = None, gap_factor: float = 1.5, polarity: str = "auto",
-                  return_times: bool = False, max_stop_s: float | None = None, min_ramps: int = 1):
+def sar_positions(
+    sync: np.ndarray,
+    video: np.ndarray,
+    fs: float = AUDIO_RATE,
+    ramp_s: float = RAMP_S,
+    threshold: float | None = None,
+    gap_factor: float = 1.5,
+    polarity: str = "auto",
+    return_times: bool = False,
+    max_stop_s: float | None = None,
+    min_ramps: int = 1,
+):
     """One averaged up-ramp per rail position: ``(n_positions, samples_per_ramp)``.
 
     Ramps are grouped by the sync channel: consecutive ramp starts closer than
@@ -1275,7 +1413,7 @@ def _refine_range(profile: np.ndarray, r0: float, dr: float, wf: FMCW, fs: float
     q = int(np.argmax(spec))
     fq = fgrid[q]
     if 0 < q < n_pts - 1:
-        y0, y1, y2 = np.log(spec[q - 1:q + 2] + 1e-300)
+        y0, y1, y2 = np.log(spec[q - 1 : q + 2] + 1e-300)
         den = y0 - 2 * y1 + y2
         if den < 0:
             fq += float(np.clip(0.5 * (y0 - y2) / den, -0.5, 0.5)) * (fgrid[1] - fgrid[0])
@@ -1299,12 +1437,14 @@ class Recording:
     def describe(self) -> str:
         """A plain-words summary of what was found."""
         s = self.settings
-        lines = [f"{self.path}: {len(self.video) / self.fs:.1f} s at {self.fs} Hz"
-                 + (f", {self.info.bits}-bit {self.info.encoding}, {self.info.channels} channel(s)" if self.info else ""),
-                 f"mode: {self.mode}; video = {_side(self.roles.video)}"
-                 + ("" if self.roles.sync is None else f", sync = {_side(self.roles.sync)}"),
-                 f"sweep {s['f_start'] / 1e6:.0f}-{s['f_stop'] / 1e6:.0f} MHz in {1e3 * s['ramp_s']:.0f} ms; "
-                 f"Doppler carrier {s['doppler_fc'] / 1e6:.0f} MHz"]
+        lines = [
+            f"{self.path}: {len(self.video) / self.fs:.1f} s at {self.fs} Hz"
+            + (f", {self.info.bits}-bit {self.info.encoding}, {self.info.channels} channel(s)" if self.info else ""),
+            f"mode: {self.mode}; video = {_side(self.roles.video)}"
+            + ("" if self.roles.sync is None else f", sync = {_side(self.roles.sync)}"),
+            f"sweep {s['f_start'] / 1e6:.0f}-{s['f_stop'] / 1e6:.0f} MHz in {1e3 * s['ramp_s']:.0f} ms; "
+            f"Doppler carrier {s['doppler_fc'] / 1e6:.0f} MHz",
+        ]
         lines += [f"note: {n}" for n in self.notes]
         return "\n".join(lines)
 
@@ -1325,7 +1465,8 @@ class Recording:
             raise ValueError(
                 f"This recording is in {self.mode} mode (the sync square wave is running), so its video "
                 "holds FMCW beat tones, not Doppler tones; a Doppler spectrum of it would show ranges as "
-                "fake speeds. Use .rti() (or force=True if you really want it).")
+                "fake speeds. Use .rti() (or force=True if you really want it)."
+            )
         return doppler_time(self.video, self.cw(block_s), overlap, upsample=upsample)
 
     def speed_track(self, min_speed: float = 0.5, max_speed: float | None = None, **kw):
@@ -1340,8 +1481,15 @@ class Recording:
     def ranging(self, ramp: str = "up", return_info: bool = False):
         """``(times_s, profiles)`` - see :func:`ranging_profiles`."""
         _check_sync(self.sync if self.mode != "doppler" else None)
-        return ranging_profiles(self.sync, self.video, self.fs, self.settings["ramp_s"], ramp=ramp,
-                                polarity=self.settings["polarity"], return_info=return_info)
+        return ranging_profiles(
+            self.sync,
+            self.video,
+            self.fs,
+            self.settings["ramp_s"],
+            ramp=ramp,
+            polarity=self.settings["polarity"],
+            return_info=return_info,
+        )
 
     def rti(self, mti: bool = True, upsample: int = 4, ramp: str = "up"):
         """``(times_s, ranges_m, dB)``; with MTI the times are those of the newer ramp of each pair."""
@@ -1352,11 +1500,20 @@ class Recording:
     def triangle(self, **kw):
         """Coupling-free range and signed Doppler velocity per ramp pair (:func:`triangle_range_velocity`)."""
         _check_sync(self.sync if self.mode != "doppler" else None)
-        return triangle_range_velocity(self.sync, self.video, self.fmcw(), self.fs,
-                                       polarity=self.settings["polarity"], **kw)
+        return triangle_range_velocity(
+            self.sync, self.video, self.fmcw(), self.fs, polarity=self.settings["polarity"], **kw
+        )
 
-    def follow(self, t_start: float, r_start: float, t_stop: float | None = None, gate_m: float = 1.5,
-               beta: float = 0.05, smooth_s: float = 1.0, down_slope_ratio: float | None = None) -> dict:
+    def follow(
+        self,
+        t_start: float,
+        r_start: float,
+        t_stop: float | None = None,
+        gate_m: float = 1.5,
+        beta: float = 0.05,
+        smooth_s: float = 1.0,
+        down_slope_ratio: float | None = None,
+    ) -> dict:
         """Follow one mover; measure its range, range rate AND Doppler velocity over time.
 
         * the up-ramp RTI is followed with :func:`follow_target` from
@@ -1414,8 +1571,12 @@ class Recording:
             r_dn[i] = (1 - wgt) * a_ + wgt * b_
         # refine the up-ramp measurements the same way (zoomed spectrum around the RTI peak)
         idx_u = np.searchsorted(tu, t)
-        meas = np.array([_refine_range(diff_u[min(iu, len(diff_u) - 1)], m_, dr, wf, self.fs)
-                         if np.isfinite(m_) else np.nan for iu, m_ in zip(idx_u, meas)])
+        meas = np.array(
+            [
+                _refine_range(diff_u[min(iu, len(diff_u) - 1)], m_, dr, wf, self.fs) if np.isfinite(m_) else np.nan
+                for iu, m_ in zip(idx_u, meas)
+            ]
+        )
         out = {k_: [] for k_ in ("t", "range", "range_up", "range_down", "range_rate", "v_doppler", "v_doppler_err")}
         if len(t):
             edges = np.arange(t[0], t[-1] + smooth_s, smooth_s)
@@ -1449,16 +1610,33 @@ class Recording:
     def sar_stops(self, return_times: bool = False, max_stop_s: float | None = None):
         """Averaged profile at each rail stop (:func:`sar_positions`)."""
         _check_sync(self.sync if self.mode != "doppler" else None)
-        return sar_positions(self.sync, self.video, self.fs, self.settings["ramp_s"],
-                             polarity=self.settings["polarity"], return_times=return_times,
-                             max_stop_s=max_stop_s)
+        return sar_positions(
+            self.sync,
+            self.video,
+            self.fs,
+            self.settings["ramp_s"],
+            polarity=self.settings["polarity"],
+            return_times=return_times,
+            max_stop_s=max_stop_s,
+        )
 
 
-def open_wav(path, preset: str = "ism", mode: str = "auto", sync_channel: int | None = None,
-             video_channel: int | None = None, polarity: str | None = None, f_start: float | None = None,
-             f_stop: float | None = None, ramp_s: float | None = None, doppler_fc: float | None = None,
-             doppler_block_s: float | None = None, max_seconds: float | None = None,
-             start_seconds: float = 0.0, warn: bool = True) -> Recording:
+def open_wav(
+    path,
+    preset: str = "ism",
+    mode: str = "auto",
+    sync_channel: int | None = None,
+    video_channel: int | None = None,
+    polarity: str | None = None,
+    f_start: float | None = None,
+    f_stop: float | None = None,
+    ramp_s: float | None = None,
+    doppler_fc: float | None = None,
+    doppler_block_s: float | None = None,
+    max_seconds: float | None = None,
+    start_seconds: float = 0.0,
+    warn: bool = True,
+) -> Recording:
     """Open a coffee-can WAV and work out what it is.
 
     * reads any PCM/float WAV (:func:`read_wav`), any sample rate;
@@ -1475,8 +1653,14 @@ def open_wav(path, preset: str = "ism", mode: str = "auto", sync_channel: int | 
     if preset not in PRESETS:
         raise ValueError(f"unknown preset {preset!r}; choose from {sorted(PRESETS)}")
     settings = dict(PRESETS[preset])
-    for k, v in dict(f_start=f_start, f_stop=f_stop, ramp_s=ramp_s, doppler_fc=doppler_fc,
-                     doppler_block_s=doppler_block_s, polarity=polarity).items():
+    for k, v in dict(
+        f_start=f_start,
+        f_stop=f_stop,
+        ramp_s=ramp_s,
+        doppler_fc=doppler_fc,
+        doppler_block_s=doppler_block_s,
+        polarity=polarity,
+    ).items():
         if v is not None:
             settings[k] = v
     info = wav_info(path)
@@ -1494,23 +1678,29 @@ def open_wav(path, preset: str = "ism", mode: str = "auto", sync_channel: int | 
         if mode != "doppler" and roles.sync is None:
             _check_sync(None)
         if mode != "doppler" and roles.mode == "doppler":
-            raise ValueError(f"You asked for {mode} mode, but no sync square wave was found in either channel. "
-                             "Ranging needs the sync to know where each ramp starts. Is the ramp switched on and "
-                             "the sync wire connected? (Pass sync_channel= if your sync is unusual.) If this is a "
-                             "Doppler recording, use mode='doppler' (device 'coffeecan-doppler').")
+            raise ValueError(
+                f"You asked for {mode} mode, but no sync square wave was found in either channel. "
+                "Ranging needs the sync to know where each ramp starts. Is the ramp switched on and "
+                "the sync wire connected? (Pass sync_channel= if your sync is unusual.) If this is a "
+                "Doppler recording, use mode='doppler' (device 'coffeecan-doppler')."
+            )
         roles.mode = mode
     sync = None if roles.sync is None else np.ascontiguousarray(data[:, roles.sync])
     video = np.ascontiguousarray(data[:, roles.video])
     del data  # keep one copy of each channel only
     notes += check_video(video)
     if info.encoding == "pcm" and info.bits == 8:
-        notes.append("8-bit audio has only 256 levels (about 48 dB of dynamic range): weak targets near "
-                     "strong ones may be lost in the rounding noise. Record at 16 or 24 bits if you can.")
+        notes.append(
+            "8-bit audio has only 256 levels (about 48 dB of dynamic range): weak targets near "
+            "strong ones may be lost in the rounding noise. Record at 16 or 24 bits if you can."
+        )
     if roles.mode != "doppler":
         hi_s, lo_s = find_sync_edges(sync, fs).durations_s(fs)
         if np.isfinite(hi_s) and np.isfinite(lo_s):
-            notes.append(f"Sync high {1e3 * hi_s:.1f} ms, low {1e3 * lo_s:.1f} ms "
-                         f"(triangle period {1e3 * (hi_s + lo_s):.1f} ms).")
+            notes.append(
+                f"Sync high {1e3 * hi_s:.1f} ms, low {1e3 * lo_s:.1f} ms "
+                f"(triangle period {1e3 * (hi_s + lo_s):.1f} ms)."
+            )
     rec = Recording(str(path), fs, sync, video, roles.mode, roles, info, settings, notes)
     if warn:
         for n in notes:
@@ -1560,16 +1750,38 @@ def _band_shape(x, fs, lowpass_hz=None, highpass_hz=None):
     return np.fft.irfft(X * H, n=len(x))
 
 
-def synthesize_recording(mode: str, path: str | None = None, duration: float = 5.0, targets=None,
-                         scatterers=None, rail_positions=None, ramps_per_position: int = 8,
-                         move_time: float = 0.5, f_start: float = DEFAULT_F_START, f_stop: float = DEFAULT_F_STOP,
-                         fs: int = AUDIO_RATE, rng=None, *, ramp_s: float = RAMP_S, period_s: float | None = None,
-                         doppler_fc: float = DEFAULT_DOPPLER_FC, first_ramp_s: float | None = None,
-                         jitter_s: float = 0.0, sync_polarity: str = "normal", swap_channels: bool = False,
-                         mono: bool = False, dc_offset: float = 0.0, clip_gain: float | None = None,
-                         video_level: float = 0.5, sync_level: float = 0.4, ac_coupling_hz: float | None = None,
-                         video_filter_hz: float | None = 15e3, sample_format: str = "pcm16",
-                         extensible: bool = False, down_ramp_echoes: bool = True):
+def synthesize_recording(
+    mode: str,
+    path: str | None = None,
+    duration: float = 5.0,
+    targets=None,
+    scatterers=None,
+    rail_positions=None,
+    ramps_per_position: int = 8,
+    move_time: float = 0.5,
+    f_start: float = DEFAULT_F_START,
+    f_stop: float = DEFAULT_F_STOP,
+    fs: int = AUDIO_RATE,
+    rng=None,
+    *,
+    ramp_s: float = RAMP_S,
+    period_s: float | None = None,
+    doppler_fc: float = DEFAULT_DOPPLER_FC,
+    first_ramp_s: float | None = None,
+    jitter_s: float = 0.0,
+    sync_polarity: str = "normal",
+    swap_channels: bool = False,
+    mono: bool = False,
+    dc_offset: float = 0.0,
+    clip_gain: float | None = None,
+    video_level: float = 0.5,
+    sync_level: float = 0.4,
+    ac_coupling_hz: float | None = None,
+    video_filter_hz: float | None = 15e3,
+    sample_format: str = "pcm16",
+    extensible: bool = False,
+    down_ramp_echoes: bool = True,
+):
     """Make a recording as the coffee-can radar would and optionally save it as a WAV.
 
     The physics is continuous in time, like a real recording: the VCO's
@@ -1644,8 +1856,11 @@ def synthesize_recording(mode: str, path: str | None = None, duration: float = 5
             # radar position: still at each stop, moving linearly during the move ramps
             pos = np.asarray(rail_positions, dtype=float)
             nxt = np.minimum(stop + 1, len(pos) - 1)
-            frac = np.clip((ki % per - ramps_per_position + (t - starts[np.clip(ramp_index, 0, None)]) / period_s)
-                           / move_ramps, 0, 1)
+            frac = np.clip(
+                (ki % per - ramps_per_position + (t - starts[np.clip(ramp_index, 0, None)]) / period_s) / move_ramps,
+                0,
+                1,
+            )
             sidx = np.clip(stop, 0, len(pos) - 1)
             radar_x = np.where(at_stop | (ki < 0), pos[sidx], pos[sidx] + frac * (pos[nxt] - pos[sidx]))
             sync_on = at_stop
@@ -1695,7 +1910,7 @@ def synthesize_recording(mode: str, path: str | None = None, duration: float = 5
         video = _band_shape(video, fs, None, ac_coupling_hz)
     if mode == "doppler":
         sync = sync + 1e-4 * rng.standard_normal(n_total)  # an idle input still has a little noise
-    video = np.clip(video, -1.0, 1.0 - 2 ** -15)  # the sound card cannot record beyond full scale
+    video = np.clip(video, -1.0, 1.0 - 2**-15)  # the sound card cannot record beyond full scale
     if mono:
         chans = [video]
     else:

@@ -38,6 +38,7 @@ pyroomacoustics works on many frequencies of a microphone signal; a radar range-
 frequency, so the port keeps the sum over frequency bins with a single bin. The arithmetic follows
 ``SRP._process`` term by term.
 """
+
 from __future__ import annotations
 
 import numpy as np

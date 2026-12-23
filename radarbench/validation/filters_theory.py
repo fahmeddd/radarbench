@@ -12,6 +12,7 @@
 
 Everything is seeded; each function returns plain numbers so tests and docs can quote them.
 """
+
 from __future__ import annotations
 
 import math
@@ -23,6 +24,7 @@ from .. import tracking as trk
 from .filters_ports import SIGMA_RADAR, _ekf, _start, ct_F, ct_fx, cv_F, model_Q, radar_hx, radar_residual
 
 # ---------------------------------------------------------------------------------------- alpha-beta
+
 
 def steady_state_gains(lam: float, T: float, sigma_w: float = 1.0, max_iter: int = 200000) -> tuple[float, float]:
     """Run the ported KalmanFilter (F = [[1, T], [0, 1]], H = [1, 0], R = sigma_w^2,
@@ -55,10 +57,20 @@ def kalata_check(lams=(0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30, 100), Ts=(0.1, 1.0)) 
             a, b = steady_state_gains(lam, T)
             ac, bc = port.kalata_gains(lam)
             b_rel = 2 * (2 - a) - 4 * math.sqrt(1 - a)
-            rows.append({"T": T, "lambda": lam, "alpha_kf": a, "beta_kf": b, "alpha_closed": ac, "beta_closed": bc,
-                         "alpha_rel_err": abs(a - ac) / ac, "beta_rel_err": abs(b - bc) / bc,
-                         "kalata_relation_rel_err": abs(b - b_rel) / b,
-                         "alphabeta_default_beta_rel_err": abs(trk.AlphaBetaFilter(a).beta - b) / b})
+            rows.append(
+                {
+                    "T": T,
+                    "lambda": lam,
+                    "alpha_kf": a,
+                    "beta_kf": b,
+                    "alpha_closed": ac,
+                    "beta_closed": bc,
+                    "alpha_rel_err": abs(a - ac) / ac,
+                    "beta_rel_err": abs(b - bc) / bc,
+                    "kalata_relation_rel_err": abs(b - b_rel) / b,
+                    "alphabeta_default_beta_rel_err": abs(trk.AlphaBetaFilter(a).beta - b) / b,
+                }
+            )
     return rows
 
 
@@ -71,7 +83,7 @@ def gh_equals_steady_state_kf(lam: float = 0.5, T: float = 0.1, n: int = 500, se
     f.F, f.H, f.R = np.array([[1.0, T], [0.0, 1.0]]), np.array([[1.0, 0.0]]), np.array([[1.0]])
     f.Q = port.Q_discrete_white_noise(2, T, sigma_v**2)
     f.P = np.eye(2) * 1e3
-    for _ in range(5000):   # settle P (no data: x stays 0)
+    for _ in range(5000):  # settle P (no data: x stays 0)
         f.predict()
         f.update(np.array([0.0]))
     rng = np.random.default_rng(seed)
@@ -102,11 +114,14 @@ def ghk_steady_state(lams=(0.1, 1.0, 10.0), T: float = 0.1) -> list[dict]:
             f.predict()
             f.update(np.array([0.0]))
         g, h, k = f.K[0, 0], f.K[1, 0] * T, f.K[2, 0] * T * T / 2
-        out.append({"lambda": lam, "g": g, "h": h, "k": k, "h_from_kalata_relation": 2 * (2 - g) - 4 * math.sqrt(1 - g)})
+        out.append(
+            {"lambda": lam, "g": g, "h": h, "k": k, "h_from_kalata_relation": 2 * (2 - g) - 4 * math.sqrt(1 - g)}
+        )
     return out
 
 
 # ---------------------------------------------------------------------------------------- consistency
+
 
 def _fractions(values, lo, hi):
     v = np.asarray(values)
@@ -143,9 +158,18 @@ def kf_consistency(n_runs: int = 100, n_steps: int = 100, seed: int = 0, q_scale
     lo4, hi4 = trk.chi2_interval(4, n_runs)
     lo2, hi2 = trk.chi2_interval(2, n_runs)
     an, ai = nees.mean(axis=0), nis.mean(axis=0)
-    return {"runs": n_runs, "steps": n_steps, "anees": an.tolist(), "anis": ai.tolist(), "nees_bounds": (lo4, hi4),
-            "nis_bounds": (lo2, hi2), "nees_inside": _fractions(an, lo4, hi4), "nis_inside": _fractions(ai, lo2, hi2),
-            "anees_mean": float(an.mean()), "anis_mean": float(ai.mean())}
+    return {
+        "runs": n_runs,
+        "steps": n_steps,
+        "anees": an.tolist(),
+        "anis": ai.tolist(),
+        "nees_bounds": (lo4, hi4),
+        "nis_bounds": (lo2, hi2),
+        "nees_inside": _fractions(an, lo4, hi4),
+        "nis_inside": _fractions(ai, lo2, hi2),
+        "anees_mean": float(an.mean()),
+        "anis_mean": float(ai.mean()),
+    }
 
 
 def _radar_truth(rng, n_steps, T, sa):
@@ -181,12 +205,26 @@ def radar_consistency(n_runs: int = 100, n_steps: int = 100, seed: int = 0, cros
         ekf = _ekf(port, 4, 3)
         ekf.F, ekf.Q, ekf.R, ekf.x, ekf.P = cv_F(T), Q4, R, x0.copy(), p0.copy()
         F = cv_F(T)
-        ukf = port.UnscentedKalmanFilter(4, 3, T, hx=radar_hx, fx=lambda x, _dt, F=F: F @ x,
-                                         points=port.MerweScaledSigmaPoints(4, 1.0, 2.0, 0.0), residual_z=radar_residual)
+        ukf = port.UnscentedKalmanFilter(
+            4,
+            3,
+            T,
+            hx=radar_hx,
+            fx=lambda x, _dt, F=F: F @ x,
+            points=port.MerweScaledSigmaPoints(4, 1.0, 2.0, 0.0),
+            residual_z=radar_residual,
+        )
         ukf.Q, ukf.R, ukf.x, ukf.P = Q4, R, x0.copy(), p0.copy()
-        tk = trk.Tracker(sigma_a=sa, range_std=SIGMA_RADAR[0], angle_std_deg=math.degrees(SIGMA_RADAR[1]),
-                         velocity_std=SIGMA_RADAR[2], cross_velocity_std=cross, confirm_hits=1)
+        tk = trk.Tracker(
+            sigma_a=sa,
+            range_std=SIGMA_RADAR[0],
+            angle_std_deg=math.degrees(SIGMA_RADAR[1]),
+            velocity_std=SIGMA_RADAR[2],
+            cross_velocity_std=cross,
+            confirm_hits=1,
+        )
         from .filters_ports import _det
+
         tr = tk._new_track(_det(zs[0]), 0.0)
         for k in range(n_steps):
             z, x = zs[k + 1], xs[k + 1]
@@ -208,16 +246,28 @@ def radar_consistency(n_runs: int = 100, n_steps: int = 100, seed: int = 0, cros
     out = {"runs": n_runs, "steps": n_steps, "nees_bounds": (lo4, hi4), "nis_bounds": (lo3, hi3)}
     for k in names:
         an, ai = nees[k].mean(axis=0), nis[k].mean(axis=0)
-        out[k] = {"nees_inside": _fractions(an, lo4, hi4), "nis_inside": _fractions(ai, lo3, hi3),
-                  "anees_median": float(np.median(an)), "anis_median": float(np.median(ai)),
-                  "anees_first10": float(an[:10].mean()), "anees_last50": float(an[50:].mean())}
+        out[k] = {
+            "nees_inside": _fractions(an, lo4, hi4),
+            "nis_inside": _fractions(ai, lo3, hi3),
+            "anees_median": float(np.median(an)),
+            "anis_median": float(np.median(ai)),
+            "anees_first10": float(an[:10].mean()),
+            "anees_last50": float(an[50:].mean()),
+        }
     return out
 
 
 # ---------------------------------------------------------------------------------------- IMM
 
-IMM_SCENARIO = {"T": 0.1, "speed": 5.0, "start": (-25.0, 40.0), "straight1": 10.0, "turn": 6.0, "omega": 0.3,
-                "straight2": 10.0}
+IMM_SCENARIO = {
+    "T": 0.1,
+    "speed": 5.0,
+    "start": (-25.0, 40.0),
+    "straight1": 10.0,
+    "turn": 6.0,
+    "omega": 0.3,
+    "straight2": 10.0,
+}
 
 
 def _imm_truth():
@@ -247,6 +297,7 @@ def imm_switching(n_runs: int = 50, seed: int = 0, sigma_cv: float | None = None
     sa, sw = 2.0, 0.2
     p_ct = {"filterpy_imm": np.zeros((n_runs, n - 1)), "radarbench_imm": np.zeros((n_runs, n - 1))}
     from .filters_ports import _det
+
     for r in range(n_runs):
         zs = [radar_hx(x) + rng.normal(0, 1, 3) * np.array(SIGMA_RADAR) for x in truth]
         x0, p0 = _start(zs[0], 5, 15.0)
@@ -258,8 +309,15 @@ def imm_switching(n_runs: int = 50, seed: int = 0, sigma_cv: float | None = None
             f.x, f.P, f.R = x0.copy(), p0.copy(), R
         imm = port.IMMEstimator([cv, ct], np.array([0.5, 0.5]), np.array([[0.95, 0.05], [0.05, 0.95]]))
         motion = "imm" if sigma_cv is None else trk.IMM([trk.ConstantVelocity(sigma_cv), trk.ConstantTurn(sa, sw)])
-        tk = trk.Tracker(sigma_a=sa, turn_rate_std=sw, motion=motion, range_std=SIGMA_RADAR[0],
-                         angle_std_deg=math.degrees(SIGMA_RADAR[1]), velocity_std=SIGMA_RADAR[2], confirm_hits=1)
+        tk = trk.Tracker(
+            sigma_a=sa,
+            turn_rate_std=sw,
+            motion=motion,
+            range_std=SIGMA_RADAR[0],
+            angle_std_deg=math.degrees(SIGMA_RADAR[1]),
+            velocity_std=SIGMA_RADAR[2],
+            confirm_hits=1,
+        )
         tr = tk._new_track(_det(zs[0]), 0.0)
         for k in range(1, n):
             imm.predict()
@@ -277,7 +335,12 @@ def imm_switching(n_runs: int = 50, seed: int = 0, sigma_cv: float | None = None
         switch = float(t[above[0]] - t_turn) if len(above) else float("inf")
         turn = (t >= t_turn + 2) & (t < t_back)
         leg1 = (t >= 2) & (t < t_turn)
-        leg2 = (t >= t_back + 2)
-        out[name] = {"mean_p_ct": m.tolist(), "switch_time_s": switch, "turn_p_ct": float(m[turn].mean()),
-                     "leg1_p_cv": float(1 - m[leg1].mean()), "leg2_p_cv": float(1 - m[leg2].mean())}
+        leg2 = t >= t_back + 2
+        out[name] = {
+            "mean_p_ct": m.tolist(),
+            "switch_time_s": switch,
+            "turn_p_ct": float(m[turn].mean()),
+            "leg1_p_cv": float(1 - m[leg1].mean()),
+            "leg2_p_cv": float(1 - m[leg2].mean()),
+        }
     return out

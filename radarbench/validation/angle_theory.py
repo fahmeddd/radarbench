@@ -23,6 +23,7 @@ TI AWR1843's virtual array), as set in ``tests/evidence/beamforming/bar.json`` b
      error spread of the estimated separation itself (from the CRB). It shrinks with SNR and snapshots,
      which is why high-resolution methods beat the beamwidth.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -85,7 +86,9 @@ def simulate(rng, angles_deg, snr_db, n_snapshots, wf):
     amp = np.sqrt(10 ** (snr_db / 10))
     k = len(th)
     s = (rng.standard_normal((n_snapshots, k)) + 1j * rng.standard_normal((n_snapshots, k))) / np.sqrt(2) * amp
-    noise = (rng.standard_normal((n_snapshots, wf.n_rx)) + 1j * rng.standard_normal((n_snapshots, wf.n_rx))) / np.sqrt(2)
+    noise = (rng.standard_normal((n_snapshots, wf.n_rx)) + 1j * rng.standard_normal((n_snapshots, wf.n_rx))) / np.sqrt(
+        2
+    )
     return s @ a + noise
 
 
@@ -93,8 +96,9 @@ def crb_sto_deg(angles_deg, snr_db, n_snapshots, wf=None) -> np.ndarray:
     """Stochastic CRB standard deviation (deg) per source (the ported doatools ``crb_sto_farfield_1d``)."""
     wf = wf or _ULA()
     th = np.radians(np.atleast_1d(angles_deg))
-    c = dt.crb_sto_farfield_1d(dt.ula_locations(wf.n_rx, wf.element_spacing), th, wf.wavelength,
-                               10 ** (snr_db / 10), 1.0, n_snapshots)
+    c = dt.crb_sto_farfield_1d(
+        dt.ula_locations(wf.n_rx, wf.element_spacing), th, wf.wavelength, 10 ** (snr_db / 10), 1.0, n_snapshots
+    )
     return np.degrees(np.sqrt(np.diag(c)))
 
 
@@ -135,8 +139,12 @@ def rmse_study(estimators=None, scenarios=None, n_trials: int = 400, n_snapshots
                         ok += 1
                         errs.append(est - th)
                 rmse = np.sqrt(np.mean(np.square(errs), axis=0)) if errs else np.full(len(th), np.inf)
-                out[(sname, snr, name)] = {"rmse_deg": rmse.tolist(), "crb_deg": crb.tolist(),
-                                           "ratio": (rmse / crb).tolist(), "resolved": ok / n_trials}
+                out[(sname, snr, name)] = {
+                    "rmse_deg": rmse.tolist(),
+                    "crb_deg": crb.tolist(),
+                    "ratio": (rmse / crb).tolist(),
+                    "resolved": ok / n_trials,
+                }
     return out
 
 
@@ -172,8 +180,9 @@ def smith_limit_deg(snr_db: float, n_snapshots: int = 27, wf=None, step: float =
     return float("nan")
 
 
-def resolution_study(estimators=None, separations=None, snrs=(10.0, 20.0), n_trials: int = 200,
-                     n_snapshots: int = 27, seed: int = 1) -> dict:
+def resolution_study(
+    estimators=None, separations=None, snrs=(10.0, 20.0), n_trials: int = 200, n_snapshots: int = 27, seed: int = 1
+) -> dict:
     """Fraction of trials resolved per (estimator, SNR, separation): two equal uncorrelated sources at
     ``+-sep/2``; the same draws for every estimator."""
     wf = _ULA()

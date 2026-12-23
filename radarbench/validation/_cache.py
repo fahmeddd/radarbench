@@ -45,6 +45,7 @@ every field of :class:`radarbench.detection.Detection` as a float64, a type code
 ``int``, ``float`` and NumPy scalar types come back as exactly the type that went in), and the frame ids
 and detection counts. Each field value round-trips bit for bit.
 """
+
 from __future__ import annotations
 
 import dataclasses
@@ -68,8 +69,15 @@ FORMAT = 1  # bump when the file layout changes
 #: Package files that cannot change a detection: the trackers and filters, the desktop app, plots and the validation
 #: harnesses (a harness's detection functions are hashed through ``code`` instead). Paths relative to
 #: the package folder; a folder name excludes everything under it.
-EXCLUDED_SOURCES = ("tracking.py", "tracking_stonesoup.py", "tracking_gnn.py", "filters_filterpy.py", "plotting.py",
-                    "studio", "validation")
+EXCLUDED_SOURCES = (
+    "tracking.py",
+    "tracking_stonesoup.py",
+    "tracking_gnn.py",
+    "filters_filterpy.py",
+    "plotting.py",
+    "studio",
+    "validation",
+)
 
 
 class Uncacheable(TypeError):
@@ -83,6 +91,7 @@ def cache_dir() -> Path | None:
 
 
 # ------------------------------------------------------------------------------------- hashing by value
+
 
 def _code_feed(h, co) -> None:
     """Feed a code object into ``h`` field by field, recursing into nested code objects.
@@ -98,7 +107,7 @@ def _code_feed(h, co) -> None:
         if isinstance(c, types.CodeType):
             h.update(b"<code>")
             _code_feed(h, c)
-        elif isinstance(c, frozenset):   # set order depends on the string-hash seed, so sort it
+        elif isinstance(c, frozenset):  # set order depends on the string-hash seed, so sort it
             h.update(b"frozenset:" + repr(sorted(repr(x) for x in c)).encode() + b";")
         else:
             h.update(type(c).__name__.encode() + b":" + repr(c).encode() + b";")
@@ -117,9 +126,23 @@ def _code(fn) -> str:
 
 
 #: Class attributes that describe the class itself rather than its behaviour.
-_CLASS_SKIP = {"__dict__", "__weakref__", "__module__", "__qualname__", "__doc__", "__firstlineno__",
-               "__static_attributes__", "__annotations__", "__dataclass_params__", "__match_args__",
-               "__parameters__", "__orig_bases__", "__slots__", "__annotate_func__", "__annotations_cache__"}
+_CLASS_SKIP = {
+    "__dict__",
+    "__weakref__",
+    "__module__",
+    "__qualname__",
+    "__doc__",
+    "__firstlineno__",
+    "__static_attributes__",
+    "__annotations__",
+    "__dataclass_params__",
+    "__match_args__",
+    "__parameters__",
+    "__orig_bases__",
+    "__slots__",
+    "__annotate_func__",
+    "__annotations_cache__",
+}
 
 
 def _source_hashed(module: str) -> bool:
@@ -141,12 +164,20 @@ def _canon_class(cls, seen: set):
         v = vars(cls)[name]
         if name in _CLASS_SKIP:
             continue
-        if isinstance(v, types.FunctionType) and (v.__code__.co_filename.startswith("<")
-                                                  or v.__module__ != cls.__module__):
+        if isinstance(v, types.FunctionType) and (
+            v.__code__.co_filename.startswith("<") or v.__module__ != cls.__module__
+        ):
             continue  # generated (e.g. by @dataclass from the fields, hashed below) or library code
         if name == "__dataclass_fields__":
-            out.append([name, [[f.name, _canon(None if f.default is dataclasses.MISSING else f.default, seen)]
-                               for f in v.values()]])
+            out.append(
+                [
+                    name,
+                    [
+                        [f.name, _canon(None if f.default is dataclasses.MISSING else f.default, seen)]
+                        for f in v.values()
+                    ],
+                ]
+            )
         elif isinstance(v, (staticmethod, classmethod)):
             out.append([name, type(v).__name__, _canon(v.__func__, seen)])
         elif isinstance(v, property):
@@ -176,8 +207,14 @@ def _canon_function(fn, seen: set):
     if id(fn) in seen:
         return ["fn-seen", fn.__module__, fn.__qualname__]
     seen.add(id(fn))
-    out = ["fn", fn.__module__, fn.__qualname__, _code(fn), _canon(fn.__defaults__, seen),
-           _canon(fn.__kwdefaults__, seen)]
+    out = [
+        "fn",
+        fn.__module__,
+        fn.__qualname__,
+        _code(fn),
+        _canon(fn.__defaults__, seen),
+        _canon(fn.__kwdefaults__, seen),
+    ]
     if fn.__closure__:
         try:
             out.append(["closure", [_canon(c.cell_contents, seen) for c in fn.__closure__]])
@@ -198,8 +235,7 @@ def _canon_function(fn, seen: set):
             if mod == fn.__module__:
                 refs.append([name, _canon_class(v, seen)])
             continue  # a class from elsewhere: covered by the package hash / library versions
-        if isinstance(v, types.FunctionType) and mod != fn.__module__ \
-                and not mod.startswith("radarbench.validation"):
+        if isinstance(v, types.FunctionType) and mod != fn.__module__ and not mod.startswith("radarbench.validation"):
             continue  # imported from the package or a library: covered by the package hash / versions
         try:
             refs.append([name, _canon(v, seen)])
@@ -245,8 +281,12 @@ def _canon(x, seen: set | None = None):
     if isinstance(x, os.PathLike):
         return ["path", os.fspath(x)]
     if dataclasses.is_dataclass(x) and not isinstance(x, type):
-        return ["dataclass", type(x).__module__, type(x).__qualname__,
-                [[f.name, _canon(getattr(x, f.name), seen)] for f in dataclasses.fields(x)]]
+        return [
+            "dataclass",
+            type(x).__module__,
+            type(x).__qualname__,
+            [[f.name, _canon(getattr(x, f.name), seen)] for f in dataclasses.fields(x)],
+        ]
     if isinstance(x, functools.partial):
         return ["partial", _canon(x.func, seen), _canon(x.args, seen), _canon(x.keywords, seen)]
     if isinstance(x, types.MethodType):
@@ -282,6 +322,7 @@ def package_digest() -> str:
     results under the old hash. Any such file therefore turns the cache off for the whole process
     (:class:`Uncacheable`); restart Python to use it again."""
     from radarbench import _import_time
+
     t0 = _import_time.IMPORT_TIME_NS
     for f in _package_files():
         if f.stat().st_mtime_ns > t0:
@@ -308,16 +349,21 @@ def _stages(params) -> dict:
     """The registered stages a run can reach: every built-in name (whatever is registered under it
     now) and every name that appears as a string in ``params``. Other plugins cannot be used by it."""
     from radarbench import registry
+
     names = _strings(params, set())
-    return {k: {n: e.func for n, e in registry._REGISTRY[k].items() if n in registry._BUILTINS[k] or n in names}
-            for k in registry.KINDS}
+    return {
+        k: {n: e.func for n, e in registry._REGISTRY[k].items() if n in registry._BUILTINS[k] or n in names}
+        for k in registry.KINDS
+    }
 
 
 def _environment(params=None) -> list:
     import radarbench
     from radarbench import accel
+
     try:
         import scipy
+
         scipy_v = scipy.__version__
     except ImportError:
         scipy_v = None
@@ -327,8 +373,17 @@ def _environment(params=None) -> list:
     except ImportError:
         backend_v = None
     stages = _stages(params)
-    return [radarbench.__version__, backend, backend_v, sys.version, platform.machine(), np.__version__,
-            scipy_v, package_digest(), _canon(stages)]
+    return [
+        radarbench.__version__,
+        backend,
+        backend_v,
+        sys.version,
+        platform.machine(),
+        np.__version__,
+        scipy_v,
+        package_digest(),
+        _canon(stages),
+    ]
 
 
 def _file_fingerprints(frames) -> list:
@@ -354,6 +409,7 @@ _CODE = {t: i for i, t in enumerate(_TYPES)}
 
 def _fields():
     from radarbench.detection import Detection
+
     return Detection, [f.name for f in dataclasses.fields(Detection)]
 
 
@@ -402,6 +458,7 @@ def decode(vals: np.ndarray, kinds: np.ndarray) -> list:
 
 # ---------------------------------------------------------------------------------------- the cache
 
+
 def _load(path: Path, frame_ids: list, n_fields: int):
     try:
         with np.load(path, allow_pickle=False) as z:
@@ -426,8 +483,14 @@ def _save(path: Path, frame_ids: list, enc: list, n_fields: int) -> None:
         return  # an unwritable cache folder only costs the speed-up
     try:
         with os.fdopen(fd, "wb") as fh:
-            np.savez(fh, format=np.int64(FORMAT), frame_ids=np.asarray(frame_ids, np.int64),
-                     counts=np.asarray([len(v) for v, _ in enc], np.int64), values=vals, kinds=kinds)
+            np.savez(
+                fh,
+                format=np.int64(FORMAT),
+                frame_ids=np.asarray(frame_ids, np.int64),
+                counts=np.asarray([len(v) for v, _ in enc], np.int64),
+                values=vals,
+                kinds=kinds,
+            )
         os.replace(tmp, path)  # atomic: a reader sees the old file or the whole new one
     except BaseException as exc:
         try:
@@ -439,8 +502,9 @@ def _save(path: Path, frame_ids: list, enc: list, n_fields: int) -> None:
         raise
 
 
-def frame_detections(tag: str, frames, compute: Callable, *, params=None,
-                     code: Iterable[Callable] = ()) -> Iterator[tuple[int, list]]:
+def frame_detections(
+    tag: str, frames, compute: Callable, *, params=None, code: Iterable[Callable] = ()
+) -> Iterator[tuple[int, list]]:
     """Yield ``(frame id, detections)`` for each ``(frame id, file)`` in ``frames``, in order.
 
     ``compute(frame_id)`` returns that frame's list of :class:`~radarbench.detection.Detection`; it is

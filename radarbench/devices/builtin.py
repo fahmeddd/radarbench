@@ -44,10 +44,13 @@ class Aeris10Capture(Adapter):
         frames = ae.read_hdf5(path) if str(path).lower().endswith(".h5") else ae.read_capture(path)
         for f in frames:
             power, rax, vax = f.to_radarbench_power(0, doppler_sign)
-            yield Frame(t=f.frame_number * 32 * ae.PRI_LONG, rd=power,
-                        rd_axes={"dims": ("doppler", "range"), "range": ae.range_axis(start_bin), "velocity": vax},
-                        detections=ae.detections(f, start_bin=start_bin, doppler_sign=doppler_sign),
-                        meta={"frame_number": f.frame_number, "complete": f.complete})
+            yield Frame(
+                t=f.frame_number * 32 * ae.PRI_LONG,
+                rd=power,
+                rd_axes={"dims": ("doppler", "range"), "range": ae.range_axis(start_bin), "velocity": vax},
+                detections=ae.detections(f, start_bin=start_bin, doppler_sign=doppler_sign),
+                meta={"frame_number": f.frame_number, "complete": f.complete},
+            )
 
 
 def _coffeecan_sniff(path):
@@ -90,28 +93,54 @@ class CoffeeCanRanging(Adapter):
     hardware_verified = True
     kind = "raw"
     file_patterns = ("*.wav",)
-    vendor_docs = ("https://ocw.mit.edu/courses/res-ll-003-build-a-small-radar-system-capable-of-sensing-range-doppler-and-synthetic-aperture-radar-imaging-january-iap-2011/pages/projects",)
+    vendor_docs = (
+        "https://ocw.mit.edu/courses/res-ll-003-build-a-small-radar-system-capable-of-sensing-range-doppler-and-synthetic-aperture-radar-imaging-january-iap-2011/pages/projects",
+    )
 
     def matches(self, path) -> bool:
         return super().matches(path) and _coffeecan_sniff(path) in ("ranging", "sar")
 
-    def open(self, path, f_start: float | None = None, f_stop: float | None = None, ramps_per_frame: int = 16,
-             preset: str = "ism", polarity: str | None = None, ramp: str = "up", ramp_s: float | None = None,
-             sync_channel: int | None = None, **_):
+    def open(
+        self,
+        path,
+        f_start: float | None = None,
+        f_stop: float | None = None,
+        ramps_per_frame: int = 16,
+        preset: str = "ism",
+        polarity: str | None = None,
+        ramp: str = "up",
+        ramp_s: float | None = None,
+        sync_channel: int | None = None,
+        **_,
+    ):
         from .. import coffeecan as cc
 
-        rec = cc.open_wav(path, preset=preset, f_start=f_start, f_stop=f_stop, polarity=polarity, ramp_s=ramp_s,
-                          sync_channel=sync_channel, warn=False)
+        rec = cc.open_wav(
+            path,
+            preset=preset,
+            f_start=f_start,
+            f_stop=f_stop,
+            polarity=polarity,
+            ramp_s=ramp_s,
+            sync_channel=sync_channel,
+            warn=False,
+        )
         if rec.mode == "doppler":
-            raise ValueError(f"{path}: no sync square wave found, so this is a Doppler-mode (or mono) recording. "
-                             "Open it with device 'coffeecan-doppler'.")
+            raise ValueError(
+                f"{path}: no sync square wave found, so this is a Doppler-mode (or mono) recording. "
+                "Open it with device 'coffeecan-doppler'."
+            )
         times, prof, info = rec.ranging(ramp, return_info=True)
         wf = rec.fmcw(ramps_per_frame)
-        meta = {"device_convention": "real audio video channel; sync marks the up-ramp; speed sign from ramp",
-                "notes": rec.notes + info["notes"], "polarity": info["polarity"]}
+        meta = {
+            "device_convention": "real audio video channel; sync marks the up-ramp; speed sign from ramp",
+            "notes": rec.notes + info["notes"],
+            "polarity": info["polarity"],
+        }
         for k, i in enumerate(range(0, len(prof) - ramps_per_frame + 1, ramps_per_frame)):
-            yield Frame(t=float(times[i]), raw=prof[i:i + ramps_per_frame][None], waveform=wf,
-                        meta=dict(meta, frame_number=k))
+            yield Frame(
+                t=float(times[i]), raw=prof[i : i + ramps_per_frame][None], waveform=wf, meta=dict(meta, frame_number=k)
+            )
 
 
 @register_device
@@ -138,25 +167,44 @@ class CoffeeCanDoppler(Adapter):
     def matches(self, path) -> bool:
         return super().matches(path) and _coffeecan_sniff(path) == "doppler"
 
-    def open(self, path, fc: float | None = None, block: int | None = None, block_s: float | None = None,
-             preset: str = "ism", sync_channel: int | None = None, video_channel: int | None = None, **_):
+    def open(
+        self,
+        path,
+        fc: float | None = None,
+        block: int | None = None,
+        block_s: float | None = None,
+        preset: str = "ism",
+        sync_channel: int | None = None,
+        video_channel: int | None = None,
+        **_,
+    ):
         from .. import coffeecan as cc
 
-        rec = cc.open_wav(path, preset=preset, doppler_fc=fc, sync_channel=sync_channel,
-                          video_channel=video_channel, warn=False)
+        rec = cc.open_wav(
+            path, preset=preset, doppler_fc=fc, sync_channel=sync_channel, video_channel=video_channel, warn=False
+        )
         if rec.mode != "doppler":
-            raise ValueError(f"{path}: the sync square wave is running, so this is a {rec.mode}-mode recording: "
-                             "its video holds FMCW beat tones (ranges), which a Doppler analysis would show as "
-                             "fake speeds. Open it with device 'coffeecan-ranging'.")
+            raise ValueError(
+                f"{path}: the sync square wave is running, so this is a {rec.mode}-mode recording: "
+                "its video holds FMCW beat tones (ranges), which a Doppler analysis would show as "
+                "fake speeds. Open it with device 'coffeecan-ranging'."
+            )
         if block is None:
             block = int(round((rec.settings["doppler_block_s"] if block_s is None else block_s) * rec.fs))
         wf = cc.coffee_can_doppler(rec.settings["doppler_fc"], rec.fs, block)
         video = rec.video
         for k, i in enumerate(range(0, len(video) - block + 1, block)):
-            blk = video[i:i + block] - video[i:i + block].mean()
-            yield Frame(t=i / rec.fs, raw=blk.reshape(1, block, 1), waveform=wf,
-                        meta={"frame_number": k, "notes": rec.notes,
-                              "device_convention": "one real channel: speed only (velocity >= 0)"})
+            blk = video[i : i + block] - video[i : i + block].mean()
+            yield Frame(
+                t=i / rec.fs,
+                raw=blk.reshape(1, block, 1),
+                waveform=wf,
+                meta={
+                    "frame_number": k,
+                    "notes": rec.notes,
+                    "device_convention": "one real channel: speed only (velocity >= 0)",
+                },
+            )
 
 
 @register_device
