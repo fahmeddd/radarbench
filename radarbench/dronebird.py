@@ -228,13 +228,14 @@ class DroneClassifier:
 
         x, y = np.asarray(features, np.float32), np.asarray(is_drone, int)
         w = np.ones(len(y)) if weights is None else np.asarray(weights, float) * len(y)
+        settings = dict(
+            objective="binary", num_leaves=12, learning_rate=0.04, min_child_samples=80, subsample=0.7, subsample_freq=1,
+            colsample_bytree=0.5, reg_lambda=8, verbose=-1,
+        )  # fmt: skip
         self.boosters = [
-            lgb.LGBMClassifier(
-                n_estimators=350, num_leaves=12, learning_rate=0.04, min_child_samples=80, subsample=0.7,
-                subsample_freq=1, colsample_bytree=0.5, reg_lambda=8, verbose=-1, random_state=s,
-            ).fit(x, y, sample_weight=w).booster_
+            lgb.train({**settings, "seed": s}, lgb.Dataset(x, y, weight=w), num_boost_round=350)
             for s in range(self.seeds)
-        ]  # fmt: skip
+        ]
         return self
 
     def score(self, features):
