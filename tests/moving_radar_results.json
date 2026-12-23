@@ -202,5 +202,74 @@
     }
    }
   }
+ },
+ "held_out_2": {
+  "bar_commit": "8aab507",
+  "scores": {
+   "platform": {
+    "car": {
+     "recordings": 6,
+     "detections": 773070,
+     "error": {
+      "value": 0.0441,
+      "ci": [
+       0.0328,
+       0.0561
+      ]
+     },
+     "chance": {
+      "value": 1.7951,
+      "ci": [
+       1.4596,
+       2.8843
+      ]
+     },
+     "signed_median": 0.0058,
+     "each": {
+      "sequence_8": 0.0453,
+      "sequence_32": null,
+      "sequence_55": 0.0265,
+      "sequence_80": 0.0552,
+      "sequence_104": 0.046,
+      "sequence_127": 0.0634
+     },
+     "relative": {
+      "value": 0.578,
+      "ci": [
+       0.5212,
+       0.6414
+      ]
+     },
+     "each_relative": {
+      "sequence_8": 0.4906,
+      "sequence_55": 0.5028,
+      "sequence_80": 0.6896,
+      "sequence_104": 0.6097,
+      "sequence_127": 0.646
+     },
+     "turning_recordings": 5,
+     "dataset": {
+      "value": 0.059,
+      "ci": [
+       0.0495,
+       0.066
+      ]
+     },
+     "without_arm_over_with": {
+      "value": 8.8434,
+      "ci": [
+       5.5019,
+       17.7101
+      ]
+     },
+     "place_median_m": 0.004,
+     "place_p99_m": 0.0197
+    },
+    "rig": {
+     "recordings": 0
+    }
+   },
+   "ego": {}
+  }
  }
 }
