@@ -14641,6 +14641,4485 @@
       }
      }
     }
+   },
+   "exam_round_3": {
+    "rules": 124,
+    "failed": [],
+    "scores": {
+     "recordings": [
+      "12_21_2020_arpg_lab_run4",
+      "12_21_2020_ec_hallways_run3",
+      "2_23_2021_edgar_army_run4",
+      "2_23_2021_edgar_classroom_run5",
+      "2_24_2021_aspen_run11",
+      "2_28_2021_outdoors_run9"
+     ],
+     "pooled": {
+      "candidate": {
+       "frames": 720,
+       "blocks": 240,
+       "points": 89972,
+       "points_per_frame": {
+        "value": 124.9611,
+        "ci": [
+         117.5772,
+         132.2836
+        ]
+       },
+       "in_lidar_view": {
+        "value": 0.7684,
+        "ci": [
+         0.7585,
+         0.7788
+        ]
+       },
+       "support": {
+        "value": 0.7532,
+        "ci": [
+         0.7349,
+         0.7709
+        ],
+        "chance": 0.2917
+       },
+       "support_minus_chance": {
+        "value": 0.4615,
+        "ci": [
+         0.4366,
+         0.4855
+        ]
+       },
+       "unsupported_per_frame": {
+        "value": 23.6958,
+        "ci": [
+         21.4643,
+         26.1349
+        ]
+       },
+       "supported_cells_per_frame": {
+        "value": 48.8806,
+        "ci": [
+         46.0688,
+         51.888
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0501,
+        "ci": [
+         0.0458,
+         0.0548
+        ],
+        "chance": 0.3232
+       },
+       "velocity_signed_median": 0.0133,
+       "velocity_ok": {
+        "value": 0.732,
+        "ci": [
+         0.7053,
+         0.7584
+        ],
+        "chance": 0.183
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.5491,
+        "ci": [
+         0.5164,
+         0.5824
+        ]
+       },
+       "range_los": {
+        "points": 30216,
+        "within_0.2m": {
+         "value": 0.408,
+         "ci": [
+          0.3896,
+          0.427
+         ]
+        },
+        "chance": 0.05,
+        "signed_median_m": 0.0163,
+        "median_abs_m": {
+         "value": 0.1098,
+         "ci": [
+          0.1055,
+          0.1138
+         ]
+        }
+       },
+       "height_up": {
+        "points": 11609,
+        "measured": {
+         "value": 0.7946,
+         "ci": [
+          0.7771,
+          0.8125
+         ]
+        },
+        "mirrored": 0.4414,
+        "level": 0.6092,
+        "minus_mirrored": {
+         "value": 0.3533,
+         "ci": [
+          0.3201,
+          0.3847
+         ]
+        },
+        "minus_level": {
+         "value": 0.1855,
+         "ci": [
+          0.1511,
+          0.221
+         ]
+        },
+        "speed_ok": {
+         "value": 0.7225,
+         "ci": [
+          0.687,
+          0.7534
+         ]
+        },
+        "speed_ok_minus_mirrored": {
+         "value": 0.2425,
+         "ci": [
+          0.1922,
+          0.2939
+         ]
+        }
+       },
+       "height_down": {
+        "points": 10214,
+        "measured": {
+         "value": 0.8082,
+         "ci": [
+          0.7871,
+          0.8266
+         ]
+        },
+        "mirrored": 0.2867,
+        "level": 0.4727,
+        "minus_mirrored": {
+         "value": 0.5215,
+         "ci": [
+          0.4692,
+          0.565
+         ]
+        },
+        "minus_level": {
+         "value": 0.3355,
+         "ci": [
+          0.2923,
+          0.3796
+         ]
+        },
+        "speed_ok": {
+         "value": 0.63,
+         "ci": [
+          0.5897,
+          0.6667
+         ]
+        },
+        "speed_ok_minus_mirrored": {
+         "value": 0.1691,
+         "ci": [
+          0.121,
+          0.22
+         ]
+        }
+       },
+       "side": {
+        "points": 44197,
+        "measured": {
+         "value": 0.7535,
+         "ci": [
+          0.7327,
+          0.7741
+         ]
+        },
+        "mirrored": 0.2915,
+        "minus_mirrored": {
+         "value": 0.462,
+         "ci": [
+          0.4358,
+          0.4878
+         ]
+        },
+        "speed_ok": {
+         "value": 0.7922,
+         "ci": [
+          0.7577,
+          0.8234
+         ]
+        },
+        "speed_ok_minus_mirrored": {
+         "value": 0.6273,
+         "ci": [
+          0.5827,
+          0.6722
+         ]
+        }
+       }
+      },
+      "board": {
+       "frames": 720,
+       "blocks": 240,
+       "points": 83702,
+       "points_per_frame": {
+        "value": 116.2528,
+        "ci": [
+         111.6665,
+         120.9145
+        ]
+       },
+       "in_lidar_view": {
+        "value": 0.6717,
+        "ci": [
+         0.6612,
+         0.6825
+        ]
+       },
+       "support": {
+        "value": 0.7057,
+        "ci": [
+         0.6888,
+         0.7222
+        ],
+        "chance": 0.2847
+       },
+       "support_minus_chance": {
+        "value": 0.421,
+        "ci": [
+         0.4,
+         0.4425
+        ]
+       },
+       "unsupported_per_frame": {
+        "value": 22.9806,
+        "ci": [
+         21.3549,
+         24.6368
+        ]
+       },
+       "supported_cells_per_frame": {
+        "value": 43.1556,
+        "ci": [
+         41.1207,
+         45.2354
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0669,
+        "ci": [
+         0.0624,
+         0.0717
+        ],
+        "chance": 0.354
+       },
+       "velocity_signed_median": -0.0027,
+       "velocity_ok": {
+        "value": 0.6263,
+        "ci": [
+         0.6048,
+         0.6476
+        ],
+        "chance": 0.1727
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.4536,
+        "ci": [
+         0.4243,
+         0.4808
+        ]
+       },
+       "range_los": {
+        "points": 25917,
+        "within_0.2m": {
+         "value": 0.3556,
+         "ci": [
+          0.3409,
+          0.3711
+         ]
+        },
+        "chance": 0.0528,
+        "signed_median_m": 0.0326,
+        "median_abs_m": {
+         "value": 0.1329,
+         "ci": [
+          0.13,
+          0.1364
+         ]
+        }
+       },
+       "height_up": {
+        "points": 12046,
+        "measured": {
+         "value": 0.6972,
+         "ci": [
+          0.6783,
+          0.7159
+         ]
+        },
+        "mirrored": 0.4228,
+        "level": 0.5533,
+        "minus_mirrored": {
+         "value": 0.2744,
+         "ci": [
+          0.2425,
+          0.3046
+         ]
+        },
+        "minus_level": {
+         "value": 0.1439,
+         "ci": [
+          0.1151,
+          0.1718
+         ]
+        },
+        "speed_ok": {
+         "value": 0.6034,
+         "ci": [
+          0.5724,
+          0.6303
+         ]
+        },
+        "speed_ok_minus_mirrored": {
+         "value": 0.1874,
+         "ci": [
+          0.1425,
+          0.2313
+         ]
+        }
+       },
+       "height_down": {
+        "points": 12558,
+        "measured": {
+         "value": 0.6471,
+         "ci": [
+          0.6247,
+          0.6684
+         ]
+        },
+        "mirrored": 0.2798,
+        "level": 0.407,
+        "minus_mirrored": {
+         "value": 0.3673,
+         "ci": [
+          0.3245,
+          0.4053
+         ]
+        },
+        "minus_level": {
+         "value": 0.2401,
+         "ci": [
+          0.206,
+          0.2759
+         ]
+        },
+        "speed_ok": {
+         "value": 0.4812,
+         "ci": [
+          0.4539,
+          0.5105
+         ]
+        },
+        "speed_ok_minus_mirrored": {
+         "value": 0.1078,
+         "ci": [
+          0.0723,
+          0.1465
+         ]
+        }
+       },
+       "side": {
+        "points": 35397,
+        "measured": {
+         "value": 0.7021,
+         "ci": [
+          0.6836,
+          0.721
+         ]
+        },
+        "mirrored": 0.2724,
+        "minus_mirrored": {
+         "value": 0.4296,
+         "ci": [
+          0.4054,
+          0.454
+         ]
+        },
+        "speed_ok": {
+         "value": 0.7346,
+         "ci": [
+          0.7072,
+          0.7618
+         ]
+        },
+        "speed_ok_minus_mirrored": {
+         "value": 0.5325,
+         "ci": [
+          0.4897,
+          0.5746
+         ]
+        }
+       }
+      },
+      "against_board": {
+       "unsupported_share_difference": {
+        "value": -0.0475,
+        "ci": [
+         -0.057,
+         -0.0376
+        ]
+       },
+       "supported_cells_ratio": {
+        "value": 1.1327,
+        "ci": [
+         1.1018,
+         1.1678
+        ]
+       },
+       "velocity_median_difference": {
+        "value": -0.0168,
+        "ci": [
+         -0.0196,
+         -0.0142
+        ]
+       }
+      }
+     },
+     "bands": {
+      "range 1..4": {
+       "points": 33985,
+       "support": {
+        "value": 0.8267,
+        "ci": [
+         0.8091,
+         0.8436
+        ],
+        "chance": 0.2674
+       },
+       "support_minus_chance": {
+        "value": 0.5593,
+        "ci": [
+         0.5326,
+         0.5862
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0664,
+        "ci": [
+         0.0608,
+         0.0721
+        ],
+        "chance": 0.3345
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.4657,
+        "ci": [
+         0.4364,
+         0.498
+        ]
+       }
+      },
+      "range 4..8": {
+       "points": 33337,
+       "support": {
+        "value": 0.7499,
+        "ci": [
+         0.7205,
+         0.7773
+        ],
+        "chance": 0.331
+       },
+       "support_minus_chance": {
+        "value": 0.4189,
+        "ci": [
+         0.3812,
+         0.4555
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0465,
+        "ci": [
+         0.0417,
+         0.0511
+        ],
+        "chance": 0.3127
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.5811,
+        "ci": [
+         0.5422,
+         0.6188
+        ]
+       }
+      },
+      "range 8..12": {
+       "points": 22650,
+       "support": {
+        "value": 0.6774,
+        "ci": [
+         0.6445,
+         0.7076
+        ],
+        "chance": 0.2638
+       },
+       "support_minus_chance": {
+        "value": 0.4136,
+        "ci": [
+         0.3684,
+         0.4559
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0395,
+        "ci": [
+         0.0355,
+         0.0436
+        ],
+        "chance": 0.3202
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.6271,
+        "ci": [
+         0.5804,
+         0.6687
+        ]
+       }
+      },
+      "elevation -90..-10": {
+       "points": 17932,
+       "support": {
+        "value": 0.733,
+        "ci": [
+         0.7075,
+         0.7577
+        ],
+        "chance": 0.3502
+       },
+       "support_minus_chance": {
+        "value": 0.3828,
+        "ci": [
+         0.3404,
+         0.4219
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0896,
+        "ci": [
+         0.0801,
+         0.1002
+        ],
+        "chance": 0.3071
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.3505,
+        "ci": [
+         0.3163,
+         0.3857
+        ]
+       }
+      },
+      "elevation -10..10": {
+       "points": 56185,
+       "support": {
+        "value": 0.7569,
+        "ci": [
+         0.7368,
+         0.7762
+        ],
+        "chance": 0.2861
+       },
+       "support_minus_chance": {
+        "value": 0.4708,
+        "ci": [
+         0.4439,
+         0.4957
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0425,
+        "ci": [
+         0.0387,
+         0.047
+        ],
+        "chance": 0.328
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.6184,
+        "ci": [
+         0.5785,
+         0.6536
+        ]
+       }
+      },
+      "elevation 10..90": {
+       "points": 15855,
+       "support": {
+        "value": 0.7416,
+        "ci": [
+         0.7181,
+         0.7665
+        ],
+        "chance": 0.2797
+       },
+       "support_minus_chance": {
+        "value": 0.462,
+        "ci": [
+         0.4195,
+         0.4966
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0545,
+        "ci": [
+         0.0493,
+         0.0603
+        ],
+        "chance": 0.3248
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.528,
+        "ci": [
+         0.4897,
+         0.5674
+        ]
+       }
+      }
+     },
+     "bands_board": {
+      "range 1..4": {
+       "points": 35575,
+       "support": {
+        "value": 0.7468,
+        "ci": [
+         0.7277,
+         0.766
+        ],
+        "chance": 0.2508
+       },
+       "support_minus_chance": {
+        "value": 0.496,
+        "ci": [
+         0.4684,
+         0.524
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0863,
+        "ci": [
+         0.0799,
+         0.0923
+        ],
+        "chance": 0.3557
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.3754,
+        "ci": [
+         0.3476,
+         0.4036
+        ]
+       }
+      },
+      "range 4..8": {
+       "points": 29245,
+       "support": {
+        "value": 0.7095,
+        "ci": [
+         0.6835,
+         0.7351
+        ],
+        "chance": 0.326
+       },
+       "support_minus_chance": {
+        "value": 0.3835,
+        "ci": [
+         0.3508,
+         0.4162
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0594,
+        "ci": [
+         0.0545,
+         0.0649
+        ],
+        "chance": 0.3462
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.4986,
+        "ci": [
+         0.4647,
+         0.5307
+        ]
+       }
+      },
+      "range 8..12": {
+       "points": 18882,
+       "support": {
+        "value": 0.6472,
+        "ci": [
+         0.6125,
+         0.6784
+        ],
+        "chance": 0.2681
+       },
+       "support_minus_chance": {
+        "value": 0.3791,
+        "ci": [
+         0.3376,
+         0.4192
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0519,
+        "ci": [
+         0.0474,
+         0.0573
+        ],
+        "chance": 0.3637
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.5313,
+        "ci": [
+         0.4838,
+         0.5696
+        ]
+       }
+      },
+      "elevation -90..-10": {
+       "points": 22657,
+       "support": {
+        "value": 0.642,
+        "ci": [
+         0.6157,
+         0.6653
+        ],
+        "chance": 0.329
+       },
+       "support_minus_chance": {
+        "value": 0.313,
+        "ci": [
+         0.2744,
+         0.3482
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.1471,
+        "ci": [
+         0.134,
+         0.1615
+        ],
+        "chance": 0.3667
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.2342,
+        "ci": [
+         0.2097,
+         0.259
+        ]
+       }
+      },
+      "elevation -10..10": {
+       "points": 44719,
+       "support": {
+        "value": 0.7173,
+        "ci": [
+         0.6991,
+         0.7356
+        ],
+        "chance": 0.28
+       },
+       "support_minus_chance": {
+        "value": 0.4373,
+        "ci": [
+         0.4143,
+         0.4615
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0489,
+        "ci": [
+         0.0454,
+         0.053
+        ],
+        "chance": 0.3433
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.5751,
+        "ci": [
+         0.5385,
+         0.6081
+        ]
+       }
+      },
+      "elevation 10..90": {
+       "points": 16298,
+       "support": {
+        "value": 0.6811,
+        "ci": [
+         0.6621,
+         0.701
+        ],
+        "chance": 0.2757
+       },
+       "support_minus_chance": {
+        "value": 0.4054,
+        "ci": [
+         0.3709,
+         0.4361
+        ]
+       },
+       "velocity_median_abs": {
+        "value": 0.0756,
+        "ci": [
+         0.0703,
+         0.0828
+        ],
+        "chance": 0.3656
+       },
+       "velocity_ok_minus_chance": {
+        "value": 0.4259,
+        "ci": [
+         0.3904,
+         0.4586
+        ]
+       }
+      }
+     },
+     "ti_style": {
+      "frames": 720,
+      "blocks": 240,
+      "points": 96966,
+      "points_per_frame": {
+       "value": 134.675,
+       "ci": [
+        128.0142,
+        140.9813
+       ]
+      },
+      "in_lidar_view": {
+       "value": 0.6757,
+       "ci": [
+        0.6649,
+        0.6879
+       ]
+      },
+      "support": {
+       "value": 0.7014,
+       "ci": [
+        0.6838,
+        0.7191
+       ],
+       "chance": 0.2836
+      },
+      "support_minus_chance": {
+       "value": 0.4178,
+       "ci": [
+        0.3949,
+        0.4401
+       ]
+      },
+      "unsupported_per_frame": {
+       "value": 27.1778,
+       "ci": [
+        25.029,
+        29.338
+       ]
+      },
+      "supported_cells_per_frame": {
+       "value": 48.0514,
+       "ci": [
+        45.4345,
+        50.9062
+       ]
+      },
+      "velocity_median_abs": {
+       "value": 0.0655,
+       "ci": [
+        0.0602,
+        0.0711
+       ],
+       "chance": 0.3502
+      },
+      "velocity_signed_median": 0.0141,
+      "velocity_ok": {
+       "value": 0.6276,
+       "ci": [
+        0.6044,
+        0.6512
+       ],
+       "chance": 0.17
+      },
+      "velocity_ok_minus_chance": {
+       "value": 0.4576,
+       "ci": [
+        0.4274,
+        0.4854
+       ]
+      },
+      "range_los": {
+       "points": 30547,
+       "within_0.2m": {
+        "value": 0.3563,
+        "ci": [
+         0.3407,
+         0.372
+        ]
+       },
+       "chance": 0.0524,
+       "signed_median_m": 0.0196,
+       "median_abs_m": {
+        "value": 0.1324,
+        "ci": [
+         0.1288,
+         0.1361
+        ]
+       }
+      },
+      "height_up": {
+       "points": 13378,
+       "measured": {
+        "value": 0.6969,
+        "ci": [
+         0.6787,
+         0.7157
+        ]
+       },
+       "mirrored": 0.4205,
+       "level": 0.5425,
+       "minus_mirrored": {
+        "value": 0.2763,
+        "ci": [
+         0.2429,
+         0.3066
+        ]
+       },
+       "minus_level": {
+        "value": 0.1544,
+        "ci": [
+         0.1227,
+         0.1852
+        ]
+       },
+       "speed_ok": {
+        "value": 0.6212,
+        "ci": [
+         0.5897,
+         0.6499
+        ]
+       },
+       "speed_ok_minus_mirrored": {
+        "value": 0.206,
+        "ci": [
+         0.1665,
+         0.2463
+        ]
+       }
+      },
+      "height_down": {
+       "points": 13892,
+       "measured": {
+        "value": 0.6466,
+        "ci": [
+         0.6243,
+         0.6687
+        ]
+       },
+       "mirrored": 0.2876,
+       "level": 0.4156,
+       "minus_mirrored": {
+        "value": 0.359,
+        "ci": [
+         0.315,
+         0.3985
+        ]
+       },
+       "minus_level": {
+        "value": 0.231,
+        "ci": [
+         0.198,
+         0.2671
+        ]
+       },
+       "speed_ok": {
+        "value": 0.4782,
+        "ci": [
+         0.4491,
+         0.507
+        ]
+       },
+       "speed_ok_minus_mirrored": {
+        "value": 0.1047,
+        "ci": [
+         0.0735,
+         0.1388
+        ]
+       }
+      },
+      "side": {
+       "points": 42289,
+       "measured": {
+        "value": 0.6986,
+        "ci": [
+         0.6792,
+         0.7174
+        ]
+       },
+       "mirrored": 0.2835,
+       "minus_mirrored": {
+        "value": 0.4151,
+        "ci": [
+         0.3912,
+         0.4375
+        ]
+       },
+       "speed_ok": {
+        "value": 0.7326,
+        "ci": [
+         0.7025,
+         0.7611
+        ]
+       },
+       "speed_ok_minus_mirrored": {
+        "value": 0.557,
+        "ci": [
+         0.5132,
+         0.5991
+        ]
+       }
+      }
+     },
+     "equal_false_points_against_ti_style": {
+      "quality_limit_db": 40.6932,
+      "reached": true,
+      "unsupported_share_difference": {
+       "value": -0.0352,
+       "ci": [
+        -0.0415,
+        -0.0284
+       ]
+      },
+      "supported_cells_ratio": {
+       "value": 1.0703,
+       "ci": [
+        1.0601,
+        1.0807
+       ]
+      },
+      "velocity_median_difference": {
+       "value": -0.0121,
+       "ci": [
+        -0.0139,
+        -0.0107
+       ]
+      }
+     },
+     "ti_style_reproduces_board": {
+      "frames": 720,
+      "capped_frames": 323,
+      "board_points": 94213,
+      "board_cells_found": {
+       "value": 0.9954,
+       "ci": [
+        0.9949,
+        0.9959
+       ]
+      },
+      "board_points_found": {
+       "value": 0.8937,
+       "ci": [
+        0.8881,
+        0.8989
+       ]
+      },
+      "chance": 0.0662,
+      "ours_found_on_uncapped_frames": {
+       "value": 0.8802,
+       "ci": [
+        0.8712,
+        0.8894
+       ]
+      }
+     },
+     "each": {
+      "12_21_2020_arpg_lab_run4": {
+       "candidate": {
+        "frames": 120,
+        "blocks": 40,
+        "points": 18818,
+        "points_per_frame": {
+         "value": 156.8167,
+         "ci": [
+          131.7798,
+          183.7583
+         ]
+        },
+        "in_lidar_view": {
+         "value": 0.7862,
+         "ci": [
+          0.7595,
+          0.8112
+         ]
+        },
+        "support": {
+         "value": 0.7005,
+         "ci": [
+          0.6562,
+          0.7394
+         ],
+         "chance": 0.3038
+        },
+        "support_minus_chance": {
+         "value": 0.3967,
+         "ci": [
+          0.3384,
+          0.4514
+         ]
+        },
+        "unsupported_per_frame": {
+         "value": 36.925,
+         "ci": [
+          30.2165,
+          45.0335
+         ]
+        },
+        "supported_cells_per_frame": {
+         "value": 58.6833,
+         "ci": [
+          47.6731,
+          70.2215
+         ]
+        },
+        "velocity_median_abs": {
+         "value": 0.0422,
+         "ci": [
+          0.0323,
+          0.0538
+         ],
+         "chance": 0.3405
+        },
+        "velocity_signed_median": 0.0093,
+        "velocity_ok": {
+         "value": 0.7709,
+         "ci": [
+          0.694,
+          0.8444
+         ],
+         "chance": 0.1663
+        },
+        "velocity_ok_minus_chance": {
+         "value": 0.6045,
+         "ci": [
+          0.5415,
+          0.6684
+         ]
+        },
+        "range_los": {
+         "points": 4929,
+         "within_0.2m": {
+          "value": 0.279,
+          "ci": [
+           0.247,
+           0.3091
+          ]
+         },
+         "chance": 0.0361,
+         "signed_median_m": 0.038,
+         "median_abs_m": {
+          "value": 0.1089,
+          "ci": [
+           0.102,
+           0.1166
+          ]
+         }
+        },
+        "height_up": {
+         "points": 2623,
+         "measured": {
+          "value": 0.862,
+          "ci": [
+           0.8352,
+           0.8882
+          ]
+         },
+         "mirrored": 0.459,
+         "level": 0.6649,
+         "minus_mirrored": {
+          "value": 0.403,
+          "ci": [
+           0.3271,
+           0.4846
+          ]
+         },
+         "minus_level": {
+          "value": 0.1971,
+          "ci": [
+           0.1315,
+           0.2643
+          ]
+         },
+         "speed_ok": {
+          "value": 0.7438,
+          "ci": [
+           0.6475,
+           0.8367
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.2265,
+          "ci": [
+           0.0836,
+           0.3726
+          ]
+         }
+        },
+        "height_down": {
+         "points": 1928,
+         "measured": {
+          "value": 0.8039,
+          "ci": [
+           0.7508,
+           0.8479
+          ]
+         },
+         "mirrored": 0.403,
+         "level": 0.597,
+         "minus_mirrored": {
+          "value": 0.4009,
+          "ci": [
+           0.2807,
+           0.4967
+          ]
+         },
+         "minus_level": {
+          "value": 0.207,
+          "ci": [
+           0.1015,
+           0.3119
+          ]
+         },
+         "speed_ok": {
+          "value": 0.6691,
+          "ci": [
+           0.5586,
+           0.7807
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.2702,
+          "ci": [
+           0.1189,
+           0.4363
+          ]
+         }
+        },
+        "side": {
+         "points": 9666,
+         "measured": {
+          "value": 0.7008,
+          "ci": [
+           0.6458,
+           0.7437
+          ]
+         },
+         "mirrored": 0.3567,
+         "minus_mirrored": {
+          "value": 0.3441,
+          "ci": [
+           0.3007,
+           0.3878
+          ]
+         },
+         "speed_ok": {
+          "value": 0.8246,
+          "ci": [
+           0.742,
+           0.9047
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.7404,
+          "ci": [
+           0.6374,
+           0.8388
+          ]
+         }
+        }
+       },
+       "board": {
+        "frames": 120,
+        "blocks": 40,
+        "points": 14518,
+        "points_per_frame": {
+         "value": 120.9833,
+         "ci": [
+          109.4815,
+          132.2606
+         ]
+        },
+        "in_lidar_view": {
+         "value": 0.6991,
+         "ci": [
+          0.6658,
+          0.7321
+         ]
+        },
+        "support": {
+         "value": 0.6875,
+         "ci": [
+          0.6465,
+          0.7223
+         ],
+         "chance": 0.3029
+        },
+        "support_minus_chance": {
+         "value": 0.3846,
+         "ci": [
+          0.3383,
+          0.4284
+         ]
+        },
+        "unsupported_per_frame": {
+         "value": 26.4333,
+         "ci": [
+          22.5415,
+          30.7085
+         ]
+        },
+        "supported_cells_per_frame": {
+         "value": 45.7583,
+         "ci": [
+          40.1581,
+          51.4219
+         ]
+        },
+        "velocity_median_abs": {
+         "value": 0.054,
+         "ci": [
+          0.0442,
+          0.0673
+         ],
+         "chance": 0.374
+        },
+        "velocity_signed_median": 0.0024,
+        "velocity_ok": {
+         "value": 0.6882,
+         "ci": [
+          0.6215,
+          0.7473
+         ],
+         "chance": 0.1497
+        },
+        "velocity_ok_minus_chance": {
+         "value": 0.5384,
+         "ci": [
+          0.4744,
+          0.5965
+         ]
+        },
+        "range_los": {
+         "points": 3775,
+         "within_0.2m": {
+          "value": 0.2752,
+          "ci": [
+           0.2476,
+           0.3053
+          ]
+         },
+         "chance": 0.04,
+         "signed_median_m": 0.0456,
+         "median_abs_m": {
+          "value": 0.1328,
+          "ci": [
+           0.125,
+           0.1401
+          ]
+         }
+        },
+        "height_up": {
+         "points": 2289,
+         "measured": {
+          "value": 0.8069,
+          "ci": [
+           0.7794,
+           0.8346
+          ]
+         },
+         "mirrored": 0.4565,
+         "level": 0.623,
+         "minus_mirrored": {
+          "value": 0.3504,
+          "ci": [
+           0.2746,
+           0.4284
+          ]
+         },
+         "minus_level": {
+          "value": 0.1839,
+          "ci": [
+           0.1197,
+           0.2555
+          ]
+         },
+         "speed_ok": {
+          "value": 0.6536,
+          "ci": [
+           0.558,
+           0.7421
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.2377,
+          "ci": [
+           0.0959,
+           0.3661
+          ]
+         }
+        },
+        "height_down": {
+         "points": 1929,
+         "measured": {
+          "value": 0.6853,
+          "ci": [
+           0.624,
+           0.7403
+          ]
+         },
+         "mirrored": 0.4318,
+         "level": 0.5692,
+         "minus_mirrored": {
+          "value": 0.2535,
+          "ci": [
+           0.1424,
+           0.3592
+          ]
+         },
+         "minus_level": {
+          "value": 0.1161,
+          "ci": [
+           0.0179,
+           0.2089
+          ]
+         },
+         "speed_ok": {
+          "value": 0.5677,
+          "ci": [
+           0.4859,
+           0.6545
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.2162,
+          "ci": [
+           0.0734,
+           0.3631
+          ]
+         }
+        },
+        "side": {
+         "points": 6548,
+         "measured": {
+          "value": 0.6856,
+          "ci": [
+           0.6362,
+           0.727
+          ]
+         },
+         "mirrored": 0.3299,
+         "minus_mirrored": {
+          "value": 0.3557,
+          "ci": [
+           0.3115,
+           0.4044
+          ]
+         },
+         "speed_ok": {
+          "value": 0.7754,
+          "ci": [
+           0.6919,
+           0.8517
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.6532,
+          "ci": [
+           0.5386,
+           0.7583
+          ]
+         }
+        }
+       },
+       "against_board": {
+        "unsupported_share_difference": {
+         "value": -0.0131,
+         "ci": [
+          -0.0347,
+          0.0111
+         ]
+        },
+        "supported_cells_ratio": {
+         "value": 1.2825,
+         "ci": [
+          1.1571,
+          1.4052
+         ]
+        },
+        "velocity_median_difference": {
+         "value": -0.0118,
+         "ci": [
+          -0.019,
+          -0.0059
+         ]
+        }
+       },
+       "rig_speed_5_50_95": [
+        0.1234,
+        0.6795,
+        1.0982
+       ],
+       "ti_style_reproduces_board": {
+        "frames": 120,
+        "capped_frames": 69,
+        "board_points": 16125,
+        "board_cells_found": {
+         "value": 0.997,
+         "ci": [
+          0.996,
+          0.9979
+         ]
+        },
+        "board_points_found": {
+         "value": 0.9281,
+         "ci": [
+          0.9193,
+          0.9375
+         ]
+        },
+        "chance": 0.0457,
+        "ours_found_on_uncapped_frames": {
+         "value": 0.8974,
+         "ci": [
+          0.8791,
+          0.9127
+         ]
+        }
+       }
+      },
+      "12_21_2020_ec_hallways_run3": {
+       "candidate": {
+        "frames": 120,
+        "blocks": 40,
+        "points": 18570,
+        "points_per_frame": {
+         "value": 154.75,
+         "ci": [
+          138.2638,
+          170.459
+         ]
+        },
+        "in_lidar_view": {
+         "value": 0.7556,
+         "ci": [
+          0.7308,
+          0.7807
+         ]
+        },
+        "support": {
+         "value": 0.5851,
+         "ci": [
+          0.5299,
+          0.6424
+         ],
+         "chance": 0.2305
+        },
+        "support_minus_chance": {
+         "value": 0.3546,
+         "ci": [
+          0.2905,
+          0.4245
+         ]
+        },
+        "unsupported_per_frame": {
+         "value": 48.5083,
+         "ci": [
+          39.0744,
+          58.9335
+         ]
+        },
+        "supported_cells_per_frame": {
+         "value": 45.0167,
+         "ci": [
+          40.5408,
+          49.6669
+         ]
+        },
+        "velocity_median_abs": {
+         "value": 0.0606,
+         "ci": [
+          0.0507,
+          0.0731
+         ],
+         "chance": 0.4286
+        },
+        "velocity_signed_median": 0.0176,
+        "velocity_ok": {
+         "value": 0.6704,
+         "ci": [
+          0.6103,
+          0.7271
+         ],
+         "chance": 0.1573
+        },
+        "velocity_ok_minus_chance": {
+         "value": 0.5131,
+         "ci": [
+          0.4399,
+          0.5826
+         ]
+        },
+        "range_los": {
+         "points": 8482,
+         "within_0.2m": {
+          "value": 0.313,
+          "ci": [
+           0.282,
+           0.3491
+          ]
+         },
+         "chance": 0.043,
+         "signed_median_m": 0.0456,
+         "median_abs_m": {
+          "value": 0.1098,
+          "ci": [
+           0.0997,
+           0.1199
+          ]
+         }
+        },
+        "height_up": {
+         "points": 3005,
+         "measured": {
+          "value": 0.7288,
+          "ci": [
+           0.6762,
+           0.7792
+          ]
+         },
+         "mirrored": 0.4196,
+         "level": 0.5594,
+         "minus_mirrored": {
+          "value": 0.3092,
+          "ci": [
+           0.2377,
+           0.3759
+          ]
+         },
+         "minus_level": {
+          "value": 0.1694,
+          "ci": [
+           0.0795,
+           0.2737
+          ]
+         },
+         "speed_ok": {
+          "value": 0.7175,
+          "ci": [
+           0.6441,
+           0.7794
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.3334,
+          "ci": [
+           0.2192,
+           0.4446
+          ]
+         }
+        },
+        "height_down": {
+         "points": 1462,
+         "measured": {
+          "value": 0.6053,
+          "ci": [
+           0.5412,
+           0.6635
+          ]
+         },
+         "mirrored": 0.3406,
+         "level": 0.5034,
+         "minus_mirrored": {
+          "value": 0.2647,
+          "ci": [
+           0.1471,
+           0.3669
+          ]
+         },
+         "minus_level": {
+          "value": 0.1019,
+          "ci": [
+           0.0215,
+           0.1866
+          ]
+         },
+         "speed_ok": {
+          "value": 0.4549,
+          "ci": [
+           0.367,
+           0.5502
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.0951,
+          "ci": [
+           -0.0242,
+           0.2274
+          ]
+         }
+        },
+        "side": {
+         "points": 8899,
+         "measured": {
+          "value": 0.578,
+          "ci": [
+           0.5224,
+           0.6416
+          ]
+         },
+         "mirrored": 0.2271,
+         "minus_mirrored": {
+          "value": 0.3509,
+          "ci": [
+           0.3095,
+           0.4014
+          ]
+         },
+         "speed_ok": {
+          "value": 0.7365,
+          "ci": [
+           0.6606,
+           0.8047
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.6279,
+          "ci": [
+           0.5382,
+           0.7217
+          ]
+         }
+        }
+       },
+       "board": {
+        "frames": 120,
+        "blocks": 40,
+        "points": 16180,
+        "points_per_frame": {
+         "value": 134.8333,
+         "ci": [
+          123.8827,
+          142.9975
+         ]
+        },
+        "in_lidar_view": {
+         "value": 0.6723,
+         "ci": [
+          0.6501,
+          0.6951
+         ]
+        },
+        "support": {
+         "value": 0.5592,
+         "ci": [
+          0.5128,
+          0.6079
+         ],
+         "chance": 0.2271
+        },
+        "support_minus_chance": {
+         "value": 0.3321,
+         "ci": [
+          0.2801,
+          0.3887
+         ]
+        },
+        "unsupported_per_frame": {
+         "value": 39.9583,
+         "ci": [
+          34.0331,
+          45.969
+         ]
+        },
+        "supported_cells_per_frame": {
+         "value": 39.2167,
+         "ci": [
+          35.5998,
+          43.0585
+         ]
+        },
+        "velocity_median_abs": {
+         "value": 0.0833,
+         "ci": [
+          0.071,
+          0.0992
+         ],
+         "chance": 0.5039
+        },
+        "velocity_signed_median": -0.0101,
+        "velocity_ok": {
+         "value": 0.5538,
+         "ci": [
+          0.5025,
+          0.6044
+         ],
+         "chance": 0.1413
+        },
+        "velocity_ok_minus_chance": {
+         "value": 0.4125,
+         "ci": [
+          0.3534,
+          0.466
+         ]
+        },
+        "range_los": {
+         "points": 6274,
+         "within_0.2m": {
+          "value": 0.2585,
+          "ci": [
+           0.2323,
+           0.2891
+          ]
+         },
+         "chance": 0.0396,
+         "signed_median_m": 0.0611,
+         "median_abs_m": {
+          "value": 0.1383,
+          "ci": [
+           0.1295,
+           0.1501
+          ]
+         }
+        },
+        "height_up": {
+         "points": 2638,
+         "measured": {
+          "value": 0.6463,
+          "ci": [
+           0.5917,
+           0.6974
+          ]
+         },
+         "mirrored": 0.3832,
+         "level": 0.5281,
+         "minus_mirrored": {
+          "value": 0.2631,
+          "ci": [
+           0.1812,
+           0.3351
+          ]
+         },
+         "minus_level": {
+          "value": 0.1183,
+          "ci": [
+           0.0419,
+           0.2047
+          ]
+         },
+         "speed_ok": {
+          "value": 0.6198,
+          "ci": [
+           0.5412,
+           0.6865
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.3014,
+          "ci": [
+           0.1953,
+           0.4102
+          ]
+         }
+        },
+        "height_down": {
+         "points": 1910,
+         "measured": {
+          "value": 0.4796,
+          "ci": [
+           0.4205,
+           0.5294
+          ]
+         },
+         "mirrored": 0.3419,
+         "level": 0.4916,
+         "minus_mirrored": {
+          "value": 0.1377,
+          "ci": [
+           0.0371,
+           0.2358
+          ]
+         },
+         "minus_level": {
+          "value": -0.012,
+          "ci": [
+           -0.0878,
+           0.0638
+          ]
+         },
+         "speed_ok": {
+          "value": 0.312,
+          "ci": [
+           0.2554,
+           0.3689
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.0346,
+          "ci": [
+           -0.054,
+           0.1235
+          ]
+         }
+        },
+        "side": {
+         "points": 6496,
+         "measured": {
+          "value": 0.5573,
+          "ci": [
+           0.508,
+           0.6116
+          ]
+         },
+         "mirrored": 0.2297,
+         "minus_mirrored": {
+          "value": 0.3276,
+          "ci": [
+           0.2834,
+           0.3774
+          ]
+         },
+         "speed_ok": {
+          "value": 0.6613,
+          "ci": [
+           0.6011,
+           0.7215
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.5334,
+          "ci": [
+           0.4384,
+           0.6254
+          ]
+         }
+        }
+       },
+       "against_board": {
+        "unsupported_share_difference": {
+         "value": -0.0259,
+         "ci": [
+          -0.0476,
+          -0.0045
+         ]
+        },
+        "supported_cells_ratio": {
+         "value": 1.1479,
+         "ci": [
+          1.0878,
+          1.217
+         ]
+        },
+        "velocity_median_difference": {
+         "value": -0.0227,
+         "ci": [
+          -0.0319,
+          -0.0155
+         ]
+        }
+       },
+       "rig_speed_5_50_95": [
+        0.1383,
+        1.1622,
+        1.4171
+       ],
+       "ti_style_reproduces_board": {
+        "frames": 120,
+        "capped_frames": 97,
+        "board_points": 17747,
+        "board_cells_found": {
+         "value": 0.9929,
+         "ci": [
+          0.9911,
+          0.9945
+         ]
+        },
+        "board_points_found": {
+         "value": 0.8932,
+         "ci": [
+          0.8784,
+          0.9078
+         ]
+        },
+        "chance": 0.0428,
+        "ours_found_on_uncapped_frames": {
+         "value": 0.9077,
+         "ci": [
+          0.8858,
+          0.9248
+         ]
+        }
+       }
+      },
+      "2_23_2021_edgar_army_run4": {
+       "candidate": {
+        "frames": 120,
+        "blocks": 40,
+        "points": 12065,
+        "points_per_frame": {
+         "value": 100.5417,
+         "ci": [
+          88.0906,
+          111.8083
+         ]
+        },
+        "in_lidar_view": {
+         "value": 0.7443,
+         "ci": [
+          0.7288,
+          0.7619
+         ]
+        },
+        "support": {
+         "value": 0.9016,
+         "ci": [
+          0.8887,
+          0.9137
+         ],
+         "chance": 0.3677
+        },
+        "support_minus_chance": {
+         "value": 0.5339,
+         "ci": [
+          0.4862,
+          0.5735
+         ]
+        },
+        "unsupported_per_frame": {
+         "value": 7.3667,
+         "ci": [
+          6.3081,
+          8.4752
+         ]
+        },
+        "supported_cells_per_frame": {
+         "value": 47.4083,
+         "ci": [
+          41.964,
+          52.2667
+         ]
+        },
+        "velocity_median_abs": {
+         "value": 0.0583,
+         "ci": [
+          0.0512,
+          0.067
+         ],
+         "chance": 0.2336
+        },
+        "velocity_signed_median": 0.0238,
+        "velocity_ok": {
+         "value": 0.7038,
+         "ci": [
+          0.6574,
+          0.7421
+         ],
+         "chance": 0.2487
+        },
+        "velocity_ok_minus_chance": {
+         "value": 0.4551,
+         "ci": [
+          0.3852,
+          0.5259
+         ]
+        },
+        "range_los": {
+         "points": 4043,
+         "within_0.2m": {
+          "value": 0.6263,
+          "ci": [
+           0.5992,
+           0.6557
+          ]
+         },
+         "chance": 0.0884,
+         "signed_median_m": -0.0222,
+         "median_abs_m": {
+          "value": 0.0947,
+          "ci": [
+           0.0884,
+           0.0999
+          ]
+         }
+        },
+        "height_up": {
+         "points": 2096,
+         "measured": {
+          "value": 0.8612,
+          "ci": [
+           0.8355,
+           0.8844
+          ]
+         },
+         "mirrored": 0.5043,
+         "level": 0.594,
+         "minus_mirrored": {
+          "value": 0.3569,
+          "ci": [
+           0.2829,
+           0.4285
+          ]
+         },
+         "minus_level": {
+          "value": 0.2672,
+          "ci": [
+           0.2026,
+           0.3356
+          ]
+         },
+         "speed_ok": {
+          "value": 0.6474,
+          "ci": [
+           0.6036,
+           0.6924
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.1975,
+          "ci": [
+           0.1307,
+           0.2701
+          ]
+         }
+        },
+        "height_down": {
+         "points": 987,
+         "measured": {
+          "value": 0.7639,
+          "ci": [
+           0.7198,
+           0.8022
+          ]
+         },
+         "mirrored": 0.3536,
+         "level": 0.5947,
+         "minus_mirrored": {
+          "value": 0.4103,
+          "ci": [
+           0.3017,
+           0.5121
+          ]
+         },
+         "minus_level": {
+          "value": 0.1692,
+          "ci": [
+           0.1083,
+           0.2379
+          ]
+         },
+         "speed_ok": {
+          "value": 0.6028,
+          "ci": [
+           0.5256,
+           0.6713
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.2077,
+          "ci": [
+           0.0939,
+           0.3241
+          ]
+         }
+        },
+        "side": {
+         "points": 5318,
+         "measured": {
+          "value": 0.9018,
+          "ci": [
+           0.8867,
+           0.9146
+          ]
+         },
+         "mirrored": 0.2824,
+         "minus_mirrored": {
+          "value": 0.6194,
+          "ci": [
+           0.5455,
+           0.6841
+          ]
+         },
+         "speed_ok": {
+          "value": 0.7674,
+          "ci": [
+           0.7094,
+           0.8209
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.4996,
+          "ci": [
+           0.3652,
+           0.6204
+          ]
+         }
+        }
+       },
+       "board": {
+        "frames": 120,
+        "blocks": 40,
+        "points": 13184,
+        "points_per_frame": {
+         "value": 109.8667,
+         "ci": [
+          97.6952,
+          120.6423
+         ]
+        },
+        "in_lidar_view": {
+         "value": 0.6288,
+         "ci": [
+          0.6114,
+          0.6482
+         ]
+        },
+        "support": {
+         "value": 0.8264,
+         "ci": [
+          0.8078,
+          0.8441
+         ],
+         "chance": 0.3495
+        },
+        "support_minus_chance": {
+         "value": 0.477,
+         "ci": [
+          0.4296,
+          0.5196
+         ]
+        },
+        "unsupported_per_frame": {
+         "value": 11.9917,
+         "ci": [
+          10.5,
+          13.634
+         ]
+        },
+        "supported_cells_per_frame": {
+         "value": 45.5583,
+         "ci": [
+          40.9067,
+          49.6088
+         ]
+        },
+        "velocity_median_abs": {
+         "value": 0.0755,
+         "ci": [
+          0.0681,
+          0.0849
+         ],
+         "chance": 0.2513
+        },
+        "velocity_signed_median": 0.002,
+        "velocity_ok": {
+         "value": 0.5917,
+         "ci": [
+          0.5555,
+          0.6232
+         ],
+         "chance": 0.2246
+        },
+        "velocity_ok_minus_chance": {
+         "value": 0.3671,
+         "ci": [
+          0.3159,
+          0.4231
+         ]
+        },
+        "range_los": {
+         "points": 4172,
+         "within_0.2m": {
+          "value": 0.5175,
+          "ci": [
+           0.4896,
+           0.5438
+          ]
+         },
+         "chance": 0.0884,
+         "signed_median_m": 0.0015,
+         "median_abs_m": {
+          "value": 0.1216,
+          "ci": [
+           0.1171,
+           0.1259
+          ]
+         }
+        },
+        "height_up": {
+         "points": 2705,
+         "measured": {
+          "value": 0.7516,
+          "ci": [
+           0.7189,
+           0.7826
+          ]
+         },
+         "mirrored": 0.4854,
+         "level": 0.5604,
+         "minus_mirrored": {
+          "value": 0.2662,
+          "ci": [
+           0.2045,
+           0.3273
+          ]
+         },
+         "minus_level": {
+          "value": 0.1911,
+          "ci": [
+           0.139,
+           0.2476
+          ]
+         },
+         "speed_ok": {
+          "value": 0.5146,
+          "ci": [
+           0.4781,
+           0.5491
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.0684,
+          "ci": [
+           -0.0035,
+           0.1346
+          ]
+         }
+        },
+        "height_down": {
+         "points": 1633,
+         "measured": {
+          "value": 0.5426,
+          "ci": [
+           0.5013,
+           0.5799
+          ]
+         },
+         "mirrored": 0.3288,
+         "level": 0.4078,
+         "minus_mirrored": {
+          "value": 0.2137,
+          "ci": [
+           0.1485,
+           0.2784
+          ]
+         },
+         "minus_level": {
+          "value": 0.1347,
+          "ci": [
+           0.0944,
+           0.175
+          ]
+         },
+         "speed_ok": {
+          "value": 0.4201,
+          "ci": [
+           0.3762,
+           0.4593
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.1709,
+          "ci": [
+           0.1181,
+           0.2325
+          ]
+         }
+        },
+        "side": {
+         "points": 5215,
+         "measured": {
+          "value": 0.8159,
+          "ci": [
+           0.7937,
+           0.8364
+          ]
+         },
+         "mirrored": 0.2851,
+         "minus_mirrored": {
+          "value": 0.5308,
+          "ci": [
+           0.461,
+           0.5969
+          ]
+         },
+         "speed_ok": {
+          "value": 0.7112,
+          "ci": [
+           0.6526,
+           0.7618
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.4113,
+          "ci": [
+           0.2887,
+           0.5257
+          ]
+         }
+        }
+       },
+       "against_board": {
+        "unsupported_share_difference": {
+         "value": -0.0751,
+         "ci": [
+          -0.0895,
+          -0.0612
+         ]
+        },
+        "supported_cells_ratio": {
+         "value": 1.0406,
+         "ci": [
+          1.0056,
+          1.0774
+         ]
+        },
+        "velocity_median_difference": {
+         "value": -0.0172,
+         "ci": [
+          -0.0231,
+          -0.0119
+         ]
+        }
+       },
+       "rig_speed_5_50_95": [
+        0.0109,
+        1.318,
+        1.4773
+       ],
+       "ti_style_reproduces_board": {
+        "frames": 120,
+        "capped_frames": 24,
+        "board_points": 14628,
+        "board_cells_found": {
+         "value": 0.996,
+         "ci": [
+          0.995,
+          0.997
+         ]
+        },
+        "board_points_found": {
+         "value": 0.9232,
+         "ci": [
+          0.9171,
+          0.9291
+         ]
+        },
+        "chance": 0.0757,
+        "ours_found_on_uncapped_frames": {
+         "value": 0.9019,
+         "ci": [
+          0.891,
+          0.9117
+         ]
+        }
+       }
+      },
+      "2_23_2021_edgar_classroom_run5": {
+       "candidate": {
+        "frames": 120,
+        "blocks": 40,
+        "points": 11107,
+        "points_per_frame": {
+         "value": 92.5583,
+         "ci": [
+          80.7292,
+          104.004
+         ]
+        },
+        "in_lidar_view": {
+         "value": 0.8303,
+         "ci": [
+          0.8128,
+          0.8484
+         ]
+        },
+        "support": {
+         "value": 0.8615,
+         "ci": [
+          0.8276,
+          0.8899
+         ],
+         "chance": 0.281
+        },
+        "support_minus_chance": {
+         "value": 0.5806,
+         "ci": [
+          0.5275,
+          0.6354
+         ]
+        },
+        "unsupported_per_frame": {
+         "value": 10.6417,
+         "ci": [
+          8.05,
+          13.7427
+         ]
+        },
+        "supported_cells_per_frame": {
+         "value": 45.7583,
+         "ci": [
+          39.7079,
+          51.3504
+         ]
+        },
+        "velocity_median_abs": {
+         "value": 0.067,
+         "ci": [
+          0.057,
+          0.0807
+         ],
+         "chance": 0.3127
+        },
+        "velocity_signed_median": 0.0251,
+        "velocity_ok": {
+         "value": 0.6667,
+         "ci": [
+          0.5945,
+          0.7315
+         ],
+         "chance": 0.1768
+        },
+        "velocity_ok_minus_chance": {
+         "value": 0.4899,
+         "ci": [
+          0.4092,
+          0.5724
+         ]
+        },
+        "range_los": {
+         "points": 4348,
+         "within_0.2m": {
+          "value": 0.5711,
+          "ci": [
+           0.5229,
+           0.6178
+          ]
+         },
+         "chance": 0.0689,
+         "signed_median_m": 0.0007,
+         "median_abs_m": {
+          "value": 0.0981,
+          "ci": [
+           0.0911,
+           0.1058
+          ]
+         }
+        },
+        "height_up": {
+         "points": 1489,
+         "measured": {
+          "value": 0.7871,
+          "ci": [
+           0.7441,
+           0.8326
+          ]
+         },
+         "mirrored": 0.55,
+         "level": 0.638,
+         "minus_mirrored": {
+          "value": 0.2371,
+          "ci": [
+           0.1613,
+           0.3104
+          ]
+         },
+         "minus_level": {
+          "value": 0.1491,
+          "ci": [
+           0.0845,
+           0.2074
+          ]
+         },
+         "speed_ok": {
+          "value": 0.6447,
+          "ci": [
+           0.5737,
+           0.7148
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.1847,
+          "ci": [
+           0.0741,
+           0.3091
+          ]
+         }
+        },
+        "height_down": {
+         "points": 879,
+         "measured": {
+          "value": 0.8009,
+          "ci": [
+           0.7525,
+           0.848
+          ]
+         },
+         "mirrored": 0.4755,
+         "level": 0.6359,
+         "minus_mirrored": {
+          "value": 0.3254,
+          "ci": [
+           0.2174,
+           0.4249
+          ]
+         },
+         "minus_level": {
+          "value": 0.165,
+          "ci": [
+           0.0632,
+           0.2467
+          ]
+         },
+         "speed_ok": {
+          "value": 0.5734,
+          "ci": [
+           0.5063,
+           0.6487
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.1035,
+          "ci": [
+           0.0218,
+           0.1874
+          ]
+         }
+        },
+        "side": {
+         "points": 5664,
+         "measured": {
+          "value": 0.8582,
+          "ci": [
+           0.806,
+           0.9013
+          ]
+         },
+         "mirrored": 0.2353,
+         "minus_mirrored": {
+          "value": 0.6229,
+          "ci": [
+           0.5534,
+           0.6939
+          ]
+         },
+         "speed_ok": {
+          "value": 0.672,
+          "ci": [
+           0.5982,
+           0.7444
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.3658,
+          "ci": [
+           0.267,
+           0.459
+          ]
+         }
+        }
+       },
+       "board": {
+        "frames": 120,
+        "blocks": 40,
+        "points": 12176,
+        "points_per_frame": {
+         "value": 101.4667,
+         "ci": [
+          90.5385,
+          111.3085
+         ]
+        },
+        "in_lidar_view": {
+         "value": 0.7165,
+         "ci": [
+          0.6916,
+          0.7402
+         ]
+        },
+        "support": {
+         "value": 0.7804,
+         "ci": [
+          0.7363,
+          0.8181
+         ],
+         "chance": 0.2752
+        },
+        "support_minus_chance": {
+         "value": 0.5052,
+         "ci": [
+          0.4517,
+          0.5594
+         ]
+        },
+        "unsupported_per_frame": {
+         "value": 15.9667,
+         "ci": [
+          12.7746,
+          19.7769
+         ]
+        },
+        "supported_cells_per_frame": {
+         "value": 44.85,
+         "ci": [
+          39.2831,
+          50.1171
+         ]
+        },
+        "velocity_median_abs": {
+         "value": 0.0763,
+         "ci": [
+          0.0656,
+          0.089
+         ],
+         "chance": 0.3469
+        },
+        "velocity_signed_median": -0.0035,
+        "velocity_ok": {
+         "value": 0.5967,
+         "ci": [
+          0.5454,
+          0.6482
+         ],
+         "chance": 0.162
+        },
+        "velocity_ok_minus_chance": {
+         "value": 0.4346,
+         "ci": [
+          0.3681,
+          0.501
+         ]
+        },
+        "range_los": {
+         "points": 4459,
+         "within_0.2m": {
+          "value": 0.475,
+          "ci": [
+           0.4327,
+           0.518
+          ]
+         },
+         "chance": 0.0738,
+         "signed_median_m": 0.0107,
+         "median_abs_m": {
+          "value": 0.12,
+          "ci": [
+           0.1131,
+           0.1274
+          ]
+         }
+        },
+        "height_up": {
+         "points": 1842,
+         "measured": {
+          "value": 0.6748,
+          "ci": [
+           0.625,
+           0.724
+          ]
+         },
+         "mirrored": 0.4734,
+         "level": 0.57,
+         "minus_mirrored": {
+          "value": 0.2014,
+          "ci": [
+           0.1263,
+           0.2768
+          ]
+         },
+         "minus_level": {
+          "value": 0.1048,
+          "ci": [
+           0.0472,
+           0.1641
+          ]
+         },
+         "speed_ok": {
+          "value": 0.5814,
+          "ci": [
+           0.5209,
+           0.6363
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.1732,
+          "ci": [
+           0.0809,
+           0.2701
+          ]
+         }
+        },
+        "height_down": {
+         "points": 1442,
+         "measured": {
+          "value": 0.5728,
+          "ci": [
+           0.5174,
+           0.6203
+          ]
+         },
+         "mirrored": 0.3537,
+         "level": 0.4882,
+         "minus_mirrored": {
+          "value": 0.2191,
+          "ci": [
+           0.1291,
+           0.2963
+          ]
+         },
+         "minus_level": {
+          "value": 0.0846,
+          "ci": [
+           0.0083,
+           0.1589
+          ]
+         },
+         "speed_ok": {
+          "value": 0.4619,
+          "ci": [
+           0.4104,
+           0.512
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.068,
+          "ci": [
+           0.0134,
+           0.1273
+          ]
+         }
+        },
+        "side": {
+         "points": 5588,
+         "measured": {
+          "value": 0.7632,
+          "ci": [
+           0.7032,
+           0.8151
+          ]
+         },
+         "mirrored": 0.2353,
+         "minus_mirrored": {
+          "value": 0.5279,
+          "ci": [
+           0.4553,
+           0.5986
+          ]
+         },
+         "speed_ok": {
+          "value": 0.6605,
+          "ci": [
+           0.5945,
+           0.7214
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.3278,
+          "ci": [
+           0.2289,
+           0.4159
+          ]
+         }
+        }
+       },
+       "against_board": {
+        "unsupported_share_difference": {
+         "value": -0.0812,
+         "ci": [
+          -0.0977,
+          -0.0656
+         ]
+        },
+        "supported_cells_ratio": {
+         "value": 1.0203,
+         "ci": [
+          0.9911,
+          1.046
+         ]
+        },
+        "velocity_median_difference": {
+         "value": -0.0093,
+         "ci": [
+          -0.0165,
+          -0.0021
+         ]
+        }
+       },
+       "rig_speed_5_50_95": [
+        0.0237,
+        1.2749,
+        1.587
+       ],
+       "ti_style_reproduces_board": {
+        "frames": 120,
+        "capped_frames": 10,
+        "board_points": 14048,
+        "board_cells_found": {
+         "value": 0.9966,
+         "ci": [
+          0.9955,
+          0.9976
+         ]
+        },
+        "board_points_found": {
+         "value": 0.9293,
+         "ci": [
+          0.9185,
+          0.939
+         ]
+        },
+        "chance": 0.065,
+        "ours_found_on_uncapped_frames": {
+         "value": 0.9107,
+         "ci": [
+          0.9011,
+          0.9188
+         ]
+        }
+       }
+      },
+      "2_24_2021_aspen_run11": {
+       "candidate": {
+        "frames": 120,
+        "blocks": 40,
+        "points": 14067,
+        "points_per_frame": {
+         "value": 117.225,
+         "ci": [
+          99.0458,
+          136.1281
+         ]
+        },
+        "in_lidar_view": {
+         "value": 0.7514,
+         "ci": [
+          0.727,
+          0.7783
+         ]
+        },
+        "support": {
+         "value": 0.7192,
+         "ci": [
+          0.6755,
+          0.7587
+         ],
+         "chance": 0.2638
+        },
+        "support_minus_chance": {
+         "value": 0.4554,
+         "ci": [
+          0.3933,
+          0.5162
+         ]
+        },
+        "unsupported_per_frame": {
+         "value": 24.7333,
+         "ci": [
+          19.6825,
+          30.2429
+         ]
+        },
+        "supported_cells_per_frame": {
+         "value": 43.3333,
+         "ci": [
+          36.49,
+          50.7354
+         ]
+        },
+        "velocity_median_abs": {
+         "value": 0.0342,
+         "ci": [
+          0.0277,
+          0.0414
+         ],
+         "chance": 0.452
+        },
+        "velocity_signed_median": 0.0044,
+        "velocity_ok": {
+         "value": 0.8208,
+         "ci": [
+          0.769,
+          0.8639
+         ],
+         "chance": 0.1414
+        },
+        "velocity_ok_minus_chance": {
+         "value": 0.6794,
+         "ci": [
+          0.5809,
+          0.753
+         ]
+        },
+        "range_los": {
+         "points": 5701,
+         "within_0.2m": {
+          "value": 0.358,
+          "ci": [
+           0.3235,
+           0.392
+          ]
+         },
+         "chance": 0.0374,
+         "signed_median_m": 0.0746,
+         "median_abs_m": {
+          "value": 0.1401,
+          "ci": [
+           0.1294,
+           0.1512
+          ]
+         }
+        },
+        "height_up": {
+         "points": 1618,
+         "measured": {
+          "value": 0.6588,
+          "ci": [
+           0.6048,
+           0.7129
+          ]
+         },
+         "mirrored": 0.2095,
+         "level": 0.597,
+         "minus_mirrored": {
+          "value": 0.4493,
+          "ci": [
+           0.3527,
+           0.5303
+          ]
+         },
+         "minus_level": {
+          "value": 0.0618,
+          "ci": [
+           0.0174,
+           0.1109
+          ]
+         },
+         "speed_ok": {
+          "value": 0.8541,
+          "ci": [
+           0.7915,
+           0.9062
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.2379,
+          "ci": [
+           0.1623,
+           0.3153
+          ]
+         }
+        },
+        "height_down": {
+         "points": 1187,
+         "measured": {
+          "value": 0.6698,
+          "ci": [
+           0.6278,
+           0.7092
+          ]
+         },
+         "mirrored": 0.2536,
+         "level": 0.4541,
+         "minus_mirrored": {
+          "value": 0.4162,
+          "ci": [
+           0.3388,
+           0.4904
+          ]
+         },
+         "minus_level": {
+          "value": 0.2157,
+          "ci": [
+           0.1411,
+           0.2866
+          ]
+         },
+         "speed_ok": {
+          "value": 0.663,
+          "ci": [
+           0.5972,
+           0.7171
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.2056,
+          "ci": [
+           0.0961,
+           0.3164
+          ]
+         }
+        },
+        "side": {
+         "points": 6699,
+         "measured": {
+          "value": 0.7464,
+          "ci": [
+           0.6998,
+           0.7865
+          ]
+         },
+         "mirrored": 0.2633,
+         "minus_mirrored": {
+          "value": 0.4831,
+          "ci": [
+           0.4074,
+           0.5531
+          ]
+         },
+         "speed_ok": {
+          "value": 0.9233,
+          "ci": [
+           0.8575,
+           0.9679
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.7833,
+          "ci": [
+           0.6828,
+           0.8644
+          ]
+         }
+        }
+       },
+       "board": {
+        "frames": 120,
+        "blocks": 40,
+        "points": 13531,
+        "points_per_frame": {
+         "value": 112.7583,
+         "ci": [
+          98.8242,
+          125.4015
+         ]
+        },
+        "in_lidar_view": {
+         "value": 0.6807,
+         "ci": [
+          0.6562,
+          0.7077
+         ]
+        },
+        "support": {
+         "value": 0.6558,
+         "ci": [
+          0.6035,
+          0.7051
+         ],
+         "chance": 0.2532
+        },
+        "support_minus_chance": {
+         "value": 0.4027,
+         "ci": [
+          0.3391,
+          0.4668
+         ]
+        },
+        "unsupported_per_frame": {
+         "value": 26.4167,
+         "ci": [
+          21.5902,
+          31.526
+         ]
+        },
+        "supported_cells_per_frame": {
+         "value": 39.2083,
+         "ci": [
+          33.4381,
+          44.5337
+         ]
+        },
+        "velocity_median_abs": {
+         "value": 0.0469,
+         "ci": [
+          0.0391,
+          0.0562
+         ],
+         "chance": 0.4714
+        },
+        "velocity_signed_median": -0.0044,
+        "velocity_ok": {
+         "value": 0.7134,
+         "ci": [
+          0.6657,
+          0.7588
+         ],
+         "chance": 0.1384
+        },
+        "velocity_ok_minus_chance": {
+         "value": 0.575,
+         "ci": [
+          0.4943,
+          0.6454
+         ]
+        },
+        "range_los": {
+         "points": 5172,
+         "within_0.2m": {
+          "value": 0.2881,
+          "ci": [
+           0.2513,
+           0.3249
+          ]
+         },
+         "chance": 0.0362,
+         "signed_median_m": 0.095,
+         "median_abs_m": {
+          "value": 0.161,
+          "ci": [
+           0.1496,
+           0.1733
+          ]
+         }
+        },
+        "height_up": {
+         "points": 1600,
+         "measured": {
+          "value": 0.5706,
+          "ci": [
+           0.5108,
+           0.6298
+          ]
+         },
+         "mirrored": 0.1981,
+         "level": 0.5038,
+         "minus_mirrored": {
+          "value": 0.3725,
+          "ci": [
+           0.2834,
+           0.4552
+          ]
+         },
+         "minus_level": {
+          "value": 0.0669,
+          "ci": [
+           0.0275,
+           0.1085
+          ]
+         },
+         "speed_ok": {
+          "value": 0.725,
+          "ci": [
+           0.6674,
+           0.7835
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.2231,
+          "ci": [
+           0.1483,
+           0.3035
+          ]
+         }
+        },
+        "height_down": {
+         "points": 1591,
+         "measured": {
+          "value": 0.5305,
+          "ci": [
+           0.4795,
+           0.58
+          ]
+         },
+         "mirrored": 0.215,
+         "level": 0.3394,
+         "minus_mirrored": {
+          "value": 0.3155,
+          "ci": [
+           0.2429,
+           0.3927
+          ]
+         },
+         "minus_level": {
+          "value": 0.1911,
+          "ci": [
+           0.1019,
+           0.2749
+          ]
+         },
+         "speed_ok": {
+          "value": 0.5097,
+          "ci": [
+           0.4472,
+           0.5745
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.0937,
+          "ci": [
+           0.0424,
+           0.1447
+          ]
+         }
+        },
+        "side": {
+         "points": 5700,
+         "measured": {
+          "value": 0.6739,
+          "ci": [
+           0.6157,
+           0.7258
+          ]
+         },
+         "mirrored": 0.24,
+         "minus_mirrored": {
+          "value": 0.4339,
+          "ci": [
+           0.3632,
+           0.4988
+          ]
+         },
+         "speed_ok": {
+          "value": 0.8453,
+          "ci": [
+           0.7969,
+           0.8847
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.6719,
+          "ci": [
+           0.5796,
+           0.7595
+          ]
+         }
+        }
+       },
+       "against_board": {
+        "unsupported_share_difference": {
+         "value": -0.0634,
+         "ci": [
+          -0.0817,
+          -0.041
+         ]
+        },
+        "supported_cells_ratio": {
+         "value": 1.1052,
+         "ci": [
+          1.0442,
+          1.168
+         ]
+        },
+        "velocity_median_difference": {
+         "value": -0.0127,
+         "ci": [
+          -0.0182,
+          -0.0066
+         ]
+        }
+       },
+       "rig_speed_5_50_95": [
+        0.0134,
+        0.7619,
+        1.0476
+       ],
+       "ti_style_reproduces_board": {
+        "frames": 120,
+        "capped_frames": 62,
+        "board_points": 15288,
+        "board_cells_found": {
+         "value": 0.9957,
+         "ci": [
+          0.9946,
+          0.9968
+         ]
+        },
+        "board_points_found": {
+         "value": 0.9112,
+         "ci": [
+          0.8989,
+          0.9228
+         ]
+        },
+        "chance": 0.073,
+        "ours_found_on_uncapped_frames": {
+         "value": 0.8854,
+         "ci": [
+          0.8661,
+          0.9081
+         ]
+        }
+       }
+      },
+      "2_28_2021_outdoors_run9": {
+       "candidate": {
+        "frames": 120,
+        "blocks": 40,
+        "points": 15345,
+        "points_per_frame": {
+         "value": 127.875,
+         "ci": [
+          109.4979,
+          146.2258
+         ]
+        },
+        "in_lidar_view": {
+         "value": 0.752,
+         "ci": [
+          0.7313,
+          0.7726
+         ]
+        },
+        "support": {
+         "value": 0.8544,
+         "ci": [
+          0.837,
+          0.8712
+         ],
+         "chance": 0.3256
+        },
+        "support_minus_chance": {
+         "value": 0.5289,
+         "ci": [
+          0.4696,
+          0.5822
+         ]
+        },
+        "unsupported_per_frame": {
+         "value": 14.0,
+         "ci": [
+          11.7912,
+          16.135
+         ]
+        },
+        "supported_cells_per_frame": {
+         "value": 53.0833,
+         "ci": [
+          44.7081,
+          61.6425
+         ]
+        },
+        "velocity_median_abs": {
+         "value": 0.0505,
+         "ci": [
+          0.0417,
+          0.0618
+         ],
+         "chance": 0.2156
+        },
+        "velocity_signed_median": 0.0148,
+        "velocity_ok": {
+         "value": 0.7472,
+         "ci": [
+          0.6616,
+          0.8195
+         ],
+         "chance": 0.2254
+        },
+        "velocity_ok_minus_chance": {
+         "value": 0.5219,
+         "ci": [
+          0.4242,
+          0.6146
+         ]
+        },
+        "range_los": {
+         "points": 2713,
+         "within_0.2m": {
+          "value": 0.4582,
+          "ci": [
+           0.414,
+           0.5007
+          ]
+         },
+         "chance": 0.0347,
+         "signed_median_m": -0.0477,
+         "median_abs_m": {
+          "value": 0.1147,
+          "ci": [
+           0.1023,
+           0.1275
+          ]
+         }
+        },
+        "height_up": {
+         "points": 778,
+         "measured": {
+          "value": 0.9396,
+          "ci": [
+           0.9079,
+           0.9639
+          ]
+         },
+         "mirrored": 0.5707,
+         "level": 0.6247,
+         "minus_mirrored": {
+          "value": 0.3689,
+          "ci": [
+           0.279,
+           0.445
+          ]
+         },
+         "minus_level": {
+          "value": 0.3149,
+          "ci": [
+           0.2216,
+           0.4135
+          ]
+         },
+         "speed_ok": {
+          "value": 0.7468,
+          "ci": [
+           0.6629,
+           0.8222
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.1864,
+          "ci": [
+           0.1017,
+           0.2745
+          ]
+         }
+        },
+        "height_down": {
+         "points": 3771,
+         "measured": {
+          "value": 0.9459,
+          "ci": [
+           0.9287,
+           0.9591
+          ]
+         },
+         "mirrored": 0.1551,
+         "level": 0.3331,
+         "minus_mirrored": {
+          "value": 0.7908,
+          "ci": [
+           0.7195,
+           0.8487
+          ]
+         },
+         "minus_level": {
+          "value": 0.6128,
+          "ci": [
+           0.5423,
+           0.68
+          ]
+         },
+         "speed_ok": {
+          "value": 0.6879,
+          "ci": [
+           0.6144,
+           0.7605
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.1398,
+          "ci": [
+           0.0729,
+           0.2069
+          ]
+         }
+        },
+        "side": {
+         "points": 7951,
+         "measured": {
+          "value": 0.8461,
+          "ci": [
+           0.8281,
+           0.8647
+          ]
+         },
+         "mirrored": 0.3542,
+         "minus_mirrored": {
+          "value": 0.4919,
+          "ci": [
+           0.4183,
+           0.5643
+          ]
+         },
+         "speed_ok": {
+          "value": 0.8067,
+          "ci": [
+           0.7105,
+           0.8796
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.6292,
+          "ci": [
+           0.5073,
+           0.7392
+          ]
+         }
+        }
+       },
+       "board": {
+        "frames": 120,
+        "blocks": 40,
+        "points": 14113,
+        "points_per_frame": {
+         "value": 117.6083,
+         "ci": [
+          106.2817,
+          127.6869
+         ]
+        },
+        "in_lidar_view": {
+         "value": 0.6359,
+         "ci": [
+          0.6088,
+          0.6627
+         ]
+        },
+        "support": {
+         "value": 0.7711,
+         "ci": [
+          0.7424,
+          0.7969
+         ],
+         "chance": 0.3158
+        },
+        "support_minus_chance": {
+         "value": 0.4553,
+         "ci": [
+          0.3994,
+          0.5072
+         ]
+        },
+        "unsupported_per_frame": {
+         "value": 17.1167,
+         "ci": [
+          15.0667,
+          19.2585
+         ]
+        },
+        "supported_cells_per_frame": {
+         "value": 44.3417,
+         "ci": [
+          38.8823,
+          49.794
+         ]
+        },
+        "velocity_median_abs": {
+         "value": 0.0701,
+         "ci": [
+          0.0592,
+          0.0839
+         ],
+         "chance": 0.2323
+        },
+        "velocity_signed_median": -0.003,
+        "velocity_ok": {
+         "value": 0.6202,
+         "ci": [
+          0.5613,
+          0.6727
+         ],
+         "chance": 0.2259
+        },
+        "velocity_ok_minus_chance": {
+         "value": 0.3943,
+         "ci": [
+          0.3259,
+          0.461
+         ]
+        },
+        "range_los": {
+         "points": 2065,
+         "within_0.2m": {
+          "value": 0.3816,
+          "ci": [
+           0.3405,
+           0.4215
+          ]
+         },
+         "chance": 0.0368,
+         "signed_median_m": -0.0182,
+         "median_abs_m": {
+          "value": 0.1335,
+          "ci": [
+           0.1257,
+           0.1464
+          ]
+         }
+        },
+        "height_up": {
+         "points": 972,
+         "measured": {
+          "value": 0.6759,
+          "ci": [
+           0.6088,
+           0.7249
+          ]
+         },
+         "mirrored": 0.5504,
+         "level": 0.4877,
+         "minus_mirrored": {
+          "value": 0.1255,
+          "ci": [
+           0.038,
+           0.2
+          ]
+         },
+         "minus_level": {
+          "value": 0.1883,
+          "ci": [
+           0.1018,
+           0.2792
+          ]
+         },
+         "speed_ok": {
+          "value": 0.5288,
+          "ci": [
+           0.4408,
+           0.6012
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.0597,
+          "ci": [
+           0.0011,
+           0.1134
+          ]
+         }
+        },
+        "height_down": {
+         "points": 4053,
+         "measured": {
+          "value": 0.8221,
+          "ci": [
+           0.7959,
+           0.848
+          ]
+         },
+         "mirrored": 0.1577,
+         "level": 0.2872,
+         "minus_mirrored": {
+          "value": 0.6644,
+          "ci": [
+           0.5978,
+           0.7181
+          ]
+         },
+         "minus_level": {
+          "value": 0.5349,
+          "ci": [
+           0.4773,
+           0.587
+          ]
+         },
+         "speed_ok": {
+          "value": 0.5401,
+          "ci": [
+           0.4825,
+           0.5967
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.0851,
+          "ci": [
+           0.0292,
+           0.143
+          ]
+         }
+        },
+        "side": {
+         "points": 5850,
+         "measured": {
+          "value": 0.7489,
+          "ci": [
+           0.7207,
+           0.7764
+          ]
+         },
+         "mirrored": 0.3113,
+         "minus_mirrored": {
+          "value": 0.4376,
+          "ci": [
+           0.3771,
+           0.4929
+          ]
+         },
+         "speed_ok": {
+          "value": 0.7538,
+          "ci": [
+           0.6885,
+           0.8038
+          ]
+         },
+         "speed_ok_minus_mirrored": {
+          "value": 0.5643,
+          "ci": [
+           0.4521,
+           0.6644
+          ]
+         }
+        }
+       },
+       "against_board": {
+        "unsupported_share_difference": {
+         "value": -0.0833,
+         "ci": [
+          -0.1005,
+          -0.0673
+         ]
+        },
+        "supported_cells_ratio": {
+         "value": 1.1971,
+         "ci": [
+          1.1102,
+          1.282
+         ]
+        },
+        "velocity_median_difference": {
+         "value": -0.0196,
+         "ci": [
+          -0.0268,
+          -0.013
+         ]
+        }
+       },
+       "rig_speed_5_50_95": [
+        0.0385,
+        1.3265,
+        1.4605
+       ],
+       "ti_style_reproduces_board": {
+        "frames": 120,
+        "capped_frames": 61,
+        "board_points": 16377,
+        "board_cells_found": {
+         "value": 0.9947,
+         "ci": [
+          0.9934,
+          0.9959
+         ]
+        },
+        "board_points_found": {
+         "value": 0.7874,
+         "ci": [
+          0.7683,
+          0.8066
+         ]
+        },
+        "chance": 0.0979,
+        "ours_found_on_uncapped_frames": {
+         "value": 0.7569,
+         "ci": [
+          0.7321,
+          0.7832
+         ]
+        }
+       }
+      }
+     },
+     "heights_by_fitted_speed": {
+      "pooled": {
+       "up": {
+        "claims": 7638,
+        "blocks": 209,
+        "share": {
+         "value": 0.8302,
+         "ci": [
+          0.8085,
+          0.8521
+         ]
+        },
+        "chance": 0.5,
+        "median_error_mps": 0.0338,
+        "median_error_mirrored_mps": 0.1236
+       },
+       "down": {
+        "claims": 7007,
+        "blocks": 209,
+        "share": {
+         "value": 0.7698,
+         "ci": [
+          0.7434,
+          0.7916
+         ]
+        },
+        "chance": 0.5,
+        "median_error_mps": 0.0439,
+        "median_error_mirrored_mps": 0.1284
+       },
+       "vertical_sign": {
+        "frames": 825,
+        "share": {
+         "value": 0.9091,
+         "ci": [
+          0.8801,
+          0.9339
+         ]
+        },
+        "chance": 0.5
+       }
+      },
+      "board": {
+       "up": {
+        "claims": 8353,
+        "blocks": 212,
+        "share": {
+         "value": 0.7206,
+         "ci": [
+          0.6973,
+          0.7453
+         ]
+        },
+        "chance": 0.5,
+        "median_error_mps": 0.0581,
+        "median_error_mirrored_mps": 0.1364
+       },
+       "down": {
+        "claims": 8798,
+        "blocks": 216,
+        "share": {
+         "value": 0.6484,
+         "ci": [
+          0.6257,
+          0.6711
+         ]
+        },
+        "chance": 0.5,
+        "median_error_mps": 0.0852,
+        "median_error_mirrored_mps": 0.1626
+       },
+       "vertical_sign": {
+        "frames": 841,
+        "share": {
+         "value": 0.8799,
+         "ci": [
+          0.8474,
+          0.9069
+         ]
+        },
+        "chance": 0.5
+       }
+      },
+      "each": {
+       "12_21_2020_arpg_lab_run4": {
+        "up": {
+         "claims": 1602,
+         "blocks": 36,
+         "share": {
+          "value": 0.9257,
+          "ci": [
+           0.8999,
+           0.9491
+          ]
+         },
+         "chance": 0.5,
+         "median_error_mps": 0.0256,
+         "median_error_mirrored_mps": 0.1387
+        },
+        "down": {
+         "claims": 1282,
+         "blocks": 35,
+         "share": {
+          "value": 0.8588,
+          "ci": [
+           0.8091,
+           0.8963
+          ]
+         },
+         "chance": 0.5,
+         "median_error_mps": 0.0248,
+         "median_error_mirrored_mps": 0.1452
+        },
+        "vertical_sign": {
+         "frames": 145,
+         "share": {
+          "value": 0.9172,
+          "ci": [
+           0.8394,
+           0.977
+          ]
+         },
+         "chance": 0.5
+        }
+       },
+       "12_21_2020_ec_hallways_run3": {
+        "up": {
+         "claims": 2255,
+         "blocks": 38,
+         "share": {
+          "value": 0.8386,
+          "ci": [
+           0.791,
+           0.8813
+          ]
+         },
+         "chance": 0.5,
+         "median_error_mps": 0.0358,
+         "median_error_mirrored_mps": 0.1332
+        },
+        "down": {
+         "claims": 1108,
+         "blocks": 37,
+         "share": {
+          "value": 0.769,
+          "ci": [
+           0.724,
+           0.8049
+          ]
+         },
+         "chance": 0.5,
+         "median_error_mps": 0.0504,
+         "median_error_mirrored_mps": 0.1783
+        },
+        "vertical_sign": {
+         "frames": 168,
+         "share": {
+          "value": 0.8988,
+          "ci": [
+           0.8263,
+           0.9545
+          ]
+         },
+         "chance": 0.5
+        }
+       },
+       "2_23_2021_edgar_army_run4": {
+        "up": {
+         "claims": 1419,
+         "blocks": 38,
+         "share": {
+          "value": 0.7082,
+          "ci": [
+           0.6657,
+           0.7502
+          ]
+         },
+         "chance": 0.5,
+         "median_error_mps": 0.0546,
+         "median_error_mirrored_mps": 0.1106
+        },
+        "down": {
+         "claims": 630,
+         "blocks": 36,
+         "share": {
+          "value": 0.7635,
+          "ci": [
+           0.6989,
+           0.8177
+          ]
+         },
+         "chance": 0.5,
+         "median_error_mps": 0.0408,
+         "median_error_mirrored_mps": 0.1611
+        },
+        "vertical_sign": {
+         "frames": 172,
+         "share": {
+          "value": 0.9244,
+          "ci": [
+           0.8833,
+           0.9595
+          ]
+         },
+         "chance": 0.5
+        }
+       },
+       "2_23_2021_edgar_classroom_run5": {
+        "up": {
+         "claims": 895,
+         "blocks": 35,
+         "share": {
+          "value": 0.8346,
+          "ci": [
+           0.7653,
+           0.8911
+          ]
+         },
+         "chance": 0.5,
+         "median_error_mps": 0.032,
+         "median_error_mirrored_mps": 0.1285
+        },
+        "down": {
+         "claims": 594,
+         "blocks": 34,
+         "share": {
+          "value": 0.7391,
+          "ci": [
+           0.6653,
+           0.8052
+          ]
+         },
+         "chance": 0.5,
+         "median_error_mps": 0.0503,
+         "median_error_mirrored_mps": 0.1102
+        },
+        "vertical_sign": {
+         "frames": 142,
+         "share": {
+          "value": 0.8732,
+          "ci": [
+           0.8092,
+           0.9313
+          ]
+         },
+         "chance": 0.5
+        }
+       },
+       "2_24_2021_aspen_run11": {
+        "up": {
+         "claims": 994,
+         "blocks": 31,
+         "share": {
+          "value": 0.835,
+          "ci": [
+           0.7686,
+           0.8886
+          ]
+         },
+         "chance": 0.5,
+         "median_error_mps": 0.0235,
+         "median_error_mirrored_mps": 0.0952
+        },
+        "down": {
+         "claims": 782,
+         "blocks": 31,
+         "share": {
+          "value": 0.7621,
+          "ci": [
+           0.6846,
+           0.823
+          ]
+         },
+         "chance": 0.5,
+         "median_error_mps": 0.058,
+         "median_error_mirrored_mps": 0.1304
+        },
+        "vertical_sign": {
+         "frames": 110,
+         "share": {
+          "value": 0.9182,
+          "ci": [
+           0.82,
+           0.9891
+          ]
+         },
+         "chance": 0.5
+        }
+       },
+       "2_28_2021_outdoors_run9": {
+        "up": {
+         "claims": 473,
+         "blocks": 31,
+         "share": {
+          "value": 0.814,
+          "ci": [
+           0.7219,
+           0.8882
+          ]
+         },
+         "chance": 0.5,
+         "median_error_mps": 0.05,
+         "median_error_mirrored_mps": 0.1194
+        },
+        "down": {
+         "claims": 2611,
+         "blocks": 36,
+         "share": {
+          "value": 0.7373,
+          "ci": [
+           0.6905,
+           0.7791
+          ]
+         },
+         "chance": 0.5,
+         "median_error_mps": 0.0491,
+         "median_error_mirrored_mps": 0.102
+        },
+        "vertical_sign": {
+         "frames": 88,
+         "share": {
+          "value": 0.9318,
+          "ci": [
+           0.8641,
+           0.982
+          ]
+         },
+         "chance": 0.5
+        }
+       }
+      }
+     },
+     "range_error_medians": {
+      "radarbench": {
+       "all": {
+        "value": 0.3071,
+        "ci": [
+         0.2754,
+         0.3427
+        ]
+       },
+       "within_0.4m": {
+        "value": 0.1098,
+        "ci": [
+         0.1055,
+         0.1138
+        ]
+       },
+       "chance_all": {
+        "value": 2.4288,
+        "ci": [
+         2.2667,
+         2.6065
+        ]
+       },
+       "chance_within_0.4m": {
+        "value": 0.2007,
+        "ci": [
+         0.1912,
+         0.211
+        ]
+       }
+      },
+      "board": {
+       "all": {
+        "value": 0.3662,
+        "ci": [
+         0.3375,
+         0.4043
+        ]
+       },
+       "within_0.4m": {
+        "value": 0.1329,
+        "ci": [
+         0.13,
+         0.1364
+        ]
+       },
+       "chance_all": {
+        "value": 2.3214,
+        "ci": [
+         2.1704,
+         2.4752
+        ]
+       },
+       "chance_within_0.4m": {
+        "value": 0.2017,
+        "ci": [
+         0.193,
+         0.2132
+        ]
+       }
+      }
+     },
+     "distances": {
+      "board": {
+       "frames": 720,
+       "point_to_lidar_m": {
+        "value": 0.5695,
+        "ci": [
+         0.5277,
+         0.6113
+        ]
+       },
+       "lidar_to_point_m": {
+        "value": 0.9549,
+        "ci": [
+         0.9095,
+         1.0046
+        ]
+       },
+       "chamfer_m": {
+        "value": 1.5244,
+        "ci": [
+         1.4676,
+         1.5828
+        ]
+       },
+       "f_score_0.3m": {
+        "value": 0.275,
+        "ci": [
+         0.2619,
+         0.2885
+        ]
+       }
+      },
+      "radarbench": {
+       "frames": 720,
+       "point_to_lidar_m": {
+        "value": 0.5155,
+        "ci": [
+         0.4751,
+         0.5589
+        ]
+       },
+       "lidar_to_point_m": {
+        "value": 0.8771,
+        "ci": [
+         0.824,
+         0.9278
+        ]
+       },
+       "chamfer_m": {
+        "value": 1.3926,
+        "ci": [
+         1.3337,
+         1.4554
+        ]
+       },
+       "f_score_0.3m": {
+        "value": 0.315,
+        "ci": [
+         0.2999,
+         0.3294
+        ]
+       }
+      },
+      "ti_style": {
+       "frames": 720,
+       "point_to_lidar_m": {
+        "value": 0.5751,
+        "ci": [
+         0.5344,
+         0.6155
+        ]
+       },
+       "lidar_to_point_m": {
+        "value": 0.8908,
+        "ci": [
+         0.8422,
+         0.9381
+        ]
+       },
+       "chamfer_m": {
+        "value": 1.4659,
+        "ci": [
+         1.4075,
+         1.5256
+        ]
+       },
+       "f_score_0.3m": {
+        "value": 0.2988,
+        "ci": [
+         0.2851,
+         0.3129
+        ]
+       }
+      },
+      "candidate_over_board": {
+       "point_to_lidar_m": {
+        "value": 0.9051,
+        "ci": [
+         0.8733,
+         0.9389
+        ]
+       },
+       "lidar_to_point_m": {
+        "value": 0.9186,
+        "ci": [
+         0.8934,
+         0.942
+        ]
+       },
+       "chamfer_m": {
+        "value": 0.9135,
+        "ci": [
+         0.8932,
+         0.9311
+        ]
+       },
+       "f_score_0.3m": {
+        "value": 1.1457,
+        "ci": [
+         1.1227,
+         1.1697
+        ]
+       }
+      }
+     },
+     "prechecks": {
+      "12_21_2020_arpg_lab_run4": {
+       "board_lag_share": {
+        "0": 0.2437,
+        "1": 0.2904,
+        "2": 0.9985,
+        "3": 0.2961,
+        "4": 0.2482
+       },
+       "fitted_yaw_deg": -7.611,
+       "fitted_pitch_deg": 9.0938,
+       "tuning_alignment_kept": true,
+       "passed": true
+      },
+      "12_21_2020_ec_hallways_run3": {
+       "board_lag_share": {
+        "0": 0.2444,
+        "1": 0.2768,
+        "2": 0.9973,
+        "3": 0.2704,
+        "4": 0.2309
+       },
+       "fitted_yaw_deg": -7.8373,
+       "fitted_pitch_deg": 10.7856,
+       "tuning_alignment_kept": true,
+       "passed": true
+      },
+      "2_23_2021_edgar_army_run4": {
+       "board_lag_share": {
+        "0": 0.2463,
+        "1": 0.2468,
+        "2": 0.9975,
+        "3": 0.261,
+        "4": 0.2577
+       },
+       "fitted_yaw_deg": -7.5804,
+       "fitted_pitch_deg": 8.679,
+       "tuning_alignment_kept": true,
+       "passed": true
+      },
+      "2_23_2021_edgar_classroom_run5": {
+       "board_lag_share": {
+        "0": 0.2586,
+        "1": 0.2742,
+        "2": 0.9983,
+        "3": 0.2714,
+        "4": 0.2445
+       },
+       "fitted_yaw_deg": -7.4885,
+       "fitted_pitch_deg": 9.8736,
+       "tuning_alignment_kept": true,
+       "passed": true
+      },
+      "2_24_2021_aspen_run11": {
+       "board_lag_share": {
+        "0": 0.2922,
+        "1": 0.3317,
+        "2": 0.9976,
+        "3": 0.3298,
+        "4": 0.2795
+       },
+       "fitted_yaw_deg": -6.9196,
+       "fitted_pitch_deg": 9.6795,
+       "tuning_alignment_kept": true,
+       "passed": true
+      },
+      "2_28_2021_outdoors_run9": {
+       "board_lag_share": {
+        "0": 0.2853,
+        "1": 0.2816,
+        "2": 0.9981,
+        "3": 0.2867,
+        "4": 0.2779
+       },
+       "fitted_yaw_deg": -8.333,
+       "fitted_pitch_deg": 9.6018,
+       "tuning_alignment_kept": true,
+       "passed": true
+      }
+     }
+    }
    }
   }
  }
