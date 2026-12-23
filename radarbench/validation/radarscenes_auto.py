@@ -9,12 +9,13 @@ labels were drawn by people who saw camera images. Every recording is reduced to
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
 
 from .. import roadusers as ru
+from .evidence import Verdict
+from .evidence import load as load_evidence
 
 #: Dataset label -> class of :data:`radarbench.roadusers.CLASSES`. Animals and "other" are left out, as in the published comparisons.
 CLASS_OF_LABEL = np.array([0, 1, 1, 1, 1, 2, 2, 3, 4, -1, -1, 5])
@@ -25,8 +26,7 @@ KEEP = ("range_sc", "azimuth_sc", "rcs", "vr", "vr_compensated", "x_cc", "y_cc",
 
 
 def bar(path=None) -> dict:
-    p = Path(path) if path else Path(__file__).resolve().parents[2] / BAR_FILE
-    return json.loads(p.read_text(encoding="utf-8"))
+    return load_evidence(path or BAR_FILE)
 
 
 def reduce(radar_data) -> dict:
@@ -178,13 +178,8 @@ def summary(scored: dict, baseline: dict | None = None, n_boot: int = 2000) -> d
 def judge(s: dict, rules: dict | None = None) -> list[tuple[str, bool, float, float]]:
     """``(rule, passed, measured, limit)``."""
     r = rules or bar()["rules"]
-    out = []
-
-    def low(name, v, limit):
-        out.append((name, bool(v >= limit), float(v), float(limit)))
-
-    def high(name, v, limit):
-        out.append((name, bool(v <= limit), float(v), float(limit)))
+    verdict = Verdict()
+    low, high = verdict.at_least, verdict.at_most
 
     low("points: macro F1 on the 22 recordings of the published scores", s["macro_f1_published_22"], r["macro_f1_published_22"])
     low("points: macro F1, all recordings, low", s["macro_f1"]["ci"][0], r["macro_f1_low"])
@@ -198,4 +193,4 @@ def judge(s: dict, rules: dict | None = None) -> list[tuple[str, bool, float, fl
     high("speed: |Doppler - positions| median, high", s["speed"]["median_abs_mps"]["ci"][1], r["speed_median_abs_high"])
     high("speed: signed median", abs(s["speed"]["signed_median_mps"]), r["speed_bias"])
     low("speed: same sign above 1 m/s", s["speed"]["same_sign_above_1mps"], r["speed_same_sign"])
-    return out
+    return verdict.rules

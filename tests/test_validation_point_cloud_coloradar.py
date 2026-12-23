@@ -120,7 +120,7 @@ def test_round_3_verdict_follows_from_the_stored_scores(role):
 
 
 def test_the_third_bar_loosens_nothing():
-    first, second, third = cr.bar(), cr.bar(Path(cr.__file__).parents[2] / cr.BAR2_FILE), cr.bar(Path(cr.__file__).parents[2] / cr.BAR3_FILE)
+    first, second, third = cr.bar(), cr.bar(cr.BAR2_FILE), cr.bar(cr.BAR3_FILE)
     assert third["added_rules"] == second["added_rules"] and third["dropped_rules"] == second["dropped_rules"]
     assert third["tightened_rules"]["pooled"]["support_low"] > first["rules"]["pooled"]["support_low"]
     k = "unsupported_share_difference_high"

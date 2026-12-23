@@ -16,13 +16,14 @@ angles and the arm; the direction :math:`\\mathbf u` is the radar's own. The dif
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
 
 from ..platform import Platform, attitude_from_matrix, relative_geometry, stationary_radial_velocity
 from . import radarscenes as rs
+from .evidence import Verdict
+from .evidence import load as load_evidence
 
 SMOOTH_S = 0.5  # s, for both logs
 CAR_LAG_S = -0.12  # RadarScenes: the odometry runs behind the radars by about this much (found on sequences 1, 10 and 100, section 3 of the page)
@@ -34,7 +35,7 @@ COLS = ("timestamp", "sensor_id", "range_sc", "azimuth_sc", "vr", "vr_compensate
 
 
 def bar(which: str) -> dict:
-    return json.loads((Path(__file__).resolve().parents[2] / BARS[which]).read_text(encoding="utf-8"))
+    return load_evidence(BARS[which])
 
 
 def reduce_sequence(radar_data, odometry, scenes: dict) -> dict:
@@ -263,15 +264,11 @@ def ego_summary(scored: dict, rigs: dict) -> dict:
 
 
 def judge(s: dict, which: str) -> list[tuple[str, bool, float, float]]:
-    r, out = dict(bar(which)["rules"]), []
+    r, verdict = dict(bar(which)["rules"]), Verdict()
     if which.startswith("platform") and not s["rig"]["recordings"]:
         r.pop("rig")
 
-    def low(name, v, limit):
-        out.append((name, bool(v >= limit), float(v), float(limit)))
-
-    def high(name, v, limit):
-        out.append((name, bool(v <= limit), float(v), float(limit)))
+    low, high = verdict.at_least, verdict.at_most
 
     if which.startswith("platform"):
         for n in ("car", "rig"):
@@ -294,11 +291,11 @@ def judge(s: dict, which: str) -> list[tuple[str, bool, float, float]]:
         high("car: position against the dataset's, median", s["car"]["place_median_m"], r["car"]["place_median_m"])
         high("car: position against the dataset's, 99 %", s["car"]["place_p99_m"], r["car"]["place_p99_m"])
         if "rig" not in r or not s["rig"].get("recordings"):
-            return [v for v in out if not v[0].startswith("rig")]
+            return [v for v in verdict.rules if not v[0].startswith("rig")]
         low("rig: surface where the platform puts the point, minus chance, low", s["rig"]["surface_there_minus_chance"]["ci"][0], r["rig"]["surface_minus_chance_low"])
         high("rig: range against separate code, 99 %", s["rig"]["range_vs_separate_code_p99_m"], r["rig"]["range_p99_m"])
         high("rig: direction against separate code, 99 %", s["rig"]["direction_vs_separate_code_p99_deg"], r["rig"]["direction_p99_deg"])
-        return out
+        return verdict.rules
     high("|speed error| median, high", s["error"]["ci"][1], r["error_high"])
     low("chance median, low, over the error", s["chance"]["ci"][0] / s["error"]["value"], r["chance_over_error_low"])
     high("signed median", abs(s["signed_median"]), r["bias"])
@@ -312,4 +309,4 @@ def judge(s: dict, which: str) -> list[tuple[str, bool, float, float]]:
     for n in ("forward", "sideways", "up"):
         high(f"rig, 3-D: {n} error, root mean square", s["rig"][n]["rmse"]["value"], r["rig_rmse"][n])
         high(f"rig, 3-D: {n} error over chance", s["rig"][n]["rmse"]["value"] / s["rig"][n]["chance"], r["rig_over_chance"])
-    return out
+    return verdict.rules
