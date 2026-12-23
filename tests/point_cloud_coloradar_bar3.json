@@ -1,0 +1,39 @@
+{
+ "what": "Third bar for 3-D point clouds on ColoRadar: points_3d with the settings points3d.TWO_CHECKS.",
+ "set": "2026-12-22 (CST); the commit time is the record",
+ "a_third_try": "The second bar said there would be no third round on ColoRadar. The project owner reversed that on 22 Dec 2026, after round 2's exam was missed (94 of 98). So this is a third try, and is to be reported as one. What keeps it fair: no missed limit is loosened, the recordings are new, twice as many as before, and chosen from their names by a fixed rule.",
+ "candidate": "points_3d(raw, wf, TWO_CHECKS): a point needs 18 dB over the noise and 6.5 dB over what the fit leaves unexplained, instead of 42 dB on the sum. Chosen on the ten recordings of rounds 1 and 2, which are all tuning recordings now.",
+ "fairness_review": {
+  "question": "Are the limits fair for a point cloud from this radar, compared with what other radars deliver?",
+  "reference": "What the sensor's maker computes from the same frames (the TI board's own points), judged by the same lidar. That is the only comparison in which antennas, scene and truth are the same.",
+  "other_radars": "Data sheets state, for single point targets: range accuracy +-0.15 m (Continental ARS 548), +-0.10 m near and +-0.40 m far (ARS 408), below 0.10 to 0.75 m by mode (smartmicro DRVEGRD 166); azimuth +-0.1 to 0.5, +-0.1 to 5 and 0.25 deg; speed 0.03 to 0.04 m/s. Range: the limit here, 0.15 m, is of the same size. Angles do not carry over: the ARS 548's beam is 2.3 deg wide, this board's about 13 deg in azimuth and 57 deg in elevation. Speed: the truth here (the rig's poses) is itself only good to about 0.06 m/s, so 0.10 m/s is the limit that can be tested.",
+  "kept": "Every limit missed in round 2 stays: at least 0.90 of the board's surface cells, pooled (lower interval end) and in every recording; Chamfer distance not above the board's.",
+  "tightened": "Too loose before: a lidar surface at 60 % of points (now 70 %, about what the board reaches); up to 2 points more unsupported points than the board (now none); frames without any point were left out of the distances (now counted as 12 m off).",
+  "loosened": "nothing"
+ },
+ "dropped_rules": [
+  "pooled: height_up speed minus mirrored, low",
+  "pooled: height_down speed minus mirrored, low"
+ ],
+ "why_dropped": "as in the second bar (they measured the rig's poses, not the radar)",
+ "tightened_rules": {
+  "pooled": {
+   "support_low": 0.7
+  },
+  "against_the_board": {
+   "unsupported_share_difference_high": 0.0
+  }
+ },
+ "added_rules": {
+  "height_speed_share_low": 0.55,
+  "height_speed_share_each": 0.5,
+  "height_speed_min_blocks": 10,
+  "vertical_sign_low": 0.6,
+  "range_median_all_minus_board": 0.0,
+  "chamfer_over_board_high": 1.0,
+  "f_score_over_board_low": 1.0
+ },
+ "opened_recordings_for_reference": "One opened recording from each of the six places: all 124 rules met; surface cells over the board's 1.01 to 1.39 per recording; Chamfer distance over the board's 0.93 [0.91, 0.95]; F-score 1.14 [1.11, 1.16].",
+ "verdict": "Held-out (six recordings) must meet every rule; then the exam (six others) is opened and scored once and must meet every rule. Otherwise the entry stays beta.",
+ "scope_if_passed": "points_3d with TWO_CHECKS: static surroundings 1 to 12 m away, indoors and outdoors, a radar carried at walking pace, one TI AWR1843 (3 x 4 antennas) on one rig, in the six places of the dataset (the new recordings are other runs in the same places). Moving objects are not covered."
+}

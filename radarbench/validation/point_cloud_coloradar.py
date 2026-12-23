@@ -999,11 +999,13 @@ def heights_by_fitted_speed(recs: list, collected: list, chain: str = "radarbenc
     return out
 
 
-def cloud_distances(path, make=None, rec_index: int = 0, rule=None, alignment: Alignment = ALIGNMENT) -> dict:
+def cloud_distances(path, make=None, rec_index: int = 0, rule=None, alignment: Alignment = ALIGNMENT,
+                    empty_frames_count: bool = False) -> dict:
     """The distances behind the Chamfer distance and F-score of the literature, per frame, for every chain and the board.
 
     Accuracy: from each point to the nearest lidar return (m). Completeness: from each lidar return to the nearest point. Only what both
-    sensors can see counts: 1 to 12 m, within 60 deg of boresight, inside the lidar's vertical view.
+    sensors can see counts: 1 to 12 m, within 60 deg of boresight, inside the lidar's vertical view. A frame without a point is left out, which flatters
+    a sparse chain, or with ``empty_frames_count`` (round 3) scored as 12 m off both ways.
     """
     from scipy.spatial import cKDTree
 
@@ -1023,7 +1025,10 @@ def cloud_distances(path, make=None, rec_index: int = 0, rule=None, alignment: A
             x = x[(x[:, 0] >= RANGE[0]) & (x[:, 0] < RANGE[1]), 2:5]
             if len(x):
                 x = x[(np.abs(polar(x)[:, 1]) < 60) & (np.abs(truth.lidar_elevation(x)) < LIDAR_FOV_DEG)]
-            if not len(x) or not len(lidar):
+            if not len(lidar) or (not len(x) and not empty_frames_count):
+                continue
+            if not len(x):  # nothing reported: as far off as anything scored can be
+                out.setdefault(name, []).append((rec_index, b, RANGE[1], RANGE[1], 0.0, 0.0))
                 continue
             a, c = cKDTree(lidar).query(x)[0], cKDTree(x).query(lidar)[0]
             out.setdefault(name, []).append((rec_index, b, a.mean(), c.mean(), np.mean(a < 0.3), np.mean(c < 0.3)))
@@ -1059,7 +1064,7 @@ def distance_summary(parts: list, n_boot: int = N_BOOT) -> dict:
     return out
 
 
-def evaluate_round2(paths: list, n_boot: int = N_BOOT) -> dict:
+def evaluate_round2(paths: list, n_boot: int = N_BOOT, make=None, empty_frames_count: bool = False) -> dict:
     """Every number of the second bar for some recordings: round 1's, plus heights by fitted speed, uncut range errors and
     the distances of the literature. The mount is first fitted again from the board's points; if it is more than 3 deg from the
     tuning value, the fitted one is used for that recording, as the first bar says."""
@@ -1070,14 +1075,15 @@ def evaluate_round2(paths: list, n_boot: int = N_BOOT) -> dict:
         use.append(ALIGNMENT if v["tuning_alignment_kept"] else
                    Alignment(ALIGNMENT.delay_s, v["fitted_yaw_deg"], v["fitted_pitch_deg"], 0.0))
     recs = [Recording(p, alignment=a) for p, a in zip(paths, use)]
-    c = [collect(p, alignment=a, rec_index=i) for i, (p, a) in enumerate(zip(paths, use))]
+    c = [collect(p, make, alignment=a, rec_index=i) for i, (p, a) in enumerate(zip(paths, use))]
     out = evaluate(c, n_boot)
     out["heights_by_fitted_speed"] = {
         "pooled": heights_by_fitted_speed(recs, c, n_boot=n_boot),
         "board": heights_by_fitted_speed(recs, c, "board", n_boot=n_boot),
         "each": {r.seq: heights_by_fitted_speed([r], [x], n_boot=n_boot) for r, x in zip(recs, c)}}
     out["range_error_medians"] = range_error_medians(c, n_boot)
-    out["distances"] = distance_summary([cloud_distances(p, rec_index=i, alignment=a)
+    out["distances"] = distance_summary([cloud_distances(p, make, rec_index=i, alignment=a,
+                                                          empty_frames_count=empty_frames_count)
                                           for i, (p, a) in enumerate(zip(paths, use))], n_boot)
     out["prechecks"] = checks
     return out
@@ -1087,7 +1093,10 @@ def judge_round2(result: dict, bar2: dict | None = None) -> list[tuple[str, bool
     """Round 1's rules, without its two speed checks of heights by poses, plus the second bar's own."""
     b = bar2 or bar(Path(__file__).resolve().parents[2] / BAR2_FILE)
     r = b["added_rules"]
-    out = [v for v in judge(result) if v[0] not in b["dropped_rules"]]
+    first = bar()["rules"]
+    for group, limits in b.get("tightened_rules", {}).items():
+        first[group].update(limits)
+    out = [v for v in judge(result, first) if v[0] not in b["dropped_rules"]]
 
     def low(name, value, limit):
         out.append((name, bool(value >= limit), float(value), float(limit)))
@@ -1111,3 +1120,34 @@ def judge_round2(result: dict, bar2: dict | None = None) -> list[tuple[str, bool
     for seq, v in result["prechecks"].items():
         low(f"{seq}: board frame found again", v["board_lag_share"][str(BOARD_LAG)], 0.9)
     return out
+
+
+# --------------------------------------------------------------------------------- round 3 (docs, section 21)
+
+BAR3_FILE = "tests/point_cloud_coloradar_bar3.json"
+
+
+def chains_round3(wf=None) -> dict:
+    """As :func:`chains`, for :data:`radarbench.points3d.TWO_CHECKS`. The last column is made so that the usual limit on it picks exactly the points that
+    pass both checks: the limit plus the smaller of the two margins. That margin can be swept like Q before."""
+    from ..points3d import TWO_CHECKS, Points3DSettings, points_3d
+
+    wf = wf or waveform()
+    low, limit = Points3DSettings(min_quality_db=0.0), candidate_quality_db()
+
+    def candidate(raw):
+        res = points_3d(raw, wf, low)
+        snr = np.asarray(res.cloud.snr_db, float)
+        margin = np.minimum(snr - TWO_CHECKS.min_snr_db, np.asarray(res.quality_db) - snr - TWO_CHECKS.min_fit_db)
+        return rows(res.cloud, limit + margin)
+
+    return {"radarbench": candidate, "ti_style": chains(wf)["ti_style"]}
+
+
+def evaluate_round3(paths: list, n_boot: int = N_BOOT) -> dict:
+    """:func:`evaluate_round2` for the two separate checks, with frames that hold no point counted."""
+    return evaluate_round2(paths, n_boot, chains_round3(), True)
+
+
+def judge_round3(result: dict) -> list[tuple[str, bool, float, float]]:
+    return judge_round2(result, bar(Path(__file__).resolve().parents[2] / BAR3_FILE))
