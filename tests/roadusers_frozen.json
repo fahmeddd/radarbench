@@ -1,0 +1,8 @@
+{
+ "what": "The frozen candidate for tests/roadusers_bar.json, before any validation recording was downloaded.",
+ "code": "radarbench.roadusers, RoadUserClassifier() with default settings",
+ "trained_on": "all 130 RadarScenes 'train' recordings",
+ "model_sha256": "beb28fc5e5d18571f1065cd5382399b4be0131bcc659e53ab29912c11cb2e75d",
+ "simple_classifier": "SoftmaxClassifier(n_iter=1500) on one window's 25 cluster features, 60,000 clusters, classes balanced",
+ "simple_sha256": "9b826066c1ca12df39e6bc5dfedb9f6451c28cf1201cf94a8f6f449a70ec51c7"
+}
