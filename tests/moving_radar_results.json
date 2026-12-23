@@ -271,5 +271,227 @@
    },
    "ego": {}
   }
+ },
+ "exam": {
+  "scored": "once, 22 Dec 2026",
+  "scores": {
+   "platform": {
+    "car": {
+     "recordings": 9,
+     "detections": 755524,
+     "error": {
+      "value": 0.0514,
+      "ci": [
+       0.0388,
+       0.0651
+      ]
+     },
+     "chance": {
+      "value": 2.5738,
+      "ci": [
+       1.4639,
+       4.333
+      ]
+     },
+     "signed_median": 0.0063,
+     "each": {
+      "sequence_6": null,
+      "sequence_24": null,
+      "sequence_48": 0.0268,
+      "sequence_63": null,
+      "sequence_79": 0.0788,
+      "sequence_93": 0.0723,
+      "sequence_111": 0.0489,
+      "sequence_135": 0.0494,
+      "sequence_148": 0.0576
+     },
+     "relative": {
+      "value": 0.6969,
+      "ci": [
+       0.5716,
+       0.8366
+      ]
+     },
+     "each_relative": {
+      "sequence_48": 0.5025,
+      "sequence_79": 0.887,
+      "sequence_93": 0.952,
+      "sequence_111": 0.5699,
+      "sequence_135": 0.864,
+      "sequence_148": 0.6203
+     },
+     "turning_recordings": 4,
+     "dataset": {
+      "value": 0.0563,
+      "ci": [
+       0.0452,
+       0.0698
+      ]
+     },
+     "without_arm_over_with": {
+      "value": 11.348,
+      "ci": [
+       6.3851,
+       21.5783
+      ]
+     },
+     "place_median_m": 0.0029,
+     "place_p99_m": 0.0158
+    },
+    "rig": {
+     "recordings": 6,
+     "detections": 79694,
+     "error": {
+      "value": 0.053,
+      "ci": [
+       0.0427,
+       0.0695
+      ]
+     },
+     "chance": {
+      "value": 0.3734,
+      "ci": [
+       0.2894,
+       0.4654
+      ]
+     },
+     "signed_median": 0.0123,
+     "each": {
+      "12_21_2020_arpg_lab_run3": 0.0377,
+      "12_21_2020_ec_hallways_run2": 0.083,
+      "2_23_2021_edgar_army_run3": 0.0517,
+      "2_23_2021_edgar_classroom_run3": 0.0836,
+      "2_24_2021_aspen_run10": 0.0409,
+      "2_28_2021_outdoors_run8": 0.0449
+     },
+     "without_arm_over_with": {
+      "value": 1.274,
+      "ci": [
+       1.1742,
+       1.3654
+      ]
+     },
+     "surface_there": {
+      "value": 0.7728,
+      "ci": [
+       0.7304,
+       0.8223
+      ]
+     },
+     "surface_there_minus_chance": {
+      "value": 0.3712,
+      "ci": [
+       0.3325,
+       0.4173
+      ]
+     },
+     "range_vs_separate_code_p99_m": 0.0047,
+     "direction_vs_separate_code_p99_deg": 0.2579
+    }
+   },
+   "ego": {
+    "rig": {
+     "recordings": 6,
+     "frames": 720,
+     "usable_share": {
+      "value": 0.9778,
+      "ci": [
+       0.9458,
+       0.9986
+      ]
+     },
+     "sideways": {
+      "rmse": {
+       "value": 0.107,
+       "ci": [
+        0.0752,
+        0.1303
+       ]
+      },
+      "chance": 0.5015
+     },
+     "forward": {
+      "rmse": {
+       "value": 0.1028,
+       "ci": [
+        0.0739,
+        0.1272
+       ]
+      },
+      "chance": 0.7712
+     },
+     "up": {
+      "rmse": {
+       "value": 0.1301,
+       "ci": [
+        0.1008,
+        0.1512
+       ]
+      },
+      "chance": 0.3143
+     }
+    },
+    "recordings": 9,
+    "scans": 13993,
+    "error": {
+     "value": 0.0323,
+     "ci": [
+      0.0213,
+      0.0487
+     ]
+    },
+    "chance": {
+     "value": 4.7883,
+     "ci": [
+      2.3872,
+      8.7254
+     ]
+    },
+    "signed_median": -0.0034,
+    "vector_error": {
+     "value": 0.063,
+     "ci": [
+      0.0421,
+      0.0907
+     ]
+    },
+    "each": {
+     "sequence_48": 0.0174,
+     "sequence_79": 0.0518,
+     "sequence_93": 0.0578,
+     "sequence_111": 0.0236,
+     "sequence_135": 0.0345,
+     "sequence_148": 0.0312
+    },
+    "usable_share": {
+     "value": 0.9999,
+     "ci": [
+      0.9996,
+      1.0
+     ]
+    },
+    "off_by_half_mps_share": {
+     "value": 0.0003,
+     "ci": [
+      0.0,
+      0.0006
+     ]
+    },
+    "still_called_still": {
+     "value": 0.9476,
+     "ci": [
+      0.9277,
+      0.9685
+     ]
+    },
+    "moving_called_moving": {
+     "value": 0.9994,
+     "ci": [
+      0.9989,
+      1.0
+     ]
+    }
+   }
+  }
  }
 }
