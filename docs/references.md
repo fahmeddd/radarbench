@@ -574,6 +574,15 @@ Used in: `radarbench.ti_style`, `radarbench.validation.point_cloud_chain` and
   TI's chain in Python. RadarBench calls it for comparison and stores some of its outputs as test data; it includes
   none of its files, only a few modified lines (the patches). Its LICENSE file says Apache-2.0, its `setup.py` MIT.
 
+## Drone or not
+
+Used in: `radarbench.dronebird`, `radarbench.validation.st_andrews` and [section 23 of the real-data page](validation/23_drone_or_not.md).
+
+- Z. Guo, "MathWorks Radar Drone Classification Project Training Dataset", Zenodo, 2025, https://doi.org/10.5281/zenodo.15224888 (CC BY 4.0): the Doppler pictures
+  for training and exam. The trained model in `tests/evidence/dronebird/model/` was made from them.
+- S. Rahman, "St Andrews drone and bird dataset and codes from MathWorks project", Zenodo, 2026, https://doi.org/10.5281/zenodo.18507635 (CC BY 4.0; code MIT,
+  copyright Z. Guo): raw recordings, flight notes, and the settings of the pictures that `doppler_picture` follows.
+
 ## Road users from radar points
 
 Used in: `radarbench.roadusers`, `radarbench.validation.radarscenes_auto` and [section 20 of the real-data page](validation.md).

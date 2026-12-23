@@ -148,6 +148,19 @@ _ENTRIES = [
         not_covered="Other radars, ranges and classes; sit vs stand on Glasgow is near chance.",
         evidence_type=REAL_DATA),
     Maturity(
+        "Drone or not, from the Doppler picture", "radarbench.dronebird", BETA,
+        "St Andrews 24 GHz, 64 exam recordings, 23 Dec 2026, 19 of 19 rules met (tests/evidence/dronebird; docs/validation.md section 23): drones found and others left alone "
+        "98.1 % on average [94.6, 100.0] (chance 50 %); hovering drones 100 %, moving 96.2 %; called a drone: birds 3.8 %, scenery 0 %, noise 0 %, other objects 3.5 %. "
+        "5 to 25 dB weaker: 100 %, 91.8 % and the same false alarms. Training and exam share the site, the days and some flights: without the shared flying session moving drones are found "
+        "85 % of the time, and 42 % when 5 to 25 dB weaker. A drone model kept out of training: 93 to 100 %.",
+        to_prove="Recordings from another site, with drones and birds on the same days, divided by flying session; faint drones in motion found without having their flight in training; many more moving drones, of several models; an exam whose pass marks are in this repository before it is "
+                 "scored; body speed against a distance track; objects found automatically, not cut out by hand; birds in flight in larger numbers; machines with rotating parts.",
+        scope="One object at a time, already cut out, 24 GHz (and 94 GHz in cross-validation), after training on recordings of the same radar.",
+        datasets=("St Andrews 24 GHz and 94 GHz Doppler pictures",),
+        evidence_test="tests/test_dronebird.py",
+        not_covered="A radar it was not trained on (trained on 94 GHz alone it finds 64 % of the moving drones at 24 GHz), other places, several objects in one cell, finding the object.",
+        evidence_type=REAL_DATA),
+    Maturity(
         "Machine-learning datasets and classifiers", "radarbench.ml", BETA,
         "Stable until 22 Dec 2026, when the re-audit found too little evidence for the label. Classifiers scored on "
         "KTH/SAAB, Glasgow and RadarScenes. RadarScenes road users, objects kept apart: balanced accuracy 0.73 "

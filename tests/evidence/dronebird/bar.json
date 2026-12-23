@@ -1,0 +1,17 @@
+{
+ "about": "Pass marks of the final exam, copied unchanged from the working notes in which they were fixed on 23 December 2026 before any exam picture was opened. They entered this repository together with the results, so the order of events cannot be seen in its history.",
+ "decision": "average log-odds of the last 12 looks of a track above 0; rates are averaged over recordings",
+ "model": "trained on the 24 GHz practice recordings (70 % of the weight) and the 94 GHz recordings (30 %), three random starts",
+ "weaker": "the same pictures 5 to 25 dB weaker, with noise pictures of the practice recordings added",
+ "marks": {
+  "balanced_min": 0.95,
+  "balanced_lower_min": 0.9,
+  "moving_min": 0.85,
+  "hovering_min": 0.95,
+  "false_max": 0.05,
+  "weak_moving_min": 0.8,
+  "weak_hovering_min": 0.9,
+  "weak_false_max": 0.05,
+  "unseen_model_min": 0.85
+ }
+}

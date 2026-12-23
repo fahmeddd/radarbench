@@ -19,6 +19,7 @@ A test named in `radarbench/maturity.py` (`evidence_test`) computes the stored s
 | `angle_ports/` | Ported angle methods against their original libraries | `golden.json` (`angle_ports_golden.json`), `results.json` (`angle_ports_results.json`) |
 | `beamforming/` | Beamforming (adaptive nulling) | `bar.json` (`beamforming_bar.json`) |
 | `detection_uncertainty/` | Error bars of detections (section 13) | `bar.json` (`detection_uncertainty_bar.json`), `results.json` (`detection_uncertainty_results.json`) |
+| `dronebird/` | Drone or not, from the Doppler picture (section 23) | `bar.json`, `split.json`, `results.json`, `model/` (the trained model that was scored), all new |
 | `filters_filterpy/` | Kalman filters against FilterPy | `bar.json` (`filters_filterpy_bar.json`), `golden.json` (`filters_filterpy_golden.json`), `results.json` (`filters_filterpy_results.json`) |
 | `gnn_port/` | The GNN tracker against Stone Soup | `equivalence_bar.json` (`gnn_port_equivalence_bar.json`), `golden.json` (`gnn_port_golden.json`) |
 | `left_right/` | The mirrored antenna list, corrected (section 18) | `bar.json` (`left_right_bar.json`), `results.json` (`left_right_results.json`) |

@@ -3,7 +3,7 @@
 A simulator can only test whether the code does what *we think* radar physics
 does. Real recordings test it against what the world actually does: real
 noise, real clutter, real people, birds and cars. This page runs RadarBench on
-seven public datasets and reports the numbers, including the places where
+eight public datasets and reports the numbers, including the places where
 RadarBench does badly.
 
 No data ship with RadarBench, and none ever will: the datasets have their own
@@ -20,6 +20,7 @@ $RADARBENCH_DATA_DIR/
   gao_rawadc/Automotive/2019_04_09_pms1000/{radar_raw_frame/, text_labels/}, ...
   carrada/Carrada/2020-02-28-12-16-05/{range_doppler_raw/, annotations/box/}, ...
   coloradar/{calib/, 2_23_2021_edgar_classroom_run0.zip, ...}
+  st_andrews/drone_project/data/{24GHz/, 94GHz/}
 ```
 
 ```bash
@@ -79,6 +80,7 @@ Some words used below:
 | 20 | [Naming road users, with groups found automatically: RadarScenes](validation/20_naming_road_users.md) |
 | 21 | [3-D points from a moving radar, third round: strength and agreement checked separately](validation/21_points_from_a_moving_radar_round_3.md) |
 | 22 | [A radar that moves: predicting what it sees, and finding its own speed](validation/22_a_radar_that_moves.md) |
+| 23 | [Drone or not, from the Doppler picture: St Andrews, 24 and 94 GHz](validation/23_drone_or_not.md) |
 
 Earlier texts, release notes and comments in the code say "section 14 of the real-data page": the numbers are those of this table.
 
@@ -97,6 +99,7 @@ Earlier texts, release notes and comments in the code say "section 14 of the rea
 | apparent speed of stationary things predicted from logged motion (`platform`, stable), final exam | RadarScenes / ColoRadar | car 0.051 m/s (chance 2.6); rig 0.053 (chance 0.37) |
 | ego speed, four radars combined | RadarScenes | median 0.9–1.6 cm/s (with 120 ms lag fix), 0 scans off by > 0.5 m/s |
 | stationary/moving per detection | RadarScenes | 97–99 % agreement with the dataset's compensation |
+| drone or not, from 2 s of Doppler pictures (`dronebird`, beta), 64 exam recordings | St Andrews 24 GHz | drones found and others left alone 98.1 % on average [94.6, 100.0] (chance 50 %); birds called a drone 3.8 %; moving drones 96.2 %, but 85 % (42 % when faint) without the flying session that training and exam share |
 | road users with automatic groups (`roadusers`, stable), 28 untouched recordings | RadarScenes | macro F1 over 5 moving classes 0.774 [0.725, 0.797] per point (published 0.49 to 0.78; all cars 0.10); 81 % of objects named correctly (always car 57 %) |
 | five road-user classes, object-disjoint | RadarScenes | balanced acc. 0.73 (two-wheeler precision 0.11) |
 | heart rate at rest, 20 s windows vs ECG | clinical 24 GHz CW | 91 % within ±5 /min, MAE 1.8 /min, no 2x errors |
@@ -142,3 +145,4 @@ Section 7: `carrada` (about 10 min for eight sequences). Section 8: `cfar_noise`
 `two_target_angle`. Section 10: `carrada.track_quality` and `raw_adc_awr1843.run_chain`. Section 14:
 `confirmation_retune` (about 2 min per TI recording for the detections, then seconds per tracker run).
 Section 15: `point_cloud_chain`. Section 16: `zero_range`. Section 17: `point_cloud_coloradar` (about 2 min per recording).
+Section 23: `st_andrews` (about 1 min per 6,000 pictures on four cores).

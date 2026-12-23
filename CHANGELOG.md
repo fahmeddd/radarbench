@@ -18,6 +18,11 @@ Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install 
 - `Platform.from_samples` took speeds from neighbouring samples, so jitter in a real position log became large speed errors (1 cm of rounding every 10 ms: up to 1 m/s; 0.26 m/s median on a real car's log). The new `smooth_s` fits a
   parabola through a window of samples (0.034 m/s on the same log), and a warning says when a log needs it. Results without `smooth_s` are unchanged. **If you built a platform from a position log of 8 Hz or more, pass `smooth_s=0.5`.** It is not for a GPS fix every second, and says so.
 
+### Added (drone or not, 23 Dec 2026; docs/validation.md section 23)
+- `radarbench.dronebird` (**beta**): tells a drone from birds, scenery and noise by its Doppler picture, averaged over about 2 s of its track. Trained on faint copies as well, because blades sink into the noise before
+  the body does. On 64 exam recordings of the University of St Andrews at 24 GHz: 98.1 % right on average over drones and others (chance 50 %), all hovering drones found, 3.8 % of birds called a drone. Beta, because training and exam share the site, the days
+  and some flights: 96.2 % of moving drones are found, but only 85 % (42 % when faint) without the shared flying session. The trained model comes with the source.
+
 ### Changed (moving radars, 22 Dec 2026; docs/validation.md section 22)
 - `radarbench.platform` moves from beta to **stable**, at the second bar (the first was missed by one of 25 rules, a fixed limit that the final exam would have missed too): it predicts the apparent speed of stationary things within 0.051 m/s on a car and 0.053 m/s on a hand-carried rig (medians, final exam).
 - `radarbench.egomotion` is no longer *re-audit pending*: all 20 rules met on held-out and in the final exam (0.032 m/s from one scan; 3-D on the rig).
