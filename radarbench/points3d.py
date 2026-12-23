@@ -137,17 +137,15 @@ class _Array:
         """``(u, w, amplitude)`` of the best single plane wave for every row of x (n, antennas)."""
         i = np.argmax(np.abs(x @ self.grid.conj().T) ** 2, axis=1)
         d = [self.u[i].copy(), self.w[i].copy()]
-
-        def power(a, b):
-            return np.abs(np.sum(x * self.steer(a, b).conj(), axis=1)) ** 2
-
         h = [0.5 * v for v in self.h]
         for _ in range(4):
             for ax in (0, 1):
                 if not self.lim[ax]:
                     continue
-                e = (h[ax], 0.0) if ax == 0 else (0.0, h[ax])
-                lo, mid, hi = power(d[0] - e[0], d[1] - e[1]), power(*d), power(d[0] + e[0], d[1] + e[1])
+                # power a step to either side: the step only turns antenna m by 2 pi h p_m, the same for every row
+                step = np.exp(2j * np.pi * h[ax] * self.p[:, ax])
+                aligned = x * self.steer(*d).conj()
+                lo, mid, hi = (np.abs(v) ** 2 for v in (aligned @ step, aligned.sum(axis=1), aligned @ step.conj()))
                 curve = lo - 2 * mid + hi
                 s = np.where(curve < 0, 0.5 * (lo - hi) / np.where(curve == 0, 1.0, curve), np.sign(hi - lo))
                 d[ax] = np.clip(d[ax] + np.clip(s, -1, 1) * h[ax], -self.lim[ax], self.lim[ax])

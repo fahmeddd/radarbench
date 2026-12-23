@@ -53,23 +53,62 @@ def _components(points: np.ndarray, eps: float) -> np.ndarray:
     return np.argsort(np.argsort(first))[lab]
 
 
-def _measure(p: dict, g: np.ndarray) -> np.ndarray:
-    v, rcs, x, y, n = p["speed"][g], p["rcs"][g], p["x"][g], p["y"][g], len(g)
+def _measure(p: dict, cluster: np.ndarray, n_clusters: int) -> np.ndarray:
+    """:data:`FEATURES` of every cluster at once. ``cluster``: the number of each point's cluster (-1: none)."""
+    use = np.flatnonzero(cluster >= 0)
+    use = use[np.argsort(cluster[use], kind="stable")]
+    c = cluster[use]
+    start = np.flatnonzero(np.r_[True, np.diff(c) > 0])
+    n = np.diff(np.r_[start, len(c)])
+    q = {k: p[k][use] for k in COLUMNS}
+    v, rcs = q["speed"], q["rcs"]
     av = np.abs(v)
-    ext, major, minor = np.zeros(2), 0.0, 0.0
-    if n > 1:
-        c = np.column_stack([x - x.mean(), y - y.mean()])
-        lam, vec = np.linalg.eigh(c.T @ c / n)
-        lam = np.clip(lam, 0, None)
-        ext, major, minor = np.ptp(c @ vec, axis=0), 2 * np.sqrt(lam[1]), 2 * np.sqrt(lam[0])
-    a = np.column_stack([np.cos(p["bearing"][g]), np.sin(p["bearing"][g])])
-    w = np.linalg.solve(a.T @ a + 0.05 * np.eye(2), a.T @ v)  # the ground velocity that explains the radial speeds
-    scans = len(np.unique(p["time"][g]))
-    med = np.median(v)
-    return np.array([np.log10(n), p["range"][g].mean(), av.mean(), av.max(), av.min(), np.ptp(v), v.std(), rcs.mean(), rcs.max(),
-                     rcs.min(), rcs.std(), 10 * np.log10(np.sum(10 ** (rcs / 10)) / scans), major, minor, ext[1], ext[0], np.hypot(*w),
-                     np.sqrt(np.mean((v - a @ w) ** 2)), n / scans, scans, len(np.unique(p["sensor"][g])),
-                     n * p["range"][g].mean() / 100, np.mean(av < 0.5), np.median(av), np.mean(np.abs(v - med))])
+
+    def total(a):
+        return np.add.reduceat(a, start)
+
+    def mean(a):
+        return total(a) / n
+
+    def top(a):
+        return np.maximum.reduceat(a, start)
+
+    def low(a):
+        return np.minimum.reduceat(a, start)
+
+    def centred(a):
+        return a - mean(a)[c]
+
+    def median(a):
+        o = np.lexsort((a, c))
+        return 0.5 * (a[o][start + (n - 1) // 2] + a[o][start + n // 2])
+
+    def distinct(a):
+        o = np.lexsort((a, c))
+        new = np.r_[True, (np.diff(a[o]) != 0) | (np.diff(c) != 0)]
+        return total(new.astype(float))
+
+    # size along the cluster's own long and short axis: eigenvectors of the 2 x 2 covariance of its points
+    x, y = centred(q["x"]), centred(q["y"])
+    cov = np.stack([mean(x * x), mean(x * y), mean(x * y), mean(y * y)], axis=-1).reshape(-1, 2, 2)
+    lam, vec = np.linalg.eigh(cov)
+    size = 2 * np.sqrt(np.clip(lam, 0, None))
+    along = np.einsum("ij,ijk->ik", np.column_stack([x, y]), vec[c])
+    extent = np.column_stack([top(along[:, j]) - low(along[:, j]) for j in (0, 1)])
+
+    # the ground velocity that explains the radial speeds seen under different bearings (least squares, lightly damped)
+    ca, sa = np.cos(q["bearing"]), np.sin(q["bearing"])
+    m = np.stack([total(ca * ca) + 0.05, total(ca * sa), total(ca * sa), total(sa * sa) + 0.05], axis=-1).reshape(-1, 2, 2)
+    w = np.linalg.solve(m, np.stack([total(ca * v), total(sa * v)], axis=-1)[..., None])[..., 0]
+    rest = v - (ca * w[c, 0] + sa * w[c, 1])
+
+    scans, med = distinct(q["time"]), median(v)
+    out = np.column_stack([np.log10(n), mean(q["range"]), mean(av), top(av), low(av), top(v) - low(v), np.sqrt(mean(centred(v) ** 2)), mean(rcs), top(rcs), low(rcs),
+                           np.sqrt(mean(centred(rcs) ** 2)), 10 * np.log10(total(10 ** (rcs / 10)) / scans), size[:, 1], size[:, 0], extent[:, 1], extent[:, 0], np.hypot(*w.T),
+                           np.sqrt(mean(rest ** 2)), n / scans, scans, distinct(q["sensor"]), n * mean(q["range"]) / 100, mean((av < 0.5).astype(float)), median(av),
+                           mean(np.abs(v - med[c]))])
+    assert len(out) == n_clusters
+    return out
 
 
 @dataclass
@@ -97,19 +136,22 @@ def moving_clusters(points: dict, window_s: float = 0.2, eps: float = 1.5, speed
     of = np.full(len(t), -1)
     order = np.argsort(win, kind="stable")
     cuts = np.flatnonzero(np.diff(win[order])) + 1
-    feats, pos, wins = [], [], []
+    count, wins = 0, []
     for g in np.split(order, cuts):
         g = g[use[g]]
         if not len(g):
             continue
         lab = _components(np.column_stack([p["x"][g], p["y"][g], p["speed"][g] * speed_scale]), eps)
-        for k in range(lab.max() + 1):
-            h = g[lab == k]
-            of[h] = len(feats)
-            feats.append(_measure(p, h))
-            pos.append((p["x"][h].mean(), p["y"][h].mean()))
-            wins.append(win[h[0]])
-    return Clusters(of, np.array(feats).reshape(-1, len(FEATURES)), np.array(pos).reshape(-1, 2), np.array(wins, int))
+        of[g] = count + lab
+        k = int(lab.max()) + 1
+        count += k
+        wins.append(np.full(k, win[g[0]]))
+    if not count:
+        return Clusters(of, np.zeros((0, len(FEATURES))), np.zeros((0, 2)), np.zeros(0, int))
+    inside = of >= 0
+    size = np.bincount(of[inside], minlength=count)
+    place = np.column_stack([np.bincount(of[inside], p[k][inside], count) / size for k in ("x", "y")])
+    return Clusters(of, _measure(p, of, count), place, np.concatenate(wins))
 
 
 def link(c: Clusters, window_s: float = 0.2, gate: float = 2.0, max_missed: int = 3) -> tuple[np.ndarray, np.ndarray]:
