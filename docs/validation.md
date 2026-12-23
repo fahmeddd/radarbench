@@ -4804,8 +4804,7 @@ Outdoors the chain is too strict. Its quality limit of 42 dB was chosen in rooms
 limit lowered until it reports as many unsupported points as the TI-style chain, it finds 1.06 [1.04, 1.08] times as many cells as that chain over the whole exam. So the information is in
 the data; the fixed limit throws it away.
 
-A limit that adapts to the scene is the obvious next step. It would have to be proven on recordings that have not been opened: these ten are now used, and this
-bar allows no third round on them. Narrowing the claim to indoor scenes after seeing the exam would be choosing the question to fit the answer, so that is not done either.
+The next step was a better limit (section 21). It had to be proven on recordings that have not been opened: these ten are now used. Narrowing the claim to indoor scenes after seeing the exam would be choosing the question to fit the answer, so that is not done either.
 
 **Reproduce.** As in section 17, with `RADARBENCH_RUN_LONG=1 python -m pytest tests/test_validation_point_cloud_coloradar.py -k round_2`. In code:
 `evaluate_round2`, `judge_round2`. All numbers: `tests/point_cloud_coloradar_results.json`, round 2.
@@ -4922,6 +4921,108 @@ your own with `RoadUserClassifier().fit(recordings, labels)`.
 
 ---
 
+## 21. 3-D points from a moving radar, third round: strength and agreement checked separately
+
+**Outcome: stable, within the scope below, at the third try.** `points_3d` with `TWO_CHECKS` met all 124 rules on six new held-out recordings and then all 124 on a final exam of six
+others, each opened once. The first try missed a held-out rule (section 17) and the second missed the exam (section 19).
+
+### Why a third try, and what keeps it fair
+
+The second bar said there would be no third round on ColoRadar. The project owner reversed that after the miss. Trying again until something passes would prove
+nothing, so (`tests/point_cloud_coloradar_bar3.json`, committed before any of the twelve recordings was downloaded):
+
+* **No limit was loosened.** The two that had been missed, surfaces found and Chamfer distance, stay as they were.
+* **Three were tightened.** A lidar surface at 70 % of points instead of 60 %; a share of unsupported points no higher than the board's, instead of up to 2 points higher; frames without
+  any point count as 12 m off, instead of being left out.
+* **Twelve new recordings**, twice as many per step as before, chosen from the file names alone: in each of the six places the unopened run with the lowest number is held-out, the one with the
+  highest is exam.
+
+### Are the limits fair, compared with other radars?
+
+| radar (data sheet) | range accuracy | azimuth accuracy | speed accuracy | azimuth beam or separation |
+|---|---|---|---|---|
+| [Continental ARS 548](https://engineering-solutions.aumovio.com/wp-content/uploads/2025/10/FS_ARS-548-RDI_EN.pdf) | ±0.15 m | ±0.1 to 0.5° | ±0.03 m/s | 2.3° |
+| [Continental ARS 408](https://engineering-solutions.aumovio.com/wp-content/uploads/2025/10/121118_FS_ARS-408-21_EN_HS.pdf), near range | ±0.10 m | ±0.3 to 5° | ±0.03 m/s | 3.2 to 12.3° |
+| [smartmicro DRVEGRD 166](https://autonomoustuff.com/-/media/Images/Hexagon/Hexagon-Core/autonomousstuff/pdf/DRVEGRD_166_Automotive_Datasheet.ashx), short range | below 0.1 m | 0.25° | below 0.04 m/s | 2° |
+| this board, a TI AWR1843 | limit here: 0.15 m | gate here: 3° | limit here: 0.10 m/s | about 13° |
+
+* The data sheets speak of single, strong point targets. Here every point of a cluttered room counts.
+* **Range** carries over, and the limit is of the same size.
+* **Angles do not.** Accuracy is a fraction of the beam width, and this board's beam is about six times as wide as the ARS 548's in azimuth, and 57° in elevation.
+* **Speed** cannot be tested more finely: the truth, the rig's logged motion, is itself only good to about 0.06 m/s.
+
+So the main yardstick is the fairest one there is: **what the sensor's own maker computes from the same frames**, judged by the same lidar.
+
+### What changed in the algorithm
+
+A point has a strength, its power over the noise \(P/N\), and an agreement, its power over what the fit leaves unexplained \(P/E\). Until now one limit applied to the sum of the two:
+
+$$
+10\log_{10}\frac{P}{N} + 10\log_{10}\frac{P}{E} \ge 42\ \text{dB}.
+$$
+
+For a faint echo both terms are small, even if every antenna agrees on it, because the unexplained rest is then just noise. Grass and gravel failed. The two questions are now asked
+separately:
+
+$$
+10\log_{10}\frac{P}{N} \ge 18\ \text{dB} \quad\text{and}\quad 10\log_{10}\frac{P}{E} \ge 6.5\ \text{dB}.
+$$
+
+The two numbers were chosen on the ten recordings of rounds 1 and 2.
+
+### Results
+
+| | held-out: ours / board | final exam: ours / board | chance (exam) |
+|---|---|---|---|
+| rules met | **124 of 124** | **124 of 124** | |
+| points with a lidar surface there | 0.75 [0.73, 0.77] / 0.71 | 0.75 [0.74, 0.77] / 0.71 | 0.29 |
+| speed error, median, m/s | 0.053 [0.048, 0.058] / 0.065 | 0.050 [0.046, 0.055] / 0.067 | 0.32 |
+| range error, median, no cut, m | 0.28 [0.25, 0.32] / 0.31 | 0.31 [0.28, 0.34] / 0.37 | 2.43 |
+| heights above level fit the speed better than mirrored | 0.86 [0.84, 0.87] | 0.83 [0.81, 0.85] | 0.5 |
+| heights below level, the same | 0.78 [0.75, 0.80] | 0.77 [0.74, 0.79] | 0.5 |
+| surface cells found, ours over the board's | 1.17 [1.13, 1.21] | 1.13 [1.10, 1.17] | |
+| Chamfer distance, ours over the board's | 0.93 [0.91, 0.95] | 0.91 [0.89, 0.93] | |
+| F-score at 0.3 m, ours over the board's | 1.13 [1.11, 1.16] | 1.15 [1.12, 1.17] | |
+
+| exam recording | surface cells, ours over the board's | lidar surface there, ours / board | speed error, ours / board, m/s |
+|---|---|---|---|
+| `arpg_lab_run4` | 1.28 | 0.70 / 0.69 | 0.042 / 0.054 |
+| `ec_hallways_run3` | 1.15 | 0.59 / 0.56 | 0.061 / 0.083 |
+| `edgar_army_run4` (mine) | 1.04 | 0.90 / 0.83 | 0.058 / 0.076 |
+| `edgar_classroom_run5` (mine) | 1.02 | 0.86 / 0.78 | 0.067 / 0.076 |
+| `aspen_run11` (hall) | 1.11 | 0.72 / 0.66 | 0.034 / 0.047 |
+| `outdoors_run9` | **1.20** | 0.85 / 0.77 | 0.051 / 0.070 |
+
+**Read this with care.**
+
+* **It is a modest lead, over a simple opponent.** The board stops at 160 points. RadarBench's TI-style chain without that limit also beats the board (48.1 against 43.2 cells per frame). At equal numbers of
+  unsupported points, `points_3d` finds 1.07 [1.06, 1.08] times as many cells as that chain.
+* **More surfaces cost some purity.** One point in four has no lidar surface there (some of those are glass, or outside what the lidar sees). With the old, stricter limit it was about one in five or six (round 2). In numbers per frame,
+  unsupported points are level with the board's (23.7 against 23.0); only their share is lower.
+* **In corridors** 4 in 10 points have no lidar surface there, for the board as well: walls act as mirrors.
+* **In one held-out recording** (`edgar_army_run0`) the speed error was slightly above the board's (0.075 against 0.073 m/s), within the rule's 0.01.
+
+### The ten boxes
+
+| box | status |
+|---|---|
+| 1. Bar before results | `tests/point_cloud_coloradar_bar3.json` |
+| 2. Real data, independent truth | lidar and rig motion (the mount's angles were corrected using radar data, section 17) |
+| 3. Chance levels | above |
+| 4. Held-out scoring | six recordings |
+| 5. Untouched final exam, once | six others |
+| 6. Counts and 95 % intervals | 240 blocks of 0.3 s per step |
+| 7. Velocity against truth | against the rig's motion |
+| 8. A test that re-runs the evidence | `tests/test_validation_point_cloud_coloradar.py` |
+| 9. Independent review | SEPCHECK |
+| 10. Stated scope | next paragraph |
+
+**Scope.** `points_3d` with `TWO_CHECKS`, now its default: static surroundings 1 to 12 m away, indoors and outdoors, from a radar carried at walking pace, one TI AWR1843 (3 × 4 antennas) on one rig, in
+the six places of the dataset. The new recordings are other runs **in the same places**, so other buildings are not proven. **Not covered:** moving objects, other radars, faster motion, the absolute zero of azimuth and
+elevation. Clouds of moving objects from `RadarPipeline` and `ti_style_points` are a separate entry and stay beta (section 15).
+
+---
+
 ## Summary
 
 | what | dataset | result |
@@ -4963,7 +5064,8 @@ your own with `RoadUserClassifier().fit(recordings, labels)`.
 | the same points as the TI-style chain, held-out (beta) | TI AWR1843 77 GHz | **no**: 17 % of RadarBench's points and 86 % of the TI-style ones have a partner (bar 90 %); in simulation 99.6–100 % |
 | point error vs camera, held-out: RadarBench / TI-style (beta) | TI AWR1843 77 GHz | range 0.20 / 0.22 m, azimuth 1.5 / 1.5°, radial velocity 0.29 / 0.31 m/s (all classes pooled; cars alone miss the limits); height not tested |
 | false points at 0 m, `chirp_offset="mean"` (opt-in) against the default | TI AWR1843 77 GHz | held-out 4.9 → 0 per frame, exam 5.9 → 0; object found, range, azimuth and radial velocity (0.29 and 0.35 m/s) unchanged. Last range bin 1.7 → 0.1 and 3.2 → 0.4, but most of those left are new ghosts of ordinary echoes. Misses the bar as first written |
-| 3-D points from a hand-carried radar vs lidar, held-out: `points_3d` / the TI board's own points (first round, beta: 61 of 62 rules met; second round in section 19: 72 of 72 held-out, final exam missed, 94 of 98) | ColoRadar AWR1843 77 GHz | lidar surface there 0.82 / 0.74 (chance 0.29); speed error 0.061 / 0.081 m/s (chance 0.39); height above level right 0.79 / 0.68 (mirrored 0.60, flat 0.61) |
+| 3-D points from a hand-carried radar vs lidar, held-out: `points_3d` / the TI board's own points (first round, beta: 61 of 62 rules met; second round, section 19: final exam missed, 94 of 98; third round, section 21, stable: 124 of 124 twice) | ColoRadar AWR1843 77 GHz | lidar surface there 0.82 / 0.74 (chance 0.29); speed error 0.061 / 0.081 m/s (chance 0.39); height above level right 0.79 / 0.68 (mirrored 0.60, flat 0.61) |
+| the same with `TWO_CHECKS` (stable), final exam of six new recordings: ours / the TI board's own points | ColoRadar AWR1843 77 GHz | lidar surface there 0.75 / 0.71 (chance 0.29); speed error 0.050 / 0.067 m/s (chance 0.32); 1.13 times the board's surface cells |
 | the TI board's own point list, reproduced from raw samples | ColoRadar AWR1843 77 GHz | 99.6 % of its range-Doppler cells, 92 % of its points (chance 7 %) |
 
 Reproduce: every number on this page comes from `radarbench.validation`.

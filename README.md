@@ -183,6 +183,7 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) | *beta* |
 | `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z), grouping one object's detections (`cluster_detections`) | **stable** |
 | `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | *beta* |
+| `points3d` | 3-D point clouds of static surroundings from a radar that itself moves | **stable** |
 | `tracking_gnn` | **the default tracker**: global nearest neighbour tracker ported from the Stone Soup tracking framework (no extra package needed; same tracks as Stone Soup, checked frame by frame on real data) | **stable** (verified port) |
 | `tracking` | RadarBench's own EKF multi-target tracker (optional: fewer false tracks), alpha–beta filter; merging of one object's tracks, sidelobe blanking, IMM, JPDA | *beta* |
 | `filters_filterpy` | opt-in port of FilterPy (MIT): Kalman, extended and unscented Kalman, IMM, alpha-beta (g-h) and alpha-beta-gamma filters, process-noise helpers; checked against FilterPy, and RadarBench's own filters checked against it | **stable** (verified port; real-data ranking of filters and IMM probability levels not covered) |

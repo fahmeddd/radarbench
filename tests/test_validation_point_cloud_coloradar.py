@@ -110,3 +110,25 @@ def test_round_2_verdict_follows_from_the_stored_scores(role, missed):
 @pytest.mark.parametrize("role", ["held_out_round_2", "exam"])
 def test_round_2_every_stored_number(role):
     same(cr.evaluate_round2(_need(cr.split()["roles"][role])), ROUNDS["2"][role]["scores"], role)
+
+
+@pytest.mark.parametrize("role", ["held_out_round_3", "exam_round_3"])
+def test_round_3_verdict_follows_from_the_stored_scores(role):
+    got = cr.judge_round3(ROUNDS["3"][role]["scores"])
+    assert len(got) == ROUNDS["3"][role]["rules"] == 124 and not ROUNDS["3"][role]["failed"]
+    assert all(v[1] for v in got), [v for v in got if not v[1]]
+
+
+def test_the_third_bar_loosens_nothing():
+    first, second, third = cr.bar(), cr.bar(Path(cr.__file__).parents[2] / cr.BAR2_FILE), cr.bar(Path(cr.__file__).parents[2] / cr.BAR3_FILE)
+    assert third["added_rules"] == second["added_rules"] and third["dropped_rules"] == second["dropped_rules"]
+    assert third["tightened_rules"]["pooled"]["support_low"] > first["rules"]["pooled"]["support_low"]
+    k = "unsupported_share_difference_high"
+    assert third["tightened_rules"]["against_the_board"][k] < first["rules"]["against_the_board"][k]
+
+
+@pytest.mark.realdata
+@pytest.mark.skipif(not LONG, reason="set RADARBENCH_RUN_LONG=1 (about 3 minutes per recording)")
+@pytest.mark.parametrize("role", ["held_out_round_3", "exam_round_3"])
+def test_round_3_every_stored_number(role):
+    same(cr.evaluate_round3(_need(cr.split()["roles_round_3"][role])), ROUNDS["3"][role]["scores"], role)

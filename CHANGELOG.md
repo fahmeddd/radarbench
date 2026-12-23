@@ -8,16 +8,18 @@ only fix bugs.
 
 ## [Unreleased]
 
-### Added
-- `points3d.TWO_CHECKS` (opt-in): a point must be strong enough (18 dB over the noise) *and* its antennas must agree (6.5 dB), instead of one limit on the sum. On
-  the ten ColoRadar recordings used so far it finds 1.01 to 1.39 times the surface cells of the TI board's own points, outdoors included (default: 0.55 to 1.31),
-  with fewer unsupported points than the board. Chosen on those same recordings, so this is not evidence yet; the default is unchanged.
-
 ## [0.4.0] - 2026-12-22
 
 First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and
 Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install from source with
 `pip install "git+https://github.com/fahmeddd/radarbench@v0.4.0"`.
+
+### Changed (3-D points from a moving radar are stable, 22 Dec 2026; docs/validation.md section 21)
+- `points3d.points_3d` now uses `points3d.TWO_CHECKS` by default: a point must be strong enough (18 dB over the noise) *and* its antennas must agree (6.5 dB), instead of one limit on the
+  sum, which dropped faint outdoor surfaces. Pass `Points3DSettings()` for the old behaviour.
+- **Third try.** With no limit loosened and three tightened, it met all 124 rules on six new held-out recordings and all 124 on a final exam of six others: 1.13 [1.10, 1.17] times the surface cells of the TI board's own
+  points, 0.75 of points on a lidar surface (board 0.71), median speed error 0.050 m/s (board 0.067). Scope: static surroundings, 1 to 12 m, walking pace, one TI AWR1843.
+- Clouds of moving objects (`RadarPipeline`, `ti_style_points`) stay beta.
 
 ### Added (road-user classification, stable, 22 Dec 2026; docs/validation.md section 20)
 - `radarbench.roadusers`: finds moving groups of radar points by itself, follows them, and names them (car, large vehicle, two-wheeler, pedestrian,
@@ -27,7 +29,7 @@ Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install 
   methods on this dataset reach 0.49 to 0.78, the best one above RadarBench. 81 % of objects named correctly (always "car": 57 %).
 - `radarbench.validation.radarscenes_auto`: the scoring. `radarbench.microdoppler` and `radarbench.ml` stay beta.
 
-### Changed (3-D points from a moving radar stay beta, 22 Dec 2026; docs/validation.md section 19)
+### Tested (3-D points from a moving radar, second round, missed, 22 Dec 2026; docs/validation.md section 19)
 - The height rule missed on 21 Dec was replaced, before any new recording was opened, by one that does not depend on the rig's logged speed. `points_3d` itself
   is unchanged. Two new held-out recordings met all 72 rules. **The final exam missed 4 of 98**: outdoors `points_3d` finds only 0.55 and 0.61 times
   the surface cells of the TI board's own points (limit 0.90), because its fixed quality limit, chosen indoors, drops weak echoes.

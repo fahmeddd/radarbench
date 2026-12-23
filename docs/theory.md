@@ -170,9 +170,9 @@ SNR-weighted and can be fed to the tracker as single detections.
 `ti_style.ti_style_points` is a second, opt-in chain that detects points the way TI documents for its own radars;
 [section 15 of the real-data page](validation.md) compares the two step by step.
 
-`points3d.points_3d` (opt-in) is for a radar that itself moves past a static scene. It removes nothing for standing still, and
+`points3d.points_3d` is for a radar that itself moves past a static scene. It removes nothing for standing still, and
 splits each range-Doppler cell into up to two reflectors, re-fitting each with the other removed (RELAX). A reflector is kept if its power
-stands out from the noise and from what the fit leaves unexplained. Section 17 of the same page tests it against a lidar.
+stands out from the noise and from what the fit leaves unexplained. Sections 17, 19 and 21 of the same page test it against a lidar.
 
 ---
 

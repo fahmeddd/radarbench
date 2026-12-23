@@ -479,7 +479,24 @@ _ENTRIES = [
                     "licensed for non-commercial use). Micro-Doppler classification is a separate, beta entry.",
         evidence_test="tests/test_roadusers.py", evidence_type=REAL_DATA),
     Maturity(
-        "Point clouds from raw data", "radarbench.pointcloud / radarbench.ti_style / radarbench.points3d", BETA,
+        "3-D point clouds from a moving radar", "radarbench.points3d", STABLE,
+        "Third bar, committed 22 Dec 2026 before any of its recordings was downloaded (tests/point_cloud_coloradar_bar3.json; docs/validation.md section 21); "
+        "the first two tries were missed (sections 17 and 19), no limit was loosened, three were tightened. ColoRadar, against a lidar and the TI board's "
+        "own points: 124 of 124 rules on six held-out recordings and on a final exam of six others. Exam: a lidar surface at 0.75 [0.74, 0.77] of points (board 0.71, "
+        "chance 0.29); median speed error 0.050 m/s [0.046, 0.055] (board 0.067, chance 0.32); 1.13 [1.10, 1.17] times the board's surface cells; "
+        "Chamfer distance 0.91 [0.89, 0.93] times the board's; heights fit the speed better than mirrored ones for 0.83 of claims above and 0.77 below level (chance 0.5).",
+        scope="points_3d with TWO_CHECKS (its default): static surroundings 1 to 12 m away, indoors and outdoors, a 77 GHz TI AWR1843 (3 x 4 antennas) on one rig, carried at "
+              "walking pace, in the dataset's six places.",
+        bar="tests/point_cloud_coloradar_bar3.json (with the kept rules of bars 1 and 2): 124 rules, among them at least 0.90 of the TI board's surface cells in every "
+            "recording, no higher share of unsupported points, Chamfer distance and F-score no worse, median range error within 0.15 m near a surface, speed within 0.10 m/s.",
+        datasets=("ColoRadar single-chip AWR1843 (10 tuning, 6 held-out, 6 exam recordings)",),
+        final_exam="Six ColoRadar recordings chosen by name before any was opened, downloaded after held-out had passed, scored once on 22 Dec 2026.",
+        reviewed="SEPCHECK",
+        not_covered="Moving objects, other radars, other buildings (the new recordings are other runs in the same places), ranges beyond 12 m, faster motion, the absolute zero of "
+                    "azimuth and elevation. One point in four has no lidar surface there (in corridors four in ten).",
+        evidence_test="tests/test_validation_point_cloud_coloradar.py", evidence_type=REAL_DATA),
+    Maturity(
+        "Point clouds of moving objects from raw data", "radarbench.pointcloud / radarbench.ti_style", BETA,
         "Bar committed 21 Dec 2026 before any comparison (tests/point_cloud_bar.json; docs/validation.md section 15). "
         "Step by step beside OpenRadar, a third-party re-creation of TI's documented mmWave chain (its defects "
         "repaired and listed): antenna order, range, Doppler and angle FFTs, TDM correction and x, y, z agree within "
@@ -490,32 +507,18 @@ _ENTRIES = [
         "(0.22 m, 1.5 deg, 0.31 m/s). The accuracy limits (0.5 m, 3 deg, 0.5 m/s, upper interval end) pass pooled; people "
         "and cyclists together also pass; cars alone do not: 0.49 m [0.43, 0.58], 3.7 deg [3.1, 4.4] (chance 3.4), "
         "0.61 m/s [0.52, 0.73]. Those recordings have no height. "
-        "Second test (21 Dec 2026, docs/validation.md section 17, bar tests/point_cloud_coloradar_bar.json): the opt-in chain "
-        "points3d.points_3d on ColoRadar, a TI AWR1843 carried through static surroundings, against a lidar, the rig's motion "
-        "and the board's own points. Held-out (2 recordings): 61 of 62 rules met, one missed, so the final exam was not "
-        "opened (all 62 passed on tuning and most limits are loose, so the count alone is not strong evidence). A lidar surface within 0.2 m, 3 deg and 6 deg at 0.82 [0.77, 0.87] of points (the board 0.74, chance 0.29); "
-        "median speed error 0.061 m/s [0.051, 0.074] (the board 0.081, chance 0.39); a surface at the stated height for 0.79 of points "
-        "above and 0.80 below level (mirrored 0.60 and 0.50, flat 0.61 and 0.72). ti_style_points with the board's settings gives back 92 % of the "
-        "board's own points (chance 7 %). Second round (22 Dec 2026, section 19, bar tests/point_cloud_coloradar_bar2.json; the height rule "
-        "replaced before any new recording was opened, the algorithm unchanged): 72 of 72 rules met on two new held-out recordings; final exam "
-        "(4 recordings) 94 of 98, MISSED. In the exam a lidar surface at 0.82 [0.80, 0.84] of points (the board 0.71, chance 0.32), median speed "
-        "error 0.034 m/s (0.060, chance 0.44), but outdoors only 0.55 and 0.61 of the surface cells that the board finds (limit 0.90).",
-        to_prove="Completeness outdoors. points_3d's fixed quality limit, chosen indoors, drops weak echoes from ground and plants: a limit that "
-                 "adapts to the scene, then new held-out recordings and a new final exam (all ten ColoRadar recordings named in the split "
-                 "are used). For moving objects: a bar on real data that includes cars. The absolute zero of azimuth and elevation (a corner "
-                 "reflector at a measured place). An independent review.",
+        "3-D points of static surroundings (points3d) are a separate, stable entry; there ti_style_points with the board's settings gives back 92 % of the TI board's own "
+        "points on held-out ColoRadar recordings (chance 7 %).",
+        to_prove="A new bar on recordings not used before, with cars in it, whose accuracy is judged against the truth and not by agreement with another chain's points; "
+                 "the absolute zero of azimuth (a corner reflector at a measured place). An independent review.",
         scope="Range, azimuth and radial velocity of single moving people and cyclists, 77 GHz TDM-MIMO FMCW, two "
-              "transmitters and a horizontal line of virtual antennas. Cars, trucks and buses are reported, not claimed. "
-              "points_3d (opt-in): 3-D points of static surroundings, 1 to 12 m away, from a radar carried at walking pace; one TI "
-              "AWR1843 board (3 x 4 antennas) on one rig.",
+              "transmitters and a horizontal line of virtual antennas. Cars, trucks and buses are reported, not claimed.",
         bar="tests/point_cloud_bar.json: (a) every deterministic step within its tolerance (met); (b) 95 % of points "
             "partnered in simulation (met) and 90 % on real data (not met); (c) accuracy against the camera: no worse than "
             "the TI-style chain (met), and within 0.5 m, 3 deg and 0.5 m/s (passes pooled; people and cyclists together also "
             "pass; cars alone do not; the bar did not specify pooled or per class).",
-        datasets=("Gao et al. TI AWR1843 raw ADC (20 recordings, all used before)", "OpenRadar commit 65bcd62",
-                  "ColoRadar single-chip AWR1843 (2 tuning, 2 + 2 held-out, 4 exam recordings)"),
-        not_covered="Cars, trucks and buses, which miss the accuracy limits. Moving objects seen by points_3d, ranges beyond 12 m, other "
-                    "radars, and speeds above walking pace. The absolute zero of azimuth and elevation. Range "
+        datasets=("Gao et al. TI AWR1843 raw ADC (20 recordings, all used before)", "OpenRadar commit 65bcd62"),
+        not_covered="Cars, trucks and buses, which miss the accuracy limits. Other radars. The absolute zero of azimuth. Range "
                     "bin 0: on the TI recordings the default chain reports about 5 points per frame at 0 m that cannot be "
                     "targets, and 1.7 to 3.5 in the last range bin, most likely the same receiver noise. min_range = half a range "
                     "bin drops only the first kind; the opt-in chirp_offset='mean' removes the cause but can leave ghosts of "

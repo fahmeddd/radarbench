@@ -180,7 +180,7 @@ def test_readme_module_map_agrees_with_the_registry():
     table = readme[readme.index("| Module | What's in it | Status |"):]
     table = table[:table.index("\n\n")]
     for row in table.splitlines()[2:]:
-        name = re.match(r"\| `([a-z_]+)`", row).group(1)
+        name = re.match(r"\| `([a-z0-9_]+)`", row).group(1)
         cell = row.rstrip(" |").rsplit("|", 1)[1]
         if name in ("waveforms", "devices", "datasets"):
             continue  # mixed rows, written out by hand

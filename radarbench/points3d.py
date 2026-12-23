@@ -37,7 +37,7 @@ The steps
 
 Q adds two different questions, so a faint echo fails even if all antennas agree on it. That costs surfaces outdoors, where ground and plants
 echo weakly (docs/validation.md, section 19). :data:`TWO_CHECKS` asks the two questions separately: P/N at least 18 dB *and* P/E at least 6.5 dB. It was
-chosen on recordings that had all been used before and has not been tested on new ones.
+chosen on ten used recordings and then proven on twelve new ones (section 21); it is what :func:`points_3d` uses unless told otherwise.
 
 Range and speed come from a parabola through the peak and its neighbours, not from the bin centre.
 """
@@ -56,7 +56,8 @@ from .ti_style import LogCFAR, log_cfar_1d
 
 @dataclass(frozen=True)
 class Points3DSettings:
-    """Settings of :func:`points_3d`. The defaults were chosen on two ColoRadar recordings (hand-carried AWR1843)."""
+    """Settings of :func:`points_3d`. The defaults here are those of rounds 1 and 2 (one limit on Q, chosen on two ColoRadar recordings), which finds too little
+    outdoors. For the proven settings start from :data:`TWO_CHECKS`: ``dataclasses.replace(TWO_CHECKS, max_range=8.0)``."""
 
     range_window: str = "blackman"
     doppler_window: str = "hann"
@@ -73,7 +74,7 @@ class Points3DSettings:
     n_refits: int = 4
 
 
-#: Two separate limits instead of the one on Q: finds more weak surfaces, at slightly more unsupported points. Not yet tested on untouched recordings.
+#: Two separate limits instead of the one on Q: finds more weak surfaces, at slightly more unsupported points. The default of :func:`points_3d`.
 TWO_CHECKS = Points3DSettings(min_snr_db=18.0, min_fit_db=6.5)
 
 
@@ -224,13 +225,14 @@ def _parabola(lo, mid, hi):
 
 def points_3d(raw: np.ndarray, wf, settings: Points3DSettings | None = None, t: float = 0.0,
               frame: int = 0) -> Points3DResult:
-    """Raw samples of one frame ``(n_rx, n_chirps, n_samples)`` -> a 3-D point cloud (see the module's notes).
+    """Raw samples of one frame ``(n_rx, n_chirps, n_samples)`` -> a 3-D point cloud (see the module's notes). ``settings`` defaults to
+    :data:`TWO_CHECKS`.
 
     ``wf`` is an :class:`~radarbench.FMCW` or :class:`~radarbench.TDMMIMO` waveform. Without a raised antenna every
     point has z = 0. Samples that are not finite, or too few antennas for step 4 (12 are plenty; a horizontal line needs 6,
     or 3 with ``max_sources=1``), raise a ``ValueError``. ``snr_db`` is a point's power over the noise after both FFTs and the sum over antennas.
     """
-    s = settings or Points3DSettings()
+    s = settings or TWO_CHECKS
     raw = np.asarray(raw)
     if raw.shape != wf.raw_shape:
         raise ValueError(f"raw shape {raw.shape} != (n_rx, n_chirps, n_samples) {wf.raw_shape}")
