@@ -1,7 +1,7 @@
 # Scanning beams: rotating and electronically stepped antennas
 
 !!! warning "Beta"
-    Checked so far: Geometry and Doppler of a moving or rotating radar match theory in simulation. Not yet proven: A real moving-radar recording with ground truth (e.g. vehicle odometry). See [what's proven, and what's not yet](maturity.md).
+    Checked so far: Beam pattern, hits per scan, beam-shape loss and azimuth from beam splitting match theory in simulation. Not yet proven: A recording from a rotating radar with targets at known places. See [what's proven, and what's not yet](maturity.md).
 
 Most search radars cannot look everywhere at once. A ship's radar, an airport radar
 or a weather radar has a narrow **beam** and sweeps it around the horizon, so each

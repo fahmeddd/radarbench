@@ -162,14 +162,20 @@ _ENTRIES = [
         evidence_test="tests/test_validation_real.py::test_radarscenes_cluster_classification_beats_chance",
         not_covered="Deep-learning models; rare classes on RadarScenes (10 two-wheelers, 14 pedestrian groups).",
         evidence_type=REAL_DATA),
-    _stable_pending(
-        "Ego-motion (the radar's own speed)", "radarbench.egomotion",
-        "RadarScenes: median error 1-2 cm/s per scan; four radars combined, no scan off by more than 0.5 m/s; "
-        "stationary/moving per detection agrees with the dataset in 97-99 %.",
-        scope="A car-mounted radar (or four) on public roads, against the car's own odometry.",
-        datasets=("RadarScenes 77 GHz",),
-        test="tests/test_validation_real.py::test_radarscenes_ego_velocity_vs_odometry",
-        not_covered="Scenes with few stationary reflectors; aircraft or boats; elevation."),
+    Maturity(
+        "Ego-motion (the radar's own speed)", "radarbench.egomotion", STABLE,
+        "Re-audited against a bar committed 22 Dec 2026 before its recordings were downloaded (tests/egomotion_bar.json; docs/validation.md section 22): 20 of 20 rules on held-out and in "
+        "the final exam. Exam: speed from one scan of one car radar within 0.032 m/s [0.021, 0.049] (median; chance 4.8), 0.03 % of scans off by more than 0.5 m/s, 95 % of stationary and "
+        "99.9 % of moving points recognised (9 RadarScenes recordings); 3-D velocity of a hand-carried radar within 0.10, 0.11 and 0.13 m/s forward, sideways and up (root mean square; "
+        "chance 0.77, 0.50, 0.31; 6 ColoRadar recordings).",
+        scope="Stationary surroundings in view: car-mounted 77 GHz radars in traffic above 1 m/s (2-D), and a TI AWR1843 carried at walking pace (3-D).",
+        bar="tests/egomotion_bar.json: car median error at most 0.05 m/s (upper interval end), usable in 90 % of scans, at most 1 % off by 0.5 m/s, 85 % of stationary and 95 % of moving points "
+            "recognised; rig per axis no worse than published for the same radar and rig (0.135, 0.159, 0.249 m/s).",
+        datasets=("RadarScenes 77 GHz (3 tuning, 6 held-out, 9 exam recordings)", "ColoRadar AWR1843 (4 tuning, 5 held-out, 6 exam recordings)"),
+        final_exam="Nine RadarScenes and six ColoRadar recordings chosen by number beforehand, scored once on 22 Dec 2026.",
+        reviewed="SEPCHECK",
+        not_covered="Scenes with few stationary reflectors, aircraft and boats, a car's pitch and roll. Several radars combined and tracking over time were checked before (section 3) but not in this exam.",
+        evidence_test="tests/test_moving_radar.py", evidence_type=REAL_DATA),
     _stable_pending(
         "Vital signs (breathing, heart rate)", "radarbench.vitals",
         "Clinical 24 GHz radar vs ECG: 91 % of 20 s windows within 5 beats/min, no double-rate errors. "
@@ -758,10 +764,24 @@ _ENTRIES = [
         to_prove="A real recording with a second radar nearby.",
         evidence_test="tests/test_interference.py", evidence_type=SIMULATION),
     Maturity(
-        "Moving and scanning radars", "radarbench.platform / radarbench.scanning", BETA,
-        "Geometry and Doppler of a moving or rotating radar match theory in simulation.",
-        to_prove="A real moving-radar recording with ground truth (e.g. vehicle odometry).",
-        evidence_test="tests/test_platform.py", evidence_type=SIMULATION),
+        "Moving radars (platform motion and geometry)", "radarbench.platform", STABLE,
+        "Second bar, committed 22 Dec 2026 before its held-out and exam recordings were scored (tests/moving_radar_bar2.json; docs/validation.md section 22); the first was missed by one of 25 "
+        "rules, whose fixed limit was replaced by one that grows with speed. Final exam, 26 of 26 rules: the apparent speed of stationary things, predicted from the logged motion, within "
+        "0.051 m/s [0.039, 0.065] on a car (median; the dataset's own compensation 0.056, chance 2.6; 9 recordings) and 0.053 [0.043, 0.070] on a hand-carried rig in 3-D (chance 0.37; 6 recordings). "
+        "Without the mounting offset the car's error in turns is 11 times as large.",
+        scope="Positions, directions and radial speeds of stationary things for a radar with logged motion: a car in traffic (2-D) and a radar carried at walking pace (3-D).",
+        bar="tests/moving_radar_bar2.json: car, median error at most 0.03 m/s + speed x 0.3 deg (upper interval end) and no worse than the dataset's own compensation; rig at most 0.08 m/s; "
+            "the mounting offset must matter; positions within 1 cm (car) and directions within 1.5 deg (rig, 99 %) of separate code.",
+        datasets=("RadarScenes 77 GHz (3 tuning, 6 + 6 held-out, 9 exam recordings)", "ColoRadar AWR1843 (4 tuning, 5 held-out, 6 exam recordings)"),
+        final_exam="Nine RadarScenes and six ColoRadar recordings chosen by number beforehand, scored once on 22 Dec 2026.",
+        reviewed="SEPCHECK",
+        not_covered="Aircraft and ships, a car's pitch and roll, moving targets seen from a moving radar, occlusion. Logs that jitter need smooth_s (a warning says so).",
+        evidence_test="tests/test_moving_radar.py", evidence_type=REAL_DATA),
+    Maturity(
+        "Scanning radars (rotating or stepped beams)", "radarbench.scanning", BETA,
+        "Beam pattern, hits per scan, beam-shape loss and azimuth from beam splitting match theory in simulation.",
+        to_prove="A recording from a rotating radar with targets at known places.",
+        evidence_test="tests/test_scanning.py", evidence_type=SIMULATION),
     Maturity(
         "Synthetic target injection", "radarbench.inject", BETA,
         "Injected targets come out at the injected range and velocity in simulation.",
@@ -823,7 +843,7 @@ ENTRIES: tuple[Maturity, ...] = tuple(_ENTRIES)
 #: recommended it), whose box 1 is open because the bar was changed after the exams. Do not add others.
 PENDING_REAUDIT_ALLOWED = frozenset({
     "FMCW waveform model", "CW Doppler waveform model", "Signal processing (windows, FFTs, static-clutter removal)",
-    "Ego-motion (the radar's own speed)", "Vital signs (breathing, heart rate)",
+    "Vital signs (breathing, heart rate)",
     "MIT coffee-can radar (WAV reader and processing)", "SAR imaging (rail SAR)", "Real-data validation",
     "Detection theory (Swerling, ROC, required SNR)", "Radar equation and link budget",
     "Ambiguity function and staggered-PRF unwrapping", "Pulse-compression codes", "Truth matching and scores",
@@ -839,7 +859,7 @@ PENDING_REAUDIT_ALLOWED = frozenset({
 BETA_PAGES = {
     "beamforming.md": "radarbench.beamforming",
     "clutter.md": "radarbench.clutter", "multipath.md": "radarbench.multipath",
-    "interference.md": "radarbench.interference", "platform.md": "radarbench.platform",
+    "interference.md": "radarbench.interference",
     "scanning.md": "radarbench.scanning", "injection.md": "radarbench.inject",
     "tracking.md": "radarbench.tracking",
     "tutorials/03_angle_point_clouds.md": "radarbench.pointcloud", "tutorials/04_tracking.md": "radarbench.tracking",

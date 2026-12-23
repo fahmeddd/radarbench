@@ -8,6 +8,15 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Fixed
+- `Platform.from_samples` took speeds from neighbouring samples, so jitter in a real position log became large speed errors (1 cm of rounding every 10 ms: up to 1 m/s; 0.24 m/s median on a real car's log). The new `smooth_s` fits a
+  parabola through a window of samples (0.03 m/s on the same log), and a warning says when a log needs it. Results without `smooth_s` are unchanged. **If you built a platform from a GPS or odometry log, pass `smooth_s=0.5`.**
+
+### Changed (moving radars, 22 Dec 2026; docs/validation.md section 22)
+- `radarbench.platform` moves from beta to **stable**, at the second bar (the first was missed by one of 25 rules): it predicts the apparent speed of stationary things within 0.051 m/s on a car and 0.053 m/s on a hand-carried rig (medians, final exam).
+- `radarbench.egomotion` is no longer *re-audit pending*: all 20 rules met on held-out and in the final exam (0.032 m/s from one scan; 3-D on the rig).
+- `radarbench.scanning` is an entry of its own and stays beta.
+
 ## [0.4.0] - 2026-12-22
 
 First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and

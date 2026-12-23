@@ -1,8 +1,5 @@
 # A radar on the move: platforms, frames and changing scenes
 
-!!! warning "Beta"
-    Checked so far: Geometry and Doppler of a moving or rotating radar match theory in simulation. Not yet proven: A real moving-radar recording with ground truth (e.g. vehicle odometry). See [what's proven, and what's not yet](maturity.md).
-
 Most radar examples put the radar on a tripod. Real radars ride on cars, ships,
 drones and aircraft. `radarbench.platform` describes **where the radar is, how
 fast it moves and which way it points at every instant**, and turns objects in
@@ -136,6 +133,8 @@ print(np.degrees([s.yaw, s.pitch, s.roll]))
 * **`from_samples(times, positions, attitudes_deg, velocities)`**: a recorded GPS/IMU
   track, smoothly interpolated with cubic Hermite curves (position and velocity both
   continuous). Without attitudes the vehicle points along its velocity.
+  Real logs jitter, and speed is a difference of positions: 1 cm of rounding between samples 10 ms apart looks like 1 m/s. Pass `smooth_s=0.5` (seconds) to fit a smooth path through the
+  samples first. A warning appears if a log needs it and you did not.
 * **`from_track(track)`** / **`to_track(times)`**: convert to and from a SAR
   `Track` (the SAR frame x, y, z is the world frame).
 

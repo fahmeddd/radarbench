@@ -157,7 +157,7 @@ Every part sits on one of three levels, each earned by checkable evidence:
   or pure maths checked against published results.
 
 The ladder is new (December 2026). Parts marked **stable** below are still *re-audit pending*, meaning some of the ten boxes are not yet ticked, except the verified ports (the GNN tracker, the
-angle ports `angle_doatools`, `angle_cleansc`, `angle_srp`, and `filters_filterpy`) and the two parts proven on untouched recordings on 22 December 2026 (`roadusers`, `points3d`); the maturity page lists
+angle ports `angle_doatools`, `angle_cleansc`, `angle_srp`, and `filters_filterpy`) and the two parts proven on untouched recordings on 22 December 2026 (`roadusers`, `points3d`, `platform`, `egomotion`); the maturity page lists
 which boxes are open, part by part.
 Details and what would move each part up: **[What's proven, and what's not yet](https://fahmeddd.github.io/radarbench/maturity/)**.
 
@@ -172,7 +172,8 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `angle_srp` | SRP-PHAT ported from pyroomacoustics (MIT) | **stable** (verified port; real-data performance reported, not claimed) |
 | `beamforming` | adaptive beamformers (MVDR, LCMV, sidelobe canceller), sparse arrays, beam squint vs true time delay | *beta* |
 | `clutter`, `multipath`, `interference` | ground, sea and rain clutter; two-ray multipath; other radars as interferers and ways to remove them | *beta* |
-| `platform`, `scanning` | a radar on a moving vehicle; a rotating or scanning antenna | *beta* |
+| `platform` | a radar on a moving vehicle: where it is, what it should see | **stable** |
+| `scanning` | a rotating or stepped antenna beam | *beta* |
 | `egomotion` | the radar's own velocity from stationary detections, one or several radars | **stable** |
 | `vitals` | breathing and heart rate from echo phase (research and education only, not a medical device) | **stable** |
 | `inject` | add simulated targets with known truth to a real recording | *beta* |
@@ -335,7 +336,7 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
   coarse (tenths of a metre). Apart from the default GNN tracker (stable as a verified port of Stone
   Soup's GNN) and the angle ports (stable as verified ports of doatools.py, Acoular CLEAN-SC and
   pyroomacoustics SRP-PHAT) and the single-target filters (stable as a verified port of FilterPy; opt-in),
-  all three independently reviewed on 16 December 2026, and `roadusers` and `points3d` (final exams of 22 December 2026), none of the stable parts has yet had an
+  all three independently reviewed on 16 December 2026, and `roadusers`, `points3d`, `platform` and `egomotion` (final exams of 22 December 2026), none of the stable parts has yet had an
   untouched final-exam dataset or an independent review that re-derived its numbers, so each is marked
   *re-audit pending*.
 - **CFAR is stable, re-audit pending, on one radar, with the bar set after the results** (the single reviewed exception, 16 Dec 2026). With `equalise=True`
