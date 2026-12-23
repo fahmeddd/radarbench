@@ -1,0 +1,206 @@
+{
+ "what": "Scores for tests/moving_radar_bar.json, moving_radar_bar2.json and egomotion_bar.json (radarbench.validation.moving_radar).",
+ "held_out_1": {
+  "bar_commit": "a667e8f",
+  "scores": {
+   "platform": {
+    "car": {
+     "recordings": 6,
+     "detections": 854172,
+     "error": {
+      "value": 0.0408,
+      "ci": [
+       0.0277,
+       0.062
+      ]
+     },
+     "chance": {
+      "value": 1.8743,
+      "ci": [
+       1.1656,
+       3.1566
+      ]
+     },
+     "signed_median": 0.0078,
+     "each": {
+      "sequence_13": 0.0278,
+      "sequence_37": 0.0194,
+      "sequence_61": 0.0352,
+      "sequence_86": 0.0602,
+      "sequence_110": 0.0784,
+      "sequence_133": 0.0675
+     },
+     "turning_recordings": 4,
+     "dataset": {
+      "value": 0.0574,
+      "ci": [
+       0.0397,
+       0.0719
+      ]
+     },
+     "without_arm_over_with": {
+      "value": 8.5318,
+      "ci": [
+       4.7811,
+       19.0762
+      ]
+     },
+     "place_median_m": 0.0045,
+     "place_p99_m": 0.0293
+    },
+    "rig": {
+     "recordings": 5,
+     "detections": 66671,
+     "error": {
+      "value": 0.0566,
+      "ci": [
+       0.0479,
+       0.0661
+      ]
+     },
+     "chance": {
+      "value": 0.3794,
+      "ci": [
+       0.32,
+       0.4556
+      ]
+     },
+     "signed_median": 0.0148,
+     "each": {
+      "12_21_2020_arpg_lab_run2": 0.0478,
+      "2_23_2021_edgar_army_run1": 0.0618,
+      "2_23_2021_edgar_classroom_run2": 0.0735,
+      "2_24_2021_aspen_run2": 0.0423,
+      "2_28_2021_outdoors_run2": 0.0613
+     },
+     "without_arm_over_with": {
+      "value": 1.3122,
+      "ci": [
+       1.2385,
+       1.3901
+      ]
+     },
+     "surface_there": {
+      "value": 0.7913,
+      "ci": [
+       0.7203,
+       0.8523
+      ]
+     },
+     "surface_there_minus_chance": {
+      "value": 0.3738,
+      "ci": [
+       0.3183,
+       0.425
+      ]
+     },
+     "range_vs_separate_code_p99_m": 0.0043,
+     "direction_vs_separate_code_p99_deg": 0.2348
+    }
+   },
+   "ego": {
+    "rig": {
+     "recordings": 5,
+     "frames": 600,
+     "usable_share": {
+      "value": 0.9967,
+      "ci": [
+       0.9933,
+       1.0
+      ]
+     },
+     "sideways": {
+      "rmse": {
+       "value": 0.106,
+       "ci": [
+        0.078,
+        0.1277
+       ]
+      },
+      "chance": 0.4814
+     },
+     "forward": {
+      "rmse": {
+       "value": 0.0932,
+       "ci": [
+        0.076,
+        0.1048
+       ]
+      },
+      "chance": 0.7474
+     },
+     "up": {
+      "rmse": {
+       "value": 0.0997,
+       "ci": [
+        0.0889,
+        0.1121
+       ]
+      },
+      "chance": 0.2704
+     }
+    },
+    "recordings": 6,
+    "scans": 10118,
+    "error": {
+     "value": 0.0297,
+     "ci": [
+      0.0188,
+      0.0393
+     ]
+    },
+    "chance": {
+     "value": 3.9057,
+     "ci": [
+      2.5506,
+      7.8122
+     ]
+    },
+    "signed_median": -0.0032,
+    "vector_error": {
+     "value": 0.0571,
+     "ci": [
+      0.035,
+      0.0731
+     ]
+    },
+    "each": {
+     "sequence_13": 0.0168,
+     "sequence_37": 0.0125,
+     "sequence_61": 0.0244,
+     "sequence_86": 0.0392,
+     "sequence_110": 0.0436,
+     "sequence_133": 0.0299
+    },
+    "usable_share": {
+     "value": 0.9975,
+     "ci": [
+      0.9946,
+      1.0
+     ]
+    },
+    "off_by_half_mps_share": {
+     "value": 0.0035,
+     "ci": [
+      0.0006,
+      0.0054
+     ]
+    },
+    "still_called_still": {
+     "value": 0.9159,
+     "ci": [
+      0.8813,
+      0.9505
+     ]
+    },
+    "moving_called_moving": {
+     "value": 0.9987,
+     "ci": [
+      0.9982,
+      1.0
+     ]
+    }
+   }
+  }
+ }
+}

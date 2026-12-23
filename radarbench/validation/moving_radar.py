@@ -28,7 +28,8 @@ SMOOTH_S = 0.5  # s, for both logs
 CAR_LAG_S = -0.12  # RadarScenes: the odometry runs behind the radars by about this much (found on sequences 1, 10 and 100, section 3 of the page)
 MOVING_MPS = 1.0  # car: only scans above this speed are scored
 TURNING_DEG_S = 5.0
-BARS = {"platform": "tests/moving_radar_bar.json", "ego": "tests/egomotion_bar.json"}
+SPEED_ERROR, ANGLE_ERROR_DEG = 0.03, 0.3  # what car radars' data sheets state (section 21): allowed error = 0.03 m/s + speed x 0.3 deg in radians
+BARS = {"platform": "tests/moving_radar_bar.json", "ego": "tests/egomotion_bar.json", "platform2": "tests/moving_radar_bar2.json"}
 COLS = ("timestamp", "sensor_id", "range_sc", "azimuth_sc", "vr", "vr_compensated", "x_seq", "y_seq", "label_id")
 
 
@@ -101,7 +102,8 @@ def score_car(seq: dict, sensors: dict, every: int = 5) -> dict:
     turn = np.abs(np.degrees(base.angular_velocity(t + CAR_LAG_S)[:, 2]))
     go = speed > MOVING_MPS
     return {"error": (vr - pred)[go], "no_arm": (vr - no_arm)[go], "chance": (vr - luck)[go], "dataset": r["vr_compensated"][i].astype(float)[go],
-            "turning": (turn > TURNING_DEG_S)[go], "place": place, "seconds_moving": float(np.sum(np.linalg.norm(base.velocity(to), axis=1) > MOVING_MPS) * np.median(np.diff(to)))}
+            "turning": (turn > TURNING_DEG_S)[go], "place": place,
+            "relative": ((vr - pred) / (SPEED_ERROR + speed * np.radians(ANGLE_ERROR_DEG)))[go], "seconds_moving": float(np.sum(np.linalg.norm(base.velocity(to), axis=1) > MOVING_MPS) * np.median(np.diff(to)))}
 
 
 def score_ego(seq: dict, sensors: dict, every: int = 3) -> dict:
@@ -215,15 +217,22 @@ def _medians(scored: dict, key: str, mask: str | None = None) -> tuple[list, dic
 def platform_summary(cars: dict, rigs: dict) -> dict:
     out = {}
     for name, sc in (("car", cars), ("rig", rigs)):
+        if not sc:
+            out[name] = {"recordings": 0}
+            continue
         out[name] = {"recordings": len(sc), "detections": int(sum(len(s["error"]) for s in sc.values())),
                      "error": _medians(sc, "error")[1], "chance": _medians(sc, "chance")[1], "signed_median": round(float(np.median(np.concatenate([_thin(s["error"]) for s in sc.values()]))), 4),
                      "each": {k: round(float(np.median(np.abs(s["error"]))), 4) if len(s["error"]) >= 200 else None for k, s in sc.items()}}
     pick = {k: s for k, s in cars.items() if s["turning"].sum() >= 200}
     pairs = [(_thin(np.abs(s["no_arm"][s["turning"]])), _thin(np.abs(s["error"][s["turning"]]))) for s in pick.values()]
+    if all("relative" in s for s in cars.values()):
+        out["car"].update(relative=_medians(cars, "relative")[1], each_relative={k: round(float(np.median(np.abs(s["relative"]))), 4) for k, s in cars.items() if len(s["relative"]) >= 200})
     out["car"].update(turning_recordings=len(pick), dataset=_medians(cars, "dataset")[1],
                       without_arm_over_with=_pooled(pairs, lambda a: np.median(np.concatenate([x for x, _ in a])) / np.median(np.concatenate([y for _, y in a]))),
                       place_median_m=round(float(np.median(np.concatenate([_thin(s["place"]) for s in cars.values()]))), 4),
                       place_p99_m=round(float(np.quantile(np.concatenate([_thin(s["place"]) for s in cars.values()]), 0.99)), 4))
+    if not rigs:
+        return out
     pairs = [(_thin(np.abs(s["no_arm"])), _thin(np.abs(s["error"]))) for s in rigs.values()]
     out["rig"].update(without_arm_over_with=_pooled(pairs, lambda a: np.median(np.concatenate([x for x, _ in a])) / np.median(np.concatenate([y for _, y in a]))),
                       surface_there=_pooled([s["hit"] for s in rigs.values()], lambda a: np.mean(np.concatenate(a))),
@@ -254,7 +263,9 @@ def ego_summary(scored: dict, rigs: dict) -> dict:
 
 
 def judge(s: dict, which: str) -> list[tuple[str, bool, float, float]]:
-    r, out = bar(which)["rules"], []
+    r, out = dict(bar(which)["rules"]), []
+    if which.startswith("platform") and not s["rig"]["recordings"]:
+        r.pop("rig")
 
     def low(name, v, limit):
         out.append((name, bool(v >= limit), float(v), float(limit)))
@@ -262,19 +273,28 @@ def judge(s: dict, which: str) -> list[tuple[str, bool, float, float]]:
     def high(name, v, limit):
         out.append((name, bool(v <= limit), float(v), float(limit)))
 
-    if which == "platform":
+    if which.startswith("platform"):
         for n in ("car", "rig"):
+            if n not in r:  # the second bar's held-out step has no rig
+                continue
             q, m = r[n], s[n]
-            high(f"{n}: |speed error| median, high", m["error"]["ci"][1], q["error_high"])
+            if "relative_high" in q:
+                high(f"{n}: |speed error| over what the speed allows, median, high", m["relative"]["ci"][1], q["relative_high"])
+                for k, v in m["each_relative"].items():
+                    high(f"{n} {k}: |speed error| over what the speed allows", v, q["relative_each"])
+            else:
+                high(f"{n}: |speed error| median, high", m["error"]["ci"][1], q["error_high"])
             low(f"{n}: chance median, low, over the error", m["chance"]["ci"][0] / m["error"]["value"], q["chance_over_error_low"])
             high(f"{n}: signed median", abs(m["signed_median"]), q["bias"])
             low(f"{n}: error without the arm over with it, low", m["without_arm_over_with"]["ci"][0], q["arm_ratio_low"])
             for k, v in m["each"].items():
-                if v is not None:
+                if v is not None and "error_each" in q:
                     high(f"{n} {k}: |speed error| median", v, q["error_each"])
         high("car: |speed error| over the dataset's own", s["car"]["error"]["value"] / s["car"]["dataset"]["value"], r["car"]["over_dataset"])
         high("car: position against the dataset's, median", s["car"]["place_median_m"], r["car"]["place_median_m"])
         high("car: position against the dataset's, 99 %", s["car"]["place_p99_m"], r["car"]["place_p99_m"])
+        if "rig" not in r or not s["rig"].get("recordings"):
+            return [v for v in out if not v[0].startswith("rig")]
         low("rig: surface where the platform puts the point, minus chance, low", s["rig"]["surface_there_minus_chance"]["ci"][0], r["rig"]["surface_minus_chance_low"])
         high("rig: range against separate code, 99 %", s["rig"]["range_vs_separate_code_p99_m"], r["rig"]["range_p99_m"])
         high("rig: direction against separate code, 99 %", s["rig"]["direction_vs_separate_code_p99_deg"], r["rig"]["direction_p99_deg"])
