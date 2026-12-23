@@ -573,3 +573,16 @@ Used in: `radarbench.ti_style`, `radarbench.validation.point_cloud_chain` and
   https://github.com/PreSenseRadar/OpenRadar (Apache License 2.0), commit 65bcd62: a third-party re-creation of
   TI's chain in Python. RadarBench calls it for comparison and stores some of its outputs as test data; it includes
   none of its files, only a few modified lines (the patches). Its LICENSE file says Apache-2.0, its `setup.py` MIT.
+
+## Road users from radar points
+
+Used in: `radarbench.roadusers`, `radarbench.validation.radarscenes_auto` and [section 20 of the real-data page](validation.md).
+
+- O. Schumann, M. Hahn, N. Scheiner, F. Weishaupt, J. F. Tilly, J. Dickmann and C. Wöhler, "RadarScenes: A Real-World Radar Point Cloud Data
+  Set for Automotive Applications", FUSION 2021, arXiv:2104.02493; data https://zenodo.org/records/4559821 (CC BY-NC-SA 4.0): the recordings, the
+  official split, and the class-averaged F1 per point.
+- M. Zeller, J. Behley, M. Heidingsfeld and C. Stachniss, "Gaussian Radar Transformer for Semantic Segmentation in Noisy Radar Data", arXiv:2212.03690:
+  the published scores used as reference (Table I).
+- N. Scheiner, N. Appenrodt, J. Dickmann and B. Sick, "Radar-based Feature Design and Multiclass Classification for Road User Recognition",
+  arXiv:1905.11256: clusters, hand-made features and a classifier, the approach followed here.
+- G. Ke et al., "LightGBM: A Highly Efficient Gradient Boosting Decision Tree", NIPS 2017 (software: MIT licence).

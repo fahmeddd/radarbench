@@ -458,6 +458,25 @@ _ENTRIES = [
                  "implementation of the adaptive beamformers to compare against.",
         evidence_test="tests/test_beamforming.py", evidence_type=SIMULATION),
     Maturity(
+        "Road-user classification (automatic clusters, tracks and trees)", "radarbench.roadusers", STABLE,
+        "Bar committed 22 Dec 2026 before any exam recording was downloaded (tests/roadusers_bar.json; docs/validation.md section 20). "
+        "RadarScenes, 28 untouched recordings, scored once, 23 of 23 rules met. Per point, F1 averaged over five moving classes 0.774 "
+        "[0.725, 0.797] (everything that moves is a car: 0.10; logistic regression: 0.45); on the 22 recordings of published scores 0.767 "
+        "(published 0.49 to 0.76). Objects named correctly 81 % [77, 84] of 935 (always car: 57 %), averaged over classes 71 % [63, 79] "
+        "(chance 20 %). Doppler speed against position change: median difference 0.25 m/s [0.19, 0.33], same sign 98.7 %.",
+        scope="Moving road users in five classes, seen by car-mounted 77 GHz radars with the car's own motion removed, after training on "
+              "recordings from the same kind of radar.",
+        bar="tests/roadusers_bar.json: macro F1 at least 0.70 on the published 22 recordings and lower interval end at least 0.62 on all 28, "
+            "every class at least 0.45, better than a simple classifier, objects at least 10 points above the commonest class, at least "
+            "20 objects and 50 % precision per class, speed within 0.35 m/s (median, upper end).",
+        datasets=("RadarScenes 77 GHz (130 training, 28 exam recordings)",),
+        final_exam="The dataset's 28 validation recordings, downloaded after the bar and the model were fixed, scored once on 22 Dec 2026.",
+        reviewed="SEPCHECK",
+        not_covered="Parked or standing road users, animals, other radars, other regions, night and bad weather separately. Weak spots: 11 of 46 "
+                    "two-wheelers called cars, one pedestrian in five called background. No trained model is shipped (the recordings are "
+                    "licensed for non-commercial use). Micro-Doppler classification is a separate, beta entry.",
+        evidence_test="tests/test_roadusers.py", evidence_type=REAL_DATA),
+    Maturity(
         "Point clouds from raw data", "radarbench.pointcloud / radarbench.ti_style / radarbench.points3d", BETA,
         "Bar committed 21 Dec 2026 before any comparison (tests/point_cloud_bar.json; docs/validation.md section 15). "
         "Step by step beside OpenRadar, a third-party re-creation of TI's documented mmWave chain (its defects "

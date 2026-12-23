@@ -1,0 +1,232 @@
+{
+ "what": "Final exam for tests/roadusers_bar.json: the 28 RadarScenes validation recordings, scored once on 22 Dec 2026 with the frozen model of tests/roadusers_frozen.json. Classes in the order of radarbench.roadusers.CLASSES; intervals are 95 % bootstrap over recordings.",
+ "bar_commit": "e6212cb",
+ "frozen_commit": "6027cf2",
+ "rules": 23,
+ "failed": [],
+ "exam": {
+  "recordings": 28,
+  "points": 18830457,
+  "moving_points": 642140,
+  "macro_f1": {
+   "value": 0.7743,
+   "ci": [
+    0.7247,
+    0.7968
+   ]
+  },
+  "f1": {
+   "value": [
+    0.8212,
+    0.7729,
+    0.8839,
+    0.6257,
+    0.7679,
+    0.9953
+   ],
+   "ci": [
+    [
+     0.7857,
+     0.6602,
+     0.6773,
+     0.5428,
+     0.7299,
+     0.9943
+    ],
+    [
+     0.843,
+     0.8231,
+     0.9258,
+     0.6979,
+     0.7865,
+     0.9962
+    ]
+   ]
+  },
+  "macro_f1_with_background": {
+   "value": 0.8111,
+   "ci": [
+    0.7698,
+    0.8299
+   ]
+  },
+  "macro_f1_published_22": 0.7673,
+  "f1_published_22": [
+   0.8237,
+   0.781,
+   0.8461,
+   0.6111,
+   0.7746,
+   0.9953
+  ],
+  "chance_macro_f1_all_moving_are_cars": 0.1039,
+  "confusion_points": [
+   [
+    211556,
+    12676,
+    519,
+    87,
+    772,
+    32036
+   ],
+   [
+    12825,
+    103373,
+    9,
+    0,
+    92,
+    13801
+   ],
+   [
+    1813,
+    168,
+    30740,
+    358,
+    473,
+    4196
+   ],
+   [
+    106,
+    4,
+    13,
+    28172,
+    5183,
+    9964
+   ],
+   [
+    169,
+    8,
+    16,
+    12347,
+    119269,
+    41395
+   ],
+   [
+    31127,
+    21165,
+    509,
+    5642,
+    11658,
+    18118216
+   ]
+  ],
+  "objects": [
+   533,
+   55,
+   46,
+   154,
+   147
+  ],
+  "confusion_objects": [
+   [
+    484,
+    6,
+    0,
+    0,
+    1,
+    42
+   ],
+   [
+    16,
+    35,
+    0,
+    0,
+    1,
+    3
+   ],
+   [
+    11,
+    0,
+    27,
+    0,
+    0,
+    8
+   ],
+   [
+    0,
+    0,
+    0,
+    103,
+    17,
+    34
+   ],
+   [
+    0,
+    0,
+    0,
+    10,
+    110,
+    27
+   ]
+  ],
+  "object_accuracy": {
+   "value": 0.8118,
+   "ci": [
+    0.7713,
+    0.8449
+   ]
+  },
+  "object_majority_share": 0.5701,
+  "object_accuracy_minus_majority": {
+   "value": 0.2417,
+   "ci": [
+    0.1185,
+    0.4272
+   ]
+  },
+  "object_balanced_accuracy": {
+   "value": 0.7097,
+   "ci": [
+    0.6323,
+    0.7931
+   ]
+  },
+  "object_recall": [
+   0.9081,
+   0.6364,
+   0.587,
+   0.6688,
+   0.7483
+  ],
+  "object_precision": [
+   0.9472,
+   0.8537,
+   1.0,
+   0.9115,
+   0.8527
+  ],
+  "speed": {
+   "n": 12130,
+   "median_abs_mps": {
+    "value": 0.2476,
+    "ci": [
+     0.1856,
+     0.3273
+    ]
+   },
+   "signed_median_mps": -0.0061,
+   "same_sign_above_1mps": 0.9874,
+   "median_abs_per_class": [
+    0.3964,
+    0.6735,
+    0.1807,
+    0.0867,
+    0.1731
+   ]
+  },
+  "baseline_macro_f1": {
+   "value": 0.4509,
+   "ci": [
+    0.3781,
+    0.5054
+   ]
+  },
+  "gain_over_baseline": {
+   "value": 0.3234,
+   "ci": [
+    0.2775,
+    0.3784
+   ]
+  }
+ }
+}
