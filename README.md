@@ -190,6 +190,7 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | *beta* |
 | `roadusers` | names moving radar points: car, large vehicle, two-wheeler, pedestrian, group; you train it on your recordings | **stable** |
 | `dronebird` | drone or not, from the Doppler picture of one object averaged along its track; comes with a model trained on public recordings | *beta* |
+| `twoviews` | names an object from its points **and** its range-Doppler picture; also in ROS 2 messages (`devices.ros_naming`) | *beta* |
 | `sar` | synthetic-aperture imaging by backprojection | **stable** |
 | `ambiguity` | staggered-PRF unwrapping, ambiguity function | **stable** |
 | `calibration` | receive-channel calibration from a reference target (fixed or moving), or blind from many detections (Toeplitz, Paulraj & Kailath; *beta*) | **stable** |

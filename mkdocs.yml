@@ -95,6 +95,7 @@ nav:
           - "21. 3-D points from a moving radar, third round": validation/21_points_from_a_moving_radar_round_3.md
           - "22. A radar that moves": validation/22_a_radar_that_moves.md
           - "23. Drone or not, from the Doppler picture": validation/23_drone_or_not.md
+          - "24. Points and range-Doppler picture together": validation/24_two_views.md
       - Detection theory: detection_theory.md
       - Waveforms and pulse compression: waveforms.md
       - Angle finding (first principles): angle_finding.md

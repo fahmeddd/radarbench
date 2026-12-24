@@ -616,7 +616,125 @@ def deserialize_radartracks(data: bytes) -> RadarTracks:
     return RadarTracks(h, out)
 
 
+# --------------------------------------------------------------------------
+# sensor_msgs/Image: a range-Doppler picture; vision_msgs/Detection3DArray: named objects
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class Image:
+    """sensor_msgs/Image (fields in .msg order). ``32FC1``: one float per pixel."""
+
+    header: Header = field(default_factory=Header)
+    height: int = 0
+    width: int = 0
+    encoding: str = "32FC1"
+    is_bigendian: int = 0
+    step: int = 0
+    data: bytes = b""
+
+    def to_array(self) -> np.ndarray:
+        """``(height, width)`` floats."""
+        if self.encoding != "32FC1":
+            raise ValueError(f"only 32FC1 images hold a range-Doppler picture, not {self.encoding!r}")
+        if self.step < 4 * self.width or len(self.data) < self.height * self.step:
+            raise ValueError("Image data is shorter than its height and width say")
+        rows = np.frombuffer(self.data, np.uint8)[: self.height * self.step].reshape(self.height, self.step)
+        kind = ">f4" if self.is_bigendian else "<f4"
+        return np.ascontiguousarray(rows[:, : 4 * self.width]).view(kind).astype(np.float32)
+
+
+def array_to_image(a, header: Header | None = None) -> Image:
+    """A 2-D array (say speed rows by range columns, in dB) as a ``32FC1`` image."""
+    a = np.ascontiguousarray(a, "<f4")
+    if a.ndim != 2:
+        raise ValueError(f"an image has two dimensions, got {a.ndim}")
+    return Image(header or Header(), a.shape[0], a.shape[1], "32FC1", 0, 4 * a.shape[1], a.tobytes())
+
+
+@dataclass
+class NamedObject:
+    """One vision_msgs/Detection3D: what it is, how sure, where. Position and size in ROS axes (x forward, y left)."""
+
+    scores: dict = field(default_factory=dict)
+    position: tuple = (0.0, 0.0, 0.0)
+    size: tuple = (0.0, 0.0, 0.0)
+    id: str = ""
+
+    @property
+    def name(self) -> str:
+        return max(self.scores, key=self.scores.get) if self.scores else ""
+
+
+@dataclass
+class Detection3DArray:
+    """vision_msgs/Detection3DArray, the usual ROS 2 message for named objects (version 4: ``id`` in each detection)."""
+
+    header: Header = field(default_factory=Header)
+    detections: list = field(default_factory=list)
+
+
+def named_object(scores: dict, x: float, y: float, z: float = 0.0, size=(0.0, 0.0, 0.0), id="") -> NamedObject:
+    """From radarbench axes (x right, y forward; ``size`` along x, y, z) to ROS axes."""
+    sx, sy, sz = (float(v) for v in size)
+    scores = {str(k): float(v) for k, v in scores.items()}
+    return NamedObject(scores, (float(y), -float(x), float(z)), (sy, sx, sz), str(id))
+
+
+def serialize_image(msg: Image, big_endian: bool = False) -> bytes:
+    w = CdrWriter(big_endian)
+    w.header(msg.header)
+    w.prim("I", msg.height)
+    w.prim("I", msg.width)
+    w.string(msg.encoding)
+    w.prim("B", int(msg.is_bigendian))
+    w.prim("I", msg.step)
+    w.octets(msg.data)
+    return bytes(w.buf)
+
+
+def deserialize_image(data: bytes) -> Image:
+    r = CdrReader(data)
+    return Image(r.header(), r.prim("I"), r.prim("I"), r.string(), r.prim("B"), r.prim("I"), r.octets())
+
+
+def serialize_detections(msg: Detection3DArray, big_endian: bool = False) -> bytes:
+    w = CdrWriter(big_endian)
+    w.header(msg.header)
+    w.prim("I", len(msg.detections))
+    for d in msg.detections:
+        pose = (*d.position, 0.0, 0.0, 0.0, 1.0)  # no rotation
+        w.header(msg.header)
+        w.prim("I", len(d.scores))
+        for name, score in sorted(d.scores.items(), key=lambda kv: -kv[1]):  # most likely first
+            w.string(name)
+            w.prim("d", score)
+            w.array("d", pose)
+            w.array("d", (0.0,) * 36)  # covariance: unknown
+        w.array("d", pose)
+        w.array("d", d.size)
+        w.string(d.id)
+    return bytes(w.buf)
+
+
+def deserialize_detections(data: bytes) -> Detection3DArray:
+    r = CdrReader(data)
+    out = Detection3DArray(r.header())
+    for _ in range(r.prim("I")):
+        r.header()
+        scores = {}
+        for _ in range(r.prim("I")):
+            name, scores_value = r.string(), r.prim("d")
+            scores[name] = scores_value
+            r.array("d", 7 + 36)
+        pose, size = r.array("d", 7), r.array("d", 3)
+        out.detections.append(NamedObject(scores, pose[:3], size, r.string()))
+    return out
+
+
 SERIALIZERS = {
+    "sensor_msgs/msg/Image": (serialize_image, deserialize_image),
+    "vision_msgs/msg/Detection3DArray": (serialize_detections, deserialize_detections),
     "sensor_msgs/msg/PointCloud2": (serialize_pointcloud2, deserialize_pointcloud2),
     "radar_msgs/msg/RadarScan": (serialize_radarscan, deserialize_radarscan),
     "radar_msgs/msg/RadarTracks": (serialize_radartracks, deserialize_radartracks),

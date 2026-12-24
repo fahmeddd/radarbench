@@ -25,6 +25,10 @@ Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install 
 - `dronebird.fade_blades`: training copies with fainter blades beside the same body, as measured in flight. With whole flying sessions held out, moving drones found at 24 GHz go from 87 to 91 %, and from 49 to 60 % when 5 to 25 dB weaker;
   more scenery is called a drone at 94 GHz (2.5 to 16 %, five recordings). `validation.st_andrews.flight_folds` and `cross_validate` keep whole flights apart.
 
+### Added (two views of one object, and ROS 2; docs/validation.md section 24)
+- `radarbench.twoviews` (**beta**): names an object from its points and its range-Doppler picture. People, cyclists and cars on 22 TI AWR1843 recordings, whole days held out: 80 % right, against 75 % with the points and 74 % with the picture alone.
+- ROS 2: `devices.ros` reads and writes `sensor_msgs/Image` and `vision_msgs/Detection3DArray`; `devices.ros_naming.ObjectNamer` names the objects in a recorded bag without ROS installed; `examples/ros2_object_namer.py` is a live node (not yet run on a ROS 2 system).
+
 ### Changed (moving radars, 22 Dec 2026; docs/validation.md section 22)
 - `radarbench.platform` moves from beta to **stable**, at the second bar (the first was missed by one of 25 rules, a fixed limit that the final exam would have missed too): it predicts the apparent speed of stationary things within 0.051 m/s on a car and 0.053 m/s on a hand-carried rig (medians, final exam).
 - `radarbench.egomotion` is no longer *re-audit pending*: all 20 rules met on held-out and in the final exam (0.032 m/s from one scan; 3-D on the rig).

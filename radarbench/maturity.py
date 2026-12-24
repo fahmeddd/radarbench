@@ -180,6 +180,20 @@ _ENTRIES = [
         evidence_type=REAL_DATA,
     ),
     Maturity(
+        "Naming objects from points and range-Doppler picture together",
+        "radarbench.twoviews",
+        BETA,
+        "Raw TI AWR1843 recordings (22, four days), people, cyclists and cars, whole days held out: 80.2 % right with both views, 74.8 % with the points and 73.9 % with the range-Doppler picture alone "
+        "(chance 33 %); gain over the points 5.4 percentage points [0.8, 11.0]. A comparison without pass marks, on recordings used before (docs/validation.md section 24). "
+        "ROS 2 messages checked byte for byte against an independent library.",
+        to_prove="Pass marks set beforehand and untouched recordings; another radar; an answer for things of no known class; the live ROS 2 node on a ROS 2 system with a real driver; drones and birds from a radar with several antennas.",
+        scope="People, cyclists and cars that move, one AWR1843 standing still, after training on recordings of the same radar.",
+        datasets=("TI AWR1843 raw ADC (Gao et al.)",),
+        evidence_test="tests/test_twoviews.py",
+        not_covered="Clutter that gets a name, objects standing still, motorbikes, bags from real radar drivers.",
+        evidence_type=REAL_DATA,
+    ),
+    Maturity(
         "Drone or not, from the Doppler picture",
         "radarbench.dronebird",
         BETA,

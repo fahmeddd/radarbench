@@ -29,6 +29,7 @@ A test named in `radarbench/maturity.py` (`evidence_test`) computes the stored s
 | `roadusers/` | Naming road users (section 20) | `bar.json` (`roadusers_bar.json`), `frozen.json` (`roadusers_frozen.json`), `results.json` (`roadusers_results.json`) |
 | `track_confirmation/` | When a track counts as confirmed (section 14) | `bar.json` (`confirmation_retune_bar.json`), `close_pairs.json` (`confirmation_retune_close_pairs.json`), `frozen.json` (`confirmation_retune_frozen.json`), `results.json` (`confirmation_retune_results.json`), `sensitivity.json` (`confirmation_retune_sensitivity.json`) |
 | `tracking/` | RadarBench's own tracker: settings frozen for its final exams | `settings.json` (`tracking_final_exam_settings.json`), `settings_parity.json` (`tracking_final_exam_settings_parity.json`), `settings_r3.json` (`tracking_final_exam_settings_r3.json`) |
+| `twoviews/` | Points and range-Doppler picture together (section 24) | `results.json`, new; a comparison, so no bar |
 | `zero_range/` | False points at 0 m (section 16) | `bar.json` (`zero_range_bar.json`), `frozen.json` (`zero_range_frozen.json`), `results.json` (`zero_range_results.json`) |
 
 Older commit messages, and the texts inside the bar files themselves, use the old names: a bar is not edited after the fact, not even its wording.

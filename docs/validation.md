@@ -81,6 +81,7 @@ Some words used below:
 | 21 | [3-D points from a moving radar, third round: strength and agreement checked separately](validation/21_points_from_a_moving_radar_round_3.md) |
 | 22 | [A radar that moves: predicting what it sees, and finding its own speed](validation/22_a_radar_that_moves.md) |
 | 23 | [Drone or not, from the Doppler picture: St Andrews, 24 and 94 GHz](validation/23_drone_or_not.md) |
+| 24 | [Points and range-Doppler picture together: people, cyclists and cars](validation/24_two_views.md) |
 
 Earlier texts, release notes and comments in the code say "section 14 of the real-data page": the numbers are those of this table.
 
@@ -99,6 +100,7 @@ Earlier texts, release notes and comments in the code say "section 14 of the rea
 | apparent speed of stationary things predicted from logged motion (`platform`, stable), final exam | RadarScenes / ColoRadar | car 0.051 m/s (chance 2.6); rig 0.053 (chance 0.37) |
 | ego speed, four radars combined | RadarScenes | median 0.9–1.6 cm/s (with 120 ms lag fix), 0 scans off by > 0.5 m/s |
 | stationary/moving per detection | RadarScenes | 97–99 % agreement with the dataset's compensation |
+| person, cyclist or car, from points and range-Doppler picture together (`twoviews`, beta), whole days held out | TI AWR1843 77 GHz | 80 % right (points alone 75 %, picture alone 74 %, chance 33 %); gain over the points 5.4 [0.8, 11.0] points; not an exam |
 | drone or not, from 2 s of Doppler pictures (`dronebird`, beta), 64 exam recordings | St Andrews 24 GHz | drones found and others left alone 98.1 % on average [94.6, 100.0] (chance 50 %); birds called a drone 3.8 %; moving drones 96.2 %, but 85 % (42 % when faint) without the flying session that training and exam share; with faded blades in training 91 % (60 %) on a flight held out |
 | road users with automatic groups (`roadusers`, stable), 28 untouched recordings | RadarScenes | macro F1 over 5 moving classes 0.774 [0.725, 0.797] per point (published 0.49 to 0.78; all cars 0.10); 81 % of objects named correctly (always car 57 %) |
 | five road-user classes, object-disjoint | RadarScenes | balanced acc. 0.73 (two-wheeler precision 0.11) |
