@@ -10,8 +10,6 @@ approach, then see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Now
 
-- **`pip install radarbench`.** Publish releases to PyPI so installing no longer needs a
-  GitHub link.
 - **Tracker accuracy.** A tracker smooths a target's measurements over time. It should never
   make a speed estimate worse than the raw Doppler measurement, and it should improve noisy
   ones.

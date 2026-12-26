@@ -33,14 +33,6 @@ The full list, part by part, is on [What's proven, and what's not yet](maturity.
    `...-macos-arm64.dmg` (Apple M1 and later), `...-macos-x64.dmg` (Intel Mac) or
    `...-linux-x64.tar.gz`.
 
-    !!! note "Release v0.4.0 is not published yet"
-        Version 0.4.0 will appear on the Releases page once it is published. Until then,
-        the same installers are built by the
-        [**Studio installers** workflow](https://github.com/fahmeddd/radarbench/actions/workflows/installers.yml):
-        open its newest successful run and download your file from **Artifacts** at the
-        bottom of the page (you need to be signed in to GitHub; each download is a `.zip`
-        with the installer inside).
-
 2. Install it:
     - **Windows:** double-click the `setup.exe`. If a blue box says *"Windows protected your
       PC"* (SmartScreen), click **More info**, then **Run anyway**.
@@ -60,11 +52,11 @@ repository's source. The [Studio guide](studio.md#2-install-and-launch) has the 
 If you have Python 3.10 or newer:
 
 ```bash
-pip install "git+https://github.com/fahmeddd/radarbench"            # the library (NumPy only)
-pip install "radarbench[studio] @ git+https://github.com/fahmeddd/radarbench"   # + Studio
+pip install radarbench              # the library (NumPy only)
+pip install "radarbench[studio]"    # + Studio
 ```
 
-`pip install radarbench` from PyPI is coming soon. Start Studio with `radarbench-studio`.
+Start Studio with `radarbench-studio`.
 
 ## Your first A/B comparison in Studio
 

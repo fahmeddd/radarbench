@@ -41,7 +41,7 @@ def test_quickstart_is_near_the_top_and_short():
     assert len(code) == 1, "the quickstart section should have exactly one python block"
     lines = [ln for ln in code[0].splitlines() if ln.strip()]
     assert len(lines) <= 15, f"quickstart is {len(lines)} lines; keep it to 15 or fewer"
-    assert 'pip install "git+https://github.com/fahmeddd/radarbench"' in _quickstart_section()
+    assert "pip install radarbench" in _quickstart_section()
 
 
 def test_quickstart_is_the_first_python_block_in_readme():

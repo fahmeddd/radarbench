@@ -8,8 +8,7 @@ The steps
 ---------
 1. **One look**: a Doppler picture of 0.25 s of one object (:func:`doppler_picture`), in dB above a painted floor.
 2. **Measure** it (:func:`look_features`): how far each band of speeds stands above the noise, how evenly it flashes,
-   whether both sides of the body line agree, how steady the line is. The noise *level* itself is left out on
-   purpose: it tells the day of the recording, not the object.
+   whether both sides of the body line agree, how steady the line is.
 3. **Score** the look with boosted decision trees (:class:`DroneClassifier`), as log-odds
    :math:`\ln\frac{p}{1-p}`: above 0 means drone, near 0 means "cannot tell".
 4. **Average** the scores of the last 12 looks of the track, about 2 s (:func:`track_scores`). Nothing from the
@@ -18,6 +17,13 @@ The steps
 Train it on recordings of *your* radar, and add two kinds of altered copies. Weakened ones (:func:`weaken`): as a drone
 flies away its blade flashes sink into the noise before its body does. And ones with fainter blades beside the same
 body (:func:`fade_blades`), as seen in flight. A classifier that never saw either calls such echoes "not a drone".
+
+.. warning::
+   **The supplied models take visible background noise for a drone.** In their training pictures only drones had noise
+   bright enough to see; birds, scenery and empty air were black behind the object. With 6 to 10 dB of visible noise
+   added they call 76 to 97 % of birds, all scenery and 71 to 98 % of empty air a drone. Keep empty air black (see
+   ``floor_db`` in :func:`doppler_picture`), check it on empty air from your radar first, or train on recordings whose
+   noise looks the same for every kind of object.
 
 Beta: tested on public recordings from one site and two days; faint drones in motion are not solved (docs/validation.md,
 section 23). Needs LightGBM (``pip install radarbench[trees]``)."""
@@ -62,8 +68,8 @@ def doppler_picture(signal, pri: float, floor_db: float, seconds: float = 0.25, 
 
     ``signal``: complex samples, one per sweep, ``pri`` seconds apart; the first ``seconds`` are used. A short
     Gaussian window (standard deviation 8 sweeps) slides along it one sweep at a time. ``floor_db`` is the power, in
-    dB of ``abs(signal)**2``, that counts as 0: a few dB below the noise. Rows run from ``-1/(2 pri)`` to
-    ``+1/(2 pri)`` in Hz."""
+    dB of ``abs(signal)**2``, that counts as 0. For the supplied models set it above the noise, so that empty air comes
+    out black: they take visible noise for a drone. Rows run from ``-1/(2 pri)`` to ``+1/(2 pri)`` in Hz."""
     n = int(np.ceil(seconds / pri))
     if n < _WINDOW:
         raise ValueError(f"{seconds} s are only {n} sweeps; a picture needs at least {_WINDOW}")

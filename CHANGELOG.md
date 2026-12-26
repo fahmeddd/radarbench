@@ -8,11 +8,14 @@ only fix bugs.
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-12-22
+## [0.4.0] - 2026-12-25
 
 First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and
-Intel, Linux .tar.gz), attached to the GitHub release. Not yet on PyPI: install from source with
-`pip install "git+https://github.com/fahmeddd/radarbench@v0.4.0"`.
+Intel, Linux .tar.gz), attached to the GitHub release, and the first release on PyPI: `pip install radarbench`.
+
+### Known fault (found 25 Dec 2026)
+- The models that come with `radarbench.dronebird` (beta) take visible background noise for a drone: with 6 to 10 dB of it added to the pictures, 76 to 97 % of birds, all scenery and 71 to 98 % of empty air are called drones.
+  Keep empty air black (`floor_db` above the noise) and check on empty air first. See docs/validation.md section 23.
 
 ### Fixed (jittery position logs, 22 Dec 2026)
 - `Platform.from_samples` took speeds from neighbouring samples, so jitter in a real position log became large speed errors (1 cm of rounding every 10 ms: up to 1 m/s; 0.26 m/s median on a real car's log). The new `smooth_s` fits a

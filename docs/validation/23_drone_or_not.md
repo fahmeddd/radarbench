@@ -3,6 +3,12 @@
 **Outcome: beta.** `radarbench.dronebird` tells hovering drones from birds, scenery, noise and other objects, and met all 19 rules of its exam. But the exam is close to its training recordings:
 same site, same two days, and all its moving drones come from a flying session that is also in training. **Without that session, moving drones with a faint echo are found only 42 % of the time.**
 
+!!! warning "Known fault, found 25 December 2026: visible background noise is taken for a drone"
+    In the training pictures only drones had background noise bright enough to see. Birds, scenery and empty air were black behind the object, so the models learned
+    that a lit background means "drone". The exam pictures share this, so **the exam below could not show it**. With 6 to 10 dB of visible noise added to the pictures, the supplied models call
+    76 to 97 % of birds, all scenery and 71 to 98 % of empty air a drone. Do not use them on another radar unless empty air comes out black
+    (`floor_db` above the noise in `doppler_picture`) and you have checked them on empty air. A fix needs training in which the background looks the same for every kind of object.
+
 ## Why it can work
 
 Every moving part shifts the echo's frequency by \(f_d = 2v/\lambda\), where \(v\) is its speed along the line of sight and \(\lambda\) the wavelength. A **Doppler picture** shows these

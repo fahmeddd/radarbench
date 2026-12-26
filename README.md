@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/brand/radarbench_logo.png" alt="RadarBench logo: Blip the pixel robot at a lab bench with a wrench and an oscilloscope" width="480">
+  <img src="https://raw.githubusercontent.com/fahmeddd/radarbench/main/docs/img/brand/radarbench_logo.png" alt="RadarBench logo: Blip the pixel robot at a lab bench with a wrench and an oscilloscope" width="480">
 </p>
 
 # RadarBench — open-source radar toolkit
@@ -8,7 +8,7 @@
 with every result checked against the truth, for range *and* speed.**
 
 <p align="center">
-  <img src="docs/img/studio_ab.gif" alt="Animated RadarBench Studio window: a busy simulated street processed by two chains side by side; range-Doppler maps, CFAR thresholds, a top-down view and a metrics table update frame by frame" width="900">
+  <img src="https://raw.githubusercontent.com/fahmeddd/radarbench/main/docs/img/studio_ab.gif" alt="Animated RadarBench Studio window: a busy simulated street processed by two chains side by side; range-Doppler maps, CFAR thresholds, a top-down view and a metrics table update frame by frame" width="900">
 </p>
 <p align="center"><sub>RadarBench Studio comparing the stock CFAR detector (chain A, blue) with a trimmed-mean plug-in (chain B, orange) on the same simulated street: B finds 97 % of the targets, A 82 %.</sub></p>
 
@@ -27,11 +27,8 @@ install, your first A/B comparison and your first ten lines of Python, in five m
   frames and scores both against the truth, so you can see whether a change really helps.
 
 **Install.** *No Python:* download RadarBench Studio for Windows, macOS or Linux from the
-[Releases page](https://github.com/fahmeddd/radarbench/releases) (v0.4.0 appears there once it is
-published; until then, from the latest run of the
-[Studio installers workflow](https://github.com/fahmeddd/radarbench/actions/workflows/installers.yml)
-under **Artifacts**; see [Install Studio](#install-studio) for the Windows and macOS warnings).
-*Python 3.10+:* `pip install "git+https://github.com/fahmeddd/radarbench"` (PyPI is coming soon).
+[Releases page](https://github.com/fahmeddd/radarbench/releases) (see [Install Studio](#install-studio) for the Windows and macOS warnings).
+*Python 3.10+:* `pip install radarbench`.
 
 **Created by [Fahim Ahmed](https://github.com/fahmeddd)**, an RF and microwave
 engineer. Fahim conceived RadarBench, set its scope and physics conventions,
@@ -54,10 +51,10 @@ reviewed its development. Developed with AI-assisted coding.
 ## Quickstart
 
 ```bash
-pip install "git+https://github.com/fahmeddd/radarbench"   # NumPy is the only dependency
+pip install radarbench   # NumPy is the only dependency
 ```
 
-(`pip install radarbench` from PyPI is coming soon. Extras: `[plot]` for matplotlib
+(Extras: `[plot]` for matplotlib
 plots, `[studio]` for RadarBench Studio, `[stonesoup]` for the optional Stone Soup tracker
 used as a cross-check. To follow the tutorials or contribute, clone
 the repository and run `pip install -e ".[dev]"` in its folder.)
@@ -97,7 +94,7 @@ derives both from scratch. `tests/test_readme_quickstart.py` runs this block and
 checks it still prints these numbers.
 
 <p align="center">
-  <img src="docs/img/readme_range_doppler.gif" alt="Animated range-Doppler map: a car approaches the radar over several frames; a detection box follows it, with a caption comparing measured and true range and velocity" width="720">
+  <img src="https://raw.githubusercontent.com/fahmeddd/radarbench/main/docs/img/readme_range_doppler.gif" alt="Animated range-Doppler map: a car approaches the radar over several frames; a detection box follows it, with a caption comparing measured and true range and velocity" width="720">
 </p>
 
 The map above is a **range-Doppler map**, the radar's basic picture: distance across,
@@ -189,7 +186,7 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `filters_filterpy` | opt-in port of FilterPy (MIT): Kalman, extended and unscented Kalman, IMM, alpha-beta (g-h) and alpha-beta-gamma filters, process-noise helpers; checked against FilterPy, and RadarBench's own filters checked against it | **stable** (verified port; real-data ranking of filters and IMM probability levels not covered) |
 | `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | *beta* |
 | `roadusers` | names moving radar points: car, large vehicle, two-wheeler, pedestrian, group; you train it on your recordings | **stable** |
-| `dronebird` | drone or not, from the Doppler picture of one object averaged along its track; comes with a model trained on public recordings | *beta* |
+| `dronebird` | drone or not, from the Doppler picture of one object averaged along its track; comes with a model trained on public recordings; **known fault: takes visible background noise for a drone** | *beta* |
 | `twoviews` | names an object from its points **and** its range-Doppler picture; also in ROS 2 messages (`devices.ros_naming`) | *beta* |
 | `sar` | synthetic-aperture imaging by backprojection | **stable** |
 | `ambiguity` | staggered-PRF unwrapping, ambiguity function | **stable** |
@@ -437,13 +434,13 @@ reviews and real recordings with known truth are very welcome.
 
 ## Meet Blip
 
-<img src="docs/img/brand/radarbench_mascot.png" alt="Blip, the RadarBench mascot" width="128" align="right">
+<img src="https://raw.githubusercontent.com/fahmeddd/radarbench/main/docs/img/brand/radarbench_mascot.png" alt="Blip, the RadarBench mascot" width="128" align="right">
 
 Blip is RadarBench's mascot: a little lab robot with a radar dish for a head
 and a screen for a face, working at a test bench with a wrench in hand and an
 oscilloscope showing a radar return. That's what RadarBench is for: putting
 radar processing on the bench to build, measure and test it. The logo, icon
-and social card are in [docs/img/brand](docs/img/brand) and are covered by the
+and social card are in [docs/img/brand](https://github.com/fahmeddd/radarbench/tree/main/docs/img/brand) and are covered by the
 same MIT license as the code.
 
 ## Acknowledgements

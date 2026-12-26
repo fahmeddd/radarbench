@@ -78,5 +78,4 @@ order. Every one of them checks its results against the simulated truth —
   byte from vendor documentation.
 - No device adapter has been checked against a real device's recording yet.
   Always check a new radar on a known target first ([Tutorial 7](tutorials/07_real_recordings.md)).
-- RadarBench is MIT-licensed. Install it with `pip install "git+https://github.com/fahmeddd/radarbench"`
-  (`pip install radarbench` from PyPI is coming soon) and import it as `radarbench`.
+- RadarBench is MIT-licensed. Install it with `pip install radarbench`.
