@@ -189,6 +189,7 @@ vectors in `tests/test_review.py`).
 | `vod_radar` | View-of-Delft radar `.bin` | points | doc | assumed; option | `snr_db` holds RCS |
 | `radarscenes` | RadarScenes `radar_data.h5` | points | doc | assumed; option (`azimuth_sign` too) | `snr_db` holds RCS |
 | `csv-detections` | any CSV detection list: one row per detection (range, radial velocity, azimuth, elevation, SNR, optional 1-sigma stds), grouped into frames by `frame` or `t`; also RadarBench's own point-cloud CSVs (contributed by GitHub user ShashankS1011, PR #15) | points | sim (tracker follows range and velocity) | you state it: `doppler_sign` and `azimuth_sign` (+1 = RadarBench convention) | units via `range_unit` / `speed_unit`; column names via `columns=`; no SNR column gives `meta["snr_db_is"]` |
+| `asterix` | ASTERIX category 048 (detections, edition 1.32) and 062 (tracks, edition 1.21), plain file or `.pcap` capture of UDP | points / tracks | doc + every field compared with two independent decoders on real records | the standard recommends + = receding but leaves it to each radar; `doppler_sign` | range step 7.2 m and speed step 1 m/s in category 048; no date in the time; other categories are skipped with a warning; see [below](#asterix-in-and-out) |
 | `radarsimpy` | RadarSimPy simulation saved by RadarBench (`.rsim.npz`) | raw | sim (documented signal model; RadarSimPy itself never imported, GPL) + doc | documented: FMCW as is, CW/pulsed conjugated; option | run `check_convention` once on your RadarSimPy version; no down-chirps, `gate_delay` or CDM; see [RadarSimPy simulations](radarsimpy.md) |
 | `npy_maps` | CARRADA / RADDet `.npy` maps | rd | sim (CARRADA RD) + doc | axis order, flips and sign from papers, unproven; option | angle axis assumed uniform in sin(angle) |
 | `oxford-radar` | Oxford Radar RobotCar polar scan PNG (Navtech CTS350-X): one row per azimuth, 11 metadata columns (timestamp, sweep counter, valid flag), then 8-bit power per range bin | rd (range-azimuth) | doc (byte-exact PNG, peak range/azimuth vs truth) | no Doppler: `meta["velocity_available"] = False`, velocity NaN, never 0 | azimuth sign and little-endian metadata unproven on a real scan: check a target on the right reads +90 degrees (`azimuth_sign=-1` flips) and timestamps match the file name; invalid (interpolated) rows are masked NaN; needs Pillow |
@@ -212,6 +213,39 @@ from radarbench.devices.csv_detections import write_detections_csv
 write_detections_csv("detections.csv", [(t, res.detections) for t, res in results])
 frames = list(open_recording("detections.csv", device="csv-detections"))
 ```
+
+### ASTERIX in and out
+
+ASTERIX is EUROCONTROL's public format for sending a radar's *results* to displays, trackers and recorders.
+Category 048 carries detections; category 062 carries tracks. Neither holds the raw echo, so an ASTERIX file
+can feed RadarBench's trackers and plots but not its range-Doppler maps, beamforming or CFAR.
+
+```python
+import radarbench as rb
+from radarbench.devices import Frame, open_recording
+from radarbench.devices.asterix import write_asterix
+
+tracker, frames = rb.Tracker(), []
+for f in open_recording("plots.ast", device="asterix", boresight_deg=30.0):
+    frames.append(Frame(t=f.t, tracks=tracker.update(f.detections, t=f.t)))
+write_asterix("tracks.ast", frames, boresight_deg=30.0, sac=1, sic=2)
+```
+
+* `boresight_deg` is where the radar points, clockwise from north. ASTERIX measures from north, RadarBench from
+  where the radar looks.
+* For a rotating radar pass `frame_period=` (its turn time in seconds), so that one turn makes one frame.
+* **Short ranges:** category 048 counts range in steps of 7.2 m and speed in steps of 1 m/s. Category 062 uses
+  0.5 m and 0.25 m/s, so send tracks when the targets are close.
+* `sac` and `sic` are the sender's two identity numbers; use the ones the receiving system expects.
+* To send live, `detections_to_asterix(detections, t)` and `tracks_to_asterix(tracks, t)` return blocks small
+  enough for one UDP packet each: `for b in tracks_to_asterix(tracks, t): sock.sendto(b, (host, port))`.
+* `meta["records"]` keeps every item of every record, also those RadarBench does not use.
+
+* Studio opens ASTERIX files like any other recording: its trackers run on the detections, and tracks in the file are
+  drawn as the device's own.
+* `examples/asterix_in_out.py` runs the whole trip: detections in, tracks out.
+
+For research and testing. It is not certified for operational use.
 
 ### Common keys (contract v3)
 

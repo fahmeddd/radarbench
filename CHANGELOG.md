@@ -8,6 +8,10 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added
+- `radarbench.devices.asterix` (alpha): read and write ASTERIX category 048 (detections) and 062 (tracks), from plain files and pcap
+  captures. Every field agrees with two independent decoders. See docs/devices.md.
+
 ## [0.4.1] - 2026-12-26
 
 Documentation fixes only; the library behaves exactly as in 0.4.0.

@@ -101,7 +101,7 @@ This page is generated from `radarbench/maturity.py`.
 | Synthetic target injection | `radarbench.inject` | Injected targets come out at the injected range and velocity in simulation. | Inject into a real recording and compare with a real target of the same kind. | `tests/test_inject.py` |
 | Pulsed, stepped-frequency and PMCW waveforms | `radarbench.waveforms` | Checked against theory and the simulator; no real recording from these radar types yet. | A real recording from each radar type with a known target. | `tests/test_waveforms_v2.py` |
 
-## Alpha (25)
+## Alpha (26)
 
 | Part | Where | Checked so far | What would move it up | Re-run by |
 |---|---|---|---|---|
@@ -113,6 +113,7 @@ This page is generated from `radarbench/maturity.py`.
 | Device reader: acconeer-a121 | `radarbench.devices (AcconeerA121)` | Tested on files built byte for byte from the documented format; never on a real file. | Read a real file from this radar and find a known target at the right range and velocity (including the velocity's sign). | `tests/test_devices_contract_v3.py` |
 | Device reader: adi-phaser | `radarbench.devices (PhaserNPY)` | Tested on files built byte for byte from the documented format; never on a real file. | Read a real file from this radar and find a known target at the right range and velocity (including the velocity's sign). | `tests/test_devices_contract_v3.py` |
 | Device reader: aeris10 | `radarbench.devices (Aeris10Capture)` | Tested on files built byte for byte from the documented format; never on a real file. | Read a real file from this radar and find a known target at the right range and velocity (including the velocity's sign). | `tests/test_devices_contract_v3.py` |
+| Device reader: asterix | `radarbench.devices (Asterix)` | Every field of 128 real category 048 records and 2 real category 062 records reads the same as in two independent decoders, as do 3,000 random messages; not yet a real target of known range and velocity. | Read a real file from this radar and find a known target at the right range and velocity (including the velocity's sign). | `tests/test_devices_contract_v3.py` |
 | Device reader: csv-detections | `radarbench.devices (CSVDetections)` | Tested on files built byte for byte from the documented format; never on a real file. | Read a real file from this radar and find a known target at the right range and velocity (including the velocity's sign). | `tests/test_devices_contract_v3.py` |
 | Device reader: cw-audio | `radarbench.devices (CWAudio)` | Tested on files built byte for byte from the documented format; never on a real file. | Read a real file from this radar and find a known target at the right range and velocity (including the velocity's sign). | `tests/test_devices_contract_v3.py` |
 | Device reader: cw-audio-speed | `radarbench.devices (CWAudioSpeed)` | Tested on files built byte for byte from the documented format; never on a real file. | Read a real file from this radar and find a known target at the right range and velocity (including the velocity's sign). | `tests/test_devices_contract_v3.py` |

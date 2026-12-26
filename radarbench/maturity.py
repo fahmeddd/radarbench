@@ -1169,7 +1169,8 @@ def device_entries() -> list[Maturity]:
                     f"Device reader: {name}",
                     f"radarbench.devices ({cls_name})",
                     ALPHA,
-                    "Tested on files built byte for byte from the documented format; never on a real file.",
+                    getattr(dev, "tested_on", None)
+                    or "Tested on files built byte for byte from the documented format; never on a real file.",
                     "Read a real file from this radar and find a known target at the right range and velocity "
                     "(including the velocity's sign).",
                     evidence_test="tests/test_devices_contract_v3.py",

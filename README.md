@@ -415,7 +415,7 @@ python -m pytest -q -m "not slow and not realdata" tests   # quick tier while yo
 pip install -e ".[docs]" && mkdocs build --strict   # the documentation site
 ```
 
-Examples in `examples/` (run from the repository folder): `toolbox_tour.py`,
+Examples in `examples/` (run from the repository folder): `toolbox_tour.py`, `asterix_in_out.py`,
 `coffee_can.py`, `all_radars.py`, `point_cloud_3d.py`,
 `micro_doppler_classify.py`, `track_targets.py`, `real_data.py`, and Studio
 plug-ins in `examples/plugins/`. See [CONTRIBUTING.md](https://github.com/fahmeddd/radarbench/blob/main/CONTRIBUTING.md),
@@ -472,6 +472,9 @@ RadarBench builds on other people's work, credited in detail in
   (https://github.com/LCAV/pyroomacoustics, MIT licence): `radarbench.angle_srp` ports its SRP-PHAT.
   These three ports are checked against the libraries' own outputs (docs/validation.md, section 11);
   their licence notices are in THIRD_PARTY_LICENSES.
+- **asterix-specs** by Zoran Bošnjak and contributors
+  (https://github.com/zoranbosnjak/asterix-specs, BSD 3-Clause licence): the item layouts in
+  `radarbench.devices.asterix` are made from its definitions of EUROCONTROL's public standard.
 - **FilterPy** by Roger R. Labbe Jr (https://github.com/rlabbe/filterpy, MIT licence):
   `radarbench.filters_filterpy` ports its Kalman, extended and unscented Kalman, IMM and g-h
   (alpha-beta) filters and its process-noise helpers (version 2.0.0), checked against FilterPy itself
