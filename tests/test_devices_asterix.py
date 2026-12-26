@@ -7,9 +7,12 @@ installed, random messages are compared with it field by field as well.
 
 from __future__ import annotations
 
+import collections
 import math
+import os
 import random
 import struct
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -236,3 +239,60 @@ def test_studio_opens_plots_and_tracks(tmp_path):
     seen.clear()
     core.run_map_compare(core.make_device_source(q), spec, spec, progress=lambda *a: seen.append(a[2][0]))
     assert [f.extras["device_tracks"][0]["id"] for f in seen] == [4, 4, 4]
+
+
+# ---------------------------------------------------------------------------
+# a real recording: five Spanish air traffic radars, 6.5 s
+# ---------------------------------------------------------------------------
+def _own_speed(record):
+    """(ground speed m/s, track deg) that the aircraft itself sent (Mode S register 5,0), or None."""
+    for m in record.get("250", []):
+        if (m["BDS1"], m["BDS2"]) == (5, 0):
+
+            def bits(a, z, v=m["MBDATA"]):
+                return v >> (56 - z) & ((1 << (z - a + 1)) - 1)
+
+            if bits(12, 12) and bits(24, 24):
+                return bits(25, 34) * 2 * 1852 / 3600, (bits(14, 23) * 90 / 512 - 180 * bits(13, 13)) % 360
+    return None
+
+
+@pytest.mark.realdata
+def test_real_recording_agrees_with_what_each_aircraft_says_about_itself(tmp_path):
+    """Range rate from two looks (range, height, azimuth read by this module) against the aircraft's own ground
+    speed and track, which reached the radar as data and not as a measurement.
+
+    File: bin/datos/068test_rrd3.gps of https://github.com/ifsnop/reader_network, in $RADARBENCH_DATA_DIR/asterix.
+    """
+    src = Path(os.environ.get("RADARBENCH_DATA_DIR", "/nonexistent")) / "asterix" / "068test_rrd3.gps"
+    if not src.exists():
+        pytest.skip(f"needs {src.name} under RADARBENCH_DATA_DIR/asterix")
+    raw, plain, i = src.read_bytes(), b"", 2200  # this recorder adds a 2200-byte header and 10 bytes per block
+    while i + 3 <= len(raw) and i + (n := struct.unpack(">H", raw[i + 1 : i + 3])[0]) <= len(raw):
+        plain += raw[i : i + n]
+        i += n + 10
+    p = tmp_path / "real.ast"
+    p.write_bytes(plain)
+    seen = collections.defaultdict(list)
+    with pytest.warns(UserWarning, match="not supported"):
+        for f in open_recording(p):
+            recs = [r for r in f.meta["records"] if "040" in r and r["020"]["TYP"]]
+            assert len(recs) == len(f.detections)
+            for r, d, t in zip(recs, f.detections, f.points.time):
+                if "220" in r and "090" in r:
+                    seen[f.meta["sic"], r["220"]["value"]].append((t, d, r["090"]["FL"] * 100 * A.FT, _own_speed(r)))
+    err, truth = [], []
+    for looks in seen.values():
+        own = [o for *_, o in looks if o]
+        if len(looks) < 2 or not own or looks[-1][0] - looks[0][0] < 2:
+            continue
+        ground = [math.sqrt(max(d.range**2 - h**2, 0)) for _, d, h, _ in looks]
+        rate = (ground[-1] - ground[0]) / (looks[-1][0] - looks[0][0])
+        az = math.radians(looks[0][1].angle_deg)
+        truth.append(own[0][0] * math.cos(math.radians(own[0][1]) - az))
+        err.append(rate - truth[-1])
+    err, truth = np.array(err), np.array(truth)
+    fast = np.abs(truth) > 20
+    assert len(err) >= 100
+    assert np.median(np.abs(err)) < 3.0  # m/s; 2.1 when this was written
+    assert np.mean(np.sign(err + truth)[fast] == np.sign(truth)[fast]) > 0.97  # moving away reads positive

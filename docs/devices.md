@@ -239,6 +239,10 @@ write_asterix("tracks.ast", frames, boresight_deg=30.0, sac=1, sic=2)
 * `sac` and `sic` are the sender's two identity numbers; use the ones the receiving system expects.
 * To send live, `detections_to_asterix(detections, t)` and `tracks_to_asterix(tracks, t)` return blocks small
   enough for one UDP packet each: `for b in tracks_to_asterix(tracks, t): sock.sendto(b, (host, port))`.
+* Checked on a real recording of five Spanish air traffic radars (`068test_rrd3.gps` from
+  [reader_network](https://github.com/ifsnop/reader_network)): for 114 aircraft, the range rate read from the file agrees with
+  the speed and heading each aircraft reported itself, with a median error of 2.1 m/s. Those radars send no Doppler, so
+  the Doppler item itself is still untested on real data.
 * `meta["records"]` keeps every item of every record, also those RadarBench does not use.
 
 * Studio opens ASTERIX files like any other recording: its trackers run on the detections, and tracks in the file are

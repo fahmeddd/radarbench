@@ -8,9 +8,13 @@ only fix bugs.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
 ### Added
 - `radarbench.devices.asterix` (alpha): read and write ASTERIX category 048 (detections) and 062 (tracks), from plain files and pcap
-  captures. Every field agrees with two independent decoders. See docs/devices.md.
+  captures, for exchanging results with displays, trackers and recorders. Every field agrees with two independent decoders, and on a
+  real recording the motion of 114 aircraft agrees with what they reported themselves. Alpha because no public recording with the
+  Doppler item was found. See docs/devices.md and `examples/asterix_in_out.py`.
 
 ## [0.4.1] - 2026-12-26
 
@@ -865,7 +869,8 @@ in your imports.
 - Documentation site with tutorials and an API reference generated from the docstrings.
 - Continuous integration on Linux, Windows and macOS with Python 3.10 to 3.13.
 
-[Unreleased]: https://github.com/fahmeddd/radarbench/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/fahmeddd/radarbench/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/fahmeddd/radarbench/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/fahmeddd/radarbench/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/fahmeddd/radarbench/releases/tag/v0.4.0
 [0.3.0]: https://github.com/fahmeddd/radarbench/releases/tag/v0.3.0

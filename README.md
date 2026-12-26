@@ -38,7 +38,7 @@ reviewed its development. Developed with AI-assisted coding.
 - **Radar types:** FMCW, TDM-MIMO FMCW, pulsed (plain, LFM, NLFM, Barker / Frank / P4
   codes), stepped frequency, PMCW (code-division MIMO), CW Doppler
 - **Dependency:** NumPy only (matplotlib for plots, PySide6 + pyqtgraph for Studio)
-- **License:** MIT · **Python:** 3.10+ · **Version:** 0.4.1
+- **License:** MIT · **Python:** 3.10+ · **Version:** 0.5.0
 - **Documentation site:** <https://fahmeddd.github.io/radarbench/>
 - **Docs in the repository:** [start here](https://github.com/fahmeddd/radarbench/blob/main/docs/start_here.md), [tutorials](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md), [theory](https://github.com/fahmeddd/radarbench/blob/main/docs/theory.md),
   [supported radars](https://github.com/fahmeddd/radarbench/blob/main/docs/devices.md), [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/studio.md),
@@ -508,7 +508,7 @@ If RadarBench helps your work, please cite it:
   author  = {Ahmed, Fahim},
   title   = {{RadarBench}: an open-source radar signal-processing toolkit in Python},
   year    = {2026},
-  version = {0.4.1},
+  version = {0.5.0},
   url     = {https://github.com/fahmeddd/radarbench},
   license = {MIT},
   note    = {AI-assisted development}

@@ -540,8 +540,10 @@ class Asterix(Adapter):
     )
     hardware_verified = False
     tested_on = (
-        "Every field of 128 real category 048 records and 2 real category 062 records reads the same as in two "
-        "independent decoders, as do 3,000 random messages; not yet a real target of known range and velocity."
+        "Real recording of five Spanish air traffic radars: for 114 aircraft the range rate read from the file agrees "
+        "with the aircraft's own reported speed (median error 2.1 m/s, sign right in 104 of 105 clear cases). All fields of "
+        "130 other real records read as in two independent decoders. The Doppler item (I048/120) has been tested "
+        "on made-up messages only: no public recording with it was found."
     )
 
     def matches(self, path) -> bool:
