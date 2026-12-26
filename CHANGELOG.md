@@ -8,6 +8,13 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Documentation
+- README: the snippet after the quickstart now runs as written; examples in the docs use `import radarbench as rb` throughout.
+- The ninth requirement for "stable" is now worded as a separate check that works the headline numbers out again, instead of a check by someone
+  who did not write the code. Older entries here are reworded to match. No part changed its status.
+- Stated plainly: for research, teaching and testing, not for safety-critical use or for use in a vehicle.
+- Contributor list completed; download sizes, tutorial count and roadmap brought up to date.
+
 ## [0.4.0] - 2026-12-25
 
 First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and

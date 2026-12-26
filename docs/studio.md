@@ -139,7 +139,7 @@ and each one is installed and test-run there before it is published.
 | macOS Intel `.dmg` | about 101 MB |
 | Linux `.tar.gz` | about 154 MB (about 384 MB unpacked) |
 
-All four were built, installed and run on a test scenario automatically before release (run 49982612861).
+All four were built, installed and run on a test scenario automatically (run 51900519006).
 
 Almost all of it is the Qt window toolkit, Python, NumPy and SciPy.
 
