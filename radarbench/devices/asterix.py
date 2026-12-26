@@ -566,6 +566,14 @@ class Asterix(Adapter):
     ) -> Iterator[Frame]:
         """Read a recording and yield its frames in file order.
 
+        Each detection's ``range_std`` and ``velocity_std`` hold the rounding error of the format alone (2.1 m and
+        0.29 m/s), so a tracker does not trust the numbers more than they allow. The radar's own error comes on
+        top and is not in the file: raise them when you know it.
+
+        Each source and category gets its own frames. ``meta["records"]`` holds everything that was in the
+        records, item by item. ``snr_db`` is NaN, or the echo strength in dBm when the radar sends one
+        (``meta["snr_db_is"]`` says which). Damaged blocks and other categories are skipped with a warning.
+
         Parameters
         ----------
         frame_period : float, optional
@@ -577,14 +585,6 @@ class Asterix(Adapter):
             Height of the radar above sea level, m. With it, a reported target height becomes an elevation angle.
         doppler_sign : {+1, -1}
             +1 when the file's speeds are positive for targets moving away (the standard's recommendation).
-
-        Each detection's ``range_std`` and ``velocity_std`` hold the rounding error of the format alone (2.1 m and
-        0.29 m/s), so a tracker does not trust the numbers more than they allow. The radar's own error comes on
-        top and is not in the file: raise them when you know it.
-
-        Each source and category gets its own frames. ``meta["records"]`` holds everything that was in the
-        records, item by item. ``snr_db`` is NaN, or the echo strength in dBm when the radar sends one
-        (``meta["snr_db_is"]`` says which). Damaged blocks and other categories are skipped with a warning.
         """
         if doppler_sign not in (-1, 1):
             raise ValueError(f"doppler_sign must be +1 or -1, got {doppler_sign!r}")
