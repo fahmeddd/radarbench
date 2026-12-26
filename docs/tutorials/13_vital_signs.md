@@ -44,7 +44,7 @@ beats a minute with natural beat-to-beat variation, sitting 0.6 m from a
 
 ```python
 import numpy as np
-import radarbench as orad
+import radarbench as rb
 from radarbench import vitals as vs
 
 person = vs.ChestMotion(duration_s=60, breathing_rate_bpm=14, breathing_depth_mm=5,
@@ -52,9 +52,9 @@ person = vs.ChestMotion(duration_s=60, breathing_rate_bpm=14, breathing_depth_mm
 print(f"truth: breathing {person.true_breathing_rate_bpm:.1f} /min, heart {person.true_heart_rate_bpm:.1f} /min, "
       f"{len(person.beat_intervals_s())} beat intervals")
 
-radar = orad.CWDoppler(fc=24.0e9, sample_rate=200, n_samples=200 * 60)
+radar = rb.CWDoppler(fc=24.0e9, sample_rate=200, n_samples=200 * 60)
 chest = vs.ChestTarget(range=0.6, motion=person, snr_db=30)
-iq = orad.simulate_frame(radar, [chest], rng=1)[0, :, 0]
+iq = rb.simulate_frame(radar, [chest], rng=1)[0, :, 0]
 print(f"wavelength {radar.wavelength * 1e3:.2f} mm: 1 mm of chest motion turns the phase by "
       f"{np.degrees(4 * np.pi * 1e-3 / radar.wavelength):.0f} degrees")
 ```
@@ -168,7 +168,7 @@ heart band. Here is a deep breather with a quick in-breath:
 ```python
 deep = vs.ChestMotion(60, breathing_rate_bpm=15, breathing_depth_mm=8, inhale_fraction=0.25,
                       breathing_rate_jitter=0.0, heart_rate_bpm=82, heart_amp_mm=0.15, seed=20)
-iq2 = orad.simulate_frame(radar, [vs.ChestTarget(0.6, deep, snr_db=30)], rng=2)[0, :, 0]
+iq2 = rb.simulate_frame(radar, [vs.ChestTarget(0.6, deep, snr_db=30)], rng=2)[0, :, 0]
 d2 = vs.displacement_mm(iq2, radar.wavelength)
 naive_peak = vs.spectral_rate(vs.bandpass(d2, radar.sample_rate, *vs.HEART_BAND), radar.sample_rate)
 k = naive_peak.rate_bpm / deep.true_breathing_rate_bpm
@@ -207,10 +207,10 @@ one above. Here a wall at 2 m is 20 dB stronger than a chest at 1 m.
 
 ```python
 from radarbench.simulate import Target
-fmcw = orad.FMCW(fc=60e9, bandwidth=2e9, chirp_duration=64e-6, idle_time=50e-3 - 64e-6,
-                 sample_rate=2e6, n_samples=128, n_chirps=1200)
+fmcw = rb.FMCW(fc=60e9, bandwidth=2e9, chirp_duration=64e-6, idle_time=50e-3 - 64e-6,
+               sample_rate=2e6, n_samples=128, n_chirps=1200)
 wall = Target(range=2.0, snr_db=20)
-raw = orad.simulate_frame(fmcw, [vs.ChestTarget(1.0, person, snr_db=0), wall], rng=3)
+raw = rb.simulate_frame(fmcw, [vs.ChestTarget(1.0, person, snr_db=0), wall], rng=3)
 vf = vs.vitals_from_fmcw(raw, fmcw)
 print(f"range bins {fmcw.range_resolution * 100:.1f} cm; chest found at {vf.range_m:.3f} m (truth 1.000 m), "
       f"slow-time rate {1 / fmcw.pri:.0f} Hz")
@@ -233,7 +233,7 @@ breathing 14.8 /min, heart 68.6 /min, quality good
 
 ```python
 for snr in (30, 10, 0, -10):
-    z = orad.simulate_frame(radar, [vs.ChestTarget(0.6, person, snr_db=snr)], rng=4)[0, :, 0]
+    z = rb.simulate_frame(radar, [vs.ChestTarget(0.6, person, snr_db=snr)], rng=4)[0, :, 0]
     r = vs.estimate_vitals(z, radar.sample_rate, radar.wavelength)
     print(f"SNR {snr:+3d} dB: echo SNR measured {r.iq_snr_db:5.1f} dB, heart {r.heart_rate_bpm:6.1f} /min "
           f"(error {r.heart_rate_bpm - person.true_heart_rate_bpm:+5.1f}), quality {r.quality}")

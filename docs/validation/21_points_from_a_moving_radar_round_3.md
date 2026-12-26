@@ -96,7 +96,7 @@ The two numbers were chosen on the ten recordings of rounds 1 and 2.
 | 6. Counts and 95 % intervals | 240 blocks of 0.3 s per step |
 | 7. Velocity against truth | against the rig's motion |
 | 8. A test that re-runs the evidence | `tests/test_validation_point_cloud_coloradar.py` |
-| 9. Independent review | separate check, 22 Dec 2026: the exam numbers re-derived on all six recordings with separate scoring code; order of events and frozen algorithm confirmed; the corrections it asked for are made, among them the dependence on the 160-point limit |
+| 9. Separate check | separate check, 22 Dec 2026: the exam numbers re-derived on all six recordings with separate scoring code; order of events and frozen algorithm confirmed; the corrections it asked for are made, among them the dependence on the 160-point limit |
 | 10. Stated scope | next paragraph |
 
 **Scope.** `points_3d` with its default settings (`TWO_CHECKS`): static surroundings 1 to 12 m away, indoors and outdoors, from a radar carried at walking pace, one TI AWR1843 (3 × 4 antennas) on one rig, in

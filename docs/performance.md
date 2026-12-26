@@ -9,9 +9,9 @@ bit for bit, and SAR images agree to within 10⁻⁹ of the peak.
 ## TL;DR
 
 ```python
-import radarbench as orad
-orad.accel.set_backend("numba")   # or "numpy" (default), "cupy", "auto"
-orad.accel.backend_info()         # what was asked for, what runs, and why
+import radarbench as rb
+rb.accel.set_backend("numba")   # or "numpy" (default), "cupy", "auto"
+rb.accel.backend_info()         # what was asked for, what runs, and why
 ```
 
 or set `RADARBENCH_BACKEND=numba` in your environment. Install the optional

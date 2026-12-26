@@ -45,14 +45,14 @@ Let's check that on simulated noise (no targets at all):
 
 ```python
 import numpy as np
-import radarbench as orad
+import radarbench as rb
 from radarbench import cfar
 
-radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
-                  sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=4)
+radar = rb.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
+                sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=4)
 
-noise_only = orad.simulate_frame(radar, [], rng=1)
-rd = orad.range_doppler(noise_only, radar, static_clutter_removal=False)
+noise_only = rb.simulate_frame(radar, [], rng=1)
+rd = rb.range_doppler(noise_only, radar, static_clutter_removal=False)
 p1 = np.abs(rd[0]) ** 2                     # power in one receiver's map
 m = p1.mean()
 for a in (1, 3, 6):
@@ -115,8 +115,8 @@ print(f"alpha for N={N}, Pfa=1e-3: formula {N * (1e-3 ** (-1 / N) - 1):.3f}, "
 rng = np.random.default_rng(0)
 false_alarms = cells = 0
 for _ in range(20):
-    rd = orad.range_doppler(orad.simulate_frame(radar, [], rng=rng), radar, static_clutter_removal=False)
-    hits = orad.ca_cfar_2d(orad.noncoherent_power(rd), pfa=1e-3, n_integrated=radar.n_rx)
+    rd = rb.range_doppler(rb.simulate_frame(radar, [], rng=rng), radar, static_clutter_removal=False)
+    hits = rb.ca_cfar_2d(rb.noncoherent_power(rd), pfa=1e-3, n_integrated=radar.n_rx)
     false_alarms += hits.mask.sum()
     cells += hits.mask.size
 print(f"asked for Pfa = 1e-3, measured {false_alarms / cells:.2e} over {cells} noise cells")
@@ -135,12 +135,12 @@ assumes they are not).
 
 ```python
 targets = [
-    orad.Target(range=12, velocity=-4.0, snr_db=-10, label="cyclist"),   # approaching
-    orad.Target(range=25, velocity=6.0, snr_db=-5, label="car"),
-    orad.Target(range=26, velocity=6.6, snr_db=-26, label="child"),      # weak, right next to the car
-    orad.Target(range=35, velocity=0.0, snr_db=15, label="wall"),        # strong, does not move
+    rb.Target(range=12, velocity=-4.0, snr_db=-10, label="cyclist"),   # approaching
+    rb.Target(range=25, velocity=6.0, snr_db=-5, label="car"),
+    rb.Target(range=26, velocity=6.6, snr_db=-26, label="child"),      # weak, right next to the car
+    rb.Target(range=35, velocity=0.0, snr_db=15, label="wall"),        # strong, does not move
 ]
-raw = orad.simulate_frame(radar, targets, rng=2)
+raw = rb.simulate_frame(radar, targets, rng=2)
 truth = [t.at(radar.dwell_time / 2) for t in targets]   # states at mid-frame
 movers = [t for t in truth if t.velocity != 0]
 ```
@@ -162,15 +162,15 @@ exactly sideways.
 
 ```python
 def detect(raw, clutter_removal, cfar_fn):
-    rd = orad.range_doppler(raw, radar, static_clutter_removal=clutter_removal)
-    power = orad.noncoherent_power(rd)
+    rd = rb.range_doppler(raw, radar, static_clutter_removal=clutter_removal)
+    power = rb.noncoherent_power(rd)
     hits = cfar_fn(power, pfa=1e-6, n_integrated=radar.n_rx)
-    peaks = orad.local_maxima(power, hits.mask)    # one cell per target, not a blob
-    return orad.extract_detections(rd, power, peaks, hits.noise, radar,
-                                   radar.range_axis(), radar.velocity_axis())
+    peaks = rb.local_maxima(power, hits.mask)    # one cell per target, not a blob
+    return rb.extract_detections(rd, power, peaks, hits.noise, radar,
+                                 radar.range_axis(), radar.velocity_axis())
 
 for removal in (False, True):
-    dets = detect(raw, removal, orad.ca_cfar_2d)
+    dets = detect(raw, removal, rb.ca_cfar_2d)
     print(f"clutter removal {removal!s:5}: {len(dets)} detections at",
           sorted((round(d.range, 1), round(d.velocity, 1)) for d in dets))
 ```
@@ -191,15 +191,15 @@ dragged far above the real noise, and the threshold with it. This is called
 **masking**.
 
 ```python
-rd = orad.range_doppler(raw, radar)
-power = orad.noncoherent_power(rd)
-ca = orad.ca_cfar_2d(power, pfa=1e-6, n_integrated=radar.n_rx)
+rd = rb.range_doppler(raw, radar)
+power = rb.noncoherent_power(rd)
+ca = rb.ca_cfar_2d(power, pfa=1e-6, n_integrated=radar.n_rx)
 d = np.argmin(abs(radar.velocity_axis() - 6.6))
 r = np.argmin(abs(radar.range_axis() - 26.0))
 true_noise = np.median(power) / 0.92      # median of Gamma(4) noise is 0.92 x its mean
-print(f"child cell: power {orad.to_db(power[d, r] / true_noise):.1f} dB above the true noise")
-print(f"CA-CFAR noise estimate there: {orad.to_db(ca.noise[d, r] / true_noise):.1f} dB above the true noise")
-print(f"CA-CFAR threshold:            {orad.to_db(ca.threshold[d, r] / true_noise):.1f} dB")
+print(f"child cell: power {rb.to_db(power[d, r] / true_noise):.1f} dB above the true noise")
+print(f"CA-CFAR noise estimate there: {rb.to_db(ca.noise[d, r] / true_noise):.1f} dB above the true noise")
+print(f"CA-CFAR threshold:            {rb.to_db(ca.threshold[d, r] / true_noise):.1f} dB")
 ```
 
 ```text
@@ -229,7 +229,7 @@ There is no neat formula for it, so the library computes it once by averaging
 over simulated noise; that is why the first OS-CFAR call takes a few seconds.
 
 ```python
-dets = detect(raw, True, orad.os_cfar_2d)
+dets = detect(raw, True, rb.os_cfar_2d)
 print(f"OS-CFAR: {len(dets)} detections at", sorted((round(d.range, 2), round(d.velocity, 2)) for d in dets))
 ```
 
@@ -249,12 +249,12 @@ detection probability.
 <!-- notebook-code
 # Picture the masking: power along range at the child's velocity, with both thresholds
 import matplotlib.pyplot as plt
-os_ = orad.os_cfar_2d(power, pfa=1e-6, n_integrated=radar.n_rx)
+os_ = rb.os_cfar_2d(power, pfa=1e-6, n_integrated=radar.n_rx)
 ra = radar.range_axis()
 fig, ax = plt.subplots(figsize=(9, 4))
-ax.plot(ra, orad.to_db(power[d] / true_noise), color="0.3", lw=1, label="power")
-ax.plot(ra, orad.to_db(ca.threshold[d] / true_noise), "--", label="CA-CFAR threshold")
-ax.plot(ra, orad.to_db(os_.threshold[d] / true_noise), "--", label="OS-CFAR threshold")
+ax.plot(ra, rb.to_db(power[d] / true_noise), color="0.3", lw=1, label="power")
+ax.plot(ra, rb.to_db(ca.threshold[d] / true_noise), "--", label="CA-CFAR threshold")
+ax.plot(ra, rb.to_db(os_.threshold[d] / true_noise), "--", label="OS-CFAR threshold")
 for t in truth[1:3]:
     ax.axvline(t.range, color="r", alpha=0.3)
 ax.set(xlim=(15, 35), xlabel="range (m)", ylabel="dB above true noise",
@@ -265,8 +265,8 @@ ax.legend(); plt.show()
 ## 5. Check against the truth: range and velocity
 
 ```python
-scores = orad.match_detections(dets, movers, max_range_error=1.0)
-print(orad.report([scores]))
+scores = rb.match_detections(dets, movers, max_range_error=1.0)
+print(rb.report([scores]))
 for s in scores:
     assert s.matched, s.truth.label
     assert abs(s.range_error) < 0.5 * radar.range_resolution
@@ -296,9 +296,9 @@ number of training cells near zero velocity, so it calibrates a few more
 thresholds on first use: expect 10–30 s once, then ~0.1 s per frame.)
 
 ```python
-settings = orad.PipelineSettings(cfar_method="os")
-result = orad.RadarPipeline(radar, settings).process(raw)
-print(orad.report([orad.match_detections(result.detections, movers, max_range_error=1.0)]))
+settings = rb.PipelineSettings(cfar_method="os")
+result = rb.RadarPipeline(radar, settings).process(raw)
+print(rb.report([rb.match_detections(result.detections, movers, max_range_error=1.0)]))
 ```
 
 ```text
@@ -328,9 +328,9 @@ first, so they don't distort the answer.
 ```python
 rng = np.random.default_rng(0)
 smooth = rng.gamma(24, 1 / 24, (5, 128, 256))        # noise that averaged 24 looks
-print("measured K:", orad.cfar.estimate_n_integrated(smooth))
-for k in (4, orad.cfar.estimate_n_integrated(smooth)):
-    rate = np.mean([orad.ca_cfar_2d(m, pfa=1e-2, n_integrated=k).mask.mean() for m in smooth])
+print("measured K:", rb.cfar.estimate_n_integrated(smooth))
+for k in (4, rb.cfar.estimate_n_integrated(smooth)):
+    rate = np.mean([rb.ca_cfar_2d(m, pfa=1e-2, n_integrated=k).mask.mean() for m in smooth])
     print(f"told K = {k:2d}: false-alarm rate {rate:.4f} (asked for 0.0100)")
 ```
 
@@ -358,7 +358,7 @@ every velocity, and real targets fill only a few velocity cells. So the **median
 each column is a good measure of that column's floor (a median ignores a few strong values).
 CFAR divides the map by it, which makes the floor flat, and then runs as usual. That median is
 itself a little noisy, and at very strict settings a few per cent of threshold error matters, so
-CFAR also measures how noisy it is (`orad.cfar.gain_log_variance`) and raises its threshold by
+CFAR also measures how noisy it is (`rb.cfar.gain_log_variance`) and raises its threshold by
 exactly the amount that noise needs.
 
 ```python
@@ -368,7 +368,7 @@ floor[200:] = 10 ** (-np.linspace(0, 6, 56) / 10)   # filter roll-off: -6 dB ove
 floor[3] = 4.0                                      # a leakage stripe near zero range
 maps = rng.gamma(8, 1 / 8, (6, 128, 256)) * floor   # 8 channels summed, uneven floor
 for eq in (False, True):
-    rate = np.mean([orad.ca_cfar_2d(m, pfa=1e-3, n_integrated=8, equalise=eq).mask.mean() for m in maps])
+    rate = np.mean([rb.ca_cfar_2d(m, pfa=1e-3, n_integrated=8, equalise=eq).mask.mean() for m in maps])
     print(f"equalise={eq!s:5}: false-alarm rate {rate:.5f} (asked for 0.00100)")
 assert rate < 1.3e-3
 ```

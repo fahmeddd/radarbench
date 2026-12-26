@@ -13,12 +13,12 @@ light" and build up.
 Studio, and your first ten lines of Python, in five minutes.
 
 ```python
-import radarbench as orad      # RadarBench's Python package
+import radarbench as rb      # RadarBench's Python package
 
-radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
-                  sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=8)
-person = orad.Target(range=12, velocity=1.4, angle_deg=-10, snr_db=0)
-result = orad.RadarPipeline(radar).process(orad.simulate_frame(radar, [person], rng=0))
+radar = rb.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
+                sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=8)
+person = rb.Target(range=12, velocity=1.4, angle_deg=-10, snr_db=0)
+result = rb.RadarPipeline(radar).process(rb.simulate_frame(radar, [person], rng=0))
 d = result.detections[0]
 print(f"range {d.range:.2f} m, velocity {d.velocity:+.2f} m/s, angle {d.angle_deg:+.1f} deg")
 # range 12.01 m, velocity +1.40 m/s, angle -10.0 deg   (truth: 12 m, +1.4 m/s, -10 deg)

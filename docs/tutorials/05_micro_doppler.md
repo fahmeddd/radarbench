@@ -64,10 +64,10 @@ events in time.
 
 ```python
 import numpy as np
-import radarbench as orad
+import radarbench as rb
 from radarbench import microdoppler as md
 
-radar = orad.CWDoppler(fc=24.125e9, sample_rate=40e3, n_samples=4096)
+radar = rb.CWDoppler(fc=24.125e9, sample_rate=40e3, n_samples=4096)
 print(f"wavelength {radar.wavelength * 1e3:.1f} mm, unambiguous velocity +/-{radar.max_velocity:.0f} m/s")
 
 drone = md.drone_from_preset("DJI Phantom 4", body_velocity=4.0)   # flying away at 4 m/s

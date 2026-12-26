@@ -13,7 +13,7 @@ can check:
 * **stable** -- "proven on real radar data, within a stated scope". Everything beta needs, plus all
   ten of the boxes in :data:`STABLE_BOXES` (a bar written before the results, real data with an
   independent truth, chance levels, held-out scoring, an untouched final-exam dataset, confidence
-  intervals, velocity against truth, a test that re-runs the evidence, an independent review, and a
+  intervals, velocity against truth, a test that re-runs the evidence, a separate check, and a
   stated scope).
 
 Pure mathematics and bookkeeping (detection theory, the radar equation, ambiguity functions, codes,
@@ -54,7 +54,7 @@ STABLE_BOXES = {
     6: "Sample counts and 95 % confidence intervals, counted over truly independent samples.",
     7: "Speed (velocity) compared with the truth wherever the data has it.",
     8: "A test that re-runs the evidence whenever the data is present.",
-    9: "An independent review that re-derived the headline numbers.",
+    9: "A separate check, made after the part was written, that re-derived the headline numbers.",
     10: "A stated scope, plus what is not covered.",
 }
 MATHS_BOXES = (1, 8, 9, 10)  # the boxes a maths entry still needs
@@ -77,7 +77,7 @@ class Maturity:
     datasets: tuple = ()  # recordings (or references) the evidence comes from
     evidence_test: str = ""  # test file or node id that re-runs the evidence
     final_exam: str = ""  # the untouched dataset used only for the final score
-    reviewed: str | None = None  # who re-derived the headline numbers, and when
+    reviewed: str | None = None  # how the headline numbers were re-derived, and when
     not_covered: str = ""  # what the claim does not cover
     evidence_type: str = ""  # "real data", "maths" or "simulation"
     pending_reaudit: bool = False  # stable, but some boxes not yet ticked (shown on the docs page)
@@ -352,7 +352,7 @@ _ENTRIES = [
         "Bookkeeping; tests keep it consistent with the code, the docs banners and the README.",
         scope="The level, evidence and missing boxes of every part, and the pages generated from them.",
         test="tests/test_maturity.py",
-        not_covered="Whether each entry's evidence is right: that is the independent review's job (box 9).",
+        not_covered="Whether each entry's evidence is right: that is the separate check's job (box 9).",
     ),
     _maths(
         "Speed-ups: NumPy reference and Numba engine",
@@ -391,8 +391,8 @@ _ENTRIES = [
         "CFAR detectors",
         "radarbench.cfar",
         STABLE,
-        "Stable, re-audit pending (box 1 open): promoted on 16 Dec 2026 by the owner as the single reviewed "
-        "exception to the frozen re-audit list, after the independent review recommended it. On one radar, with "
+        "Stable, re-audit pending (box 1 open): promoted on 16 Dec 2026 by the owner as the single "
+        "exception to the frozen re-audit list, after the separate check recommended it. On one radar, with "
         "a bar set after the results: on 16 Dec 2026, after the exams, the owner moved "
         "the bar to 1e-3, 1e-4 and 1e-5 (1e-6 reported only) and dropped the second radar (box 1 open until a new "
         "untouched exam is scored against this bar). All of this evidence comes from one radar, the TI AWR1843 "
@@ -451,9 +451,9 @@ _ENTRIES = [
         "on 16 Dec 2026 by the owner, after the exams: the bar first written was 1e-4 and 1e-6 on two "
         "different radars; the second-radar requirement was then dropped.)",
         evidence_test="tests/test_validation_cfar_noise.py",
-        reviewed="Independent reviews of 16 Dec 2026: round 3 approved (defaults bit-identical, no exam leakage, "
-        "arithmetic recomputed); the 1e-3 to 1e-5 bar change reviewed and merged; the one-radar scope "
-        "reviewed (every exam-2 upper limit recomputed, at most 1.41x) and recommended for stable, "
+        reviewed="Separate checks of 16 Dec 2026: round 3 approved (defaults bit-identical, no exam leakage, "
+        "arithmetic recomputed); the 1e-3 to 1e-5 bar change checked and merged; the one-radar scope "
+        "checked (every exam-2 upper limit recomputed, at most 1.41x) and recommended for stable, "
         "re-audit pending.",
         pending_reaudit=True,
         unmet=(1,),  # box 1: the bar was set after the results (owner, 16 Dec 2026)
@@ -557,11 +557,11 @@ _ENTRIES = [
             "TI AWR1843 raw ADC, Gao et al. (camera truth)",
         ),
         evidence_test="tests/test_angle_ports.py",
-        final_exam="Untouched test for the port claim = the independent reviewer's fresh lockstep (3 new "
+        final_exam="Untouched test for the port claim = the separate check's fresh lockstep (3 new "
         "6-element ULA scenarios: close pair, mixed SNR, coherent, T=7; plus a non-uniform "
         "[0,1,4,6,9,10] layout; 0 mismatches); no untouched real pair data exists. Single-object "
         "accuracy: final exam of 7 untouched recordings, scored once after the decision.",
-        reviewed="Independent review 16 Dec 2026: ports read line by line, fresh lockstep, ESPRIT bug "
+        reviewed="Separate check 16 Dec 2026: ports read line by line, fresh lockstep, ESPRIT bug "
         "reproduced, real-data numbers recomputed, CRB and resolution re-derived, wheel licence "
         "checked (verdict: approve, after the golden test was made cross-platform).",
         not_covered="doatools' 2-D, coarray, sparse and near-field estimators; Acoular's other beamformers and "
@@ -650,7 +650,7 @@ _ENTRIES = [
         "3-D points of static surroundings (points3d) are a separate, stable entry; there ti_style_points with the board's settings gives back 89 to 92 % of the TI board's own "
         "points on ColoRadar recordings not used for tuning.",
         to_prove="A new bar on recordings not used before, with cars in it, whose accuracy is judged against the truth and not by agreement with another chain's points; "
-        "the absolute zero of azimuth (a corner reflector at a measured place). An independent review.",
+        "the absolute zero of azimuth (a corner reflector at a measured place). A separate check.",
         scope="Range, azimuth and radial velocity of single moving people and cyclists, 77 GHz TDM-MIMO FMCW, two "
         "transmitters and a horizontal line of virtual antennas. Cars, trucks and buses are reported, not claimed.",
         bar="tests/evidence/point_cloud/bar.json: (a) every deterministic step within its tolerance (met); (b) 95 % of points "
@@ -716,7 +716,7 @@ _ENTRIES = [
         to_prove="Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) "
         "without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians "
         "near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the "
-        "untouched final-exam recordings (blocked download); an independent review. Open item (ROADMAP): "
+        "untouched final-exam recordings (blocked download); a separate check. Open item (ROADMAP): "
         "fewer short-lived moving tracks away from labelled objects under the realistic error bars of 17 Dec "
         "2026: the opt-in score confirmation and weak-part rule (section 14) reached -30 % held-out against "
         "a -40 % bar; another round should judge the two rules separately, with one-to-one coverage and a "
@@ -759,7 +759,7 @@ _ENTRIES = [
         STABLE,
         "Bar committed 16 Dec 2026 19:15:50 CST before any comparison (tests/evidence/filters_filterpy/bar.json); real-data "
         "part amended 19:29:48 CST after the development results, before any held-out scoring (a fixed-noise "
-        "comparison B added; a switch needs A and B; the development tie under B was on disk when it was written; confirmed by the owner on 16 Dec 2026, after the independent review). Equivalence with live FilterPy 2.0.0: 0 mismatches in 4,400 "
+        "comparison B added; a switch needs A and B; the development tie under B was on disk when it was written; confirmed by the owner on 16 Dec 2026, after the separate check). Equivalence with live FilterPy 2.0.0: 0 mismatches in 4,400 "
         "outputs (60,000 filter steps: Kalman, EKF, UKF, 2- and 3-model IMM, g-h, g-h-k, Q and gain helpers, "
         "log-likelihood, NEES); the linear Kalman and g-h filters bit-identical, the rest within 2e-11; on the real TI "
         "measurement sequences (28,098 steps) within 2.6e-10 with fixed noise, and within FilterPy's own one-ulp "
@@ -784,7 +784,7 @@ _ENTRIES = [
         "IMM mode-probability levels (the 'imm' preset's models cannot be told apart at sigma_a=2; bar 0.7 "
         "not met); real-data ranking of filters. On TI AWR1843 single objects, accuracy is reported, not "
         "claimed. The default-filter decision rests on bar amendment 1 (fixed-noise comparison B added "
-        "after development results, before held-out scoring; confirmed by the owner on 16 Dec 2026, after the independent review) and means 'no "
+        "after development results, before held-out scoring; confirmed by the owner on 16 Dec 2026, after the separate check) and means 'no "
         "evidence for a switch'.",
         bar="Port equivalence with live FilterPy 2.0.0 (states, covariances, log-likelihoods, IMM probabilities "
         "1e-9; g-h 1e-12; Q 1e-15; every step); theory: Kalata's gains 1e-9, Kalman NEES/NIS inside 95 % "
@@ -792,12 +792,12 @@ _ENTRIES = [
         "and on the straight legs); real data reported with the default-switch rule (both comparisons).",
         datasets=("FilterPy 2.0.0 (reference output)", "TI AWR1843 raw ADC, Gao et al. (camera truth)"),
         evidence_test="tests/test_filters_filterpy.py",
-        final_exam="Untouched test for the port claim = the independent reviewer's fresh lockstep(918273) and "
-        "lockstep(31337, 300) (0/88 mismatches each) plus their own CA6 fading-memory KF with misses, "
+        final_exam="Untouched test for the port claim = the separate check's fresh lockstep(918273) and "
+        "lockstep(31337, 300) (0/88 mismatches each) plus its own CA6 fading-memory KF with misses, "
         "off-origin bearing/range UKF with wrapping, and a 2-model manoeuvring IMM (39 quantities, 0 "
         "over tolerance), and a textbook IMM from Bar-Shalom 11.6.6 (1e-12). Real data: 7 untouched TI "
         "recordings (27 objects), scored once after the decision.",
-        reviewed="Independent review 16 Dec 2026: port read line by line against FilterPy 2.0.0; fresh "
+        reviewed="Separate check 16 Dec 2026: port read line by line against FilterPy 2.0.0; fresh "
         "locksteps; licence and wheel checked; defaults bit-identical over 4,340 track outputs; "
         "real-data medians recomputed (verdict: approve).",
         not_covered="FilterPy's other filters (information, square-root, ensemble, cubature, fading-memory "
@@ -805,7 +805,7 @@ _ENTRIES = [
         "than 2.0.0; real-data accuracy (reported, not claimed); association (the trackers' job); "
         "alpha-beta-gamma, constant-turn and constant-acceleration models on real data; IMM mode-probability levels "
         "(bar 0.7 not met: 0.59 in a turn, 0.65-0.66 straight); real-data ranking of filters; logpdf "
-        "on near-singular covariances has a thin margin (the reviewer saw 7.1e-10 against the 1e-9 "
+        "on near-singular covariances has a thin margin (the separate check saw 7.1e-10 against the 1e-9 "
         "bar).",
         evidence_type=REAL_DATA,
     ),
@@ -861,11 +861,11 @@ _ENTRIES = [
         "absolute tracking bars (coverage at least 0.90, at most 0.1 false tracks per frame), which are "
         "not all met.",
         evidence_test="tests/test_validation_tracking_gnn.py",
-        final_exam="The untouched test for the port claim was the independent reviewer's fresh synthetic lockstep "
+        final_exam="The untouched test for the port claim was the separate check's fresh synthetic lockstep "
         "(crossing targets, +-180 deg wrap, clutter, forced misses, an empty frame, mixed noise; 10 runs, "
         "bit-exact), plus the bar committed before any comparison. Real-data performance is not "
         "stable-claimed; the RadarScenes final exam is still blocked.",
-        reviewed="Independent review 16 Dec 2026: re-ran equivalence on 2 CARRADA sequences and 1 TI recording, "
+        reviewed="Separate check 16 Dec 2026: re-ran equivalence on 2 CARRADA sequences and 1 TI recording, "
         "plus the synthetic lockstep; licence and sdist/wheel checked.",
         not_covered="Real-data tracking performance (reported, not claimed stable; the absolute bars are not met); "
         "JPDA, the unscented filter and other Stone Soup components; Stone Soup versions other than "
@@ -876,7 +876,7 @@ _ENTRIES = [
         "uncertainty_model='crb' to reproduce them); with today's default chain the GNN's TI picture "
         "is different (docs/validation.md section 13: held-out coverage 0.07-0.82 to 0.80-1.00, "
         "tracks more than 2 m from every labelled object 3.6-6.9 to 9.8-15.4 per frame), reported "
-        "and not reviewed; section 14 found that on the TI tuning recordings half of its static and two "
+        "and not part of the separate check; section 14 found that on the TI tuning recordings half of its static and two "
         "thirds of its moving persistent off-object tracks sit within 1 m of the radar (near-zero-range "
         "points, not scenery). The opt-in confirm_score, delete_score and part_range options (21 Dec 2026, section "
         "14) are a RadarBench layer, not part of the port (part_range can remove a real object beside a stronger "
@@ -1038,7 +1038,7 @@ ENTRIES: tuple[Maturity, ...] = tuple(_ENTRIES)
 
 #: The only parts allowed to be "stable, re-audit pending": those already called stable when the ladder
 #: was introduced (December 2026). Frozen: a new part reaches stable only with every box ticked.
-#: One reviewed exception: "CFAR detectors" (16 Dec 2026, owner's decision after the independent review
+#: One exception: "CFAR detectors" (16 Dec 2026, owner's decision after the separate check
 #: recommended it), whose box 1 is open because the bar was changed after the exams. Do not add others.
 PENDING_REAUDIT_ALLOWED = frozenset(
     {
@@ -1065,7 +1065,7 @@ PENDING_REAUDIT_ALLOWED = frozenset(
         "TDM-MIMO FMCW waveform model",
         "Device reader: coffeecan-ranging",
         "Device reader: coffeecan-doppler",
-        "CFAR detectors",  # the single reviewed post-ladder exception (see the comment above)
+        "CFAR detectors",  # the single post-ladder exception (see the comment above)
     }
 )
 
@@ -1251,7 +1251,7 @@ def table() -> str:
         6: "Ten frames of the same person are not ten people: the interval must count independent things.",
         7: "A radar measures speed directly, so speed must be checked too, not just position.",
         8: "Evidence that cannot be re-run cannot be checked again after the code changes.",
-        9: "Someone who did not write the code must get the same headline numbers.",
+        9: "Working the headline numbers out a second time, separately, catches mistakes the first pass missed.",
         10: "Proven for 77 GHz car radars is not proven for everything; the limits must be written down.",
     }
     for k, text in STABLE_BOXES.items():

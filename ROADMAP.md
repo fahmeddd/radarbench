@@ -33,8 +33,9 @@ approach, then see [CONTRIBUTING.md](CONTRIBUTING.md).
       in the last range bin: try a mean weighted by the range window, against its own bar, before any new default;
     - estimate the clutter density from the data instead of a fixed default, and score on labelled
       recordings that have not been seen, with more people walking close together.
-- **Synthetic target injection.** Add a simulated target with exactly known range, speed and
-  angle into a real recording, then score detectors against that known truth.
+- **Target injection, checked against a real target.** Adding simulated targets to a real recording
+  already works (see [Done](#done)). Still to do: compare an injected target with a real target of the
+  same kind.
 
 ## Next
 
@@ -47,21 +48,37 @@ approach, then see [CONTRIBUTING.md](CONTRIBUTING.md).
   range-Doppler map, detections and measured-vs-true range and velocity update live.
 - **A "MATLAB to RadarBench" guide** that pairs common MATLAB radar tasks with their
   RadarBench equivalent.
-- **More realistic simulation for testing processing:** ground and sea clutter, multipath,
-  phase noise, channel mismatch, and interference from other radars.
+- **More realistic simulation for testing processing:** phase noise and channel mismatch. Clutter,
+  multipath and interference are in (see [Done](#done)), but still have to be compared with real
+  recordings.
 
 ## Later
 
-- **Antenna array design:** element patterns, tapering for low sidelobes, null steering and
-  mutual coupling.
-- **More detection and tracking methods:** monopulse, interference mitigation for car radars,
-  space-time adaptive processing (STAP) for moving platforms, and multi-target tracking with
-  track scoring in Studio.
-- **Vital signs:** breathing and heartbeat from the tiny phase changes in the echo.
+- **Antenna array design:** element patterns. Tapering, null steering and a mutual-coupling matrix
+  are in (see [Done](#done)).
+- **More detection and tracking methods:** monopulse, space-time adaptive processing (STAP) for
+  moving platforms, and multi-target tracking with track scoring in Studio.
+- **Vital signs:** moving people, radar frequencies other than 24 GHz, and a firm truth for
+  breathing rate. Breathing and heart rate for people at rest are in (see [Done](#done)).
 - **A public benchmark:** fixed scenarios where anyone can submit a detector or tracker and
   compare scores for detections, false alarms, and range and velocity error.
 - **Faster backends,** tested on real GPUs, for large data and live use.
 - **1.0:** a stable API with a promise not to break existing code.
+
+## Done
+
+These were on this list and now ship. How far to trust each one is in
+[What's proven, and what's not yet](docs/maturity.md).
+
+- **Synthetic target injection** (`radarbench.inject`, beta): add targets with known range, speed and
+  angle to a recording, then score detectors against that truth.
+- **Clutter, multipath and interference in simulation** (`radarbench.clutter`, `radarbench.multipath`,
+  `radarbench.interference`, all beta): ground, sea and rain clutter, two-ray multipath and other radars.
+- **Interference mitigation** (`radarbench.interference`, beta): find the corrupted samples, then blank,
+  fill in or cancel them.
+- **Array tapering, null steering and mutual coupling** (`radarbench.beamforming`, beta).
+- **Vital signs** (`radarbench.vitals`, stable, re-audit pending): breathing and heart rate from the tiny
+  phase changes in the echo. For research and education only, not a medical device.
 
 ## Not planned
 

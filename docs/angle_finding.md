@@ -35,12 +35,12 @@ Two consequences follow directly:
 
 ```python
 import numpy as np
-import radarbench as orad
+import radarbench as rb
 from radarbench import angle
 
 # A 77 GHz automotive-style FMCW radar with 8 receive antennas lambda/2 apart.
-wf = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
-               sample_rate=10e6, n_samples=256, n_chirps=64, n_rx=8)
+wf = rb.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
+             sample_rate=10e6, n_samples=256, n_chirps=64, n_rx=8)
 a = angle.cfg_steering(wf, 30.0)[0]
 psi = np.angle(a[1] / a[0])                      # phase step between neighbours
 assert np.isclose(psi, 2 * np.pi * wf.element_spacing * np.sin(np.radians(30)) / wf.wavelength)
@@ -309,12 +309,12 @@ loading. On a 2-D array the stage returns azimuth and elevation (gridless
 methods use 2-D unitary ESPRIT on a full grid, MUSIC otherwise).
 
 ```python
-targets = [orad.Target(12.0, 4.0, 17.0, snr_db=0), orad.Target(25.0, -6.0, -31.0, snr_db=-3)]
-raw = orad.simulate_frame(wf, targets, rng=5)
+targets = [rb.Target(12.0, 4.0, 17.0, snr_db=0), rb.Target(25.0, -6.0, -31.0, snr_db=-3)]
+raw = rb.simulate_frame(wf, targets, rng=5)
 truth = [t.at(wf.dwell_time / 2) for t in targets]          # truth at mid-dwell
 for method in ("iaa", "root_music", angle.angle_stage("mvdr", loading="auto")):
-    res = orad.RadarPipeline(wf, orad.PipelineSettings(angle_method=method)).process(raw)
-    for m in orad.match_detections(res.detections, truth, wf.range_resolution, wf.velocity_resolution):
+    res = rb.RadarPipeline(wf, rb.PipelineSettings(angle_method=method)).process(raw)
+    for m in rb.match_detections(res.detections, truth, wf.range_resolution, wf.velocity_resolution):
         name = method if isinstance(method, str) else "mvdr(auto)"
         print(f"{name:10s} range err {m.range_error:+.3f} m, velocity err {m.velocity_error:+.3f} m/s, "
               f"angle err {m.angle_error_deg:+.2f} deg")

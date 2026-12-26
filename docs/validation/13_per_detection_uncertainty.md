@@ -52,7 +52,7 @@ Machine-readable copy: `tests/evidence/detection_uncertainty/bar.json`.
 * **Split.** Section 12's: tuning = its 6 development recordings, decision = its 7 held-out recordings,
   exam = its 7 exam recordings, scored once afterwards. **None of them is fresh**: section 12 ran filters
   on all three and quoted the error-bar medians. The two other labelled recordings on disk have no
-  isolated moving object, so there is no fresh exam; the held-out set and the independent reviewer are
+  isolated moving object, so there is no fresh exam; the held-out set and the separate check are
   the safeguards.
 * **No regressions:** every stable entry's evidence test passes unchanged; if one cannot, stop and report.
 
@@ -200,7 +200,7 @@ Soup GNN 0.98 instead of 0.34: Stone Soup's poor TI record was mostly its gate c
   unchanged to 1e-10 relative) so that well-behaved updates are bit-identical to the unguarded ones; the
   held-out ungated comparison was re-run with it (old error bars: 1.206 → 1.205 m, and its interval and chance
   level shifted slightly too: lower end 0.921 → 0.916, chance 8.41 → 8.39 m).
-- **How often the guard acts, and a fix after the review (18 Dec 2026).** In normal gated use (RadarBench's
+- **How often the guard acts, and a fix after the separate check (18 Dec 2026).** In normal gated use (RadarBench's
   tracker, today's defaults, pbms004: 6,022 iterated updates) the guard damps or refuses a step in 19.9 % of
   updates, mostly on young tracks: 29 % of updates in a track's first 5 hits, 11 % after 10 hits (72 % of its
   actions fall in the first 10 hits). In those cases the damped passes could stall, or the line search give up

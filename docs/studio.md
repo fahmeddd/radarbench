@@ -130,14 +130,14 @@ year), so the systems say they cannot tell who made it. The files are built from
 repository's source code by its public GitHub Actions workflow (`.github/workflows/installers.yml`),
 and each one is installed and test-run there before it is published.
 
-**Size** (measured on the installer workflow's run 49979499939; 1 MB = 1,000,000 bytes):
+**Size** (the v0.4.0 release files; 1 MB = 1,000,000 bytes):
 
 | download | size |
 |---|---|
-| Windows `setup.exe` | about 81 MB |
-| macOS Apple silicon `.dmg` | about 87 MB |
-| macOS Intel `.dmg` | about 97 MB |
-| Linux `.tar.gz` | about 153 MB (about 373 MB unpacked) |
+| Windows `setup.exe` | about 82 MB |
+| macOS Apple silicon `.dmg` | about 91 MB |
+| macOS Intel `.dmg` | about 101 MB |
+| Linux `.tar.gz` | about 154 MB (about 384 MB unpacked) |
 
 All four were built, installed and run on a test scenario automatically before release (run 49982612861).
 

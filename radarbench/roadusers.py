@@ -3,7 +3,9 @@ r"""Which kind of road user is each moving radar point? Clusters found, followed
 A car radar delivers, about every 20 ms, a list of points: position, radial speed (with the car's own motion removed)
 and radar cross section (RCS: how strongly a thing reflects). This module names every point: car, large vehicle,
 two-wheeler, pedestrian, pedestrian group, or background. Nothing is drawn by hand and nothing from the future is
-used, so it could run in a car with a delay of one time window.
+used, so an answer comes one time window after the points.
+
+For research and offline analysis, not for use in a vehicle.
 
 The steps
 ---------

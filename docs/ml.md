@@ -59,11 +59,11 @@ strongest target, and `ds.label("velocity")` gives one column for that target.
 
 ```python
 import numpy as np
-import radarbench as orad
+import radarbench as rb
 from radarbench import ml
 
 # A 24 GHz CW Doppler sensor sampling at 40 kHz (no range measurement).
-radar = orad.CWDoppler(fc=24.125e9, sample_rate=40e3, n_samples=4096)
+radar = rb.CWDoppler(fc=24.125e9, sample_rate=40e3, n_samples=4096)
 ds = ml.make_spectrogram_dataset(radar, n_per_class=20, seed=7)
 print(ds.X.shape, ds.class_names)
 
@@ -164,8 +164,8 @@ comparing the two.)
 ## Range-Doppler maps and point clouds
 
 ```python
-radar77 = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
-                    sample_rate=10e6, n_samples=256, n_chirps=64, n_rx=8)
+radar77 = rb.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
+                  sample_rate=10e6, n_samples=256, n_chirps=64, n_rx=8)
 rd = ml.make_range_doppler_dataset(radar77, n_samples=6, seed=1, snr_db_range=(0, 10))
 print("range-Doppler inputs:", rd.X.shape, " targets per map:", rd.n_targets)
 

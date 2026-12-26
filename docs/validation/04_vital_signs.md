@@ -59,7 +59,7 @@ python -m pytest -q tests/test_vitals.py -k real
   rate itself depends on the method: on 4 of 10 resting volunteers a spectral
   peak and a zero-crossing count of the same Z0 disagree (GDN0008 6.8 vs 13.9
   /min, GDN0009 7.6 vs 13.6, GDN0006 12.0 vs 14.2, GDN0003 6.3 vs 7.8; measured
-  by the project's reviewer). So every breathing number below is **agreement
+  in a separate check). So every breathing number below is **agreement
   with a Z0 reference estimate**, not accuracy.
 * **No velocity truth.** Nothing in this dataset measures how fast the chest
   moves, so chest velocity (which the radar does measure) cannot be scored
@@ -128,7 +128,7 @@ people with a quick in-breath it reports half the heart rate and calls it
 "good" twice in 40; subtraction never does. Rejecting peaks near breathing
 multiples is clearly worse: it throws away real heartbeats that happen to sit
 near a multiple, and then locks on the heartbeat's 2nd harmonic. An earlier
-version of this code used that rule, and an independent review measured
+version of this code used that rule, and a separate check measured
 it at 66 % within ±5 /min on this data, with 2x errors on GDN0008 and GDN0010
 labelled "fair" and "good"; that is why it is no longer the default.
 

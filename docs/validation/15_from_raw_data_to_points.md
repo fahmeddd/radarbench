@@ -303,7 +303,7 @@ noise also depends on speed.
 | 6. Counts and 95 % intervals | met: bootstrap over objects (points: over recordings) |
 | 7. Velocity against truth | met: radial speed against the labelled range rate; within the 0.5 m/s limit pooled and for people and cyclists, not for cars alone |
 | 8. A test that re-runs the evidence | met: `tests/test_point_cloud_chain.py` (no data or OpenRadar needed), `tests/test_validation_point_cloud.py` (data; everything with `RADARBENCH_RUN_LONG=1`) |
-| 9. Independent review | **not met** |
+| 9. Separate check | **not met** |
 | 10. Stated scope | met: the maturity entry |
 
 Status: **beta**, as before. Part (b) of the bar is also not met on real data, and cars alone miss the limits of part (c).

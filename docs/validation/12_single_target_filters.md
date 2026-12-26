@@ -32,7 +32,7 @@ A few words first ([tracking guide, sections 6, 7, 10 and 10b](../tracking.md) e
   ignore good measurements); too small: underconfident (it will chase noise). Over many simulated runs
   the averages must stay inside chi-square bounds.
 
-## The bar (set 16 December 2026, committed 19:15:50 CST, before any comparison; amended 19:29:48 CST before any held-out scoring; amendment confirmed by the owner on 16 Dec 2026, after the independent review)
+## The bar (set 16 December 2026, committed 19:15:50 CST, before any comparison; amended 19:29:48 CST before any held-out scoring; amendment confirmed by the owner on 16 Dec 2026, after the separate check)
 
 Machine-readable copy: `tests/evidence/filters_filterpy/bar.json` (commit 9ac7c60, before any port was compared
 with FilterPy, before any theory check and before any filter ran on the real data named there), and its
@@ -97,13 +97,13 @@ written before any data were seen, not tuned). The registered **comparison A** i
 reported, and **a switch now needs the rule to pass in both A and B**, which can only make a switch
 harder, never easier.
 
-*Three things the independent review asked to be said plainly.* (1) **The amendment was not
+*Three things the separate check asked to be said plainly.* (1) **The amendment was not
 outcome-blind.** The development result of comparison B (`dev_B.json`: every filter tied) was already on
 disk at 19:29:30 when amendment 1 was committed at 19:29:48, so its author had seen that B would not
 favour any candidate on development data. (2) **B has little power to rank these filters.** On a walking
 person at 30 frames a second they all behave almost linearly, and the camera truth limits every position
 error at about 0.38 m, so a tie is the expected outcome; "default unchanged" below therefore means *no
-evidence for a switch*, not *the default is verified best*. (3) **Amendment 1 was confirmed by the owner on 16 Dec 2026, after the independent review.** The port claim does not depend on it (the reviewer agrees); only the default-filter decision does.
+evidence for a switch*, not *the default is verified best*. (3) **Amendment 1 was confirmed by the owner on 16 Dec 2026, after the separate check.** The port claim does not depend on it (the separate check agrees); only the default-filter decision does.
 
 **5. Scope (proposed).** "Stable as a verified port of FilterPy 2.0.0; consistent in simulation;
 RadarBench's own EKF, IMM, alpha-beta and process noise equal to FilterPy where they are the same maths;
@@ -210,13 +210,13 @@ IMMs 2.1 m; all far worse than the raw detections (0.41 m). Development data agr
 * Comparison B: no candidate is strictly better on anything (the intervals overlap almost completely).
 * **Decision under amendment 1: no switch. RadarBench's default filter stays**, and the ports stay opt-in.
   This means *no evidence for a switch* (B cannot rank these filters), not that the default is verified
-  best, and it rests on amendment 1, **confirmed by the owner on 16 Dec 2026, after the independent review**. A and B disagree: what A shows is that *without a gate and with a noise model far too optimistic*, the
+  best, and it rests on amendment 1, **confirmed by the owner on 16 Dec 2026, after the separate check**. A and B disagree: what A shows is that *without a gate and with a noise model far too optimistic*, the
   iterated update runs away. Inside the Tracker every detection is first gated (section 4 of the tracking
   guide). Whether that protects it is **untested**: with an innovation spread `S` this small the gate may
   instead reject most of a person's detections, so the tracker would lose and restart tracks rather than
   run away. Either way the per-detection noise the pipeline attaches is not the right noise for a person's
   echoes (fed detections: median 3 mm in range and 0.9 mm/s in Doppler; over all detections 13 mm and
-  3.9 mm/s here, about 18 mm and 4.9 mm/s in the reviewer's count; real frame-to-frame scatter: tenths of a
+  3.9 mm/s here, about 18 mm and 4.9 mm/s in the separate check's count; real frame-to-frame scatter: tenths of a
   metre and tenths of a m/s).
 
 ## Final exam (scored once, after the decision)
@@ -247,7 +247,7 @@ reproduce. With today's defaults, comparison A no longer runs away (0.385 m, a t
 - **The registered real-data set-up was wrong**, and the bar was amended after the development results.
   The amendment was written and committed before any held-out data were scored and can only make a switch
   harder, but it is a change after seeing data (including the development tie in B), and it was
-  **confirmed by the owner on 16 Dec 2026, after the independent review**.
+  **confirmed by the owner on 16 Dec 2026, after the separate check**.
 - **The pipeline's per-detection noise is far too optimistic for people** (NIS about 600). RadarBench's
   default filter runs away when it is fed such detections without a gate, and the plain EKF does not. What
   happens inside the tracker, with its gate, is untested (the gate may reject most of a person's
@@ -268,22 +268,22 @@ reported):
 
 | box | status |
 |---|---|
-| 1. Bar before results | met for the port and theory claims (`tests/evidence/filters_filterpy/bar.json`, commit 9ac7c60, 19:15:50 CST, before any comparison); the real-data part was amended after the development results (the B tie was on disk) and before held-out scoring (commit 1a02d20, 19:29:48 CST); amendment 1 confirmed by the owner on 16 Dec 2026, after the independent review |
+| 1. Bar before results | met for the port and theory claims (`tests/evidence/filters_filterpy/bar.json`, commit 9ac7c60, 19:15:50 CST, before any comparison); the real-data part was amended after the development results (the B tie was on disk) and before held-out scoring (commit 1a02d20, 19:29:48 CST); amendment 1 confirmed by the owner on 16 Dec 2026, after the separate check |
 | 2. Real data, independent truth | met: FilterPy's own outputs (synthetic and 28,098 real steps); real accuracy against the camera |
 | 3. Chance levels | met: beside every real-data score |
 | 4. Held-out scoring | met: nothing tuned; decision on 7 held-out recordings (29 objects) |
-| 5. Untouched final exam, once | met. Port claim: the independent reviewer's fresh `lockstep(918273)` and `lockstep(31337, 300)` (0 of 88 mismatches each), plus their own constant-acceleration (6-state) fading-memory Kalman filter with misses, an off-origin bearing/range UKF with angle wrapping and a 2-model manoeuvring IMM (39 quantities, 0 over tolerance), and a textbook IMM from Bar-Shalom 11.6.6 (1e-12). Real data: 7 recordings, scored once after the decision |
+| 5. Untouched final exam, once | met. Port claim: the separate check's fresh `lockstep(918273)` and `lockstep(31337, 300)` (0 of 88 mismatches each), plus its own constant-acceleration (6-state) fading-memory Kalman filter with misses, an off-origin bearing/range UKF with angle wrapping and a 2-model manoeuvring IMM (39 quantities, 0 over tolerance), and a textbook IMM from Bar-Shalom 11.6.6 (1e-12). Real data: 7 recordings, scored once after the decision |
 | 6. Counts and 95 % intervals | met: counts above, cluster bootstrap over objects |
 | 7. Velocity against truth | met as reporting: radial velocity against the labelled range rate and 2-D velocity against the camera, every filter, held-out and exam |
 | 8. A test that re-runs the evidence | met: `tests/test_filters_filterpy.py` (golden file, no FilterPy needed; live when it is), `tests/test_validation_filters_real.py` (data; full re-run with `RADARBENCH_RUN_LONG=1`) |
-| 9. Independent review | met: independent review 16 Dec 2026: port read line by line against FilterPy 2.0.0; fresh locksteps; licence and wheel checked; defaults bit-identical over 4,340 track outputs; real-data medians recomputed. Verdict: approve (with the fixes listed in the CHANGELOG) |
+| 9. Separate check | met: separate check 16 Dec 2026: port read line by line against FilterPy 2.0.0; fresh locksteps; licence and wheel checked; defaults bit-identical over 4,340 track outputs; real-data medians recomputed. Verdict: approve (with the fixes listed in the CHANGELOG) |
 | 10. Scope | met: the maturity entry |
 
-Status: **stable** (promoted 16 December 2026 after the independent review) as a verified port, with a
+Status: **stable** (promoted 16 December 2026 after the separate check) as a verified port, with a
 narrowed scope: the IMM mode-probability levels (one theory item, bar 0.7 not met) and any real-data
 ranking of filters are *not covered*; real-data accuracy is reported, not claimed; the default-filter
-decision rests on amendment 1 (confirmed by the owner on 16 Dec 2026, after the independent review) and means "no evidence for a switch". The
-log-likelihood port has a thin margin on near-singular covariances (the reviewer saw 7.1e-10 against the
+decision rests on amendment 1 (confirmed by the owner on 16 Dec 2026, after the separate check) and means "no evidence for a switch". The
+log-likelihood port has a thin margin on near-singular covariances (the separate check saw 7.1e-10 against the
 1e-9 bar).
 
 For the **multi-target tracker** (`radarbench.Tracker`): it stays beta; its boxes are as in section 10, plus

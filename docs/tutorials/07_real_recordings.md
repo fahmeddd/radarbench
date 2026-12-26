@@ -45,7 +45,7 @@ Studio all work unchanged. The full list is in [Supported radars](../devices.md)
 
 ```python
 import numpy as np
-import radarbench as orad
+import radarbench as rb
 from radarbench.devices import list_devices, open_recording
 
 for name, kind, description in list_devices():
@@ -183,7 +183,7 @@ frame 2: kind rd, map (16, 64) (Doppler x range), one sub-frame covers +/-43 m/s
 import matplotlib.pyplot as plt
 fig, ax = plt.subplots(figsize=(8, 3.5))
 ra, va = frame.rd_axes["range"], frame.rd_axes["velocity"]
-db = orad.to_db(frame.rd + 1e-9)
+db = rb.to_db(frame.rd + 1e-9)
 im = ax.imshow(db, origin="lower", aspect="auto", cmap="viridis", vmin=db.max() - 50, vmax=db.max(),
                extent=[ra[0], ra[-1], va[0], va[-1]])   # show the top 50 dB
 ax.set(xlabel="range (m)", ylabel="folded velocity (m/s)", title="AERIS-10 frame, 167 us sub-frame")
@@ -200,7 +200,7 @@ does to compare detectors on AERIS-10 data:
 
 ```python
 frame = next(open_recording("capture.bin", device="aeris10"))
-hits = orad.ca_cfar_2d(frame.rd, guard=(1, 1), train=(2, 4), pfa=1e-4)
+hits = rb.ca_cfar_2d(frame.rd, guard=(1, 1), train=(2, 4), pfa=1e-4)
 d, r = np.argwhere(hits.mask)[0]
 print(f"CFAR hit at {frame.rd_axes['range'][r]:.0f} m, folded velocity "
       f"{frame.rd_axes['velocity'][d]:.1f} m/s in the 167 us sub-frame")
@@ -262,8 +262,8 @@ print(radar.summary())
 
 # Make a capture: a person 6 m away, 10 deg to the left, walking away at 0.9 m/s,
 # written in the DCA1000's byte layout (16-bit complex, 2 LVDS lanes).
-person = orad.Target(range=6.0, velocity=0.9, angle_deg=-10, snr_db=3)
-words = [ti.encode_dca1000(orad.simulate_frame(radar, [person], rng=k) * 16, cfg.n_tx) for k in range(3)]
+person = rb.Target(range=6.0, velocity=0.9, angle_deg=-10, snr_db=3)
+words = [ti.encode_dca1000(rb.simulate_frame(radar, [person], rng=k) * 16, cfg.n_tx) for k in range(3)]
 np.concatenate(words).tofile("adc_data.bin")
 ```
 
@@ -289,7 +289,7 @@ Read it back and run the full chain:
 
 ```python
 for frame in open_recording("adc_data.bin", device="ti-dca1000", cfg="profile.cfg", geometry="xwr1642boost"):
-    result = orad.RadarPipeline(frame.waveform).process(frame.raw)
+    result = rb.RadarPipeline(frame.waveform).process(frame.raw)
     det = max(result.detections, key=lambda d: d.snr_db)
     print(f"t = {frame.t:.2f} s: range {det.range:.3f} m, velocity {det.velocity:+.3f} m/s, "
           f"angle {det.angle_deg:+.1f} deg")
@@ -336,9 +336,9 @@ fs = 8000                                         # sound-card sample rate, Hz
 fc = cw_audio.carrier("hb100")
 print(f"HB100 carrier {fc / 1e9:.3f} GHz -> {cw_audio.hz_per_mps(fc):.1f} Hz per m/s")
 
-module = orad.CWDoppler(fc=fc, sample_rate=fs, n_samples=2 * fs)   # 2 s of signal
-walker = orad.Target(range=10, velocity=1.5, snr_db=0)              # walking away at 1.5 m/s
-z = orad.simulate_frame(module, [walker], rng=0)[0, :, 0]
+module = rb.CWDoppler(fc=fc, sample_rate=fs, n_samples=2 * fs)   # 2 s of signal
+walker = rb.Target(range=10, velocity=1.5, snr_db=0)              # walking away at 1.5 m/s
+z = rb.simulate_frame(module, [walker], rng=0)[0, :, 0]
 cw_audio.write_iq_wav("walk.wav", fs, 0.9 * z / np.abs(z).max())    # left = I, right = Q, 16-bit
 ```
 
@@ -349,7 +349,7 @@ HB100 carrier 10.525 GHz -> 70.2 Hz per m/s
 ```python
 speeds = []
 for frame in open_recording("walk.wav", device="cw-audio", module="hb100"):   # 0.1 s frames
-    result = orad.RadarPipeline(frame.waveform).process(frame.raw)
+    result = rb.RadarPipeline(frame.waveform).process(frame.raw)
     speeds.append(max(result.detections, key=lambda d: d.snr_db).velocity)
 speeds = np.array(speeds)
 print(f"{len(speeds)} frames: velocity {speeds.mean():+.3f} +/- {speeds.std():.3f} m/s "

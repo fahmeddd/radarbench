@@ -12,8 +12,8 @@ return what the library returns*. This module makes that check repeatable:
 
 ``tests/evidence/angle_ports/golden.json`` holds the libraries' outputs for :data:`GOLDEN_SCENARIOS`
 (written by ``benchmarks/angle_ports_golden.py``), so ``tests/test_angle_ports.py`` checks the ports
-without the libraries. An independent reviewer runs :func:`lockstep` with a fresh seed and layout of
-their own choosing: that is the untouched test of the port claim.
+without the libraries. A separate check runs :func:`lockstep` with a fresh seed and layout of
+its own choosing: that is the untouched test of the port claim.
 
 Grid conventions used for the libraries: doatools' own default grid (``size`` points from -90 deg up
 to, not including, +90 deg, in radians); for Acoular and pyroomacoustics a grid of RadarBench azimuths

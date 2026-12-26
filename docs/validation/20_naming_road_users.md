@@ -3,6 +3,8 @@
 **Outcome: stable, within the scope below.** `radarbench.roadusers` met all 23 rules of a bar set beforehand, on 28 recordings that had not been
 downloaded when the bar and the model were fixed. They were scored once.
 
+`radarbench.roadusers` is for research and offline analysis, not for use in a vehicle.
+
 ## What was wrong with the earlier test
 
 Until now RadarBench's road-user classifier was scored on groups of points **drawn by people**, which a radar in use does not have. Its plain accuracy (74 %) was below
@@ -93,7 +95,7 @@ truth: the echoes wander along the vehicle.
 | 6. Counts and 95 % intervals | over whole recordings |
 | 7. Velocity against truth | the input speeds, against position change |
 | 8. A test that re-runs the evidence | `tests/test_roadusers.py` (training included) |
-| 9. Independent review | separate check, 22 Dec 2026: every number above re-derived with separate scoring code; no leakage found; the text corrections it asked for are made |
+| 9. Separate check | separate check, 22 Dec 2026: every number above re-derived with separate scoring code; no leakage found; the text corrections it asked for are made |
 | 10. Stated scope | next paragraph |
 
 **Scope.** Moving road users seen by car-mounted 77 GHz radars, with the car's own motion removed, after training on recordings from the same kind of radar. **Not covered:** parked or

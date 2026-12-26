@@ -89,7 +89,7 @@ The rig's limits are the worst of three recordings that [Štironja et al.](https
 | 6. Counts and 95 % intervals | over whole recordings |
 | 7. Velocity against truth | it is the subject |
 | 8. A test that re-runs the evidence | `tests/test_moving_radar.py` |
-| 9. Independent review | separate check, 22 Dec 2026: speeds of six car and six rig recordings re-derived with separate code, order of events confirmed; the corrections it asked for are made |
+| 9. Separate check | separate check, 22 Dec 2026: speeds of six car and six rig recordings re-derived with separate code, order of events confirmed; the corrections it asked for are made |
 | 10. Stated scope | next paragraph |
 
 **Scope.** Stationary surroundings; a car in traffic (77 GHz, 2-D motion, above 1 m/s) and a radar carried at walking pace (3-D motion). **Not covered:** aircraft and ships, a radar on a car whose pitch and roll matter, moving targets seen from a moving

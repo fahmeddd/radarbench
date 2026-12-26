@@ -193,7 +193,7 @@ Intel, Linux .tar.gz), attached to the GitHub release, and the first release on 
   that check's own antenna order, as the board is mounted in these recordings. The existing scores are unaffected.
 
 ### Fixed (per-detection uncertainty, 17 Dec 2026; docs/validation.md section 13)
-- Owner decision (18 Dec 2026, after the independent review): the realistic error bars are the default;
+- Owner decision (18 Dec 2026, after the separate check): the realistic error bars are the default;
   re-tuning the trackers' confirmation rule for them is an open item in ROADMAP.
 - **Per-detection error bars are now realistic for real objects.** `RadarPipeline` gave each detection a
   `range_std`, `velocity_std` and `angle_std_deg` describing only how precisely one spectral peak is located
@@ -239,7 +239,7 @@ Intel, Linux .tar.gz), attached to the GitHub release, and the first release on 
   because the GNN's gate choked on the over-precise error bars.
 - Studio: chain key `uncertainty` (`extended`, default; `crb`), e.g. `--b uncertainty=crb`, and an "Uncertainty"
   drop-down in each chain panel.
-- Guard, after the review (18 Dec 2026): it acts on about 20 % of gated updates (mostly young tracks); where its
+- Guard, after the separate check (18 Dec 2026): it acts on about 20 % of gated updates (mostly young tracks); where its
   damped passes stalled or the line search gave up, it could end with a higher cost than the unguarded passes
   (1.9 % of updates on TI pbms004). Now the lowest-cost answer of the guarded passes, the unguarded passes
   and the plain EKF is kept, and when the plain EKF wins its own gain and linearisation point set the covariance.
@@ -299,13 +299,13 @@ Intel, Linux .tar.gz), attached to the GitHub release, and the first release on 
 - Blackman-Harris and Nuttall 4-term windows (`get_window("blackmanharris")`, `get_window("nuttall")`), in the
   library and Studio's window menu: highest sidelobes about -92 dB and -98 dB. Contributed by @jay23606 (#32, fixes #29).
 
-### Changed (FilterPy port promoted, 16 Dec 2026, after the independent review)
+### Changed (FilterPy port promoted, 16 Dec 2026, after the separate check)
 - **"Single-target filters: verified port of FilterPy" (`radarbench.filters_filterpy`) is stable**, as a verified
   port of FilterPy 2.0.0 (Kalman, EKF, UKF, IMM, g-h, Q and gain helpers, logpdf, NEES). Not covered: the IMM
   mode-probability levels (bar 0.7 not met) and any real-data ranking of filters; real-data accuracy is
   reported, not claimed. The multi-target Tracker stays beta. No default changed.
-- Bar amendment 1 (fixed-noise comparison B) was confirmed by the owner on 16 Dec 2026, after the independent
-  review. The docs now say that the development tie under B was known when it was written, and that
+- Bar amendment 1 (fixed-noise comparison B) was confirmed by the owner on 16 Dec 2026, after the separate
+  check. The docs now say that the development tie under B was known when it was written, and that
   "default unchanged" means no evidence for a switch (B has little power to rank these filters).
 
 ### Fixed (FilterPy port review)
@@ -336,8 +336,8 @@ Intel, Linux .tar.gz), attached to the GitHub release, and the first release on 
   held-out TI AWR1843 single objects every filter ties, so the Tracker keeps its filter.
 
 ### Changed (CFAR promoted, 16 Dec 2026, owner decision)
-- **CFAR is now "Stable -- re-audit pending" (box 1 open)**, as the single reviewed exception to the frozen
-  re-audit list (`PENDING_REAUDIT_ALLOWED`), after the independent review recommended it. Scope: false-alarm
+- **CFAR is now "Stable -- re-audit pending" (box 1 open)**, as the single exception to the frozen
+  re-audit list (`PENDING_REAUDIT_ALLOWED`), after the separate check recommended it. Scope: false-alarm
   control at 1e-3 to 1e-5 on the TI AWR1843 with `equalise=True`, measured looks and balanced channels
   (neighbours=0), noise-only cells from the camera labels plus the radar's own mover checks. Box 1 stays open
   because the bar was set after the results; a new untouched exam scored once against it would close it.
@@ -352,7 +352,7 @@ Intel, Linux .tar.gz), attached to the GitHub release, and the first release on 
   counts, ids, ages and assignments must still match exactly. The same-machine equivalence bar against live Stone
   Soup (1e-6; observed bit-exact) is unchanged.
 
-### Changed (angle ports promoted, 16 Dec 2026, after the independent review)
+### Changed (angle ports promoted, 16 Dec 2026, after the separate check)
 - **"Angle: verified ports of published methods" (`angle_doatools`, `angle_cleansc`, `angle_srp`) is stable**,
   as verified ports of doatools.py, Acoular CLEAN-SC and pyroomacoustics SRP-PHAT; real-data performance is
   reported, not claimed. Two-object separation on real data and beamforming stay beta. No default changed.
@@ -394,7 +394,7 @@ Intel, Linux .tar.gz), attached to the GitHub release, and the first release on 
   (Paulraj & Kailath 1985); on the TI data it finds the same receiver phase pattern as the camera-based fit.
 - Results (docs/validation.md, section 11): every estimator within 1.38x the CRB; no port beats the
   default on real data, so **the default is unchanged** (root-MUSIC). New finding: root-MUSIC *without*
-  smoothing separates 76 % of the close real pairs (a29ca90's best was 64 %). (Promoted after the review: see
+  smoothing separates 76 % of the close real pairs (a29ca90's best was 64 %). (Promoted after the separate check: see
   "Changed" above.)
 
 ### Changed (CFAR stable bar, 16 Dec 2026, owner decision)
@@ -405,7 +405,7 @@ Intel, Linux .tar.gz), attached to the GitHub release, and the first release on 
   (section 8). `test_second_exam_reproduces` now also checks 1e-3 and 1e-5, that the upper limit at 1e-6 is above
   2x, and the labels-only results at 1e-5 (CA / OS / log 1,398 / 2,042 / 1,984 alarms: 3.43 / 5.01 / 4.86x).
 - **CFAR: recommended for "Stable -- re-audit pending"** (box 1 open: the bar was set after the results) by the
-  independent review of 16 Dec 2026; still beta, because the registry lets only parts stable before the ten-box
+  separate check of 16 Dec 2026; still beta, because the registry lets only parts stable before the ten-box
   ladder be "re-audit pending" and an exception needs the owner's approval. Proposed scope: false-alarm control at 1e-3 to 1e-5 on the TI AWR1843 (77 GHz, Gao et
   al. recordings) for CA, OS and log-CFAR with equalise=True, measured looks and balanced channels, neighbours=0
   (the round-2 configuration scored on the second exam), with noise-only cells defined by the camera labels plus
@@ -510,7 +510,7 @@ Intel, Linux .tar.gz), attached to the GitHub release, and the first release on 
 - **`tracker="gnn"`** in `carrada.track_quality`, `raw_adc_awr1843.run_chain` and `tracking_scores.ti_scores`,
   `tracker_factory="gnn"` / `"stonesoup"` in `carrada_scores` and `radarscenes_track_scores`;
   `tracking_scores.gnn_factory`, `tracker_factory`. Defaults unchanged.
-- New maturity entry, **stable** after an independent review (16 December 2026; scope "verified port of
+- New maturity entry, **stable** after a separate check (16 December 2026; scope "verified port of
   Stone Soup 1.9.1's GNN; real-data performance reported, absolute bars not all met"), real-data
   results in docs/validation.md section 10, and when to use which tracker in docs/tracking.md, section 11e.
 
@@ -612,13 +612,13 @@ Intel, Linux .tar.gz), attached to the GitHub release, and the first release on 
   or a simulation with known truth, each with a stated tolerance); real-data results reported even when they miss.
   *Stable*: proven on real radar data within a stated scope, by ten checkable boxes (a bar set before the results,
   independent truth, chance levels, held-out scoring, an untouched final-exam dataset, 95 % intervals on independent
-  samples, velocity vs truth, a test that re-runs the evidence, an independent review, a stated scope). Pure maths
+  samples, velocity vs truth, a test that re-runs the evidence, a separate check, a stated scope). Pure maths
   and tooling earn stable against closed-form or published results instead of boxes 2-7.
-- Each entry now records its scope, bar, datasets, evidence test, final-exam dataset, reviewer, what is not covered
+- Each entry now records its scope, bar, datasets, evidence test, final-exam dataset, separate check, what is not covered
   and what would move it up; tests check that every stable entry fills them and that every named test file exists.
 - **Every part that was stable is now "Stable — re-audit pending"**, shown visibly on the maturity page with the
   boxes it has not yet ticked (by default 1, 3, 4, 5, 6, 7 and 9 until someone checks them; no part yet has an
-  untouched final-exam dataset or an independent review). The list of parts allowed this flag is frozen
+  untouched final-exam dataset or a separate check). The list of parts allowed this flag is frozen
   (`PENDING_REAUDIT_ALLOWED`); every box not listed as open must have its evidence field filled. Each will be
   re-audited or moved down.
 - Moved to **alpha** (they have never met real hardware): the GPU (CuPy) engine, every device reader not yet

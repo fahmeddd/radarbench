@@ -1,7 +1,7 @@
 # Tutorial 4: tracking objects from frame to frame
 
 !!! warning "Beta"
-    Checked so far: Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA (pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six RadarScenes classes (cars 0.68 vs 0.75, pedestrians 0.61 vs 0.80). A candidate frozen beforehand (carrada.PARITY_TRACKING: 3-of-5, confirmed_first, report_misses=1) passes 19 of 20 RadarScenes tests but fails pedestrian coverage there (0.73 vs 0.80) and on CARRADA (0.78 vs 0.89), and tracks per object on two TI recordings. RadarBench has fewer false tracks (CARRADA 0.12 vs 0.28 per frame, RadarScenes 0.62 vs 0.94 per scan), fewer tracks per object and a lower GOSPA than Stone Soup everywhere. Neither meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground (cluster_detections space="xy", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers duplicates, false tracks and GOSPA on RadarScenes. Round 3 found, on 12 tuning sequences, that the people gap is a confirmation-timing effect (tracks on people not yet confirmed), not missing detections; a candidate confirming at 4 hits at any time (carrada.ANYWINDOW_TRACKING) raised people coverage on an untouched CARRADA exam set (pedestrians 0.73 to 0.81, cyclists 0.87 to 0.89 = Stone Soup) but still fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes final exam has not run (download blocked). Divergence guard (17 Dec 2026, docs/validation.md section 13): fed ungated single-object detections with the old per-peak error bars, the default filter's held-out median position error fell from 15.3 m to 1.19 m (FilterPy EKF 1.91 m; exam 35.9 m to 1.80 m, EKF 3.79 m); with the new error bars it ties the plain EKF (0.385 m, raw detections 0.414 m); fixed noise and simulation unchanged. Inside the tracker (gate on, TI held-out, 7 recordings), the old error bars did make the gate drop people's detections: with the new ones coverage rises or stays (e.g. cm1s000 0.56 to 0.65, pbms004 0.94 to 0.96), but confirmed tracks more than 2 m from every labelled object about double (1.3-3.2 to 2.8-6.6 per frame). The TI comparisons with Stone Soup above used the old error bars, which choked Stone Soup's gate: with the new ones it covers the TI cyclist 0.98 (was 0.34), RadarBench 0.91. Confirmation re-tune (21 Dec 2026, docs/validation.md section 14; bar committed before any result, candidate frozen before held-out): on tuning, most short-lived off-object tracks sat at 0 m (3.2-3.8 detections per frame there; on held-out 24 % of the moving and 34 % of the static ones). The cause is a near-zero-frequency level that changes from chirp to chirp, separately in each receiver, as slow (1/f-type) receiver noise would. A constant offset is ruled out. Leakage is not supported as the main cause, but not excluded without a transmitter-off recording. Also, most duplicates looked like limbs' echoes (0.6 m away, 19 dB weaker, 1.9 m/s different Doppler). Opt-in Wald test on the track score (confirm_score=13.7, delete_score=-2.3) plus a weak-part rule (part_range=1.0): TI held-out duplicates per object 0.333 to 0.191 (-43 %), off-object moving short-lived tracks 1.50 to 1.05 per frame (-30 %; the bar asked for -40 %: failed, so they stay opt-in), any-track coverage 0.805 to 0.802, radial velocity |error| 0.325 to 0.303 m/s and 2-D 0.612 to 0.604 m/s; exam -30 % / -41 % (-39 % with the corrected antenna order, a miss). The weak-part rule removes real people beside a stronger echo, which that coverage cannot see: objects with a labelled neighbour under 1 m away had their own track in 434 of 516 object-frames on tuning, 283 with the rule (433 with the score test alone; some lost tracks may have been limbs). Not yet proven: Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); an independent review. Open item (ROADMAP): fewer short-lived moving tracks away from labelled objects under the realistic error bars of 17 Dec 2026: the opt-in score confirmation and weak-part rule (section 14) reached -30 % held-out against a -40 % bar; another round should judge the two rules separately, with one-to-one coverage and a close-pairs guard, on fresh labelled recordings, after the near-zero-range points are removed in the processing chain. See [what's proven, and what's not yet](../maturity.md).
+    Checked so far: Bar for stable (set 16 December 2026, before the results): parity with Stone Soup GNN on identical detections. Not met. Held out, the default tracker passes on TI AWR1843 but fails coverage on CARRADA (pedestrians 0.66 vs Stone Soup 0.89, cyclists 0.86 vs 0.94, cars 0.91 vs 0.93) and on all six RadarScenes classes (cars 0.68 vs 0.75, pedestrians 0.61 vs 0.80). A candidate frozen beforehand (carrada.PARITY_TRACKING: 3-of-5, confirmed_first, report_misses=1) passes 19 of 20 RadarScenes tests but fails pedestrian coverage there (0.73 vs 0.80) and on CARRADA (0.78 vs 0.89), and tracks per object on two TI recordings. RadarBench has fewer false tracks (CARRADA 0.12 vs 0.28 per frame, RadarScenes 0.62 vs 0.94 per scan), fewer tracks per object and a lower GOSPA than Stone Soup everywhere. Neither meets the absolute bars (coverage 0.90, 0.1 false tracks). Velocity against the camera (TI, independent truth): pedestrian -0.02 m/s [-0.13, 0.09], cyclist +0.05 m/s [-0.13, 0.23]. Grouping on the ground (cluster_detections space="xy", opt-in) lifts the TI car from 0.30 to 0.67 coverage and lowers duplicates, false tracks and GOSPA on RadarScenes. Round 3 found, on 12 tuning sequences, that the people gap is a confirmation-timing effect (tracks on people not yet confirmed), not missing detections; a candidate confirming at 4 hits at any time (carrada.ANYWINDOW_TRACKING) raised people coverage on an untouched CARRADA exam set (pedestrians 0.73 to 0.81, cyclists 0.87 to 0.89 = Stone Soup) but still fails parity (pedestrians vs Stone Soup 0.88; RadarScenes pedestrians 0.67 vs 0.80). The RadarScenes final exam has not run (download blocked). Divergence guard (17 Dec 2026, docs/validation.md section 13): fed ungated single-object detections with the old per-peak error bars, the default filter's held-out median position error fell from 15.3 m to 1.19 m (FilterPy EKF 1.91 m; exam 35.9 m to 1.80 m, EKF 3.79 m); with the new error bars it ties the plain EKF (0.385 m, raw detections 0.414 m); fixed noise and simulation unchanged. Inside the tracker (gate on, TI held-out, 7 recordings), the old error bars did make the gate drop people's detections: with the new ones coverage rises or stays (e.g. cm1s000 0.56 to 0.65, pbms004 0.94 to 0.96), but confirmed tracks more than 2 m from every labelled object about double (1.3-3.2 to 2.8-6.6 per frame). The TI comparisons with Stone Soup above used the old error bars, which choked Stone Soup's gate: with the new ones it covers the TI cyclist 0.98 (was 0.34), RadarBench 0.91. Confirmation re-tune (21 Dec 2026, docs/validation.md section 14; bar committed before any result, candidate frozen before held-out): on tuning, most short-lived off-object tracks sat at 0 m (3.2-3.8 detections per frame there; on held-out 24 % of the moving and 34 % of the static ones). The cause is a near-zero-frequency level that changes from chirp to chirp, separately in each receiver, as slow (1/f-type) receiver noise would. A constant offset is ruled out. Leakage is not supported as the main cause, but not excluded without a transmitter-off recording. Also, most duplicates looked like limbs' echoes (0.6 m away, 19 dB weaker, 1.9 m/s different Doppler). Opt-in Wald test on the track score (confirm_score=13.7, delete_score=-2.3) plus a weak-part rule (part_range=1.0): TI held-out duplicates per object 0.333 to 0.191 (-43 %), off-object moving short-lived tracks 1.50 to 1.05 per frame (-30 %; the bar asked for -40 %: failed, so they stay opt-in), any-track coverage 0.805 to 0.802, radial velocity |error| 0.325 to 0.303 m/s and 2-D 0.612 to 0.604 m/s; exam -30 % / -41 % (-39 % with the corrected antenna order, a miss). The weak-part rule removes real people beside a stronger echo, which that coverage cannot see: objects with a labelled neighbour under 1 m away had their own track in 434 of 516 object-frames on tuning, 283 with the rule (433 with the score test alone; some lost tracks may have been limbs). Not yet proven: Parity with Stone Soup GNN on coverage for pedestrians and cyclists (CARRADA, RadarScenes) without losing RadarBench's lead on false tracks, which needs a new tuning set with pedestrians near other movers; one track per bus or truck; objects crossing at near-zero radial speed; the untouched final-exam recordings (blocked download); a separate check. Open item (ROADMAP): fewer short-lived moving tracks away from labelled objects under the realistic error bars of 17 Dec 2026: the opt-in score confirmation and weak-part rule (section 14) reached -30 % held-out against a -40 % bar; another round should judge the two rules separately, with one-to-one coverage and a close-pairs guard, on fresh labelled recordings, after the near-zero-range points are removed in the processing chain. See [what's proven, and what's not yet](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/04_tracking.ipynb)
 
@@ -53,7 +53,7 @@ values smooth more but react slowly to manoeuvres.
 
 ```python
 import numpy as np
-import radarbench as orad
+import radarbench as rb
 
 rng = np.random.default_rng(0)
 dt, true_v = 0.1, -2.0
@@ -61,7 +61,7 @@ t = np.arange(50) * dt
 true_range = 40 + true_v * t
 measured = true_range + rng.normal(0, 0.3, t.size)      # range noise 0.3 m
 
-ab = orad.AlphaBetaFilter(alpha=0.3)                    # beta from the Kalata relation
+ab = rb.AlphaBetaFilter(alpha=0.3)                    # beta from the Kalata relation
 est = np.array([ab.update(z, ti) for z, ti in zip(measured, t)])
 late = slice(20, None)                                  # after it has settled
 print(f"range error, raw measurements: {np.std(measured[late] - true_range[late]):.3f} m rms")
@@ -82,7 +82,7 @@ Doppler, much more precisely than differencing ranges. Blending it in
 (`gamma`) helps:
 
 ```python
-ab_d = orad.AlphaBetaFilter(alpha=0.3, gamma=0.5)
+ab_d = rb.AlphaBetaFilter(alpha=0.3, gamma=0.5)
 doppler = true_v + rng.normal(0, 0.05, t.size)          # Doppler noise 5 cm/s
 est_d = np.array([ab_d.update(z, ti, z_rate=vd) for z, ti, vd in zip(measured, t, doppler)])
 print(f"velocity rms error without Doppler {np.sqrt(np.mean((est[late, 1] - true_v) ** 2)):.3f} m/s, "
@@ -149,30 +149,30 @@ explains each from first principles.
 ## 4. Track a crossing car and a pedestrian
 
 ```python
-radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
-                  sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=8)
-hw = orad.RadarHardware(tx_power_w=0.016, tx_gain_db=10, rx_gain_db=10, noise_figure_db=14, system_loss_db=3)
+radar = rb.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
+                sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=8)
+hw = rb.RadarHardware(tx_power_w=0.016, tx_gain_db=10, rx_gain_db=10, noise_figure_db=14, system_loss_db=3)
 
-car = orad.CartesianTarget(x=-15, y=35, vx=8, vy=-2, rcs=10, label="car")            # crossing
-person = orad.CartesianTarget(x=5, y=12, vx=-0.5, vy=1.2, rcs=1.0, label="pedestrian")
-parked = orad.Target(range=22, velocity=0, angle_deg=-20, rcs=10, label="parked car")
+car = rb.CartesianTarget(x=-15, y=35, vx=8, vy=-2, rcs=10, label="car")            # crossing
+person = rb.CartesianTarget(x=5, y=12, vx=-0.5, vy=1.2, rcs=1.0, label="pedestrian")
+parked = rb.Target(range=22, velocity=0, angle_deg=-20, rcs=10, label="parked car")
 
-pipe = orad.RadarPipeline(radar)
-tracker = orad.Tracker(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1)
+pipe = rb.RadarPipeline(radar)
+tracker = rb.Tracker(sigma_a=2.0, range_std=0.1, angle_std_deg=1.0, velocity_std=0.1)
 
 det_scores, trk_scores = [], []
-for t, raw, truth in orad.simulate_scene(radar, [car, person, parked], n_frames=40, frame_period=0.1,
-                                         hardware=hw, rng=3):
+for t, raw, truth in rb.simulate_scene(radar, [car, person, parked], n_frames=40, frame_period=0.1,
+                                       hardware=hw, rng=3):
     frame = pipe.process(raw)
     tracks = tracker.update(frame.detections, t)
     movers = [x for x in truth if x.label != "parked car"]   # the parked car is removed as clutter
-    det_scores.append(orad.match_detections(frame.detections, movers, max_range_error=1.0))
+    det_scores.append(rb.match_detections(frame.detections, movers, max_range_error=1.0))
     if t > 0.5:                                                # give tracks time to confirm
-        trk_scores.append(orad.match_tracks(tracks, movers, max_range_error=2.0))
+        trk_scores.append(rb.match_tracks(tracks, movers, max_range_error=2.0))
 
-print(orad.report(det_scores, "Single-frame detections vs truth"))
+print(rb.report(det_scores, "Single-frame detections vs truth"))
 print()
-print(orad.report(trk_scores, "Confirmed tracks vs truth"))
+print(rb.report(trk_scores, "Confirmed tracks vs truth"))
 
 def rms_velocity_error(scores):
     errors = [m.velocity_error for frame in scores for m in frame if m.matched]

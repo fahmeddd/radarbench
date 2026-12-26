@@ -63,12 +63,12 @@ is blanked while it moves, so the gaps in the sync mark each new position.
 
 ```python
 import numpy as np
-import radarbench as orad
+import radarbench as rb
 from radarbench import coffeecan as cc, sar
 
 radar = cc.coffee_can_fmcw()                     # course ISM sweep: 2402-2495 MHz in 20 ms
-print(f"slope {radar.slope / 1e9:.2f} GHz/s; 10 m -> {2 * radar.slope * 10 / orad.C:.0f} Hz beat")
-print(f"range resolution {orad.C / (2 * radar.bandwidth):.2f} m; "
+print(f"slope {radar.slope / 1e9:.2f} GHz/s; 10 m -> {2 * radar.slope * 10 / rb.C:.0f} Hz beat")
+print(f"range resolution {rb.C / (2 * radar.bandwidth):.2f} m; "
       f"15 kHz filter limit {cc.video_bandwidth_max_range(radar):.0f} m")
 cw = cc.coffee_can_doppler()                     # Doppler mode at 2.495 GHz
 print(f"Doppler: {2 / cw.wavelength:.1f} Hz per m/s")
@@ -129,7 +129,7 @@ ranging mode.
 
 ```python
 # simulated: a unit whose real sweep is 2405-2487 MHz (82 MHz), reflector at 12.0 m, a wall at 25 m
-wall, reflector = orad.Target(25, 0, snr_db=20), orad.Target(12.0, 0, snr_db=5)
+wall, reflector = rb.Target(25, 0, snr_db=20), rb.Target(12.0, 0, snr_db=5)
 cc.synthesize_recording("ranging", "with.wav", duration=3, targets=[wall, reflector],
                         f_start=2.405e9, f_stop=2.487e9, rng=1)
 cc.synthesize_recording("ranging", "without.wav", duration=3, targets=[wall],
@@ -162,7 +162,7 @@ the radar was in, and collects plain-words notes. `describe()` prints them.
 ### Doppler (speed)
 
 ```python
-car = orad.Target(range=30, velocity=-13.4, snr_db=0)            # approaching at 13.4 m/s (30 mph)
+car = rb.Target(range=30, velocity=-13.4, snr_db=0)            # approaching at 13.4 m/s (30 mph)
 cc.synthesize_recording("doppler", "doppler.wav", duration=3, targets=[car], rng=2)
 rec = cc.open_wav("doppler.wav")
 print(rec.describe())
@@ -193,8 +193,8 @@ changes) and its **Doppler velocity** from the triangle's down-ramp (see
 section 6).
 
 ```python
-walker = orad.Target(range=8, velocity=1.2, snr_db=0)            # walking away at 1.2 m/s
-wall = orad.Target(range=40, velocity=0.0, snr_db=15)            # a wall, much stronger
+walker = rb.Target(range=8, velocity=1.2, snr_db=0)            # walking away at 1.2 m/s
+wall = rb.Target(range=40, velocity=0.0, snr_db=15)            # a wall, much stronger
 cc.synthesize_recording("ranging", "ranging.wav", duration=12, targets=[walker, wall], rng=4)
 rec = cc.open_wav("ranging.wav")
 t, ranges, rti = rec.rti()                                        # rows: time; columns: range; dB

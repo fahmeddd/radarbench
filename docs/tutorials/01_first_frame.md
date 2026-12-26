@@ -97,9 +97,9 @@ right, `y` straight out of the radar (boresight), `z` up.
 
 ```python
 import numpy as np
-import radarbench as orad   # RadarBench's Python package
+import radarbench as rb   # RadarBench's Python package
 
-radar = orad.FMCW(
+radar = rb.FMCW(
     fc=77e9,              # frequency at the first ADC sample of each chirp, Hz
     bandwidth=1.2e9,      # how far the chirp sweeps in chirp_duration, Hz
     chirp_duration=40e-6, # length of the ramp, s
@@ -139,7 +139,7 @@ Check the summary against the formulas above:
 
 ```python
 # The same numbers by hand, from first principles:
-c = orad.C
+c = rb.C
 sampled_bw = radar.slope * radar.n_samples / radar.sample_rate
 print(f"range resolution    {c / (2 * sampled_bw):.3f} m")
 print(f"velocity resolution {radar.wavelength / (2 * radar.n_chirps * radar.pri):.3f} m/s")
@@ -162,8 +162,8 @@ in a single ADC sample; −5 dB means the echo is *weaker than the noise* in
 every sample — the FFTs will dig it out.
 
 ```python
-person = orad.Target(range=20.0, velocity=3.0, snr_db=-5, label="pedestrian")
-raw = orad.simulate_frame(radar, [person], rng=0)     # rng=0: repeatable noise
+person = rb.Target(range=20.0, velocity=3.0, snr_db=-5, label="pedestrian")
+raw = rb.simulate_frame(radar, [person], rng=0)     # rng=0: repeatable noise
 print(raw.shape, raw.dtype)
 ```
 
@@ -180,14 +180,14 @@ on recordings too (tutorial 7).
 ## 4. Range FFT, then Doppler FFT
 
 ```python
-rd = orad.range_doppler(raw, radar, static_clutter_removal=False)  # two FFTs
-power = orad.noncoherent_power(rd)          # |value|^2, summed over antennas
+rd = rb.range_doppler(raw, radar, static_clutter_removal=False)  # two FFTs
+power = rb.noncoherent_power(rd)          # |value|^2, summed over antennas
 print(power.shape, "= (Doppler bins, range bins)")
 
 d, r = np.unravel_index(np.argmax(power), power.shape)   # brightest cell
 r_axis, v_axis = radar.range_axis(), radar.velocity_axis()
 print(f"peak at range bin {r} = {r_axis[r]:.2f} m, Doppler bin {d} = {v_axis[d]:.2f} m/s")
-print(f"peak is {orad.to_db(power.max() / np.median(power)):.1f} dB above the median (noise)")
+print(f"peak is {rb.to_db(power.max() / np.median(power)):.1f} dB above the median (noise)")
 ```
 
 ```text
@@ -213,7 +213,7 @@ The brightest cell is within one bin of the truth, but bins are coarse
 <!-- notebook-code
 # Picture it: the range-Doppler map, with the truth marked
 import matplotlib.pyplot as plt
-img = orad.to_db(power / np.median(power))               # dB above the typical noise
+img = rb.to_db(power / np.median(power))               # dB above the typical noise
 fig, ax = plt.subplots(figsize=(8, 4.5))
 im = ax.imshow(img, origin="lower", aspect="auto", cmap="viridis", vmin=0,
                extent=[r_axis[0], r_axis[-1], v_axis[0], v_axis[-1]])
@@ -231,7 +231,7 @@ fig.colorbar(im, label="dB above noise"); ax.legend(); plt.show()
 peak interpolation and angle estimation (tutorial 3).
 
 ```python
-result = orad.RadarPipeline(radar).process(raw)
+result = rb.RadarPipeline(radar).process(raw)
 for det in result.detections:
     print(f"detected: range {det.range:.3f} m, velocity {det.velocity:.3f} m/s, SNR {det.snr_db:.1f} dB")
 
@@ -277,7 +277,7 @@ The library has a helper that matches detections to truth and tabulates the
 errors. It always reports velocity next to range:
 
 ```python
-print(orad.report([orad.match_detections(result.detections, [truth])]))
+print(rb.report([rb.match_detections(result.detections, [truth])]))
 ```
 
 ```text
@@ -303,12 +303,12 @@ phase steps at the average frequency — the middle of the sweep.
 Here is the effect on a wide sweep: a 60 GHz radar sweeping 4 GHz.
 
 ```python
-wide = orad.FMCW(fc=60e9, bandwidth=4e9, chirp_duration=64e-6, idle_time=36e-6,
-                 sample_rate=4e6, n_samples=256, n_chirps=64)
+wide = rb.FMCW(fc=60e9, bandwidth=4e9, chirp_duration=64e-6, idle_time=36e-6,
+               sample_rate=4e6, n_samples=256, n_chirps=64)
 print(f"start {wide.fc / 1e9:.1f} GHz, centre of sampled sweep {wide.centre_frequency / 1e9:.1f} GHz")
 
-walker = orad.Target(range=3.0, velocity=1.5, snr_db=10)
-det = orad.RadarPipeline(wide).process(orad.simulate_frame(wide, [walker], rng=1)).detections[0]
+walker = rb.Target(range=3.0, velocity=1.5, snr_db=10)
+det = rb.RadarPipeline(wide).process(rb.simulate_frame(wide, [walker], rng=1)).detections[0]
 v_true = walker.velocity
 v_start = det.velocity * wide.centre_frequency / wide.fc   # what lambda = c/fc would give
 print(f"truth {v_true:.3f} m/s | centre wavelength {det.velocity:.3f} m/s | "
@@ -349,24 +349,24 @@ bandwidth (which doubles the sampled bandwidth `B` from `768 MHz` to `1536 MHz`)
 
 ```python
 peds_r = [
-    orad.Target(range=10.0, velocity=2.0, snr_db=20, label="walker A"),
-    orad.Target(range=10.1515, velocity=2.0, snr_db=20, label="walker B"),
+    rb.Target(range=10.0, velocity=2.0, snr_db=20, label="walker A"),
+    rb.Target(range=10.1515, velocity=2.0, snr_db=20, label="walker B"),
 ]
-zpad_r = orad.PipelineSettings(range_fft_size=1024)
-merged_r = orad.RadarPipeline(radar, zpad_r).process(orad.simulate_frame(radar, peds_r, rng=0)).detections
+zpad_r = rb.PipelineSettings(range_fft_size=1024)
+merged_r = rb.RadarPipeline(radar, zpad_r).process(rb.simulate_frame(radar, peds_r, rng=0)).detections
 print(f"dR = {radar.range_resolution:.3f} m -> {len(merged_r)} detection: {merged_r[0].range:.3f} m")
 assert len(merged_r) == 1
 
-radar_2bw = orad.FMCW(
+radar_2bw = rb.FMCW(
     fc=77e9, bandwidth=2.4e9, chirp_duration=40e-6, idle_time=10e-6,
     sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=1,
 )
-sep_r = orad.RadarPipeline(radar_2bw, zpad_r).process(orad.simulate_frame(radar_2bw, peds_r, rng=0)).detections
+sep_r = rb.RadarPipeline(radar_2bw, zpad_r).process(rb.simulate_frame(radar_2bw, peds_r, rng=0)).detections
 print(f"dR = {radar_2bw.range_resolution:.3f} m -> {len(sep_r)} detections: "
       + ", ".join(f"{d.range:.3f} m" for d in sorted(sep_r, key=lambda d: d.range)))
 assert len(sep_r) == 2
-for m in orad.match_detections(sep_r, [p.at(radar_2bw.dwell_time / 2) for p in peds_r],
-                               max_range_error=0.5, max_velocity_error=0.5):
+for m in rb.match_detections(sep_r, [p.at(radar_2bw.dwell_time / 2) for p in peds_r],
+                             max_range_error=0.5, max_velocity_error=0.5):
     assert m.matched
     assert abs(m.range_error) < 0.3 * radar_2bw.range_resolution
     assert abs(m.velocity_error) < 0.25 * radar_2bw.velocity_resolution
@@ -386,24 +386,24 @@ chirps `M` from `128` to `256`:
 
 ```python
 peds_v = [
-    orad.Target(range=10.0, velocity=3.0, snr_db=20, label="walker A"),
-    orad.Target(range=10.0, velocity=3.2, snr_db=20, label="walker B"),
+    rb.Target(range=10.0, velocity=3.0, snr_db=20, label="walker A"),
+    rb.Target(range=10.0, velocity=3.2, snr_db=20, label="walker B"),
 ]
-zpad_v = orad.PipelineSettings(doppler_fft_size=512)
-merged_v = orad.RadarPipeline(radar, zpad_v).process(orad.simulate_frame(radar, peds_v, rng=0)).detections
+zpad_v = rb.PipelineSettings(doppler_fft_size=512)
+merged_v = rb.RadarPipeline(radar, zpad_v).process(rb.simulate_frame(radar, peds_v, rng=0)).detections
 print(f"dv = {radar.velocity_resolution:.3f} m/s -> {len(merged_v)} detection: {merged_v[0].velocity:.3f} m/s")
 assert len(merged_v) == 1
 
-radar_2m = orad.FMCW(
+radar_2m = rb.FMCW(
     fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
     sample_rate=10e6, n_samples=256, n_chirps=256, n_rx=1,
 )
-sep_v = orad.RadarPipeline(radar_2m, zpad_v).process(orad.simulate_frame(radar_2m, peds_v, rng=0)).detections
+sep_v = rb.RadarPipeline(radar_2m, zpad_v).process(rb.simulate_frame(radar_2m, peds_v, rng=0)).detections
 print(f"dv = {radar_2m.velocity_resolution:.3f} m/s -> {len(sep_v)} detections: "
       + ", ".join(f"{d.velocity:.3f} m/s" for d in sorted(sep_v, key=lambda d: d.velocity)))
 assert len(sep_v) == 2
-for m in orad.match_detections(sep_v, [p.at(radar_2m.dwell_time / 2) for p in peds_v],
-                               max_range_error=0.5, max_velocity_error=0.5):
+for m in rb.match_detections(sep_v, [p.at(radar_2m.dwell_time / 2) for p in peds_v],
+                             max_range_error=0.5, max_velocity_error=0.5):
     assert m.matched
     assert abs(m.range_error) < 0.3 * radar_2m.range_resolution
     assert abs(m.velocity_error) < 0.25 * radar_2m.velocity_resolution

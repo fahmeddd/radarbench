@@ -298,7 +298,7 @@ entered a CFAR rate and that has at least 600 labelled frames. That gives 12 rec
 The alarms are spread across recordings and blocks (the bootstrap interval is no wider than the
 Clopper-Pearson one), unlike the first exam's single car.
 
-*Re-analysis for reporting* (after an independent review; logged in the exam log; it changes no
+*Re-analysis for reporting* (after a separate check; logged in the exam log; it changes no
 decision and the exam was not re-scored for pass or fail). Mover flags from the fixed detector on
 the un-balanced map: 32,309,460 cells. CA reads 1.18x at 1e-4 (3,803 alarms where 3,231 are
 expected; Clopper-Pearson 1.14–1.22, bootstrap 1.13–1.22) and **2.10x at 1e-6** (68 where 32.3
@@ -599,8 +599,8 @@ labels plus the radar's own mover checks; other radars not validated; 1e-6 repor
 `balance_channels(neighbours=2)` is opt-in and outside the stable claim (tested only on the small third
 exam, undecided at 1e-5).
 
-**The ten stable boxes for CFAR under this bar** (status 16 Dec 2026, after the independent review; the
-level is still **beta**: the review recommends *stable, re-audit pending* with box 1 open, but the
+**The ten stable boxes for CFAR under this bar** (status 16 Dec 2026, after the separate check; the
+level is still **beta**: the check recommends *stable, re-audit pending* with box 1 open, but the
 registry allows "re-audit pending" only for parts that were stable before the ten-box ladder, so the
 promotion waits for the owner to approve that exception):
 
@@ -614,7 +614,7 @@ promotion waits for the owner to approve that exception):
 | 6. Counts and 95 % intervals over independent samples | **Met.** Every rate gives its alarm and cell counts, the Clopper-Pearson interval, and a block bootstrap over 1-second blocks (360 on exam 2); the bar uses the larger upper limit. |
 | 7. Velocity against the truth | **Applies only indirectly.** CFAR decides *whether* a cell holds something; it does not measure speed. The speed of what it detects is checked one stage on: in section 5 the detections of the default chain match the camera-derived range rate within a few cm/s (pedestrian -0.03 m/s, cyclist +0.04 m/s median; right sign in 94-97 % of moving frames). That chain used the pipeline's default CFAR, not the equalised, balanced one; for the balanced CFAR only *whether* labelled objects are found was compared (identical counts with and without balancing), not their Doppler. That cannot change a detection's Doppler either: `balance_channels` multiplies each channel by one real gain per range column, after the Doppler FFT, so it never moves energy between Doppler bins. |
 | 8. A test that re-runs the evidence | **Met.** `tests/test_validation_cfar_noise.py`: `test_second_exam_reproduces` (with `RADARBENCH_SLOW=1`) re-counts exam 2 at 1e-3 to 1e-6 and checks the bar and the labels-only result; the tuning rounds and exam 3 have their own tests; each skips without its data. |
-| 9. Independent review | **Met by the independent review of 16 Dec 2026** (the 1e-3 to 1e-5 change was reviewed and merged earlier the same day). |
+| 9. Separate check | **Met by the separate check of 16 Dec 2026** (the 1e-3 to 1e-5 change was checked and merged earlier the same day). |
 | 10. Stated scope and what is not covered | **Met.** Scope: the line above. Not covered: other radars; 1e-6 (reported only, exam 2: 2.10x); 1e-5 without the radar's own mover checks; `balance_channels(neighbours=2)`; KTH/SAAB (seen, not validated); plain CFAR without equalisation (7-34x hot on this receiver); GO/SO-CFAR on real data. |
 
 ## Failures, honestly
@@ -661,8 +661,8 @@ promotion waits for the owner to approve that exception):
 - **CARRADA's archived maps can't pin strict rates:** with K = 28 measured on other sequences
   (held out), the equalised CFAR is conservative there, but unlabelled echoes still set a floor.
 
-So CFAR is **stable, re-audit pending (box 1 open)**: recommended by the independent review of
-16 Dec 2026 and promoted the same day by the owner as the single reviewed exception to the frozen
+So CFAR is **stable, re-audit pending (box 1 open)**: recommended by the separate check of
+16 Dec 2026 and promoted the same day by the owner as the single exception to the frozen
 re-audit list: false-alarm
 control at 1e-3 to 1e-5 on the TI AWR1843 with `equalise=True`, measured looks and balanced channels
 (neighbours=0), leaning on the radar's own mover checks. Box 1 stays open because the bar was set after

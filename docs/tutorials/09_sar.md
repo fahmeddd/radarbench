@@ -21,7 +21,7 @@ ramp at each stop. The rail is the "synthetic aperture".
 
 ```python
 import numpy as np
-import radarbench as orad
+import radarbench as rb
 from radarbench import coffeecan as cc
 from radarbench import sar
 
@@ -32,7 +32,7 @@ rail = sar.Track.rail((np.arange(48) - 23.5) * step)   # 48 stops: an 8 ft rail
 print(f"wavelength            : {lam * 100:.2f} cm")
 print(f"lambda/4 (ideal step) : {lam / 4 * 100:.2f} cm,  our step: {step * 100:.2f} cm = lambda/{lam / step:.1f}")
 print(f"aperture length L     : {rail.length:.2f} m")
-print(f"range resolution c/2B : {orad.C / (2 * radar.sampled_bandwidth):.2f} m")
+print(f"range resolution c/2B : {rb.C / (2 * radar.sampled_bandwidth):.2f} m")
 print(f"cross-range lambda*R/2L at 30 m: {sar.cross_range_resolution(lam, 30.0, rail.length):.2f} m")
 print("grating lobes at sin(theta) =", sar.grating_lobe_offsets(lam, step), "(none in view)")
 ```
@@ -116,8 +116,8 @@ platform velocity comes from the track's own positions and timestamps
 ```python
 from radarbench.simulate import CartesianTarget
 
-car_radar = orad.FMCW(fc=76.5e9, bandwidth=1e9, chirp_duration=40e-6, idle_time=10e-6,
-                      sample_rate=10e6, n_samples=400, n_chirps=1)
+car_radar = rb.FMCW(fc=76.5e9, bandwidth=1e9, chirp_duration=40e-6, idle_time=10e-6,
+                    sample_rate=10e6, n_samples=400, n_chirps=1)
 v_true = car_radar.wavelength / 4 / car_radar.pri          # lambda/4 per chirp
 car = sar.Track.linear([-0.195, 0, 0], [v_true, 0, 0], 400, car_radar.pri)   # 39 cm of road, centred on x = 0
 scene = [CartesianTarget(x=0.0, y=20.0, snr_db=0),          # parked: stationary
@@ -167,8 +167,8 @@ fact that every point is smeared by the same pattern, and removes it. The image
 former here is polar format, the classic spotlight algorithm.
 
 ```python
-wf24 = orad.FMCW(fc=24.0e9, bandwidth=250e6, chirp_duration=256e-6, sample_rate=1e6,
-                 n_samples=256, n_chirps=1)
+wf24 = rb.FMCW(fc=24.0e9, bandwidth=250e6, chirp_duration=256e-6, sample_rate=1e6,
+               n_samples=256, n_chirps=1)
 n, d = 256, wf24.wavelength / 4
 planned = sar.Track.linear([-(n - 1) * d / 2, 0, 0], [d / 1e-3, 0, 0], n, 1e-3)
 flown = planned.perturbed(quadratic_m=1.5 * wf24.wavelength, sigma_m=wf24.wavelength / 40,

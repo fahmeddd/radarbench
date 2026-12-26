@@ -199,14 +199,14 @@ respiratory sinus arrhythmia (the heart speeds up while breathing in), and
 optional random body movements. Put it in any RadarBench simulation:
 
 ```python
-import radarbench as orad
+import radarbench as rb
 from radarbench import vitals as vs
 
 person = vs.ChestMotion(duration_s=60, breathing_rate_bpm=14, heart_rate_bpm=68, seed=1)
-radar = orad.CWDoppler(fc=24e9, sample_rate=200, n_samples=12000)
-iq = orad.simulate_frame(radar, [vs.ChestTarget(0.6, person, snr_db=30)])[0, :, 0]
+radar = rb.CWDoppler(fc=24e9, sample_rate=200, n_samples=12000)
+iq = rb.simulate_frame(radar, [vs.ChestTarget(0.6, person, snr_db=30)])[0, :, 0]
 # or, next to clutter and multipath effects:
-iq = orad.simulate_frame(radar, [], effects=[vs.ChestEffect(0.6, person, snr_db=30)])[0, :, 0]
+iq = rb.simulate_frame(radar, [], effects=[vs.ChestEffect(0.6, person, snr_db=30)])[0, :, 0]
 v = vs.estimate_vitals(iq, radar.sample_rate, radar.wavelength)
 print(v.summary(), "truth:", person.true_breathing_rate_bpm, person.true_heart_rate_bpm)
 ```

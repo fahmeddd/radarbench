@@ -1115,7 +1115,7 @@ def glasgow_doppler_line_db(path, region: dict | None = None) -> float:
 
 
 def simulated_looks_study(seed: int = 5) -> dict:
-    """Detection and false alarms of the ``looks`` options in simulation (independent review, December 2026).
+    """Detection and false alarms of the ``looks`` options in simulation (separate check, December 2026).
 
     8 channels of white noise through a Hann Doppler FFT (256 x 128 cells). Cases, in this order
     (one random stream, so the numbers repeat exactly):

@@ -38,7 +38,7 @@ scripts for its ISM-band setting.)
 
 ```python
 import numpy as np
-import radarbench as orad
+import radarbench as rb
 from radarbench import coffeecan as cc, sar
 
 radar = cc.coffee_can_fmcw()      # 2.402-2.495 GHz sweep (measure your own unit's!)
@@ -85,7 +85,7 @@ One real audio channel has a catch: a real signal's spectrum is symmetric, so
     going both read 12 m/s. Two channels, I and Q, recover the sign (tutorial 7).
 
 ```python
-car = orad.Target(range=30, velocity=-12.0, snr_db=0, label="car")    # approaching at 12 m/s
+car = rb.Target(range=30, velocity=-12.0, snr_db=0, label="car")    # approaching at 12 m/s
 cc.synthesize_recording("doppler", "doppler.wav", duration=3, targets=[car], rng=2)
 
 fs, data = cc.read_wav("doppler.wav")              # exactly what you'd do with a real file
@@ -123,8 +123,8 @@ wavelength per ramp period, `λ / (2 × 40 ms)` ≈ 1.5 m/s, and multiples.)
     too. Every clutter filter has a blind speed somewhere.
 
 ```python
-walker = orad.Target(range=20, velocity=1.0, snr_db=0, label="walker")    # walking away at 1 m/s
-wall = orad.Target(range=60, velocity=0.0, snr_db=10, label="wall")
+walker = rb.Target(range=20, velocity=1.0, snr_db=0, label="walker")    # walking away at 1 m/s
+wall = rb.Target(range=60, velocity=0.0, snr_db=10, label="wall")
 cc.synthesize_recording("ranging", "ranging.wav", duration=6, targets=[walker, wall], rng=1)
 
 fs, data = cc.read_wav("ranging.wav")
@@ -173,7 +173,7 @@ about half a metre farther than they are. It does not change the range *rate*.
     next to range, as always.
 
 ```python
-coupling = (2 * walker.velocity / radar.wavelength) * orad.C / (2 * radar.slope)
+coupling = (2 * walker.velocity / radar.wavelength) * rb.C / (2 * radar.slope)
 mid = len(track) // 2
 true_mid = walker.range + walker.velocity * t_r[1:][mid]
 print(f"predicted coupling offset {coupling:.2f} m; measured offset at mid-recording "

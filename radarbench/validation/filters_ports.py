@@ -18,7 +18,7 @@ returns*. This module makes that check repeatable:
 
 ``tests/evidence/filters_filterpy/golden.json`` (written by ``benchmarks/filters_filterpy_golden.py``) stores the
 inputs and FilterPy's outputs for :data:`GOLDEN_SEEDS`, so ``tests/test_filters_filterpy.py`` checks the
-port without FilterPy. An independent reviewer runs :func:`lockstep` with seeds of their own: the
+port without FilterPy. A separate check runs :func:`lockstep` with seeds of its own: the
 untouched test of the port claim.
 """
 

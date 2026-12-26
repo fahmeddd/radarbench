@@ -285,7 +285,7 @@ The ego state can come from:
 
 **When the radar turns, give it a heading.** Without an attitude the tracker
 keeps the starting heading, so its "world" turns along with the radar, and
-ground velocities come out rotated. The reviewer measured 0.9-1.3 m/s of error
+ground velocities come out rotated. The separate check measured 0.9-1.3 m/s of error
 on a turning car; the radial part stays right. Pass a `Platform`, or an
 `EgoState` whose rotation comes from a yaw-rate gyro. The tracker warns once
 (`RuntimeWarning`) when, with no attitude given, objects that are parked (ground

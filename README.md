@@ -106,10 +106,10 @@ Made by [`scripts/make_readme_gif.py`](https://github.com/fahmeddd/radarbench/bl
 Every stage is also a function you can call on its own, cv2-style:
 
 ```text
-rd    = orad.range_doppler(raw, radar)                 # two FFTs
-power = orad.noncoherent_power(rd)                     # sum over antennas
-hits  = orad.ca_cfar_2d(power, pfa=1e-6, n_integrated=radar.n_rx)
-print(orad.functions())                                # the curated top-level API
+rd    = rb.range_doppler(raw, radar)                 # two FFTs
+power = rb.noncoherent_power(rd)                     # sum over antennas
+hits  = rb.ca_cfar_2d(power, pfa=1e-6, n_integrated=radar.n_rx)
+print(rb.functions())                                # the curated top-level API
 ```
 
 **New to radar?** Start with [Tutorial 1: your first radar frame](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md).
@@ -118,7 +118,7 @@ print(orad.functions())                                # the curated top-level A
 
 ## Tutorials
 
-All nine are runnable; `tests/test_docs.py` executes every code block and its
+All 13 are runnable; `tests/test_docs.py` executes every code block and its
 checks of range and velocity against the truth. **Open in Colab** runs a
 tutorial in your browser with nothing to install (the notebooks in
 `notebooks/` are generated from the tutorial pages and add plots).
@@ -150,13 +150,15 @@ Every part sits on one of three levels, each earned by checkable evidence:
   simulation whose right answer is known, with a stated tolerance).
 - **Stable** = proven on real radar data within a stated scope, by ten checks (a pass mark written
   before the results, truth independent of the radar, chance levels, held-out and final-exam data,
-  confidence intervals, velocity vs truth, a re-runnable test, an independent review, a stated scope),
+  confidence intervals, velocity vs truth, a re-runnable test, a separate check, a stated scope),
   or pure maths checked against published results.
 
 The ladder is new (December 2026). Parts marked **stable** below are still *re-audit pending*, meaning some of the ten boxes are not yet ticked, except the verified ports (the GNN tracker, the
 angle ports `angle_doatools`, `angle_cleansc`, `angle_srp`, and `filters_filterpy`) and the four parts proven on real recordings kept for a final exam on 22 December 2026 (`roadusers`, `points3d`, `platform`, `egomotion`); the maturity page lists
 which boxes are open, part by part.
 Details and what would move each part up: **[What's proven, and what's not yet](https://fahmeddd.github.io/radarbench/maturity/)**.
+
+RadarBench is for research, teaching and testing. It is not certified or intended for safety-critical use.
 
 | Module | What's in it | Status |
 |---|---|---|
@@ -185,8 +187,8 @@ Details and what would move each part up: **[What's proven, and what's not yet](
 | `tracking` | RadarBench's own EKF multi-target tracker (optional: fewer false tracks), alpha–beta filter; merging of one object's tracks, sidelobe blanking, IMM, JPDA | *beta* |
 | `filters_filterpy` | opt-in port of FilterPy (MIT): Kalman, extended and unscented Kalman, IMM, alpha-beta (g-h) and alpha-beta-gamma filters, process-noise helpers; checked against FilterPy, and RadarBench's own filters checked against it | **stable** (verified port; real-data ranking of filters and IMM probability levels not covered) |
 | `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | *beta* |
-| `roadusers` | names moving radar points: car, large vehicle, two-wheeler, pedestrian, group; you train it on your recordings | **stable** |
-| `dronebird` | drone or not, from the Doppler picture of one object averaged along its track; comes with a model trained on public recordings; **known fault: takes visible background noise for a drone** | *beta* |
+| `roadusers` | names moving radar points: car, large vehicle, two-wheeler, pedestrian, group; you train it on your recordings; for research and offline analysis, not for use in a vehicle | **stable** |
+| `dronebird` | drone or not, from the Doppler picture of one object averaged along its track; trained models (from public recordings) are in the GitHub repository (`tests/evidence/dronebird/`), not in the pip package; **known fault: takes visible background noise for a drone** | *beta* |
 | `twoviews` | names an object from its points **and** its range-Doppler picture; also in ROS 2 messages (`devices.ros_naming`) | *beta* |
 | `sar` | synthetic-aperture imaging by backprojection | **stable** |
 | `ambiguity` | staggered-PRF unwrapping, ambiguity function | **stable** |
@@ -236,9 +238,9 @@ View-of-Delft, RadarScenes, Oxford Radar RobotCar, CARRADA / RADDet maps).
 The full list, file formats, settings and what to check first on real
 hardware: **[Supported radars](https://github.com/fahmeddd/radarbench/blob/main/docs/devices.md)**.
 
-> **Hardware status (beta):** every adapter was written from vendor documentation and
+> **Hardware status (alpha):** every adapter was written from vendor documentation and
 > tested with files built in that format. Only the **MIT coffee-can** readers have been checked
-> against real recordings (MIT's own); **every other reader is beta** (`hardware_verified = False`)
+> against real recordings (MIT's own); **every other reader is alpha** (`hardware_verified = False`)
 > until a real file from that radar has been read. Check
 > range *and* velocity (including its sign) on a known target before trusting
 > a new radar — [Tutorial 7](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/07_real_recordings.md) shows how.
@@ -272,7 +274,9 @@ terminal), and Blip, the mascot, explains each result in plain words.
 **No Python needed:** go to the [Releases page](https://github.com/fahmeddd/radarbench/releases),
 download the file for your computer under **Assets**, and install it like any app. Each file
 holds its own copy of Python, NumPy, SciPy, Qt and RadarBench (downloads, measured: Windows
-about 81 MB, Apple-silicon Mac about 87 MB, Intel Mac about 97 MB, Linux about 153 MB).
+about 82 MB, Apple-silicon Mac about 91 MB, Intel Mac about 101 MB, Linux about 154 MB).
+The `RadarBenchStudio-v0.4.0-*.zip` files on the same page are the bare app folder: no installer,
+and no SciPy inside. Most people want the files below.
 
 - **Windows:** `...-windows-x64-setup.exe`. If Windows says *"Windows protected your PC"*, click
   **More info**, then **Run anyway** (the app is not code-signed). It installs for you only, with a
@@ -335,15 +339,15 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
   coarse (tenths of a metre). Apart from the default GNN tracker (stable as a verified port of Stone
   Soup's GNN) and the angle ports (stable as verified ports of doatools.py, Acoular CLEAN-SC and
   pyroomacoustics SRP-PHAT) and the single-target filters (stable as a verified port of FilterPy; opt-in),
-  all three independently reviewed on 16 December 2026, and `roadusers`, `points3d`, `platform` and `egomotion` (final exams of 22 December 2026), none of the stable parts has yet had an
-  untouched final-exam dataset or an independent review that re-derived its numbers, so each is marked
+  all re-checked in a separate pass on 16 December 2026, after they were written, and `roadusers`, `points3d`, `platform` and `egomotion` (final exams of 22 December 2026), none of the stable parts has yet had an
+  untouched final-exam dataset or a separate check that re-derived its numbers, so each is marked
   *re-audit pending*.
-- **CFAR is stable, re-audit pending, on one radar, with the bar set after the results** (the single reviewed exception, 16 Dec 2026). With `equalise=True`
+- **CFAR is stable, re-audit pending, on one radar, with the bar set after the results** (the single exception, 16 Dec 2026). With `equalise=True`
   (`PipelineSettings(cfar_equalise=True)`), measured looks and balanced channels it holds its design
   false-alarm rate within 2x (upper 95 % limits included, at most 1.41x) at 1e-3, 1e-4 and 1e-5 on an
   untouched exam of TI AWR1843 raw noise, but only with the radar's own mover checks defining the noise
   cells (labels alone: 3.4-5.0x at 1e-5). The bar was moved to those rates, and the second-radar
-  requirement dropped, after the exams (16 Dec 2026, owner decision). The independent review recommends
+  requirement dropped, after the exams (16 Dec 2026, owner decision). The separate check recommends
   *stable, re-audit pending* (box 1 open); that needs the owner to approve an exception to the rule that
   only parts stable before the ladder may be *re-audit pending*. Other
   radars are not validated. At the default 1e-6 it reads 2.1x (reported, not validated). Without
@@ -487,7 +491,9 @@ RadarBench builds on other people's work, credited in detail in
 - **Contributors:** [ShashankS1011](https://github.com/ShashankS1011) (log-CFAR, CSV
   detection reader, speed-limit warning, truth overlays, report units, doc examples,
   Tutorial 1 exercise), [kanalia7355](https://github.com/kanalia7355) (Oxford Radar
-  RobotCar reader) and [madireis](https://github.com/madireis) (CSV detection writer).
+  RobotCar reader, velocity unfolding from a speed hint),
+  [madireis](https://github.com/madireis) (CSV detection writer) and
+  [jay23606](https://github.com/jay23606) (Blackman-Harris and Nuttall windows).
   Thank you!
 
 ## How to cite

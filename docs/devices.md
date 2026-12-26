@@ -164,7 +164,7 @@ decoded and run through `RadarPipeline`, with range and velocity checked
 against truth; **doc** = byte vectors built by hand from the vendor's
 documented layout and decoded exactly; **real** = tested on a real recording
 (none yet). Most rows are also checked by independent vectors in
-`tests/test_review_devices.py`, written by the compat reviewer from the format
+`tests/test_review_devices.py`, written from the format
 documents rather than from the adapter. The exceptions: `coffeecan-*`,
 `raw-binary` and `npy_maps` (only their own tests) and `aeris10` (independent
 vectors in `tests/test_review.py`).

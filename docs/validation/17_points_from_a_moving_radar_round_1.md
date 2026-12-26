@@ -158,7 +158,7 @@ second held-out set and the exam (outdoors and a motion-capture hall) were kept 
 | 6. Counts and 95 % intervals | met: blocks of 0.3 s; two held-out recordings only |
 | 7. Velocity against truth | met for all points; the separate check of heights by speed is the rule that was missed |
 | 8. A test that re-runs the evidence | met: `tests/test_validation_point_cloud_coloradar.py` |
-| 9. Independent review | **not met** |
+| 9. Separate check | **not met** |
 | 10. Stated scope | walking speed, static surroundings, 1 to 12 m, TI AWR1843 with 3 × 4 antennas |
 
 **Reproduce.** Download `<sequence>.zip` files and `calib.zip` from the dataset page (`tests/evidence/points3d/split.json` names them), put

@@ -57,8 +57,8 @@ scenario" (Fig. 5d). We found no heart-rate or breathing-rate comparison.
 **Breathing has no firm truth here.** The impedance-derived rate depends on
 how it is measured: on 4 of 10 resting volunteers a spectral peak and a
 zero-crossing count of the same Z0 signal disagree (GDN0008 6.8 vs 13.9 /min,
-GDN0009 7.6 vs 13.6, GDN0006 12.0 vs 14.2, GDN0003 6.3 vs 7.8; reviewer's
-measurement). Breathing results are therefore *agreement with a reference
+GDN0009 7.6 vs 13.6, GDN0006 12.0 vs 14.2, GDN0003 6.3 vs 7.8; measured
+in a separate check). Breathing results are therefore *agreement with a reference
 estimate* (the same spectral tracker on Z0), not accuracy.
 
 RadarBench is a research and education tool, not a medical device; don't use

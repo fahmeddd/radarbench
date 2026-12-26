@@ -75,7 +75,7 @@ def test_every_stable_entry_ticks_its_boxes_or_shows_re_audit_pending():
         if 5 in e.unmet:
             assert not e.final_exam, f"{e.name}: box 5 is open, so no final exam may be claimed"
         if 9 in e.unmet:
-            assert e.reviewed is None, f"{e.name}: box 9 is open, so no reviewer may be claimed"
+            assert e.reviewed is None, f"{e.name}: box 9 is open, so no separate check may be claimed"
         # what every stable entry states even while a re-audit is pending
         for f in ("scope", "evidence_test", "not_covered"):
             assert _filled(e, f), f"{e.name}: {f} is required"
@@ -87,7 +87,7 @@ def test_the_re_audit_allow_list_only_shrinks():
     """Every allow-listed name is a current stable entry (remove names once re-audited or moved down)."""
     names = {e.name for e in mat.all_entries() if e.status == mat.STABLE}
     assert mat.PENDING_REAUDIT_ALLOWED <= names, mat.PENDING_REAUDIT_ALLOWED - names
-    # 26 parts were stable before the ladder; "CFAR detectors" is the single reviewed exception the owner
+    # 26 parts were stable before the ladder; "CFAR detectors" is the single exception the owner
     # approved on 16 Dec 2026. No other name may be added.
     assert len(mat.PENDING_REAUDIT_ALLOWED - {"CFAR detectors"}) <= 26
 

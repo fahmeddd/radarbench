@@ -85,7 +85,7 @@ limit (the separation equal to the CRB spread of the separation) at 10 and 20 dB
 * *Checked from the labels alone, before any scoring:* the a29ca90 pair rule finds **no** pairs in any
   of the 16. **No untouched recording remains for the two-object test.** So two-object separation is
   scored only on the a29ca90 recordings (development data, reported, not an exam), and the untouched
-  test for the port claim is the independent reviewer's fresh simulated scenario, as for the GNN port.
+  test for the port claim is the separate check's fresh simulated scenario, as for the GNN port.
 * *Single objects (angle accuracy and velocity):* the 14 untouched recordings with isolated moving
   objects, sorted by their number of objects (ties by name), alternate between **held-out** (bm1s007,
   mlms001, pbms004, mlms000, pcms001, cm1s014, cm1s000: used for the decision) and **final exam**
@@ -323,21 +323,21 @@ answers; at the CRB in simulation; real data reported):
 | 2. Real data, independent truth | met: the libraries' own outputs (on synthetic and on 246 real TI snapshots); real accuracy against the camera |
 | 3. Chance levels | met: beside every real-data score |
 | 4. Held-out scoring | met: nothing tuned; decision on 7 held-out recordings |
-| 5. Untouched final exam, once | met: the untouched test for the port claim was the independent reviewer's fresh lockstep (3 new 6-element ULA scenarios: close pair, mixed SNR, coherent, T = 7; plus a non-uniform [0, 1, 4, 6, 9, 10] layout; 0 mismatches), as for the GNN port; single-object accuracy: 7-recording exam scored once |
+| 5. Untouched final exam, once | met: the untouched test for the port claim was the separate check's fresh lockstep (3 new 6-element ULA scenarios: close pair, mixed SNR, coherent, T = 7; plus a non-uniform [0, 1, 4, 6, 9, 10] layout; 0 mismatches), as for the GNN port; single-object accuracy: 7-recording exam scored once |
 | 6. Counts and 95 % intervals | met: counts above, cluster bootstraps over objects and object pairs |
 | 7. Velocity against truth | met as reporting: single objects +0.00 m/s held-out, +0.03 m/s exam; pairs reported (worse than the labelled mean speed) |
 | 8. A test that re-runs the evidence | met: `tests/test_angle_ports.py` (golden file, no libraries needed; live when they are), `tests/test_validation_angle_ports.py` (data; the full re-run with `RADARBENCH_RUN_LONG=1`) |
-| 9. Independent review | met: independent review 16 Dec 2026: ports read line by line, fresh lockstep, ESPRIT bug reproduced, real-data numbers recomputed, CRB and resolution re-derived, wheel licence checked. Verdict: approve, after one fix (below) |
+| 9. Separate check | met: separate check 16 Dec 2026: ports read line by line, fresh lockstep, ESPRIT bug reproduced, real-data numbers recomputed, CRB and resolution re-derived, wheel licence checked. Verdict: approve, after one fix (below) |
 | 10. Scope | met: the maturity entry |
 
-Status: **stable** (promoted 16 December 2026 after the independent review), as verified ports; real-data
+Status: **stable** (promoted 16 December 2026 after the separate check), as verified ports; real-data
 performance is reported, not claimed.
 
-**The review's one blocking point, fixed: the golden-file test across platforms.** The golden test
+**The check's one blocking point, fixed: the golden-file test across platforms.** The golden test
 (`tests/test_angle_ports.py::test_ports_match_golden`) compares the ports with library outputs written on
 another machine. It now reads the scenario inputs from the file (it no longer re-draws them and checks a
 bitwise fingerprint), and uses its own cross-platform tolerances, because last-digit BLAS/libm differences
-are amplified by optimisers and eigensolvers (the reviewer measured, after a one-ulp change of the inputs,
+are amplified by optimisers and eigensolvers (the separate check measured, after a one-ulp change of the inputs,
 CML moving 3.2e-6° with a flipped success flag, WSF 1.5e-6°, and 9.4e-9 relative on near-zero CRB
 off-diagonals): CML/AML/WSF within 1e-3° (at most one optimiser failure skipped per scenario), CRB errors
 against `sqrt(C_ii C_jj)`, MUSIC/MVDR spectra within 1e-8, MDL/AIC counts not compared when there are fewer
@@ -350,7 +350,7 @@ root-MUSIC/ESPRIT 1e-10° (1e-6°), smoothing 6e-16 (1e-12), CRBs 2e-15 (1e-9), 
 For **"Angle: separating objects closer than a beamwidth (real-data performance)"**: boxes 1, 2,
 3, 6, 8 and 10 met; 4 met for this round (nothing tuned); **5 not met** (no untouched pair data);
 **7 not met** as a pass (per-object speed is reported and worse than the labelled mean speed); 9: the
-review re-derived these numbers, but box 5 and 7 keep it beta.
+check re-derived these numbers, but box 5 and 7 keep it beta.
 
 **Beamforming (adaptive nulling)** stays beta: no reference implementation of adaptive nulling with
 real array data and a known interferer was found.

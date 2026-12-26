@@ -36,7 +36,7 @@ def test_tolerances_are_the_bar():
 
 # Why this test is looser than the bar (tests/evidence/beamforming/bar.json). The golden reference was written on one
 # machine; this test runs everywhere (Windows, macOS, other BLAS builds). Last-digit differences in BLAS and
-# libm between platforms are amplified by optimisers and eigensolvers: the independent review (16 Dec 2026)
+# libm between platforms are amplified by optimisers and eigensolvers: the separate check (16 Dec 2026)
 # perturbed the inputs by one ulp and measured CML moving by 3.2e-6 deg (and its success flag flipping), WSF by
 # 1.5e-6 deg, and crb_stouc by 9.4e-9 per element relative to near-zero off-diagonal terms. So here
 # (angle_ports.compare(..., portable=True)): the scenario inputs are read from the file (no random draw);
@@ -63,7 +63,7 @@ def test_ports_match_golden(i):
 
 
 def test_golden_passes_with_ulp_perturbed_inputs():
-    """The reviewer's robustness check: inputs perturbed by about one ulp (relative noise 2.2e-16, three
+    """The separate check's robustness test: inputs perturbed by about one ulp (relative noise 2.2e-16, three
     draws) must still pass, so a different platform's last digits cannot fail the test."""
     rng = np.random.default_rng(0)
     eps = np.finfo(float).eps

@@ -1,7 +1,7 @@
 # Tutorial 3: angle finding and point clouds
 
 !!! warning "Beta"
-    Checked so far: Bar committed 21 Dec 2026 before any comparison (tests/evidence/point_cloud/bar.json; docs/validation.md section 15). Step by step beside OpenRadar, a third-party re-creation of TI's documented mmWave chain (its defects repaired and listed): antenna order, range, Doppler and angle FFTs, TDM correction and x, y, z agree within 1e-6 or better, and match exact truth in simulation. The detected points do not agree on real data: 17 % of RadarBench's points and 86 % of the TI-style ones have a partner (bar 90 %), because the detectors and clutter removal differ. Against the camera on held-out TI AWR1843 recordings (29 objects): range 0.20 m, azimuth 1.5 deg, radial velocity 0.29 m/s (medians), no worse than the TI-style chain (0.22 m, 1.5 deg, 0.31 m/s). The accuracy limits (0.5 m, 3 deg, 0.5 m/s, upper interval end) pass pooled; people and cyclists together also pass; cars alone do not: 0.49 m [0.43, 0.58], 3.7 deg [3.1, 4.4] (chance 3.4), 0.61 m/s [0.52, 0.73]. Those recordings have no height. 3-D points of static surroundings (points3d) are a separate, stable entry; there ti_style_points with the board's settings gives back 89 to 92 % of the TI board's own points on ColoRadar recordings not used for tuning. Not yet proven: A new bar on recordings not used before, with cars in it, whose accuracy is judged against the truth and not by agreement with another chain's points; the absolute zero of azimuth (a corner reflector at a measured place). An independent review. See [what's proven, and what's not yet](../maturity.md).
+    Checked so far: Bar committed 21 Dec 2026 before any comparison (tests/evidence/point_cloud/bar.json; docs/validation.md section 15). Step by step beside OpenRadar, a third-party re-creation of TI's documented mmWave chain (its defects repaired and listed): antenna order, range, Doppler and angle FFTs, TDM correction and x, y, z agree within 1e-6 or better, and match exact truth in simulation. The detected points do not agree on real data: 17 % of RadarBench's points and 86 % of the TI-style ones have a partner (bar 90 %), because the detectors and clutter removal differ. Against the camera on held-out TI AWR1843 recordings (29 objects): range 0.20 m, azimuth 1.5 deg, radial velocity 0.29 m/s (medians), no worse than the TI-style chain (0.22 m, 1.5 deg, 0.31 m/s). The accuracy limits (0.5 m, 3 deg, 0.5 m/s, upper interval end) pass pooled; people and cyclists together also pass; cars alone do not: 0.49 m [0.43, 0.58], 3.7 deg [3.1, 4.4] (chance 3.4), 0.61 m/s [0.52, 0.73]. Those recordings have no height. 3-D points of static surroundings (points3d) are a separate, stable entry; there ti_style_points with the board's settings gives back 89 to 92 % of the TI board's own points on ColoRadar recordings not used for tuning. Not yet proven: A new bar on recordings not used before, with cars in it, whose accuracy is judged against the truth and not by agreement with another chain's points; the absolute zero of azimuth (a corner reflector at a measured place). A separate check. See [what's proven, and what's not yet](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/03_angle_point_clouds.ipynb)
 
@@ -49,17 +49,17 @@ Measure `Δφ`, solve for `θ`. To make the answer unique, `Δφ` must stay with
 
 ```python
 import numpy as np
-import radarbench as orad
+import radarbench as rb
 
-radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
-                  sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=8)   # 8 antennas, lambda/2 apart
+radar = rb.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
+                sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=8)   # 8 antennas, lambda/2 apart
 d_spacing = radar.positions[1, 0] - radar.positions[0, 0]
 print(f"wavelength {radar.wavelength * 1e3:.2f} mm, spacing {d_spacing * 1e3:.2f} mm")
 
-car = orad.Target(range=15, velocity=2.0, angle_deg=20, snr_db=-5)
-raw = orad.simulate_frame(radar, [car], rng=0)
-rd = orad.range_doppler(raw, radar)
-power = orad.noncoherent_power(rd)
+car = rb.Target(range=15, velocity=2.0, angle_deg=20, snr_db=-5)
+raw = rb.simulate_frame(radar, [car], rng=0)
+rd = rb.range_doppler(raw, radar)
+power = rb.noncoherent_power(rd)
 dop, rng_bin = np.unravel_index(np.argmax(power), power.shape)
 x = rd[:, dop, rng_bin]          # the complex value of the target cell, one per antenna
 
@@ -93,7 +93,7 @@ elsewhere they partly cancel. The angle with the most power wins
 (Bartlett beamformer).
 
 ```python
-angle, grid, spectrum = orad.estimate_angle(x, radar, method="bartlett")
+angle, grid, spectrum = rb.estimate_angle(x, radar, method="bartlett")
 print(f"Bartlett beamformer: {angle:.2f} deg (truth 20)")
 print(f"beamwidth ~ lambda / aperture = {np.degrees(radar.wavelength / (8 * d_spacing)):.1f} deg")
 ```
@@ -121,20 +121,20 @@ so `1 / |noise-subspace · steering|²` spikes at the true angles no matter how
 wide the beam is.
 
 ```python
-pair = [orad.Target(15, 4.0, angle_deg=-12, snr_db=0), orad.Target(15, 4.0, angle_deg=-5, snr_db=0)]
-raw2 = orad.simulate_frame(radar, pair, rng=0)
-rd2 = orad.range_doppler(raw2, radar, static_clutter_removal=False)
-p2 = orad.noncoherent_power(rd2)
+pair = [rb.Target(15, 4.0, angle_deg=-12, snr_db=0), rb.Target(15, 4.0, angle_deg=-5, snr_db=0)]
+raw2 = rb.simulate_frame(radar, pair, rng=0)
+rd2 = rb.range_doppler(raw2, radar, static_clutter_removal=False)
+p2 = rb.noncoherent_power(rd2)
 dop, rng_bin = np.unravel_index(np.argmax(p2), p2.shape)
 
 # snapshots: the 3 x 3 cells around the peak give 9 looks at the same two sources
 snaps = rd2[:, dop - 1: dop + 2, rng_bin - 1: rng_bin + 2].reshape(radar.n_rx, -1).T
-cov = orad.forward_backward(orad.covariance(snaps))   # helps when the two echoes are coherent
+cov = rb.forward_backward(rb.covariance(snaps))   # helps when the two echoes are coherent
 grid = np.arange(-40, 40.01, 0.1)
-steer = orad.angle.cfg_steering(radar, grid)
-n_src = orad.estimate_n_sources(cov, len(snaps))
-bart = orad.angle.find_peaks_1d(grid, orad.bartlett_spectrum(rd2[:, dop, rng_bin], steer), 2)
-music = orad.angle.find_peaks_1d(grid, orad.music_spectrum(cov, steer, 2), 2)
+steer = rb.angle.cfg_steering(radar, grid)
+n_src = rb.estimate_n_sources(cov, len(snaps))
+bart = rb.angle.find_peaks_1d(grid, rb.bartlett_spectrum(rd2[:, dop, rng_bin], steer), 2)
+music = rb.angle.find_peaks_1d(grid, rb.music_spectrum(cov, steer, 2), 2)
 print(f"sources counted from the eigenvalues (MDL): {n_src}")
 print("Bartlett peaks:", np.round(np.sort(bart), 1), " <- one merged beam")
 print("MUSIC peaks:   ", np.round(np.sort(music), 1), " truth: [-12, -5]")
@@ -159,11 +159,11 @@ are not calibrated.
 <!-- notebook-code
 # Picture it: Bartlett's one wide beam against MUSIC's two sharp peaks
 import matplotlib.pyplot as plt
-b = orad.bartlett_spectrum(rd2[:, dop, rng_bin], steer)
-m = orad.music_spectrum(cov, steer, 2)
+b = rb.bartlett_spectrum(rd2[:, dop, rng_bin], steer)
+m = rb.music_spectrum(cov, steer, 2)
 fig, ax = plt.subplots(figsize=(8, 4))
-ax.plot(grid, orad.to_db(b / b.max()), label="Bartlett (beamforming)")
-ax.plot(grid, orad.to_db(m / m.max()), label="MUSIC")
+ax.plot(grid, rb.to_db(b / b.max()), label="Bartlett (beamforming)")
+ax.plot(grid, rb.to_db(m / m.max()), label="MUSIC")
 for a in (-12, -5):
     ax.axvline(a, color="r", alpha=0.3)
 ax.set(ylim=(-40, 1), xlabel="azimuth (deg)", ylabel="normalised power (dB)", title="Red lines: true angles")
@@ -190,21 +190,21 @@ approaching (modelled by its four corners) and a pedestrian walking away
 ```python
 from radarbench.pointcloud import PointCloud, PointCloudAccumulator
 
-lam = orad.C / 77e9            # antennas are built for their design frequency
-radar3d = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6,
-                    n_samples=256, n_chirps=128, n_rx=32,
-                    rx_positions=orad.ura(n_h=8, n_v=4, spacing_h=lam / 2))
-hw = orad.RadarHardware(tx_power_w=0.016, tx_gain_db=10, rx_gain_db=10, noise_figure_db=14, system_loss_db=3)
+lam = rb.C / 77e9            # antennas are built for their design frequency
+radar3d = rb.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6,
+                  n_samples=256, n_chirps=128, n_rx=32,
+                  rx_positions=rb.ura(n_h=8, n_v=4, spacing_h=lam / 2))
+hw = rb.RadarHardware(tx_power_w=0.016, tx_gain_db=10, rx_gain_db=10, noise_figure_db=14, system_loss_db=3)
 
-car_pts = [orad.CartesianTarget(x=-2 + dx, y=30 + dy, z=-2.5, vx=0, vy=-10, rcs=5, label="car")
+car_pts = [rb.CartesianTarget(x=-2 + dx, y=30 + dy, z=-2.5, vx=0, vy=-10, rcs=5, label="car")
            for dx, dy in [(0, 0), (0, 4.5), (1.8, 0), (1.8, 4.5)]]
-person_pts = [orad.CartesianTarget(x=4, y=12, z=z, vx=0.3, vy=1.3, rcs=0.5, label="pedestrian")
+person_pts = [rb.CartesianTarget(x=4, y=12, z=z, vx=0.3, vy=1.3, rcs=0.5, label="pedestrian")
               for z in (-1.4, -2.2)]
 
-pipe = orad.RadarPipeline(radar3d)
+pipe = rb.RadarPipeline(radar3d)
 acc = PointCloudAccumulator(n_frames=3)        # keep the last 3 frames
-for k, (t, raw, truth) in enumerate(orad.simulate_scene(radar3d, car_pts + person_pts, n_frames=3,
-                                                        frame_period=0.05, hardware=hw, rng=1)):
+for k, (t, raw, truth) in enumerate(rb.simulate_scene(radar3d, car_pts + person_pts, n_frames=3,
+                                                      frame_period=0.05, hardware=hw, rng=1)):
     cloud = acc.push(PointCloud.from_frame(pipe.process(raw), t, frame=k))
 print(f"{len(cloud)} points in 3 frames; z range {cloud.z.min():.1f} .. {cloud.z.max():.1f} m (radar at z = 0)")
 ```

@@ -44,7 +44,7 @@ pairs:
 
 ```python
 import numpy as np
-import radarbench as orad
+import radarbench as rb
 from radarbench import bench, registry
 
 scene = bench.SCENARIOS["crowded_street_77ghz"]
