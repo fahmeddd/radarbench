@@ -101,6 +101,7 @@ nav:
       - Angle finding (first principles): angle_finding.md
       - Machine-learning datasets: ml.md
   - Reference:
+      - Glossary: glossary.md
       - Theory: theory.md
       - References: references.md
       - API: api/

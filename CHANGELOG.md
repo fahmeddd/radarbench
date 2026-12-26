@@ -8,6 +8,8 @@ only fix bugs.
 
 ## [Unreleased]
 
+- Added `docs/glossary.md`: a beginner's glossary of radar terms, each with a link to the tutorial section that explains it in depth; listed it in the docs navigation and linked it from `docs/index.md`.
+
 ## [0.4.0] - 2026-12-25
 
 First release with downloadable Studio installers (Windows setup.exe, macOS .dmg for Apple silicon and

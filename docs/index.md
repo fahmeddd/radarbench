@@ -54,6 +54,7 @@ print(f"range {d.range:.2f} m, velocity {d.velocity:+.2f} m/s, angle {d.angle_de
 | predict whether a target will be detected (Swerling, ROC, M-of-N) | [Detection theory](detection_theory.md) |
 | see the maths behind a function | [Theory notes](theory.md) |
 | make processing faster | [Performance](performance.md): optional Numba/CuPy backends, identical results |
+| look up a radar term you have not met yet | [Glossary of radar terms](glossary.md) |
 | know where a number comes from | [References](references.md) |
 
 Each tutorial is runnable: copy its code blocks into one Python session in
