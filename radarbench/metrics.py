@@ -45,12 +45,12 @@ def match_detections(
 
     Examples
     --------
-    >>> import radarbench as orad
-    >>> wf = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6,
+    >>> import radarbench as rb
+    >>> wf = rb.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6,
     ...                idle_time=10e-6, sample_rate=10e6, n_samples=256, n_chirps=128)
-    >>> tgt = orad.Target(range=20.0, velocity=3.0, snr_db=20, label="walker")
-    >>> dets = orad.RadarPipeline(wf).process(orad.simulate_frame(wf, [tgt], rng=0)).detections
-    >>> m = orad.match_detections(dets, [tgt.at(wf.dwell_time / 2)])[0]
+    >>> tgt = rb.Target(range=20.0, velocity=3.0, snr_db=20, label="walker")
+    >>> dets = rb.RadarPipeline(wf).process(rb.simulate_frame(wf, [tgt], rng=0)).detections
+    >>> m = rb.match_detections(dets, [tgt.at(wf.dwell_time / 2)])[0]
     >>> m.matched
     True
     >>> # errors are measured minus truth; both are tiny next to one bin (0.195 m, 0.30 m/s)
@@ -118,13 +118,13 @@ def report(results_per_frame: Sequence[Sequence[MatchResult]], label: str = "", 
 
     Examples
     --------
-    >>> import radarbench as orad
-    >>> wf = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6,
+    >>> import radarbench as rb
+    >>> wf = rb.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6,
     ...                idle_time=10e-6, sample_rate=10e6, n_samples=256, n_chirps=128)
-    >>> tgt = orad.Target(range=20.0, velocity=3.0, snr_db=20, label="walker")
-    >>> dets = orad.RadarPipeline(wf).process(orad.simulate_frame(wf, [tgt], rng=0)).detections
-    >>> scores = orad.match_detections(dets, [tgt.at(wf.dwell_time / 2)])
-    >>> print(orad.report([scores]))  # doctest: +ELLIPSIS
+    >>> tgt = rb.Target(range=20.0, velocity=3.0, snr_db=20, label="walker")
+    >>> dets = rb.RadarPipeline(wf).process(rb.simulate_frame(wf, [tgt], rng=0)).detections
+    >>> scores = rb.match_detections(dets, [tgt.at(wf.dwell_time / 2)])
+    >>> print(rb.report([scores]))  # doctest: +ELLIPSIS
     target            Pd  range bias (m)  range rms (m)  vel bias (m/s)  vel rms (m/s)  ang rms (deg)
     walker          1.00 ...
     Pd   = detection rate (fraction of frames in which the target was found)

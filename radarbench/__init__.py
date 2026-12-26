@@ -3,12 +3,12 @@
 It is a large set of independent building blocks with one
 consistent, function-style API, plus ready-made pipelines and device support:
 
-    import radarbench as orad
-    radar  = orad.FMCW(...)                       # or Pulsed, CWDoppler, TDMMIMO
-    raw    = orad.simulate_frame(radar, targets)   # or read a recording
-    rd     = orad.range_doppler(raw, radar)        # building blocks ...
-    hits   = orad.ca_cfar_2d(orad.noncoherent_power(rd))
-    result = orad.RadarPipeline(radar).process(raw)  # ... or the whole chain
+    import radarbench as rb
+    radar  = rb.FMCW(...)                       # or Pulsed, CWDoppler, TDMMIMO
+    raw    = rb.simulate_frame(radar, targets)   # or read a recording
+    rd     = rb.range_doppler(raw, radar)        # building blocks ...
+    hits   = rb.ca_cfar_2d(rb.noncoherent_power(rd))
+    result = rb.RadarPipeline(radar).process(raw)  # ... or the whole chain
 
 Module map
 ----------
@@ -148,7 +148,7 @@ from .waveforms import (
     ura,
 )
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 
 def range_fft(raw, waveform, window="default", n_fft=None):

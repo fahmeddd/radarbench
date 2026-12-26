@@ -38,7 +38,7 @@ reviewed its development. Developed with AI-assisted coding.
 - **Radar types:** FMCW, TDM-MIMO FMCW, pulsed (plain, LFM, NLFM, Barker / Frank / P4
   codes), stepped frequency, PMCW (code-division MIMO), CW Doppler
 - **Dependency:** NumPy only (matplotlib for plots, PySide6 + pyqtgraph for Studio)
-- **License:** MIT · **Python:** 3.10+ · **Version:** 0.4.0
+- **License:** MIT · **Python:** 3.10+ · **Version:** 0.4.1
 - **Documentation site:** <https://fahmeddd.github.io/radarbench/>
 - **Docs in the repository:** [start here](https://github.com/fahmeddd/radarbench/blob/main/docs/start_here.md), [tutorials](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md), [theory](https://github.com/fahmeddd/radarbench/blob/main/docs/theory.md),
   [supported radars](https://github.com/fahmeddd/radarbench/blob/main/docs/devices.md), [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/studio.md),
@@ -275,7 +275,7 @@ terminal), and Blip, the mascot, explains each result in plain words.
 download the file for your computer under **Assets**, and install it like any app. Each file
 holds its own copy of Python, NumPy, SciPy, Qt and RadarBench (downloads, measured: Windows
 about 82 MB, Apple-silicon Mac about 91 MB, Intel Mac about 101 MB, Linux about 154 MB).
-The `RadarBenchStudio-v0.4.0-*.zip` files on the same page are the bare app folder: no installer,
+The `RadarBenchStudio-v*.zip` files on the same page are the bare app folder: no installer,
 and no SciPy inside. Most people want the files below.
 
 - **Windows:** `...-windows-x64-setup.exe`. If Windows says *"Windows protected your PC"*, click
@@ -505,7 +505,7 @@ If RadarBench helps your work, please cite it:
   author  = {Ahmed, Fahim},
   title   = {{RadarBench}: an open-source radar signal-processing toolkit in Python},
   year    = {2026},
-  version = {0.4.0},
+  version = {0.4.1},
   url     = {https://github.com/fahmeddd/radarbench},
   license = {MIT},
   note    = {AI-assisted development}

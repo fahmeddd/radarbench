@@ -8,6 +8,10 @@ only fix bugs.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-26
+
+Documentation fixes only; the library behaves exactly as in 0.4.0.
+
 ### Documentation
 - README: the snippet after the quickstart now runs as written; examples in the docs use `import radarbench as rb` throughout.
 - The ninth requirement for "stable" is now worded as a separate check that works the headline numbers out again, instead of a check by someone
@@ -31,7 +35,7 @@ Intel, Linux .tar.gz), attached to the GitHub release, and the first release on 
 ### Added (drone or not, 23 Dec 2026; docs/validation.md section 23)
 - `radarbench.dronebird` (**beta**): tells a drone from birds, scenery and noise by its Doppler picture, averaged over about 2 s of its track. Trained on faint copies as well, because blades sink into the noise before
   the body does. On 64 exam recordings of the University of St Andrews at 24 GHz: 98.1 % right on average over drones and others (chance 50 %), all hovering drones found, 3.8 % of birds called a drone. Beta, because training and exam share the site, the days
-  and some flights: 96.2 % of moving drones are found, but only 85 % (42 % when faint) without the shared flying session. The trained model comes with the source.
+  and some flights: 96.2 % of moving drones are found, but only 85 % (42 % when faint) without the shared flying session. The trained model is in the GitHub repository, not in the pip package.
 - `dronebird.fade_blades`: training copies with fainter blades beside the same body, as measured in flight. With whole flying sessions held out, moving drones found at 24 GHz go from 87 to 91 %, and from 49 to 60 % when 5 to 25 dB weaker;
   more scenery is called a drone at 94 GHz (2.5 to 16 %, five recordings). `validation.st_andrews.flight_folds` and `cross_validate` keep whole flights apart.
 
@@ -857,5 +861,7 @@ in your imports.
 - Documentation site with tutorials and an API reference generated from the docstrings.
 - Continuous integration on Linux, Windows and macOS with Python 3.10 to 3.13.
 
-[Unreleased]: https://github.com/fahmeddd/radarbench/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/fahmeddd/radarbench/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/fahmeddd/radarbench/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/fahmeddd/radarbench/releases/tag/v0.4.0
 [0.3.0]: https://github.com/fahmeddd/radarbench/releases/tag/v0.3.0
