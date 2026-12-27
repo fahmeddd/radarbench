@@ -10,14 +10,14 @@ line of sight.
 
 When a target's radial velocity exceeds `±λ/(4T_c)`, the phase step from chirp to
 chirp passes half a circle and the Doppler fast Fourier transform (FFT) reports a
-smaller velocity in the opposite direction. Real speeds do not vanish; they fold
-modulo the unambiguous velocity span. See
+wrong velocity. With a limit of 10 m/s, 12 m/s away reads as 8 m/s closer, and 23 m/s
+away reads as 3 m/s away: the speed goes round and round in steps of twice the limit. See
 [Tutorial 1: speed with many chirps](tutorials/01_first_frame.md#speed-with-many-chirps).
 
 ## Azimuth
 
 Azimuth is the target's left-right angle measured from boresight in the horizontal
-plane, with positive angles to one side and negative to the other. It is
+plane, with positive angles to the right and negative to the left. It is
 estimated from the phase difference between receive antennas. See
 [Tutorial 3: direction from a phase difference](tutorials/03_angle_point_clouds.md#1-direction-from-a-phase-difference).
 
@@ -197,7 +197,8 @@ tip speed. See [Tutorial 5: the physics](tutorials/05_micro_doppler.md#1-the-phy
 A moving target indicator (MTI) filter suppresses stationary and slowly moving
 clutter by subtracting samples or chirps from their neighbours, so echoes that do
 not change cancel out. A target with a different Doppler shift survives the
-subtraction, although a slow target close to zero velocity can be cancelled too.
+subtraction, except a slow one close to zero velocity, and one so fast that its phase
+turns a whole number of times between pulses (a *blind speed*).
 See
 [Tutorial 11: clutter's Doppler spread and the MTI canceller](tutorials/11_clutter_multipath.md#4-clutters-doppler-spread-and-the-mti-canceller).
 
@@ -230,9 +231,9 @@ wanted beam while rejecting the interferer. See
 Phase is the angle of a sinusoidal or complex signal, and a radar measures distance
 changes by how much the echo's phase rotates. For example, a 77 GHz radio wave has
 wavelength `λ = c/f = 299,792,458 / (77 × 10^9) ≈ 3.89 mm`, and the round-trip
-phase rotates one full turn when the target path changes by one wavelength. Because
-motion of just millimetres rotates the phase by many degrees, radar measures tiny
-displacements accurately. See
+phase turns once fully when the target moves by *half* a wavelength, 1.95 mm, because
+the wave travels the extra distance twice, out and back. So radar can measure movements
+of a small fraction of a millimetre. See
 [Tutorial 1: what a radar actually does](tutorials/01_first_frame.md#1-what-a-radar-actually-does).
 
 ## Point cloud
@@ -348,8 +349,8 @@ nearly cancel a low target. See
 
 ## Unambiguous range
 
-Unambiguous range is the largest range that maps to a distinct beat frequency
-without wrapping, equal to `f_max c/(2S)` for a chirp of slope `S`, where `f_max` is
+Unambiguous range is the largest range the radar can tell apart from a shorter one. For
+chirps it is where the beat frequency stops being distinct, `f_max c/(2S)` for a slope `S`, where `f_max` is
 the sample rate for complex in-phase and quadrature (I/Q) sampling or half the
 sample rate for a real analogue-to-digital converter (ADC). For a 10 MHz complex
 sampling rate and a 30 MHz/µs slope, the limit is
@@ -360,7 +361,6 @@ sampling rate and a 30 MHz/µs slope, the limit is
 
 Unambiguous velocity is the largest radial speed the radar can measure without
 aliasing, given for complex sampling across chirps by `±λ/(4T_c)`, where `T_c` is
-the chirp period and `λ` is the wavelength. Speeds beyond that limit fold back into
-the opposite sign instead of disappearing, which is why the Doppler axis has a
-finite span. See
+the chirp period and `λ` is the wavelength. Speeds beyond that limit do not disappear: they
+read as another speed inside it, often with the opposite sign (see *Aliasing*). See
 [Tutorial 1: speed with many chirps](tutorials/01_first_frame.md#speed-with-many-chirps).
