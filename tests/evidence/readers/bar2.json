@@ -1,0 +1,30 @@
+{
+ "what": "Second round for the readers radarscenes and matlab, after both missed marks of bar.json. Written on 27 December 2026 before any of the recordings below was opened with these readers.",
+ "why_a_second_round": {
+  "radarscenes, standing things": "bar.json took the label 'static' as proof that a point stands still. By the publishers' own motion-corrected speed (vr_compensated) the points that missed move at 6 to 9 m/s. That column is now the judge.",
+  "radarscenes and matlab, moving objects": "0.64 s is too short for an object metres long, which the radar sees now here, now there. Followed for longer, the distance covered grows and the jumps do not. Fast objects also fold (their speed wraps round in some scans, in the file itself), so the median of nine scans is taken.",
+  "matlab": "bar.json compared Doppler with the camera's range, whose own noise decides the direction of slow people. The change in the radar's own range is now used; the camera still judges the range itself."
+ },
+ "rule": "Every mark must be met, scored once. A miss is written down and the part stays alpha.",
+ "tuned_on": [
+  "RadarScenes sequences 1, 10, 100",
+  "Gao 2019_04_09_bms1000, cms1000, pms1000"
+ ],
+ "radarscenes": {
+  "recordings": [
+   "sequence_82",
+   "sequence_15",
+   "sequence_34",
+   "sequence_61",
+   "sequence_121"
+  ],
+  "drawn": "numpy default_rng(20261227), 5 of the 100 sequences of 20 to 110 MB not on disk",
+  "standing": "velocity minus the car's motion along the line of sight, worked out from the reader's own positions and signs, against vr_compensated: median difference at most 0.01 m/s and at most 0.1 m/s for 99 % of points, in every recording. Points with |vr_compensated| < 0.5 and expected speed above 2 m/s: right sign for at least 99.9 %",
+  "moving": "stretches of 2 s, all recordings together, at least 200: change in range against Doppler added up: median difference at most 0.4 m/s; right direction for at least 99 % of those faster than 1 m/s"
+ },
+ "matlab": {
+  "recordings": "all of gao_exam, gao_exam2 and gao_exam3 on disk (14), every second frame, labelled objects with no other label within 4 m in range",
+  "range": "nearest detection against the camera: median at most 0.35 m",
+  "moving": "stretches of 1 s, strongest detection near the object: median difference at most 0.2 m/s; right direction for at least 97 % of those faster than 0.3 m/s; at least 50 of these, and at least 10 in each direction"
+ }
+}
