@@ -8,8 +8,8 @@ phase by ``2 pi m / S`` from one chirp to the next. To the receiver that looks l
 transmitter ``m`` land ``m / S`` of the way across the Doppler spectrum. Undoing one transmitter's turning and
 keeping only the middle ``1 / S`` of the spectrum leaves that transmitter alone.
 
-The price: true speeds must fit in one slot, ``|v| < v_max / S``; beyond that they fold to another speed. The
-slot has hard edges, so close to its limit (beyond about 0.9 of it) part of the echo is cut off, and speed and
+The price: true speeds must fit in one slot, ``|v| < v_max / S``; beyond that they fold to another speed, often of
+the other sign. The slot has hard edges, so close to its limit (beyond about 0.9 of it) part of the echo is cut off, and speed and
 angle suffer. All transmitters together give ``n_tx`` times the signal power per chirp of one alone.
 """
 

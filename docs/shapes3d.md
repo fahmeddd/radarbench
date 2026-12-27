@@ -102,8 +102,8 @@ On 2 cores of a 2.3 GHz server, with `radarbench.accel.set_backend("numba")` (in
 
 Without Numba, detailed scenes take many times longer. Scenes with spinning parts are traced again for every few chirps, so they take longest.
 
-`rays_across` trades detail for time in the later bounces. By default it is 200, or 60 for shapes of a few flat faces, which need no more
-for 0.2 dB. For a car, compare with 400 before trusting single angles.
+`rays_across` trades detail for time in the later bounces. By default it is 200, or for a shape of a few flat faces
+from 60 to 400, the more the smaller its smallest face. For a car, compare with 400 before trusting single angles.
 
 ## 5. What it leaves out
 
@@ -118,6 +118,8 @@ for 0.2 dB. For a car, compare with 400 before trusting single angles.
 - **Exact broadside of the drone.** Its camera and battery are perfectly flat boxes here, so straight on they glint far brighter than a
   real drone would. Average over some degrees.
 - **What a thin sheet takes** from the wave passing through it: about 2 dB there and back for a 3 mm bumper.
+- **Very fast shaking.** A `motion` that repeats more than about 1000 times per frame can be missed; set `Shapes(updates=...)` yourself.
+- **Small gaps in the car.** Its bumpers have low openings in the middle, front and rear, that a real car does not (about 0.2 dB).
 - **The shadow side** when the receiver stands behind the object.
 
 [RadarSimPy](radarsimpy.md) is a mature alternative, with GPU support, that RadarBench can read.

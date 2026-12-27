@@ -81,7 +81,7 @@ See docs/scanning.md.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Iterator, Sequence
 
 import numpy as np
@@ -664,6 +664,10 @@ class ScannedEffect:
     scan: Scan
     inner: object
     targets: Sequence = ()
+
+    def __post_init__(self):
+        if hasattr(self.inner, "beam_deg"):  # 3-D shapes join echoes from nearly the same direction: say how nearly
+            self.inner = replace(self.inner, beam_deg=self.scan.beamwidth_deg)
 
     def scatterers(self, wf, t0, targets, hardware, rng):
         f = getattr(self.inner, "scatterers", None)

@@ -520,3 +520,48 @@ def test_engines_agree_on_shadows():
     assert 0.05 < a.mean() < 0.95
     np.testing.assert_array_equal(a, b)
     np.testing.assert_array_equal(a, numba.first_hit(*rays)[1] >= 0)
+
+
+def test_shapes_whose_insides_or_gaps_waves_can_reach_are_not_convex():
+    from radarbench.shapes3d import _convex
+
+    loose = lambda m: Mesh(m.vertices[m.faces].reshape(-1, 3), np.arange(3 * len(m.faces)).reshape(-1, 3))  # noqa: E731
+    twice = lambda m: Mesh(m.vertices, np.concatenate([m.faces, m.faces[:, ::-1]]))  # noqa: E731
+    sheet = box(0.1, 0, 0.1)
+    bent = sheet.moved((-0.05, 0, 0)).moved(yaw_deg=45) + sheet.moved((0.05, 0, 0)).moved(yaw_deg=-45)
+    slit = twice(plate(1, 1)) + twice(plate(1, 1)).moved((0, 0.3, 0))
+    for m in (corner(0.1), dihedral(0.1, 0.1), bent, slit):
+        assert not any(_convex(q) for q in (m, loose(m), twice(m), loose(twice(m))))
+    assert _convex(loose(box(1, 2, 3)))
+
+
+def test_long_thin_shapes_get_enough_rays():
+    iron = dihedral(0.05, 1.0)
+    assert db(rcs(iron, 10e9, 0.0) / rcs(iron, 10e9, 0.0, rays_across=900)) == pytest.approx(0, abs=0.3)
+
+
+@pytest.mark.parametrize("n_rx", [1, 2, 4, 16])
+def test_turning_beam_weighs_shapes_like_points(n_rx):
+    """A small ball and a point target in the same place must gain and lose the same from a 5 degree beam."""
+    from radarbench.scanning import Scan
+
+    wf = rb.FMCW(77e9, 300e6, 20e-6, 10e6, 200, 64, n_rx=n_rx)
+    scan, power = Scan.rotating(rpm=30, beamwidth_deg=5), lambda x: np.mean(abs(x) ** 2)
+    hw = rb.RadarHardware(1, 10, 10, 10)
+    for az in (5, 23, 80, 120):
+        t0 = az / 180 - wf.dwell_time / 2 + 0.004  # the beam points 0.7 degrees past it at mid-frame
+        at = (10 * math.sin(math.radians(az)), 10 * math.cos(math.radians(az)), 0)
+        ball = dict(targets=[], effects=[Shapes(Shape(sphere(0.03, 1e-3), at), bounces=1)])
+        point = dict(targets=[rb.Target(10.0, 0.0, az)])
+        gain = [
+            power(rb.simulate_frame(wf, hardware=hw, noise=False, t0=t0, scan=scan, **k))
+            / power(rb.simulate_frame(wf, hardware=hw, noise=False, t0=t0, **k))
+            for k in (ball, point)
+        ]
+        assert db(gain[0] / gain[1]) == pytest.approx(0, abs=0.1), az
+
+
+def test_faces_listed_twice_count_once():
+    b = box(0.1, 0.2, 0.3)
+    both = Mesh(b.vertices, np.concatenate([b.faces, b.faces[:, ::-1]]))
+    np.testing.assert_allclose(rcs(both, 24e9, [0.0, 3.0]), rcs(b, 24e9, [0.0, 3.0]), rtol=1e-3)

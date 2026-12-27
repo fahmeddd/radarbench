@@ -114,6 +114,8 @@ def longer_twin(wf):
 
     class Longer(type(wf)):
         max_range = property(lambda self: wf.max_range)
+        range_resolution = property(lambda self: wf.range_resolution)
+        recorded_cell = wf.range_resolution * wf.n_samples / (wf.n_samples + 2 * guard)
         noise_bandwidth = property(lambda self: wf.noise_bandwidth)
         centre_frequency = property(lambda self: wf.centre_frequency)
 

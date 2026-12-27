@@ -299,3 +299,12 @@ def test_later_frames_and_objects_behind():
 def test_rcs_of_a_list_of_parts():
     both = [Shape(plate(0.1, 0.1), (-0.05, 7, 0)), Shape(plate(0.1, 0.1), (0.05, 7, 0))]
     np.testing.assert_allclose(rcs(both, 24e9, [0.0, 4.0]), rcs(plate(0.2, 0.1), 24e9, [0.0, 4.0]), rtol=0.02)
+
+
+def test_silent_phase_noise_leaves_clutter_alone():
+    from radarbench.clutter import RainClutter
+
+    wf = rb.FMCW(77e9, 300e6, 40e-6, 10e6, 256, 8, idle_time=5e-6)
+    draw = lambda **k: rb.simulate_frame(wf, [], HW, effects=[RainClutter()], noise=False, rng=3, **k)  # noqa: E731
+    a, b = draw(), draw(phase_noise=rb.PhaseNoise((1e4,), (-250,)))
+    np.testing.assert_allclose(a, b, atol=1e-4 * abs(a).max())

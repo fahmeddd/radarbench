@@ -116,6 +116,10 @@ class Mesh:
         key = (edge, hash(self.vertices.tobytes()), hash(self.faces.tobytes()))  # so that an edited mesh is noticed
         if self._cut is None or self._cut[0] != key:
             left, done = self.vertices[self.faces], []
+            # some files list every face twice, once for each side: that is still one surface
+            fine = 1e-7 * max(float(np.ptp(left)), 1e-9)
+            spot = np.sort(np.unique(np.round(left.reshape(-1, 3) / fine), axis=0, return_inverse=True)[1].reshape(-1, 3), axis=1)
+            left = left[np.sort(np.unique(spot, axis=0, return_index=True)[1])]
             while len(left):
                 side = np.linalg.norm(left - np.roll(left, -1, axis=1), axis=2)
                 long = side.max(1) > edge
@@ -710,30 +714,50 @@ def _direct(
 
 
 def _across(shape, wanted) -> int:
-    """Ray tubes along the longer side of a shape. A few large flat faces need no more than 60 for 0.1-0.2 dB."""
+    """Ray tubes along the longer side of a shape: 200, or for a few flat faces what their smallest needs."""
     given = shape.rays_across or wanted
-    return int(given) if given else 60 if len(shape.mesh.faces) <= _SIMPLE else 200
+    if given:
+        return int(given)
+    if len(shape.mesh.faces) > _SIMPLE:
+        return 200
+    tri = shape.mesh.vertices[shape.mesh.faces]
+    sides = np.linalg.norm(tri - np.roll(tri, -1, axis=1), axis=2)
+    return int(np.clip(60 * sides.max() / max(sides.min(), 1e-12), 60, 400))  # some 60 across the smallest face
 
 
 def _convex(mesh) -> bool:
-    """Whether a small mesh is flat, or closed and bulging outward everywhere: no wave can go from one part to another.
+    """Whether a small mesh is flat, or one closed solid bulging outward everywhere: no wave can go between its parts.
 
-    A corner reflector bulges outward too, seen from behind, but is open: waves get to its inside.
+    A corner reflector bulges outward too, seen from behind, but is open: waves get to its inside. When in doubt
+    the answer is no, which costs only time.
     """
     if len(mesh.faces) > _SIMPLE:
         return False
-    v = mesh.vertices[np.unique(mesh.faces)]
     tri = mesh.vertices[mesh.faces]
-    n = _cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     size = np.linalg.norm(n, axis=1)
-    tri, n = tri[size > 1e-14], n[size > 1e-14] / size[size > 1e-14, None]
-    above = v @ n.T - _dot(tri[:, 0], n)
+    good = size > 1e-14
+    if not good.any():
+        return False
+    tri, n = tri[good], n[good] / size[good, None]
+    v = tri.reshape(-1, 3)
     slack = 1e-9 * max(float(np.ptp(v)), 1.0)
+    above = v @ n.T - _dot(tri[:, 0], n)
     if np.abs(above).max() <= slack:
         return True
-    sides = np.sort(np.concatenate([mesh.faces[:, [0, 1]], mesh.faces[:, [1, 2]], mesh.faces[:, [2, 0]]]), axis=1)
-    closed = np.all(np.unique(sides, axis=0, return_counts=True)[1] == 2)
-    return bool(closed and np.all((above.max(0) <= slack) | (above.min(0) >= -slack)))
+    if not np.all((above.max(0) <= slack) | (above.min(0) >= -slack)):
+        return False
+    # corners in the same place count as one, as STL files repeat them for every face
+    face = np.unique(np.round(v / (10 * slack)), axis=0, return_inverse=True)[1].reshape(-1, 3)
+    sides = np.sort(np.concatenate([face[:, [0, 1]], face[:, [1, 2]], face[:, [2, 0]]]), axis=1)
+    if not np.all(np.unique(sides, axis=0, return_counts=True)[1] == 2):
+        return False  # open, or sheets that touch
+    piece = {0}  # all in one piece?
+    while True:
+        more = {k for k in range(len(face)) if np.isin(face[k], face[list(piece)]).sum() >= 2}
+        if more <= piece:
+            return len(piece) == len(face)
+        piece |= more
 
 
 def _trace(
@@ -1026,8 +1050,9 @@ class Shapes:
 
     bounces : how many reflections to follow, those off the ground not counted. 1 is enough for a lone
         convex object, 3 for corners.
-    rays_across : ray tubes along the longer side of each object's outline. ``None`` takes 200, or 60 for a mesh
-        of a few flat faces. Raise it for objects with small parts, and check that the answer settles.
+    rays_across : ray tubes along the longer side of each object's outline. ``None`` takes 200, or for a mesh of
+        a few flat faces from 60 to 400, the more the smaller its smallest face. Raise it for objects with small
+        parts, and check that the answer settles.
     polarization : "v" (upright field), "h" (level), "+45", "-45", or a pair (sent, received).
     snr_db : only without ``hardware``: the per-sample SNR that a 1 m^2 target would have at the first
         object's distance.
@@ -1045,6 +1070,7 @@ class Shapes:
     ground: Ground | None = None
     updates: int | None = None
     antenna: object = None
+    beam_deg: float | None = None  # filled in for a turning beam: its width, which echoes must be kept apart for
     seen_from_radar = True  # read by simulate_frame: positions are not world coordinates
     last: dict = field(default_factory=dict, repr=False)  # what the last frame took: rays, hits, scatterers
 
@@ -1053,6 +1079,10 @@ class Shapes:
         _check(self.bounces, self.rays_across, self.polarization)
         if not self.shapes:
             raise ValueError("give at least one Shape")
+
+    @property
+    def _beam(self) -> float:
+        return np.inf if self.beam_deg is None else math.radians(self.beam_deg)
 
     def _updates(self, wf: Waveform, t0: float = 0.0) -> int:
         """Enough traces that, between two, no phase bends by more than 0.2 rad and no spinning tip leaves its glint."""
@@ -1109,7 +1139,7 @@ class Shapes:
         """The whole scene, traced once at mid-frame. ``None`` when something spins: see :meth:`echo`."""
         if self._updates(wf, t0) > 1:
             return None
-        self.last = {"rays": 0, "hits": 0, "scatterers": 0, "updates": 0}
+        self.last.update(rays=0, hits=0, scatterers=0, updates=0)
         return self._scatterers(wf, t0, wf.dwell_time / 2, wf.dwell_time, hardware)
 
     def echo(self, wf, t0, targets, hardware: RadarHardware | None, rng) -> np.ndarray:
@@ -1124,7 +1154,7 @@ class Shapes:
         n = self._updates(wf, t0)
         if n == 1:
             return
-        self.last = {"rays": 0, "hits": 0, "scatterers": 0, "updates": 0}
+        self.last.update(rays=0, hits=0, scatterers=0, updates=0)
         when = sample_times(wf, 0.0)[0].mean(1)  # middle of every recorded chirp
         for rows in np.array_split(np.arange(len(when)), n):
             sc = self._scatterers(wf, t0, float(when[rows].mean()), np.ptp(when[rows]) + wf.dwell_time / len(when), hardware)
@@ -1144,8 +1174,8 @@ class Shapes:
             self.rays_across,
             self.polarization,
             self.ground,
-            wf.range_resolution if wf.measures_range else np.inf,
-            wf.wavelength / max(float(np.ptp(np.asarray(wf.positions), axis=0).max()), 1e-9),
+            _cell(wf),
+            min(wf.wavelength / max(float(np.ptp(np.asarray(wf.positions), axis=0).max()), 1e-9), self._beam),
             antenna=self.antenna,
         )
         self.last["rays"] += h.rays
@@ -1163,10 +1193,10 @@ class Shapes:
         for back in np.unique(behind):
             k = behind == back
             r, v, ux, uz, amp = _merge(
-                wf, _Hits(h.range[k], h.velocity[k], h.direction[k], h.amplitude[k], h.owner[k], h.rays), duration
+                wf, _Hits(h.range[k], h.velocity[k], h.direction[k], h.amplitude[k], h.owner[k], h.rays), duration, self._beam
             )
             el = np.arcsin(np.clip(uz, -1, 1))
-            az = np.arcsin(np.clip(ux / np.maximum(np.cos(el), 1e-9), -1, 1))
+            az = ux if np.isfinite(self._beam) else np.arcsin(np.clip(ux / np.maximum(np.cos(el), 1e-9), -1, 1))
             az = np.where(az < 0, -np.pi - az, np.pi - az) if back else az
             # the simulator wants the state at mid-frame
             out.append((r + v * (wf.dwell_time / 2 - tb), v, np.degrees(az), np.degrees(el), amp))
@@ -1174,28 +1204,42 @@ class Shapes:
         return Scatterers(*(np.concatenate(x) for x in zip(*out)))
 
 
-def _merge(wf, h: _Hits, duration: float):
+def _cell(wf) -> float:
+    """What the recording can resolve in range (a recording made for phase noise is longer than the radar's own)."""
+    if not wf.measures_range:
+        return np.inf
+    return getattr(getattr(wf, "base", wf), "recorded_cell", wf.range_resolution)
+
+
+def _merge(wf, h: _Hits, duration: float, beam: float = np.inf):
     """Put the hits on a coarse grid of range, velocity and direction without changing what the radar records.
 
     Moving a hit to the nearest grid point is not good enough: a slanted surface is nearly silent only because
     its parts cancel, and small errors spoil that. So every hit is shared between the four nearest points in
     each direction, with the weights of cubic (Lagrange) interpolation and its own exact phase at the middle
     of the band and of the antenna. Over the whole band, antenna and time the result is off by about 0.05 %.
+    A turning ``beam`` (its width in radians) weights every direction differently, so then the grid is finer.
     """
     lam = wf.wavelength
     pos = np.asarray(wf.positions)
     # (value, grid step = 1/8 of what the radar can resolve, phase turned per unit)
     axes = [
-        (h.range, wf.range_resolution / 8 if wf.measures_range else np.inf, -4 * np.pi / lam),
+        (h.range, _cell(wf) / 8, -4 * np.pi / lam),
         (h.velocity, lam / (2 * duration) / 8, 0.0),
     ]
-    for k, column in ((0, 0), (1, 2)):
-        span = np.ptp(pos[:, k])
-        middle = 0.5 * (pos[:, k].max() + pos[:, k].min())
-        axes.append((h.direction[:, column], lam / span / 8 if span > 0 else np.inf, 2 * np.pi * middle / lam))
+    around, up = h.direction[:, 0], h.direction[:, 2]
+    if np.isfinite(beam):
+        around = np.arctan2(h.direction[:, 0], np.abs(h.direction[:, 1]))  # even steps of angle, also far off to the side
+        step = min(lam / max(float(np.ptp(pos, axis=0).max()), 1e-9) / 8, beam / 12)
+        axes += [(around, step, 0.0), (up, step, 0.0)]
+    else:
+        for k, x in ((0, around), (1, up)):
+            span = np.ptp(pos[:, k])
+            middle = 0.5 * (pos[:, k].max() + pos[:, k].min())
+            axes.append((x, lam / span / 8 if span > 0 else np.inf, 2 * np.pi * middle / lam))
     n = len(h.range)
     many = [np.ptp(x) / step > 0.01 for x, step, _ in axes]
-    plain = (h.range, h.velocity, h.direction[:, 0], h.direction[:, 2], h.amplitude)
+    plain = (h.range, h.velocity, around, up, h.amplitude)
     amp, origin, sizes, place, share = h.amplitude, [], [], [], []
     for (x, step, turn), spread in zip(axes, many):
         if not spread:

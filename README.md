@@ -77,8 +77,8 @@ Every part carries a label: *alpha* (it runs), *beta* (matches theory and simula
 recordings, or pure maths). [What's proven, and what's not yet](https://github.com/fahmeddd/radarbench/blob/main/docs/maturity.md) lists the evidence part by part, and
 [known limits](https://github.com/fahmeddd/radarbench/blob/main/docs/checked.md) says where it falls short. The two that matter most:
 
-- **Most radar readers have never met a real file.** They follow the makers' documents, but only the MIT coffee-can and ASTERIX
-  readers have been checked on real recordings. Test range *and* velocity on a known target first.
+- **Most radar readers have never met a real file.** They follow the makers' documents; only the MIT coffee-can readers have been
+  proven on recordings from their radar. Test range *and* velocity on a known target first.
 - **Not for safety-critical use.** It is for research, teaching and testing.
 
 ## RadarBench Studio
