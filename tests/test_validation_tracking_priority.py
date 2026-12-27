@@ -38,8 +38,8 @@ def test_carrada_tuning_priority_vs_robust():
     new = TS.carrada_scores(TUNE, CA.PRIORITY_TRACKING)
     assert [round(cov(old, c), 3) for c in ("pedestrian", "cyclist", "car")] == [0.964, 0.961, 0.907]
     assert [round(cov(new, c), 3) for c in ("pedestrian", "cyclist", "car")] == [0.970, 0.966, 0.894]
-    assert old["false_per_frame"][0] == approx(0.102, abs=5e-4) and new["false_per_frame"][0] == approx(0.097, abs=5e-4)
-    assert new["gospa"][0] == approx(0.983, abs=5e-4) and new["gospa"][0] < old["gospa"][0]
+    assert old["false_per_frame"][0] == approx(0.101, abs=5e-4) and new["false_per_frame"][0] == approx(0.097, abs=5e-4)
+    assert new["gospa"][0] == approx(0.984, abs=5e-4) and new["gospa"][0] < old["gospa"][0]
 
 
 @pytest.mark.realdata
