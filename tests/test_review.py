@@ -1,4 +1,4 @@
-"""Reviewer's independent acceptance tests for the Studio contract (docs/studio_contract.md).
+"""Reviewer's independent acceptance tests for Studio, the stage registry and the benchmark.
 
 These are written from the contract, not from the implementation, so they check
 what a plugin author is promised: the registry API, custom stages on every radar

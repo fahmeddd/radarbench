@@ -8,6 +8,21 @@ never break existing code: they fix bugs and, from 0.5.1 on, may add new beta pa
 
 ## [Unreleased]
 
+### Fixed
+- Slow targets with a **real-valued ADC** (`complex_adc=False`) were read up to 1.2 speed cells too fast, and could appear
+  twice: the correction for clutter removal ran for I/Q data only. Range was not affected.
+
+### Changed
+- **`radarbench.validation` is now the folder `validation/` of the repository**, no longer part of the installed package, which
+  is a fifth smaller. To use it, clone the repository and write `import validation` instead of `import radarbench.validation`.
+- `simulate_scene` takes `antenna=` and `phase_noise=`, like `simulate_frame`.
+- For contributors: a map of the folders in docs/architecture.md, a one-page set of rules for radar readers, and shorter
+  `RadarPipeline.process` and `simulate_frame` (results are bit for bit the same).
+
+### Removed
+- Functions nothing used: `ambiguity.max_unambiguous`, `clutter.gaussian_spectrum`, `clutter.clutter_frame`,
+  `coffeecan.ramp_starts`, `maturity.is_alpha`, `maturity.is_beta`, `Cluster.to_detection`, and two small file-writing helpers.
+
 ## [0.5.1] - 2026-12-28
 
 ### Added

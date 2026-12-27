@@ -134,7 +134,7 @@ Earlier texts, release notes and comments in the code say "section 14 of the rea
 | the same with `TWO_CHECKS` (stable), final exam of six new recordings: ours / the TI board's own points | ColoRadar AWR1843 77 GHz | lidar surface there 0.75 / 0.71 (chance 0.29); speed error 0.050 / 0.067 m/s (chance 0.32); 1.13 times the board's surface cells (1.00 where the board is not at its 160-point limit) |
 | the TI board's own point list, reproduced from raw samples | ColoRadar AWR1843 77 GHz | 99.6 % of its range-Doppler cells, 92 % of its points (chance 7 %) |
 
-Reproduce: every number on this page comes from `validation`.
+Reproduce: every number on this page comes from the `validation/` folder of the [repository](https://github.com/fahmeddd/radarbench). It is not part of the installed package: clone the repository to run it.
 `kth_saab.recording_table` + `cross_validate`;
 `glasgow.feature_table` + `person_disjoint_cv` / `held_out_test`;
 `radarscenes.ego_velocity_validation` and `radarscenes.ego_motion_modes` (per scan,

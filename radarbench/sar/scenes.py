@@ -1,7 +1,7 @@
 """Ready-made SAR scenes, coffee-can recordings, and a single ``form_image`` entry point.
 
 This is the GUI-free API that RadarBench Studio's SAR view uses (agreed with
-studio-engineer; keep names and keys stable):
+Studio; keep names and keys stable):
 
 * :class:`SARScene` -- raw data + waveform + rail/track + default image grid + truth.
 * :data:`SAR_SCENES` -- name -> zero-argument factory returning a SARScene.

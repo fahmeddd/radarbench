@@ -2,6 +2,19 @@
 
 For anyone who wants to change something: what each part does, where new code goes, and how a part earns the label *stable*.
 
+## The folders
+
+| folder | what is in it | do I need it? |
+|---|---|---|
+| `radarbench/` | the library: what `pip install radarbench` gives people | almost every change goes here |
+| `tests/` | the tests, one or more files per module | every change comes with one |
+| `docs/`, `notebooks/`, `examples/` | explanations and things to run | to explain something better |
+| `validation/` | scores the library on real recordings | only to check a claim about real data |
+| `benchmarks/` | one-off timing runs and comparisons | rarely |
+| `packaging/`, `scripts/` | the Studio installers, small helper scripts | rarely |
+
+The library never imports `validation/`, `tests/` or `benchmarks/`, so you can ignore them until you need them.
+
 ## The main path
 
 A radar sends a signal, and the echo comes back as numbers. Everything in the middle of the library turns those numbers into answers, one step after another:
@@ -33,7 +46,7 @@ A radar sends a signal, and the echo comes back as numbers. Everything in the mi
 | filters and trackers from elsewhere | `filters_filterpy`, `tracking_stonesoup` |
 | applications | `vitals`, `coffeecan` |
 | getting data in | `devices` (one file per radar family), `datasets`, `live`, `aeris10`, `calibration` |
-| judging results | `metrics`, `bench`, `maturity`, `validation` |
+| judging results | `metrics`, `bench`, `maturity` |
 | speed | `accel` |
 | looking at it | `plotting`, `studio` (the desktop app) |
 

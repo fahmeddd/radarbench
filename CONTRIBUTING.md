@@ -116,7 +116,7 @@ what waveform made them (sets the range and velocity scales); and which way is p
 
 - **Start with the walk-through:** [Supported radars, section 4: add your own radar](docs/devices.md#4-tutorial-add-your-own-radar-about-50-lines)
   builds a complete reader in about 50 lines and then tests it.
-- **The rules every reader follows** are in [docs/devices_contract.md](docs/devices_contract.md):
+- **The rules every reader follows** are in [docs/devices_contract.md](docs/devices_contract.md), one page:
   public documentation only (list it in `vendor_docs`), velocity **+ = moving away**, axes
   x right / y boresight / z up, a `doppler_sign` option when the sign cannot be proven from
   the documentation, optional dependencies imported lazily, and `hardware_verified = False`

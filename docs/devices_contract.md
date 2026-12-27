@@ -1,74 +1,40 @@
-# Device compatibility — contract (v1)
+# Rules for a radar reader
 
-Goal: radarbench should work with *anyone's* radar. Each radar product or data
-format gets an **adapter** in `radarbench/devices/` that turns its files/streams
-into `radarbench.devices.Frame` objects (see the module docstring of
-`radarbench/devices/__init__.py`, owned by main). Adapters self-register with
-`@register_device`; `list_devices()`, `guess_device(path)` and
-`open_recording(path, device=...)` find them. Studio will list them in its
-"Open file" dialog.
+A reader turns one radar's files, or its live stream, into `Frame` objects. After that, everything in RadarBench works on that radar unchanged. These are the rules every reader follows. For a worked example, see [add your own radar](devices.md#4-tutorial-add-your-own-radar-about-50-lines).
 
-## Every adapter must
-1. Be written from **public documentation or open-source code** of the format.
-   Put the URLs in `vendor_docs`. Read downloaded code; **do not execute** it.
-   Never copy code from non-permissive sources; for MIT/BSD/Apache sources,
-   re-implement and credit.
-2. Set `kind` correctly (raw / rd / points / tracks / speed) and, when the
-   device's configuration is known (from a config file, header or
-   parameters), provide a radarbench `Waveform` so the pipeline can process raw
-   data unchanged.
-3. Convert to radarbench conventions: velocity **+ = receding**; coordinates are
-   right-handed with **x to the RIGHT when looking along boresight, y along
-   boresight, z up**; azimuth positive toward +x, elevation positive toward
-   +z; metres, m/s, degrees. (Note ROS REP-103 and most vehicle datasets use
-   x forward, y LEFT: x_radarbench = -y_theirs, y_radarbench = x_theirs.) Document
-   the device's own convention and the conversion. Every adapter whose Doppler
-   sign cannot be proven from documentation must accept **`doppler_sign=+1|-1`**
-   (same name and meaning everywhere: multiplies the velocity after the
-   documented conversion), so Studio can offer one control for all devices.
-   Common `Frame.meta` keys: `meta["frame_number"]` and
-   `meta["device_convention"]` (a short string stating the device's native
-   sign/axes).
-   **(v3) Map axes:** an rd map's `rd_axes["dims"]` names its axes from
-   `"range"`, `"doppler"` and `"angle"`; values go under `rd_axes["range"]`
-   (m), `rd_axes["velocity"]` (m/s, + receding) and `rd_axes["angle_deg"]`
-   (degrees, + toward +x = right).
-   **(v3) Non-SNR values:** when points/detections fill `snr_db` with
-   something that is not a true signal-to-noise ratio in dB, every such frame
-   sets `meta["snr_db_is"]` to a short string (`"rcs_dBsm"`,
-   `"amplitude_dB"`, `"intensity"`, `"none (zeros)"`, ...). The key is absent
-   when `snr_db` is a real SNR.
-4. Ship tests in its own file (`tests/test_devices_<family>.py`) that build
-   data **byte-for-byte from the documented format** (a writer/encoder in the
-   test or adapter), decode it, and check values exactly; for raw/rd kinds
-   also simulate a target with radarbench's simulator, encode it in the device's
-   format, decode, run `RadarPipeline`, and check **range and velocity
-   (Doppler vs truth)**.
-5. Leave `hardware_verified = False` (nothing here is tested on real devices)
-   and say so in the docstring, with what to check first on real hardware.
-6. Optional dependencies (h5py, pyserial, ...) must be imported lazily inside
-   functions so `import radarbench` never fails; tests that need them use
-   `pytest.importorskip`.
-7. First-principles docstrings for beginners; no references to any employer,
-   or to its products.
+## 1. Use public sources only
 
-## Ownership
-| Owner | Files |
+Write the reader from public documentation or open-source code, and list the links in `vendor_docs`. Read downloaded code, but do not run it. Copy only from MIT, BSD or Apache licensed code, and credit it.
+
+## 2. Say what the radar gives
+
+Set `kind` to `raw`, `rd` (range-Doppler maps), `points`, `tracks` or `speed`. For raw data, also give a `Waveform`: without it, a sample number cannot be turned into metres or a phase into m/s.
+
+## 3. Convert to RadarBench's directions and units
+
+| quantity | rule |
 |---|---|
-| main | `radarbench/devices/__init__.py`, this contract, `radarbench/aeris10.py` (AERIS-10 adapter wrapper may be added by main) |
-| ti-engineer | `radarbench/devices/ti_mmwave.py`, `tests/test_devices_ti.py` |
-| sensors-engineer | `radarbench/devices/acconeer.py`, `radarbench/devices/infineon.py`, `radarbench/devices/omnipresense.py`, `tests/test_devices_sensors.py` |
-| sdr-engineer | `radarbench/devices/sigmf.py`, `radarbench/devices/adi_phaser.py`, `radarbench/devices/cw_audio.py`, `tests/test_devices_sdr.py` |
-| datasets-engineer | `radarbench/devices/native.py`, `radarbench/devices/ros.py`, `radarbench/devices/datasets_auto.py`, `tests/test_devices_datasets.py` |
-| compat-reviewer | `tests/test_review_devices.py`, `.team/compat_review_log.md` |
-Existing team: core-engineer (registry/pipeline/bench), studio-engineer (Studio app), reviewer (core/studio/AERIS-10).
+| velocity | positive = moving away |
+| axes | x to the right, y straight ahead, z up, seen from the radar |
+| angles | azimuth positive to the right, elevation positive upwards |
+| units | metres, seconds, m/s, degrees |
 
-Do not edit files you do not own; message the owner. `python -m pytest -q tests`
-must stay green.
+Many vehicle datasets use x ahead and y to the left. For those, `x = -y_theirs` and `y = x_theirs`. Write the device's own convention in the docstring and in `meta["device_convention"]`.
 
-## Changelog
-- v1: initial contract.
-- v3: rd_axes angle key `angle_deg`; mandatory `meta["snr_db_is"]` for non-SNR values (main, from compat-reviewer X-3).
-- v2 (from compat-reviewer): explicit right-handed frame (x right, y boresight,
-  z up; azimuth + toward +x), mandatory `doppler_sign` option name, common meta
-  keys.
+**Can the sign of the velocity not be proven from the documentation?** Then accept `doppler_sign=+1` or `-1`, which multiplies the velocity after conversion. The name is the same in every reader, so Studio can offer one control for all of them.
+
+**Range-Doppler maps** name their axes in `rd_axes["dims"]`, from `"range"`, `"doppler"` and `"angle"`. The values go in `rd_axes["range"]`, `rd_axes["velocity"]` and `rd_axes["angle_deg"]`.
+
+**Is the strength of a point not a signal-to-noise ratio in dB?** Then set `meta["snr_db_is"]` to what it is, for example `"rcs_dBsm"` or `"intensity"`.
+
+## 4. Test it byte for byte
+
+In `tests/test_devices_<family>.py`, build a file exactly as the documentation describes, read it back and compare the values. For raw data and maps, also simulate a target, write it in the device's format, read it, run `RadarPipeline`, and check range **and velocity** against the truth. A wrong velocity sign is the most common mistake, and a range-only test does not catch it.
+
+## 5. Be honest about hardware
+
+`hardware_verified` stays `False` until a recording of a real radar with a known target has been read correctly. Say in the docstring what to check first.
+
+## 6. Keep `import radarbench` light
+
+Import optional packages (`h5py`, `pyserial`) inside the function that needs them. Tests that need them start with `pytest.importorskip`.

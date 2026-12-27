@@ -40,7 +40,7 @@ RadarBench is for research, teaching and testing. It is not certified or intende
 | `egomotion` | the radar's own velocity from stationary detections, one or several radars | **stable** |
 | `vitals` | breathing and heart rate from echo phase (research and education only, not a medical device) | **stable** |
 | `inject` | add simulated targets with known truth to a real recording | *beta* |
-| `validation` | the real-data checks behind the stable tags | **stable** |
+| `validation` | the real-data checks behind the stable tags (a folder of the repository, not part of the installed package) | **stable** |
 | `maturity` | the alpha / beta / stable level of every part, its evidence and the boxes still open | **stable** |
 | `accel` | optional Numba and GPU engines for the heaviest loops | **stable** (GPU engine: *alpha*) |
 | `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) | *beta* |

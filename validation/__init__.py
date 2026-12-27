@@ -23,6 +23,8 @@ public datasets and scores RadarBench's algorithms on them:
   (Ouaknine et al.) with every mover labelled: CFAR false-alarm rates and
   tracker false tracks.
 
+This folder is part of the repository, not of the installed package: run it from the root of a clone.
+
 No data ship with RadarBench. Download the datasets yourself (see
 ``docs/validation.md``), then point ``RADARBENCH_DATA_DIR`` at the folder that
 holds them; :func:`data_paths` finds the files.

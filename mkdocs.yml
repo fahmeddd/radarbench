@@ -30,7 +30,6 @@ theme:
 
 # Internal design notes for contributors; kept in the repo but not published.
 exclude_docs: |
-  studio_contract.md
   devices_contract.md
 
 nav:
