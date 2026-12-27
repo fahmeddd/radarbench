@@ -18,7 +18,7 @@ import types
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
-from radarbench import accel, cfar
+from radarbench import accel, cfar, detection
 
 
 def os_noise(padded, tmask, k, shape):
