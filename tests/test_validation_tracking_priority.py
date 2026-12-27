@@ -37,7 +37,7 @@ def test_carrada_tuning_priority_vs_robust():
     old = TS.carrada_scores(TUNE, CA.ROBUST_TRACKING)
     new = TS.carrada_scores(TUNE, CA.PRIORITY_TRACKING)
     assert [round(cov(old, c), 3) for c in ("pedestrian", "cyclist", "car")] == [0.964, 0.961, 0.907]
-    assert [round(cov(new, c), 3) for c in ("pedestrian", "cyclist", "car")] == [0.970, 0.966, 0.896]
+    assert [round(cov(new, c), 3) for c in ("pedestrian", "cyclist", "car")] == [0.970, 0.966, 0.894]
     assert old["false_per_frame"][0] == approx(0.102, abs=5e-4) and new["false_per_frame"][0] == approx(0.097, abs=5e-4)
     assert new["gospa"][0] == approx(0.983, abs=5e-4) and new["gospa"][0] < old["gospa"][0]
 
@@ -48,7 +48,7 @@ def test_carrada_tuning_priority_vs_robust():
 def test_carrada_held_out_priority_vs_robust_and_velocity():
     old = TS.carrada_scores(HELD, CA.ROBUST_TRACKING)
     new = TS.carrada_scores(HELD, CA.PRIORITY_TRACKING)
-    assert [round(cov(old, c), 3) for c in ("pedestrian", "cyclist", "car")] == [0.661, 0.863, 0.908]
+    assert [round(cov(old, c), 3) for c in ("pedestrian", "cyclist", "car")] == [0.661, 0.863, 0.910]
     assert [round(cov(new, c), 3) for c in ("pedestrian", "cyclist", "car")] == [0.696, 0.878, 0.928]
     assert old["false_per_frame"][0] == approx(0.119, abs=5e-4) and new["false_per_frame"][0] == approx(0.122, abs=5e-4)
     assert new["gospa"][0] == approx(1.004, abs=5e-4) and old["gospa"][0] == approx(1.003, abs=5e-4)

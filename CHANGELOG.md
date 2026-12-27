@@ -30,6 +30,9 @@ never break existing code: they fix bugs.
 - `ti-dca1000` reads mmWave Studio's own log for the settings, captures split over several files, and chirps with all transmitters on.
 
 ### Changed
+- **Out of alpha:** RadarBench Studio, the flat-binary and AERIS-10 readers and the `npy_maps` reader (CARRADA maps) are now beta, by marks
+  written first (tests/evidence/readers). `radarscenes` and `matlab` were scored on real files too and missed a mark or more, so they stay
+  alpha.
 - `ti-dca1000` moves from alpha to beta: range and velocity confirmed on real IWR6843 recordings (docs/validation/25_a_real_ti_board.md).
 - **`radarbench.validation` is now the folder `validation/` of the repository**, no longer part of the installed package, which
   is a fifth smaller. To use it, clone the repository and write `import validation` instead of `import radarbench.validation`.
@@ -39,6 +42,9 @@ never break existing code: they fix bugs.
   `RadarPipeline.process` and `simulate_frame` (results are bit for bit the same).
 
 ### Fixed
+- `npy_maps`: velocities of CARRADA's range-Doppler maps had the wrong sign (approaching objects read as moving away). If you worked
+  round it with `doppler_sign=-1`, take that out.
+- Studio: when the radar itself moves, the score table's numbers stood one row below their labels.
 - Slow targets with a **real-valued ADC** (`complex_adc=False`) were read up to 1.2 speed cells too fast, and could appear
   twice: the correction for clutter removal ran for I/Q data only. Range was not affected.
 

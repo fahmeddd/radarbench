@@ -20,7 +20,7 @@ cars too): 2,667 labelled objects.
 **The labels are partly made with the radar** (camera object detection, then radar
 points clustered around it), so they are *not* used to judge accuracy here, only to
 say where the movers are. Two things the dataset does not state were measured from
-the labels and held fixed: the range index counts from the far end, and frames are
+the labels and held fixed: positive speed means approaching, and frames are
 0.105 s apart (only then does each box's range change at the speed its Doppler says).
 
 ## What we count, and what it really is

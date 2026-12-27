@@ -692,6 +692,10 @@ consistency check):
 | round-3 exam (4) | GNN port | 0.877 [0.818, 0.922] (0.16) | 0.894 [0.765, 1.000] (0.09) | 0.944 (one pass) (0.00) | 1.69 | 0.333 [0.227, 0.456] | 1.19 [1.02, 1.38] | −0.01 [−0.08, 0.01] / 0.00 [−0.00, 0.07] / −0.19 |
 | round-3 exam (4) | RadarBench | 0.734 [0.654, 0.822] (0.12) | 0.868 [0.729, 0.981] (0.09) | 0.873 (one pass) (0.00) | 1.00 | 0.198 [0.130, 0.270] | 1.03 [0.92, 1.13] | −0.03 [−0.10, 0.01] / +0.01 [−0.00, 0.03] / −0.20 |
 
+*Until 27 December 2026 we read CARRADA with near and far, and approaching and moving away, both swapped. The two mistakes hide each
+other. Scored again the right way round, car coverage is 0.910 instead of 0.908 for RadarBench's tracker here, and 0.894 instead of
+0.896 on the tuning recordings. The other numbers that our tests check are the same.*
+
 TI AWR1843 (range, Doppler and angle; truth = camera positions, independent of the radar; one object per
 recording, intervals over 1-s blocks; default grouping, then ground-plane grouping `space="xy"`):
 
