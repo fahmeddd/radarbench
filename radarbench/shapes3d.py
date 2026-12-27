@@ -117,7 +117,7 @@ class Mesh:
         if self._cut is None or self._cut[0] != key:
             left, done = self.vertices[self.faces], []
             # some files list every face twice, once for each side: that is still one surface
-            fine = 1e-7 * max(float(np.ptp(left)), 1e-9)
+            fine = 1e-9 * max(float(np.ptp(left)), 1e-9)
             spot = np.sort(np.unique(np.round(left.reshape(-1, 3) / fine), axis=0, return_inverse=True)[1].reshape(-1, 3), axis=1)
             left = left[np.sort(np.unique(spot, axis=0, return_index=True)[1])]
             while len(left):
@@ -714,15 +714,44 @@ def _direct(
 
 
 def _across(shape, wanted) -> int:
-    """Ray tubes along the longer side of a shape: 200, or for a few flat faces what their smallest needs."""
+    """Pieces along the longer side of a shape: 200, or for a few flat faces what their smallest needs."""
     given = shape.rays_across or wanted
     if given:
         return int(given)
     if len(shape.mesh.faces) > _SIMPLE:
         return 200
-    tri = shape.mesh.vertices[shape.mesh.faces]
-    sides = np.linalg.norm(tri - np.roll(tri, -1, axis=1), axis=2)
-    return int(np.clip(60 * sides.max() / max(sides.min(), 1e-12), 60, 400))  # some 60 across the smallest face
+    extent = float(np.ptp(shape.mesh.vertices[np.unique(shape.mesh.faces)], axis=0).max())
+    return int(np.clip(60 * extent / _shortest(shape.mesh), 60, 400))
+
+
+def _shortest(mesh) -> float:
+    tri = mesh.vertices[mesh.faces]
+    return max(float(np.linalg.norm(tri - np.roll(tri, -1, axis=1), axis=2).min()), 1e-12)
+
+
+def _tubes(shape, wanted, x, y):
+    """The grid of ray tubes over an outline with corners ``x``, ``y``: how many each way, and which of them to follow.
+
+    For a few flat faces nobody gave a number for, tubes are as fine as the smallest face needs and only stand where
+    there is a face, up to about 160 000 of them. So small parts far apart in one mesh are seen as well as alone.
+    """
+    wide, tall = float(np.ptp(x)), float(np.ptp(y))
+    step = max(wide, tall) / _across(shape, wanted)
+    sparse = not (shape.rays_across or wanted) and len(shape.mesh.faces) <= _SIMPLE and len(x) == 3 * (len(x) // 3)
+    if sparse:
+        fx, fy = x.reshape(-1, 3), y.reshape(-1, 3)
+        covered = float((np.ptp(fx, axis=1) * np.ptp(fy, axis=1)).sum())
+        step = min(max(_shortest(shape.mesh) / 60, math.sqrt(covered / 160_000)), max(wide, tall) / 60)
+    # whole tubes that cover the outline exactly when it is a rectangle
+    nx, ny = max(1, math.ceil(wide / step - 1e-6)), max(1, math.ceil(tall / step - 1e-6))
+    if not sparse:
+        return nx, ny, np.arange(nx * ny)
+    cells = []
+    for a, b in zip(fx, fy):  # the tubes within each face's bounds
+        i0, i1 = (np.clip((np.array([a.min(), a.max()]) - x.min()) / max(wide, 1e-30) * nx, 0, nx - 1)).astype(int)
+        j0, j1 = (np.clip((np.array([b.min(), b.max()]) - y.min()) / max(tall, 1e-30) * ny, 0, ny - 1)).astype(int)
+        cells.append((np.arange(j0, j1 + 1)[:, None] * nx + np.arange(i0, i1 + 1)).ravel())
+    return nx, ny, np.unique(np.concatenate(cells))
 
 
 def _convex(mesh) -> bool:
@@ -810,14 +839,11 @@ def _trace(
             # the outline seen from the radar, on a screen through the middle of the shape
             depth = w @ axis
             x, y = (w @ e1) * dist / depth, (w @ e2) * dist / depth
-            across = _across(s, rays_across)
-            step = max(np.ptp(x), np.ptp(y)) / across
-            # whole tubes that cover the outline exactly when it is a rectangle
-            nx, ny = max(1, math.ceil(np.ptp(x) / step - 1e-6)), max(1, math.ceil(np.ptp(y) / step - 1e-6))
+            nx, ny, tubes = _tubes(s, rays_across, x, y)
             sx, sy = np.ptp(x) / nx, np.ptp(y) / ny
-            total += nx * ny
-            for i0 in range(0, nx * ny, chunk):
-                i = np.arange(i0, min(i0 + chunk, nx * ny))
+            total += len(tubes)
+            for i0 in range(0, len(tubes), chunk):
+                i = tubes[i0 : i0 + chunk]
                 gx, gy = x.min() + (i % nx + 0.5) * sx, y.min() + (i // nx + 0.5) * sy
                 screen = dist * axis + gx[:, None] * e1 + gy[:, None] * e2
                 parts += _follow(surf, k, image, screen, sx * e1, sy * e2, wavelength, bounces, polarization, listener, antenna)
@@ -1051,8 +1077,8 @@ class Shapes:
     bounces : how many reflections to follow, those off the ground not counted. 1 is enough for a lone
         convex object, 3 for corners.
     rays_across : ray tubes along the longer side of each object's outline. ``None`` takes 200, or for a mesh of
-        a few flat faces from 60 to 400, the more the smaller its smallest face. Raise it for objects with small
-        parts, and check that the answer settles.
+        a few flat faces as many as the smallest needs. Raise it for objects with small parts, and check that the
+        answer settles.
     polarization : "v" (upright field), "h" (level), "+45", "-45", or a pair (sent, received).
     snr_db : only without ``hardware``: the per-sample SNR that a 1 m^2 target would have at the first
         object's distance.

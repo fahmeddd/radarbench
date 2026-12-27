@@ -565,3 +565,19 @@ def test_faces_listed_twice_count_once():
     b = box(0.1, 0.2, 0.3)
     both = Mesh(b.vertices, np.concatenate([b.faces, b.faces[:, ::-1]]))
     np.testing.assert_allclose(rcs(both, 24e9, [0.0, 3.0]), rcs(b, 24e9, [0.0, 3.0]), rtol=1e-3)
+
+
+def test_small_parts_far_apart_in_one_mesh():
+    """Two corner reflectors 5 m apart echo the same as one mesh or as two shapes."""
+    left, right = corner(0.1).moved((-2.5, 0, 0)), corner(0.1).moved((2.5, 0, 0))
+    for az in (0.0, 0.2, 3.0):
+        one = rcs(left + right, 10e9, az, 25.0)
+        two = rcs([Shape(corner(0.1), (-2.5, 9, 0)), Shape(corner(0.1), (2.5, 9, 0))], 10e9, az, 25.0, rays_across=300)
+        alone = rcs(corner(0.1), 10e9, az, 25.0)
+        assert abs(math.sqrt(one) - math.sqrt(two)) < 0.05 * 2 * math.sqrt(alone)
+
+
+def test_tiny_round_part_in_a_huge_model_keeps_its_faces():
+    ball = sphere(0.001, 1e-6)
+    both = ball + plate(1, 1).moved((2000, 0, 0))
+    assert len(both._patches(1e9)) == len(ball.faces) + 2
