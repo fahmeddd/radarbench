@@ -8,19 +8,10 @@ never break existing code: they fix bugs.
 
 ## [Unreleased]
 
-### Added
-- docs/glossary.md: 44 radar terms in plain words, each with a link to the tutorial that explains it (thanks to @Anshieee, #33).
-- `PipelineSettings(wrapped_angles=True)`: with transmitters that take turns, `GNNTracker(v_max=...)` now also gets the angle of objects
-  beyond the speed limit right (docs/tracking.md, section 11f).
-
-### Changed
-- Range-Doppler maps show **radial velocity along the bottom and range up the side**, in Studio, in `plotting.plot_range_doppler`, in the
-  tutorials and in all pictures. If you draw on the axes that `plot_range_doppler` returns, swap x and y.
-
 ## [0.6.0] - 2026-12-28
 
-**Two things can need a change in your code:** `radarbench.validation` moved, and a few functions nothing used were removed
-(see *Changed* and *Removed*).
+**Three things can need a change in your code:** `radarbench.validation` moved, `plot_range_doppler` has velocity along the bottom, and a
+few functions nothing used were removed (see *Changed* and *Removed*).
 
 ### Added
 - `radarbench.shapes3d` (beta): echoes from 3-D models instead of single points, with shadows, several bounces, materials, thin plastic, a
@@ -40,8 +31,13 @@ never break existing code: they fix bugs.
 - `python -m radarbench.devices.ros_live` (alpha): plays a recording, or a TI board as it measures, into ROS 2 as points, range-Doppler
   picture and tracks for RViz (docs/ros2.md).
 - `ti-dca1000` reads mmWave Studio's own log for the settings, captures split over several files, and chirps with all transmitters on.
+- docs/glossary.md: 44 radar terms in plain words, each with a link to the tutorial that explains it (thanks to @Anshieee, #33).
+- `PipelineSettings(wrapped_angles=True)`: with transmitters that take turns, `GNNTracker(v_max=...)` now also gets the angle of objects
+  beyond the speed limit right (docs/tracking.md, section 11f).
 
 ### Changed
+- Range-Doppler maps show **radial velocity along the bottom and range up the side**, in Studio, in `plotting.plot_range_doppler`, in the
+  tutorials and in all pictures. If you draw on the axes that `plot_range_doppler` returns, swap x and y.
 - **Out of alpha:** RadarBench Studio and five file readers are now beta, by marks written first (tests/evidence/readers): flat binary,
   AERIS-10, `npy_maps` (CARRADA maps), `radarscenes` and `matlab`. The last two needed a second try; both misses are written down.
 - `ti-dca1000` moves from alpha to beta: range and velocity confirmed on real IWR6843 recordings (docs/validation/25_a_real_ti_board.md).
