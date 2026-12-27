@@ -11,6 +11,8 @@ Every claim that a part of RadarBench works on real recordings is backed by file
 | `results.json` | the scores, and which rules were missed | only if a bug in the scoring is found; old values stay beside the new |
 | `golden.json` | outputs of a reference library, to compare a port with | when the reference version changes |
 
+These files keep the names of their day: what they call `radarbench.validation` is now the folder `validation/`.
+
 A test named in `radarbench/maturity.py` (`evidence_test`) computes the stored scores again wherever the recordings are present. How a part earns its label is explained in
 [docs/maturity.md](../../docs/maturity.md).
 

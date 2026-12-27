@@ -44,7 +44,8 @@ def test_final_exam_settings_match_the_committed_scoring():
     from validation import carrada as CA
 
     cfg = json.loads((Path(__file__).parent / "evidence/tracking/settings.json").read_text())
-    mod, _, fn = cfg["scoring_function"].rpartition(".")
+    # the frozen file keeps the name the module had before validation/ became its own folder
+    mod, _, fn = cfg["scoring_function"].removeprefix("radarbench.").rpartition(".")
     f = getattr(importlib.import_module(mod), fn)
     assert f is TS.radarscenes_track_scores
     d = {k: v.default for k, v in inspect.signature(f).parameters.items()}
