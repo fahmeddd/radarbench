@@ -8,6 +8,10 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Added
+- `scripts/check_radarsimpy.py`: checks the RadarSimPy bridge against your own RadarSimPy install, comparing range, velocity
+  and angle with a known target. Works with RadarSimPy's free trial.
+
 ## [0.5.0] - 2026-12-26
 
 ### Added

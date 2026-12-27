@@ -199,6 +199,12 @@ not, the dict names the extra `conjugate=` / `doppler_sign=` that fits; pass it 
 `from_radarsimpy` (and please open an issue with your RadarSimPy version).
 `from_radarsimpy(..., check_target=truth[0])` runs the same check and warns.
 
+**Or run the ready-made check.** Put RadarSimPy's `radarsimpy` folder next to
+[`scripts/check_radarsimpy.py`](https://github.com/fahmeddd/radarbench/blob/main/scripts/check_radarsimpy.py)
+and run it. It simulates a known target for each radar type, plus a small 3-D plate, and
+prints the range, velocity and angle errors. It works with RadarSimPy's free trial, which
+allows one transmitter and one receiver; the antenna-array cases are then skipped.
+
 ### 5.4 Process and score (range AND velocity)
 
 ```python

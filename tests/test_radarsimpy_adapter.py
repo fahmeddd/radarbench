@@ -524,6 +524,39 @@ def test_docs_worked_example_runs_against_a_documented_model_stand_in(tmp_path, 
     assert devices.guess_device(ns["path"]) == ["radarsimpy"]
 
 
+@pytest.mark.parametrize("licensed", [True, False])
+def test_check_script_against_a_documented_model_stand_in(tmp_path, monkeypatch, licensed):
+    """scripts/check_radarsimpy.py, which users run with their own RadarSimPy. The stand-in treats the 3-D plate
+    as a point, so this tests the script and not RadarSimPy."""
+    import importlib.util
+    import types
+    from pathlib import Path
+
+    def Radar(transmitter, receiver):
+        kw = {"transmitter": transmitter, "receiver": receiver, "frame_time": 0.0}
+        obj = fake_radar(kw, fake_sim_radar(kw, []), 0.05)
+        obj._kw = kw
+        return obj
+
+    mod, sim = types.ModuleType("radarsimpy"), types.ModuleType("radarsimpy.simulator")
+    mod.Transmitter = mod.Receiver = lambda **kw: kw
+    mod.Radar, mod.is_licensed = Radar, lambda: licensed
+    sign = [1.0]
+    sim.sim_radar = lambda radar, targets: fake_sim_radar(
+        radar._kw, [{**t, "speed": tuple(sign[0] * v for v in t["speed"])} for t in targets], noise_std=0.05)
+    monkeypatch.setitem(sys.modules, "radarsimpy", mod)
+    monkeypatch.setitem(sys.modules, "radarsimpy.simulator", sim)
+    path = Path(__file__).resolve().parents[1] / "scripts" / "check_radarsimpy.py"
+    spec = importlib.util.spec_from_file_location("check_radarsimpy", path)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    cases = script.main(tmp_path)["cases"]
+    assert len(cases) == (7 if licensed else 5) and all(c["pass"] for c in cases.values()), cases
+    assert (tmp_path / "radarsimpy_check.json").exists()
+    sign[0] = -1.0  # a simulator with the opposite velocity sign must be caught
+    assert not any(c["pass"] for c in script.main(tmp_path)["cases"].values())
+
+
 # ------------------------------------------------------------------------------------------- the real thing
 def test_with_real_radarsimpy_if_installed():
     """Runs only on a machine where the user installed RadarSimPy themselves (never in CI)."""
