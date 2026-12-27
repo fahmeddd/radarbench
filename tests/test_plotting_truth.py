@@ -35,7 +35,7 @@ def test_plot_range_doppler_marks_truth_and_match_lines():
 
     ax = plot_range_doppler(result, truth=truth)
     try:
-        truth_pts = [(float(ln.get_xdata()[0]), float(ln.get_ydata()[0]))
+        truth_pts = [(float(ln.get_ydata()[0]), float(ln.get_xdata()[0]))  # velocity along the bottom, range up the side
                      for ln in ax.lines if ln.get_marker() == "x"]
         assert truth_pts == [(pytest.approx(t.range), pytest.approx(t.velocity)) for t in truth]
 
@@ -49,13 +49,13 @@ def test_plot_range_doppler_marks_truth_and_match_lines():
 
         det_coords = [(d.range, d.velocity) for d in result.detections]
         for t in truth:
-            line = min(match_lines, key=lambda ln: abs(float(ln.get_xdata()[0]) - t.range))
-            xs, ys = np.asarray(line.get_xdata(), float), np.asarray(line.get_ydata(), float)
-            assert xs[0] == pytest.approx(t.range)
-            assert ys[0] == pytest.approx(t.velocity)
-            nearest_det = min(det_coords, key=lambda p: (p[0] - xs[1]) ** 2 + (p[1] - ys[1]) ** 2)
-            assert xs[1] == pytest.approx(nearest_det[0])
-            assert ys[1] == pytest.approx(nearest_det[1])
+            line = min(match_lines, key=lambda ln: abs(float(ln.get_ydata()[0]) - t.range))
+            rs, vs = np.asarray(line.get_ydata(), float), np.asarray(line.get_xdata(), float)
+            assert rs[0] == pytest.approx(t.range)
+            assert vs[0] == pytest.approx(t.velocity)
+            nearest_det = min(det_coords, key=lambda p: (p[0] - rs[1]) ** 2 + (p[1] - vs[1]) ** 2)
+            assert rs[1] == pytest.approx(nearest_det[0])
+            assert vs[1] == pytest.approx(nearest_det[1])
     finally:
         plt.close(ax.figure)
 

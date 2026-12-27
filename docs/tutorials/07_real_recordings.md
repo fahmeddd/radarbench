@@ -186,12 +186,12 @@ frame 2: kind rd, map (16, 64) (Doppler x range), one sub-frame covers +/-43 m/s
 <!-- notebook-code
 # Picture it: the AERIS-10's own range-Doppler map (one sub-frame), as read from the bytes
 import matplotlib.pyplot as plt
-fig, ax = plt.subplots(figsize=(8, 3.5))
+fig, ax = plt.subplots(figsize=(6, 5))
 ra, va = frame.rd_axes["range"], frame.rd_axes["velocity"]
 db = rb.to_db(frame.rd + 1e-9)
-im = ax.imshow(db, origin="lower", aspect="auto", cmap="viridis", vmin=db.max() - 50, vmax=db.max(),
-               extent=[ra[0], ra[-1], va[0], va[-1]])   # show the top 50 dB
-ax.set(xlabel="range (m)", ylabel="folded velocity (m/s)", title="AERIS-10 frame, 167 us sub-frame")
+im = ax.imshow(db.T, origin="lower", aspect="auto", cmap="viridis", vmin=db.max() - 50, vmax=db.max(),
+               extent=[va[0], va[-1], ra[0], ra[-1]])   # show the top 50 dB
+ax.set(xlabel="folded velocity (m/s)", ylabel="range (m)", title="AERIS-10 frame, 167 us sub-frame")
 fig.colorbar(im, label="dB"); plt.show()
 -->
 

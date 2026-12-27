@@ -17,7 +17,7 @@ def _plt():
 
 
 def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_detections: bool = True, truth=None):
-    """Plot a range-Doppler map (echo strength in dB vs distance and radial speed).
+    """Plot a range-Doppler map (echo strength in dB; radial speed along the bottom, distance up the side).
 
     Brighter pixels show stronger echoes against the receiver noise floor.
     Detections found by CFAR and peak grouping appear as open red circles, and
@@ -66,10 +66,10 @@ def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_det
         ax.legend(fontsize=8)
         return ax
     im = ax.imshow(
-        img,
+        img.T,
         aspect="auto",
         origin="lower",
-        extent=[r[0], r[-1], v[0], v[-1]],
+        extent=[v[0], v[-1], r[0], r[-1]],
         vmin=vmax - dynamic_range_db,
         vmax=vmax,
         cmap="viridis",
@@ -77,15 +77,15 @@ def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_det
     if show_detections:
         for idx, d in enumerate(result.detections):
             lbl = "detections" if truth is not None and idx == 0 else None
-            ax.plot(d.range, d.velocity, "o", mfc="none", mec="r", ms=10, label=lbl)
+            ax.plot(d.velocity, d.range, "o", mfc="none", mec="r", ms=10, label=lbl)
     if truth_list:
         for idx, tgt in enumerate(truth_list):
             lbl = "truth" if idx == 0 else None
-            ax.plot(tgt.range, tgt.velocity, "x", color="w", mew=1.8, ms=8, label=lbl)
+            ax.plot(tgt.velocity, tgt.range, "x", color="w", mew=1.8, ms=8, label=lbl)
             if tgt.label:
                 ax.annotate(
                     tgt.label,
-                    xy=(tgt.range, tgt.velocity),
+                    xy=(tgt.velocity, tgt.range),
                     xytext=(5, 4),
                     textcoords="offset points",
                     color="w",
@@ -99,8 +99,8 @@ def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_det
                 lbl = "match" if not line_labeled else None
                 line_labeled = True
                 ax.plot(
-                    [m.truth.range, m.truth.range + m.range_error],
                     [m.truth.velocity, m.truth.velocity + m.velocity_error],
+                    [m.truth.range, m.truth.range + m.range_error],
                     "-",
                     color="w",
                     lw=0.9,
@@ -108,8 +108,8 @@ def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_det
                     label=lbl,
                 )
         ax.legend(loc="best", fontsize=8)
-    ax.set_xlabel("Range (m)")
-    ax.set_ylabel("Radial velocity (m/s, + = away)")
+    ax.set_xlabel("Radial velocity (m/s, + = away)")
+    ax.set_ylabel("Range (m)")
     ax.set_title("Range-Doppler map")
     plt.colorbar(im, ax=ax, label="Power (dB)")
     return ax

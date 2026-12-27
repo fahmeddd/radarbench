@@ -60,20 +60,20 @@ def test_screen_equals_library(qapp, tmp_path, name):
             on_map, above = shown(win.rd_a.dets), shown(win.top_a)
             v = np.array([d.velocity for d in res.detections])
             r = np.array([d.range for d in res.detections]) if scene.waveform.measures_range else np.full(len(v), 0.5)
-            np.testing.assert_allclose(on_map, [r, v] if len(v) else np.zeros((2, 0)), atol=1e-9)
+            np.testing.assert_allclose(on_map, [v, r] if len(v) else np.zeros((2, 0)), atol=1e-9)
             if scene.waveform.measures_range:
                 np.testing.assert_allclose(above, np.array([[d.x, d.y] for d in res.detections]).reshape(-1, 2).T, atol=1e-9)
             # the map: every pixel's strength, and where on the axes the brightest one is drawn
             order = np.argsort(res.velocity_axis)
             db = 10 * np.log10(np.maximum(res.power[order], 1e-30))
-            image = np.asarray(win.rd_a.img.image)
+            image = np.asarray(win.rd_a.img.image).T  # drawn with velocity along the bottom, range up the side
             np.testing.assert_allclose(image, np.maximum(db, db.max() - 60), atol=1e-3)
             row, col = np.unravel_index(np.argmax(image), image.shape)
-            at = win.rd_a.img.mapToParent(QtCore.QPointF(col + 0.5, row + 0.5))
+            at = win.rd_a.img.mapToParent(QtCore.QPointF(row + 0.5, col + 0.5))
             axis_v = np.sort(res.velocity_axis)
-            assert abs(at.y() - axis_v[row]) < 0.5 * (axis_v[1] - axis_v[0])
+            assert abs(at.x() - axis_v[row]) < 0.5 * (axis_v[1] - axis_v[0])
             if scene.waveform.measures_range:
-                assert abs(at.x() - res.range_axis[col]) < 0.5 * (res.range_axis[1] - res.range_axis[0])
+                assert abs(at.y() - res.range_axis[col]) < 0.5 * (res.range_axis[1] - res.range_axis[0])
         # the score table, to the last digit it shows
         assert "range_rmse" in win.table.verticalHeaderItem(2).text()
         summary = run_chain(scene, settings, max_frames=FRAMES).summary

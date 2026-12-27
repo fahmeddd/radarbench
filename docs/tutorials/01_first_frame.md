@@ -214,13 +214,13 @@ The brightest cell is within one bin of the truth, but bins are coarse
 # Picture it: the range-Doppler map, with the truth marked
 import matplotlib.pyplot as plt
 img = rb.to_db(power / np.median(power))               # dB above the typical noise
-fig, ax = plt.subplots(figsize=(8, 4.5))
-im = ax.imshow(img, origin="lower", aspect="auto", cmap="viridis", vmin=0,
-               extent=[r_axis[0], r_axis[-1], v_axis[0], v_axis[-1]])
+fig, ax = plt.subplots(figsize=(7, 5.5))
+im = ax.imshow(img.T, origin="lower", aspect="auto", cmap="viridis", vmin=0,
+               extent=[v_axis[0], v_axis[-1], r_axis[0], r_axis[-1]])
 mid = person.at(radar.dwell_time / 2)
-ax.plot(mid.range, mid.velocity, "o", mfc="none", mec="r", ms=16, mew=1.5, label="truth (circled)")
-ax.set(xlim=(10, 30), ylim=(-6, 12),           # zoom in: each cell is 0.2 m x 0.3 m/s
-       xlabel="range (m)", ylabel="radial velocity (m/s, + = moving away)",
+ax.plot(mid.velocity, mid.range, "o", mfc="none", mec="r", ms=16, mew=1.5, label="truth (circled)")
+ax.set(xlim=(-6, 12), ylim=(10, 30),           # zoom in: each cell is 0.3 m/s x 0.2 m
+       xlabel="radial velocity (m/s, + = moving away)", ylabel="range (m)",
        title="Range-Doppler map (zoomed): the bright spot is the pedestrian")
 fig.colorbar(im, label="dB above noise"); ax.legend(); plt.show()
 -->

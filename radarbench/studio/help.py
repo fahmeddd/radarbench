@@ -245,8 +245,8 @@ VIEW_HELP = {
         "A SAR image is of a stationary scene, so there is no velocity row. Green = better beyond noise."
     ),
     "rd": (
-        "Range-Doppler map: horizontal = range (distance, m), vertical = radial velocity (m/s, + = moving "
-        "away). Colour = echo power in dB. Circles = detections of this chain; white crosses = true "
+        "Range-Doppler map: along the bottom = radial velocity (m/s, + = moving away), up the side = range "
+        "(distance, m). Colour = echo power in dB. Circles = detections of this chain; white crosses = true "
         "target positions (only for simulated scenarios)."
     ),
     "cut": (

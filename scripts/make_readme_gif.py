@@ -58,19 +58,19 @@ def render_frame(radar, result, truth, t: float, dpi: int) -> Image.Image:
 
     fig = plt.figure(figsize=(7.2, 4.05), dpi=dpi, facecolor=NAVY)
     ax = fig.add_axes([0.09, 0.2, 0.88, 0.68], facecolor=NAVY)
-    ax.imshow(img, origin="lower", aspect="auto", cmap=CMAP, vmin=3, vmax=45, interpolation="nearest",
-              extent=[r_ax[0], r_ax[-1], v_ax[0], v_ax[-1]])
+    ax.imshow(img.T, origin="lower", aspect="auto", cmap=CMAP, vmin=3, vmax=45, interpolation="nearest",
+              extent=[v_ax[0], v_ax[-1], r_ax[0], r_ax[-1]])
     dr, dv = radar.range_resolution, radar.velocity_resolution
     for det in result.detections:  # box = what the detector found
-        ax.add_patch(Rectangle((det.range - 4 * dr, det.velocity - 4 * dv), 8 * dr, 8 * dv,
+        ax.add_patch(Rectangle((det.velocity - 3 * dv, det.range - 10 * dr), 6 * dv, 20 * dr,
                                fill=False, ec=ORANGE, lw=1.6))
     for tg in truth:
-        ax.text(tg.range, tg.velocity + 6 * dv, tg.label, color=ORANGE, fontsize=8, ha="center",
+        ax.text(tg.velocity, tg.range + 13 * dr, tg.label, color=ORANGE, fontsize=8, ha="center",
                 va="bottom", family="monospace")
-    ax.set_xlim(0, 48)
-    ax.set_ylim(-14, 14)
-    ax.set_xlabel("range (m)", color=MUTED, fontsize=9)
-    ax.set_ylabel("radial velocity (m/s)\n+ = moving away", color=MUTED, fontsize=8)
+    ax.set_xlim(-14, 14)
+    ax.set_ylim(0, 48)
+    ax.set_xlabel("radial velocity (m/s), + = moving away", color=MUTED, fontsize=9)
+    ax.set_ylabel("range (m)", color=MUTED, fontsize=9)
     ax.tick_params(colors=MUTED, labelsize=8)
     for s in ax.spines.values():
         s.set_color("#1c2840")

@@ -1127,8 +1127,8 @@ class RDView(pg.PlotWidget):
 
     def __init__(self, color: str):
         super().__init__()
-        self.setLabel("bottom", "range", units="m")
-        self.setLabel("left", "radial velocity", units="m/s")
+        self.setLabel("bottom", "radial velocity", units="m/s")
+        self.setLabel("left", "range", units="m")
         self.img = pg.ImageItem()
         self.img.setColorMap(theme.colormap("rd"))
         self.img.setProperty("cmap_kind", "rd")
@@ -1137,7 +1137,7 @@ class RDView(pg.PlotWidget):
         self.truth = pg.ScatterPlotItem(size=12, pen=pg.mkPen(COLOR_TRUTH, width=2), brush=None, symbol="x")
         self.other = pg.ScatterPlotItem(size=10, pen=pg.mkPen("#9aa0aa", width=1.5), brush=None, symbol="x")
         self.fpga = pg.ScatterPlotItem(size=14, pen=pg.mkPen("#e05cff", width=1.5), brush=None, symbol="d")
-        self.cut = pg.InfiniteLine(angle=90, pen=pg.mkPen("#ff5c8a", style=QtCore.Qt.DashLine))
+        self.cut = pg.InfiniteLine(angle=0, pen=pg.mkPen("#ff5c8a", style=QtCore.Qt.DashLine))
         for it in (self.dets, self.other, self.truth, self.fpga, self.cut):
             self.addItem(it)
         self._rect = None
@@ -1152,8 +1152,8 @@ class RDView(pg.PlotWidget):
         """Forget the previous source's axes (e.g. a CW recording's 'no range' label)."""
         self._rect = None
         self.zoom_v = None
-        self.setLabel("bottom", "range", units="m")
-        self.getAxis("bottom").setTicks(None)
+        self.setLabel("left", "range", units="m")
+        self.getAxis("left").setTicks(None)
 
     def set_message(self, text: str | None):
         """Centered note over the plot (empty state, failure); None hides it."""
@@ -1202,15 +1202,15 @@ class RDView(pg.PlotWidget):
             self.fpga.clear()
             return
         self.set_message(None)
-        if not f.has_map:  # detection-only recording: range-velocity scatter, no map
+        if not f.has_map:  # detection-only recording: velocity-range scatter, no map
             self.img.clear()
             self.cut.hide()
             self.truth.clear()
             self.other.clear()
             r, v, _, _ = core.detection_points(f.detections)
-            self.dets.setData(r, v)
+            self.dets.setData(v, r)
             fr_, fv_, _, _ = core.detection_points(f.device)
-            self.fpga.setData(fr_, fv_)
+            self.fpga.setData(fv_, fr_)
             self._rect = None
             self.enableAutoRange()
             return
@@ -1221,26 +1221,26 @@ class RDView(pg.PlotWidget):
         r0, r1 = (0.0, 1.0) if cw else (float(ra[0]), float(ra[-1]))
         dr = 1.0 if cw else (r1 - r0) / max(len(ra) - 1, 1)
         dv = (va[-1] - va[0]) / max(len(va) - 1, 1) if len(va) > 1 else 1.0
-        if cw:  # one range bin: draw the single column across x = 0..1, detections at its centre
-            rect = QtCore.QRectF(0.0, va[0] - dv / 2, 1.0, (va[-1] - va[0]) + dv)
+        if cw:  # one range bin: draw the single row across y = 0..1, detections at its centre
+            rect = QtCore.QRectF(va[0] - dv / 2, 0.0, (va[-1] - va[0]) + dv, 1.0)
         else:
-            rect = QtCore.QRectF(r0 - dr / 2, va[0] - dv / 2, (r1 - r0) + dr, (va[-1] - va[0]) + dv)
+            rect = QtCore.QRectF(va[0] - dv / 2, r0 - dr / 2, (va[-1] - va[0]) + dv, (r1 - r0) + dr)
         # Colour scale: from just below the typical noise floor (median) to the peak,
         # so noise is dark and every echo above it is visible.
-        self.img.setImage(db, levels=(float(np.median(db)) - 3.0, float(db.max())))
+        self.img.setImage(db.T, levels=(float(np.median(db)) - 3.0, float(db.max())))
         self.img.setRect(rect)
         if self._rect != (rect.x(), rect.y(), rect.width(), rect.height()):
             self._rect = (rect.x(), rect.y(), rect.width(), rect.height())
             self.setRange(rect, padding=0)
             self.zoom_v = self.occupied_velocities(f, truth)
             if self.zoom_v is not None:
-                self.setYRange(*self.zoom_v, padding=0)
+                self.setXRange(*self.zoom_v, padding=0)
             if cw:
-                self.setLabel("bottom", "CW radar: no range (speed only)", units=None)
-                self.getAxis("bottom").setTicks([[]])
+                self.setLabel("left", "CW radar: no range (speed only)", units=None)
+                self.getAxis("left").setTicks([[]])
             else:
-                self.setLabel("bottom", "range", units="m")
-                self.getAxis("bottom").setTicks(None)
+                self.setLabel("left", "range", units="m")
+                self.getAxis("left").setTicks(None)
         r, v, _, _ = core.detection_points(f.detections)
         tr, tv, _, _ = core.truth_points(truth)
         orr, ov, _, _ = core.truth_points(others)
@@ -1248,11 +1248,11 @@ class RDView(pg.PlotWidget):
             r = np.full_like(v, 0.5)
             tr = np.full_like(tv, 0.5)
             orr = np.full_like(ov, 0.5)
-        self.dets.setData(r, v)
-        self.truth.setData(tr, tv)
-        self.other.setData(orr, ov)
+        self.dets.setData(v, r)
+        self.truth.setData(tv, tr)
+        self.other.setData(ov, orr)
         fr_, fv_, _, _ = core.detection_points(f.device)
-        self.fpga.setData(fr_, fv_)
+        self.fpga.setData(fv_, fr_)
         if cut_range is not None and not cw:
             self.cut.setPos(cut_range)
             self.cut.show()
