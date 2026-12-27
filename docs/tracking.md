@@ -873,6 +873,42 @@ Neither tracker meets the absolute bars on the held-out data (coverage ≥ 0.90 
 per frame): the GNN tracker misses the false-track bar by 3x or more, RadarBench's tracker misses the
 coverage bar for people.
 
+## 11f. Faster than the radar can tell (beta)
+
+A radar reads speed from how far the echo's phase turns between two pulses. It sees only where the phase ends up, like a clock hand
+photographed once a minute. Past half a turn, forwards looks like backwards. So there is a limit, set by the wavelength $\lambda$ and the time
+$T$ between pulses:
+
+$$v_\text{max} = \frac{\lambda}{4\,T}, \qquad v_\text{read} = v - 2k\,v_\text{max} \quad \text{for some whole number } k$$
+
+With a limit of 8 m/s, a car leaving at 9 m/s reads as one *coming* at 7 m/s. Nothing in that one reading gives it away. But the range does:
+a car that leaves gets farther away.
+
+```python
+from radarbench.tracking_gnn import GNNTracker
+
+tracker = GNNTracker(v_max=radar.max_velocity)          # for a radar with transmitters in turn, the waveform knows its lower limit
+for t, detections in frames:
+    for track in tracker.update(detections, t):
+        print(track.radial_velocity, track.wraps)       # wraps = 0: as read; 1 or -1: went round once
+```
+
+* **A track that is running** knows its speed, so it takes the nearest speed each reading could mean.
+* **A new object** gets one trial track for each speed it could have, up to `max_speed` (three times the limit unless you say). Each expects the
+  next echo at another range. The one that is right survives. A speed that was not read directly must hold for two more sightings.
+
+| test | without `v_max` | with `v_max` |
+|---|---|---|
+| 40 simulated objects at 1.1 to 2.8 times the limit: speed right | 0 | **40** |
+| 40 slower ones | 40 | 40 |
+| false tracks, dense random clutter (two scenes) | 6 and 13 | 10 and 17 |
+| real cars above a TI board's 8.1 m/s, against a camera: speed within 1.5 m/s | 1 of 49 | **44 of 49** |
+
+The real recordings were used while building this, so they show that it works there, not that it is proven.
+
+**Off by default,** because of those extra false tracks, and because it is not part of the tracker ported from Stone Soup. **Angle:** with
+transmitters that take turns, the angle of an object beyond the limit is wrong, since the processing undoes its motion with the speed as read.
+
 ## 12. Parameter cheat sheet
 
 | parameter | what it means physically | default |

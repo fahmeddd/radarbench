@@ -102,7 +102,7 @@ NumPy only; SciPy, when installed, solves the assignment exactly as Stone Soup d
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 
 import numpy as np
@@ -230,6 +230,7 @@ class GNNTrack:
     confirmed: bool = True
     kind: str = "xy"
     source: object = field(default=None, repr=False)
+    wraps: int = 0  # with v_max: how often the last speed read had wrapped round (0 = as read)
 
 
 class _Track:
@@ -250,6 +251,9 @@ class _Track:
         "uid",
         "score",
         "power_db",
+        "guess",
+        "misfit",
+        "wraps",
     )
     _next_uid = 0
 
@@ -262,6 +266,7 @@ class _Track:
         self.birth, self.first_x = birth, tuple(float(v) for v in x)
         self.det, self.confirmed = birth[1], False
         self.score, self.power_db = 0.0, float("nan")  # used only by the opt-in confirmation test
+        self.guess, self.misfit, self.wraps = 0, 0.0, 0  # used only with v_max: see GNNTracker._settle
 
     def append(self, x, P, t, det):
         """Add a state (``det`` = detection index for an update, None for a prediction)."""
@@ -324,6 +329,21 @@ class GNNTracker:
     ``part_range`` in :class:`radarbench.Tracker`. Here, on the TI tuning recordings, objects with a labelled
     neighbour under 1 m away had their own track in 344 of 516 object-frames instead of 470.
     See docs/validation.md section 14 (reported, not claimed).
+
+    **Objects faster than the radar can tell** (beta, off by default, not part of the port): ``v_max`` is the radar's
+    speed limit (``waveform.max_velocity``). A radar reads speed from how far the echo's phase turns between two
+    pulses. Beyond half a turn, forwards looks like backwards: at a limit of 8 m/s, 9 m/s away reads as 7 m/s closer,
+    and 7 m/s closer reads the same. One reading cannot decide. The range can: it really does grow. So with ``v_max``
+
+    * speeds are compared the way angles are, going round: a track takes the reading nearest to its own speed;
+    * a new detection starts one held track for each speed it could mean, up to ``max_speed`` (default three times
+      ``v_max``). Each predicts another range for the next frame. The one whose prediction holds is confirmed, once it
+      fits clearly better than the others. A speed other than the one read needs two updates more than ``min_points``.
+
+    The price is up to twice as many false tracks in dense clutter: more guesses fit noise by luck more often.
+
+    ``GNNTrack.wraps`` says how often the last reading had wrapped. The angle of a wrapped echo from a radar whose
+    transmitters take turns is off, because the pipeline undid the motion with the speed as read.
     """
 
     def __init__(
@@ -347,7 +367,17 @@ class GNNTracker:
         part_db: float = 6.0,
         pd: float = 0.9,
         clutter_density: float = 1e-3,
+        v_max: float | None = None,
+        max_speed: float | None = None,
     ):
+        if v_max is not None and not (math.isfinite(v_max) and v_max > 0):
+            raise ValueError("v_max is the radar's speed limit in m/s, for example waveform.max_velocity")
+        if max_speed is not None and (v_max is None or max_speed < v_max):
+            raise ValueError("max_speed goes with v_max and must not be below it")
+        if v_max and any(x is not None for x in (confirm_score, delete_score, part_range)):
+            raise ValueError("v_max does not combine with confirm_score, delete_score or part_range")
+        self.extra_points = 2
+        self.v_max, self.max_speed = v_max, (3 * v_max if max_speed is None and v_max else max_speed)
         if association != "gnn":
             raise ValueError("GNNTracker ports Stone Soup's GNN only (association='gnn')")
         if filter != "ekf":
@@ -429,6 +459,10 @@ class GNNTracker:
             if n_d:
                 S = HPH[None] + Rs
                 y = Z - zhat
+                if self.v_max:  # speeds go round like angles: the nearest of all the speeds a reading can mean
+                    turns = np.floor(y[:, -1] / (2 * self.v_max) + 0.5)
+                    y[:, -1] -= 2 * self.v_max * turns
+                    mp["wraps"] = -turns
                 if self.use_angle:
                     y[:, 0] = mod_bearing(y[:, 0])
                     delta = -y
@@ -465,6 +499,9 @@ class GNNTracker:
         if j is None:
             tr.append(mp["xp"], mp["Pp"], t, None)
             return
+        if self.v_max:
+            y, tr.wraps = mp["y"][j], int(mp["wraps"][j])
+            tr.misfit += float(y @ np.linalg.solve(mp["S"][j], y))
         S = mp["S"][j]
         K = mp["cross"] @ np.linalg.inv(S)
         P = mp["Pp"] - K @ S @ K.T
@@ -529,27 +566,8 @@ class GNNTracker:
             p[np.ix_([1, 3], [1, 3])] = pv
         return _Track(x, p, t, (t, idx))
 
-    # ---- public ------------------------------------------------------------------------------------
-    def update(self, detections, t: float) -> list[GNNTrack]:
-        """Advance to time ``t`` (s), ingest ``detections``, return the confirmed tracks."""
-        now = time_us(t)
-        if self.use_angle == "auto":  # decided once, by the first frame with a usable detection
-            usable = [d for d in detections if math.isfinite(d.range) and math.isfinite(d.velocity)]
-            if not usable:
-                return []
-            self._set_angle(any(math.isfinite(d.angle_deg) for d in usable))
-        meas = self._measurements(detections)
-        self._frames += 1
-        # confirmed tracks: GNN on all detections
-        preds, assigned = self._associate(self.tracks, meas, now)
-        used = set()
-        for tr, mp, j in zip(self.tracks, preds, assigned):
-            self._apply(tr, mp, j, meas, now)
-            if j is not None:
-                used.add(j)
-        self.tracks = [tr for tr in self.tracks if not tr.stale(self.max_misses + 1)]
-        # MultiMeasurementInitiator: held tracks on the rest, promotion, deletion, new held tracks
-        rest = [m for k, m in enumerate(meas) if k not in used]
+    def _hold(self, rest, now: int) -> list:
+        """One frame for the held tracks and new ones, on the detections no confirmed track took; returns those promoted."""
         sure, taken = [], set()
         if self.holding:
             preds, assigned = self._associate(self.holding, rest, now)
@@ -580,6 +598,84 @@ class GNNTracker:
                 and not (self.delete_score is not None and tr.score < self.delete_score)
             ]
         self.holding += [self._start(m[3], m[0], now) for k, m in enumerate(rest) if k not in taken]
+        return sure
+
+    # ---- speeds that wrap (not part of the Stone Soup port) ------------------------------------------
+    def _hold_guesses(self, rest, now: int) -> list:
+        """:meth:`_hold` with ``v_max``: every guess at how often the first reading wrapped is a family of held tracks.
+
+        The families do not compete for detections, since at most one of them is true.
+        """
+        span = 2 * self.v_max
+        most = int(math.ceil((self.max_speed + self.v_max) / span))
+        ready, families = [], []
+        for guess in range(-most, most + 1):
+            family = [tr for tr in self.holding if tr.guess == guess]
+            taken = set()
+            if family:
+                preds, assigned = self._associate(family, rest, now)
+                for tr, mp, j in zip(family, preds, assigned):
+                    self._apply(tr, mp, j, rest, now)
+                    if j is not None:
+                        taken.add(j)
+            family = [tr for tr in family if not tr.stale(self.init_max_misses)]
+            for k, m in enumerate(rest):
+                if k in taken or (guess and abs(m[3].velocity + guess * span) > self.max_speed):
+                    continue
+                tr = self._start(replace(m[3], velocity=m[3].velocity + guess * span), m[0], now)
+                tr.guess = tr.wraps = guess
+                family.append(tr)
+            families += family
+        self.holding = families
+        for tr in families:
+            # a speed the radar did not read needs more proof: three guesses are three chances to fit noise by luck
+            enough = self.min_points + (self.extra_points if tr.guess else 0)
+            if tr.n_updates >= enough and self._settled(tr, families):
+                ready.append(tr)
+        # of tracks that end on the same detection now, the best fit is the object; the others were other guesses
+        ready.sort(key=lambda tr: (tr.misfit / tr.n_updates, abs(tr.guess)))
+        sure, spots = [], set()
+        for tr in ready:
+            if tr.det is not None and tr.det not in spots:
+                spots.add(tr.det)
+                tr.confirmed = True
+                sure.append(tr)
+        self.holding = [tr for tr in families if tr not in sure and (tr.det is None or tr.det not in spots)]
+        return sure
+
+    def _settled(self, tr: _Track, families: list, margin: float = 9.0, patience: int = 4) -> bool:
+        """True once ``tr`` fits clearly better than every other guess about the same object.
+
+        ``misfit`` adds up squared misses in units of their expected spread. A lead of 9 is a likelihood ratio of
+        about 90 to 1. A guess that was already dropped has lost. After ``patience`` times ``min_points`` updates the
+        best fit is taken anyway: then the guesses differ by less than the noise.
+        """
+        rivals = [o for o in families if o is not tr and o.birth == tr.birth]
+        lead = min((o.misfit - tr.misfit for o in rivals), default=math.inf)
+        return lead > margin or (lead >= 0 and tr.n_updates >= patience * self.min_points)
+
+    # ---- public ------------------------------------------------------------------------------------
+    def update(self, detections, t: float) -> list[GNNTrack]:
+        """Advance to time ``t`` (s), ingest ``detections``, return the confirmed tracks."""
+        now = time_us(t)
+        if self.use_angle == "auto":  # decided once, by the first frame with a usable detection
+            usable = [d for d in detections if math.isfinite(d.range) and math.isfinite(d.velocity)]
+            if not usable:
+                return []
+            self._set_angle(any(math.isfinite(d.angle_deg) for d in usable))
+        meas = self._measurements(detections)
+        self._frames += 1
+        # confirmed tracks: GNN on all detections
+        preds, assigned = self._associate(self.tracks, meas, now)
+        used = set()
+        for tr, mp, j in zip(self.tracks, preds, assigned):
+            self._apply(tr, mp, j, meas, now)
+            if j is not None:
+                used.add(j)
+        self.tracks = [tr for tr in self.tracks if not tr.stale(self.max_misses + 1)]
+        # MultiMeasurementInitiator: held tracks on the rest, promotion, deletion, new held tracks
+        rest = [m for k, m in enumerate(meas) if k not in used]
+        sure = self._hold(rest, now) if not self.v_max else self._hold_guesses(rest, now)
         self.tracks += sure
         self.last_assignments = {tr.birth: (tr.det if tr.t == now else None) for tr in self.tracks + self.holding}
         return [self._view(tr) for tr in self._ordered()]
@@ -625,6 +721,7 @@ class GNNTracker:
                 tr.n_states,
                 kind="range",
                 source=tr,
+                wraps=tr.wraps,
             )
         b, vb, s, vs = (float(v) for v in tr.x)
         r = math.hypot(b, s)
@@ -632,7 +729,15 @@ class GNNTracker:
         state = np.array([s, b, vs, vb])
         perm = [2, 0, 3, 1]
         return GNNTrack(
-            self._ids[key], r, rv, math.degrees(math.atan2(s, b)), state, p[np.ix_(perm, perm)], tr.n_states, source=tr
+            self._ids[key],
+            r,
+            rv,
+            math.degrees(math.atan2(s, b)),
+            state,
+            p[np.ix_(perm, perm)],
+            tr.n_states,
+            source=tr,
+            wraps=tr.wraps,
         )
 
 

@@ -8,10 +8,6 @@ never break existing code: they fix bugs.
 
 ## [Unreleased]
 
-### Added
-- `radarbench.shapes3d` now includes what sharp metal edges send back (diffraction). Off the glints, echoes used to be many dB too weak.
-  On by default; `edges=False` switches it off. Checked against a brute-force solution, with one miss (docs/shapes3d.md).
-
 ## [0.6.0] - 2026-12-28
 
 **Two things can need a change in your code:** `radarbench.validation` moved, and a few functions nothing used were removed
@@ -21,7 +17,10 @@ never break existing code: they fix bugs.
 - `radarbench.shapes3d` (beta): echoes from 3-D models instead of single points, with shadows, several bounces, materials, thin plastic, a
   reflecting ground, spinning parts and any movement. Built-in crossover car, folding quadcopter, plates, corners, balls and cylinders, or your
   own STL/OBJ file. `rcs()` gives the size of the echo, also for a separate receiver or crossed polarisation; `lidar()` shows what a laser
-  scanner would see. Compared with published measurements of real objects.
+  scanner would see. Compared with published measurements of real objects. Sharp metal edges send back a wave of their own (diffraction),
+  checked against a brute-force solution, with misses (docs/shapes3d.md); `edges=False` switches it off.
+- `GNNTracker(v_max=...)` (beta, off by default): right speeds for objects faster than the radar's limit, found from how their range changes.
+  Marks and results: tests/evidence/speed_wraps; guide: docs/tracking.md, section 11f.
 - `simulate_frame(antenna=...)`: antenna patterns, and `simulate_frame(phase_noise=...)`: the oscillator's phase noise (beta).
 - A shorter README; the module map, limits, credits and full tutorial list now have their own pages in the docs.
 - `DDMMIMO` (beta): all transmitters at once, told apart by Doppler.

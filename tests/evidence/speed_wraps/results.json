@@ -1,0 +1,44 @@
+{
+ "date": "2026-12-27",
+ "fast": {
+  "right": 40,
+  "of": 40,
+  "without": 0
+ },
+ "slow": {
+  "right": 40,
+  "of": 40,
+  "without": 40,
+  "made_worse": 0
+ },
+ "crossing_the_limit": "one track, right sign, both directions",
+ "false_tracks": [
+  {
+   "detections_per_frame": 30,
+   "seconds": 60,
+   "without": 6,
+   "with": 10
+  },
+  {
+   "detections_per_frame": 40,
+   "seconds": 25,
+   "without": 13,
+   "with": 17
+  }
+ ],
+ "first_version": "3 to 5 times the false tracks in dense clutter (missed). Two more sightings are now asked for a speed that was not read; tuned on other random scenes, then scored once on new ones.",
+ "real_development_only": {
+  "recordings": [
+   "2019_04_30_mlms000",
+   "2019_04_30_mlms001",
+   "2019_04_30_pcms001"
+  ],
+  "object_frames_above_limit": 49,
+  "speed_right": 44,
+  "without": 1,
+  "tracks": [
+   2581,
+   2687
+  ]
+ }
+}
