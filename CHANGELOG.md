@@ -8,6 +8,9 @@ never break existing code: they fix bugs.
 
 ## [Unreleased]
 
+### Added
+- docs/glossary.md: 44 radar terms in plain words, each with a link to the tutorial that explains it (thanks to @Anshieee, #33).
+
 ## [0.6.0] - 2026-12-28
 
 **Two things can need a change in your code:** `radarbench.validation` moved, and a few functions nothing used were removed
