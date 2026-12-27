@@ -28,7 +28,7 @@ A radar sends a signal, and the echo comes back as numbers. Everything in the mi
 | other processing chains | `ti_style` (as TI documents it), `points3d` (3-D points while the radar moves), `sar` (images) |
 | what is it? | `roadusers` (from points), `microdoppler` (from fine motion), `dronebird` (drone or not), `twoviews` (points and range-Doppler picture together), `ml` (making training data) |
 | a radar that moves | `platform` (where it is), `egomotion` (its own speed from echoes), `scanning` (turning beams) |
-| the world, simulated | `simulate`, `clutter`, `multipath`, `interference`, `inject` (made-up targets in real data) |
+| the world, simulated | `simulate`, `shapes3d` and `shapes3d_vehicles` (echoes from 3-D models), `antenna`, `phasenoise`, `clutter`, `multipath`, `interference`, `inject` (made-up targets in real data) |
 | theory and planning | `budget`, `detection_theory`, `ambiguity` |
 | filters and trackers from elsewhere | `filters_filterpy`, `tracking_stonesoup` |
 | applications | `vitals`, `coffeecan` |

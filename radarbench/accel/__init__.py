@@ -157,6 +157,16 @@ def backproject_sum(rc, r0, dr, positions, pts, weights, *, fc, slope, phase_kin
     )
 
 
+def first_hit(corner, low, high, group: int, origin, direction, far):
+    """The nearest triangle along each ray, for :mod:`radarbench.shapes3d`: ``(distance, triangle number or -1)``.
+
+    ``corner`` (F, 3, 3): one corner of each triangle and the two sides leaving it. ``low``, ``high``: a
+    binary tree of boxes (node k holds 2k+1 and 2k+2) whose last level holds ``group`` triangles each.
+    ``far``: per ray, the distance beyond which hits do not count. Both engines give the same answer.
+    """
+    return _impl().first_hit(corner, low, high, group, origin, direction, far)
+
+
 set_backend(None)  # honour RADARBENCH_BACKEND at import; otherwise numpy
 
 __all__ = [
@@ -164,6 +174,7 @@ __all__ = [
     "available_backends",
     "backend_info",
     "backproject_sum",
+    "first_hit",
     "get_backend",
     "os_noise",
     "os_noise_excluded",

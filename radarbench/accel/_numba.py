@@ -314,3 +314,70 @@ def backproject_sum(rc, r0, dr, positions, pts, weights, *, fc, slope, phase_kin
         float(C),
     )
     return re + 1j * im
+
+
+# ---- rays against triangles (shapes3d) ----
+@njit(cache=True, nogil=True)
+def _enter(low, high, node, o, inv, best):
+    """Distance at which a ray enters a box, or infinity if it misses (or only gets there too late)."""
+    near, away = 0.0, best
+    for k in range(3):
+        t1, t2 = (low[node, k] - o[k]) * inv[k], (high[node, k] - o[k]) * inv[k]
+        if t1 > t2:
+            t1, t2 = t2, t1
+        if t1 > near:
+            near = t1
+        if t2 < away:
+            away = t2
+    return near if near <= away else np.inf
+
+
+@njit(cache=True, parallel=True, error_model="numpy")
+def _first_hit(corner, low, high, group, origin, direction, far):
+    n, m = len(origin), len(corner)
+    leaves = (len(low) + 1) // 2
+    best, face = far.copy(), np.full(n, -1, dtype=np.int64)
+    for i in prange(n):
+        ox, oy, oz = origin[i, 0], origin[i, 1], origin[i, 2]
+        dx, dy, dz = direction[i, 0], direction[i, 1], direction[i, 2]
+        o, inv = (ox, oy, oz), (1.0 / dx, 1.0 / dy, 1.0 / dz)
+        nearest, which = far[i], -1
+        stack = np.empty(64, dtype=np.int64)
+        stack[0], top = 0, 1
+        while top:
+            top -= 1
+            node = stack[top]
+            if low[node, 0] > high[node, 0] or _enter(low, high, node, o, inv, nearest) == np.inf:
+                continue
+            if node < leaves - 1:
+                p, q = 2 * node + 1, 2 * node + 2
+                if _enter(low, high, p, o, inv, nearest) > _enter(low, high, q, o, inv, nearest):
+                    p, q = q, p
+                stack[top], stack[top + 1] = q, p  # the nearer half is looked at first
+                top += 2
+                continue
+            first = (node - leaves + 1) * group
+            for f in range(first, min(first + group, m)):
+                ax, ay, az = corner[f, 0, 0], corner[f, 0, 1], corner[f, 0, 2]
+                ex, ey, ez = corner[f, 1, 0], corner[f, 1, 1], corner[f, 1, 2]
+                gx, gy, gz = corner[f, 2, 0], corner[f, 2, 1], corner[f, 2, 2]
+                hx, hy, hz = dy * gz - dz * gy, dz * gx - dx * gz, dx * gy - dy * gx
+                det = hx * ex + hy * ey + hz * ez
+                sx, sy, sz = ox - ax, oy - ay, oz - az
+                u = (sx * hx + sy * hy + sz * hz) / det
+                if not (u >= -1e-9 and u <= 1 + 1e-9):
+                    continue
+                qx, qy, qz = sy * ez - sz * ey, sz * ex - sx * ez, sx * ey - sy * ex
+                v = (dx * qx + dy * qy + dz * qz) / det
+                if not (v >= -1e-9 and u + v <= 1 + 1e-9):
+                    continue
+                t = (qx * gx + qy * gy + qz * gz) / det
+                if t > 0 and t < nearest:
+                    nearest, which = t, f
+        best[i], face[i] = nearest, which
+    return best, face
+
+
+def first_hit(corner, low, high, group, origin, direction, far):
+    c = np.ascontiguousarray
+    return _first_hit(c(corner), c(low), c(high), int(group), c(origin), c(direction), np.array(far, dtype=float))

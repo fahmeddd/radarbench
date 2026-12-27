@@ -35,6 +35,7 @@ registry      stage registry: plug in your own clutter filter / CFAR / angle / p
 beamforming   tapers, nulls, adaptive (MVDR/LCMV/GSC) beamformers, sparse and MIMO arrays, beam squint
 clutter       ground, sea and rain clutter as simulator effects; clutter statistics and MTI theory
 multipath     two-ray multipath over sea and ground
+shapes3d      echoes from 3-D models: cars, drones, corners, your own STL/OBJ
 platform      a radar on the move: position, velocity and attitude over time; occlusion
 egomotion     the radar's own velocity from stationary detections; world-frame tracking
 scanning      rotating and electronically scanned beams; plots and scan-to-scan tracking
@@ -79,8 +80,6 @@ from . import (
     tracking,
     vitals,  # noqa: E402  (chest motion through the simulator effects hook)
 )
-
-# ---- flat, cv2-style API: the most used functions at top level ------------
 from .ambiguity import ambiguity_function, fold, unfold_velocity, unwrap
 from .angle import (
     array_pattern,
@@ -96,6 +95,9 @@ from .angle import (
     range_angle_map,
     steering_vector,
 )
+
+# ---- flat, cv2-style API: the most used functions at top level ------------
+from .antenna import Antenna
 from .budget import (
     RadarHardware,
     albersheim_snr_db,
@@ -111,6 +113,7 @@ from .cfar import ca_cfar_2d, cfar_1d, os_cfar_2d
 from .detection import Detection, cluster_detections, extract_detections, local_maxima
 from .metrics import match_detections, match_tracks, report
 from .microdoppler import extract_features, spectrogram
+from .phasenoise import PhaseNoise
 from .pipeline import FrameResult, PipelineSettings, RadarPipeline
 from .pointcloud import PointCloud, dbscan
 from .processing import (
@@ -127,6 +130,7 @@ from .simulate import CartesianTarget, Target, simulate_frame, simulate_scene
 from .tracking import AlphaBetaFilter, Track, Tracker
 from .tracking_gnn import GNNTracker, make_tracker
 from .waveforms import (
+    DDMMIMO,
     FMCW,
     PMCW,
     TDMMIMO,

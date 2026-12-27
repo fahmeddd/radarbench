@@ -61,6 +61,7 @@ nav:
       - How the simulator works: simulation.md
       - Clutter (first principles): clutter.md
       - Multipath (first principles): multipath.md
+      - 3-D shapes: shapes3d.md
       - A radar on the move: platform.md
       - The radar's own velocity (ego-motion): egomotion.md
       - Scanning radars: scanning.md

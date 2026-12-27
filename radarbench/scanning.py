@@ -88,7 +88,7 @@ import numpy as np
 
 from .budget import per_sample_snr
 from .detection import Detection
-from .simulate import Scatterers, sample_times, simulate_frame
+from .simulate import Scatterers, _render_scatterers, sample_times, simulate_frame
 
 __all__ = [
     "BeamPattern",
@@ -681,6 +681,16 @@ class ScannedEffect:
         )
 
     def echo(self, wf, t0, targets, hardware, rng):
+        pieces = getattr(self.inner, "pieces", None)
+        if pieces is not None:  # an effect that redraws itself every few pulses: weight each piece
+            out = np.zeros(wf.raw_shape, dtype=complex)
+            tm = t0 + wf.dwell_time / 2
+            for rows, sc in pieces(wf, t0, hardware):
+                gain = self.scan.pulse_gains(wf, t0, sc.azimuth_deg).astype(complex)[:, rows]
+                arrive = sc.azimuth_deg if self.scan.mode == "electronic" else np.asarray(self.scan.offset(tm, sc.azimuth_deg))
+                part = Scatterers(sc.range, sc.velocity, arrive, sc.elevation_deg, sc.amplitude, gain)
+                out[:, rows] = _render_scatterers(wf, part, only=rows)
+            return out
         g = getattr(self.inner, "echo", None)
         if g is None:
             return np.zeros(wf.raw_shape, dtype=complex)

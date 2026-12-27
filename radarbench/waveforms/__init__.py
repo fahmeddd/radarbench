@@ -5,6 +5,7 @@ from . import codes
 from .base import C, Waveform, ula, ura
 from .codes import MismatchedFilter, mls, mps_binary, p1, p2, p3, zadoff_chu
 from .cw import CWDoppler
+from .ddm import DDMMIMO
 from .fmcw import FMCW
 from .mimo import TDMMIMO
 from .pmcw import PMCW
@@ -18,6 +19,7 @@ __all__ = [
     "ura",
     "FMCW",
     "TDMMIMO",
+    "DDMMIMO",
     "Pulsed",
     "CWDoppler",
     "Pulse",

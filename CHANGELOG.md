@@ -9,6 +9,12 @@ only fix bugs.
 ## [Unreleased]
 
 ### Added
+- `radarbench.shapes3d` (beta): echoes from 3-D models instead of single points, with shadows, several bounces, materials, thin plastic, a
+  reflecting ground, spinning parts and any movement. Built-in crossover car, folding quadcopter, plates, corners, balls and cylinders, or your
+  own STL/OBJ file. `rcs()` gives the size of the echo, also for a separate receiver or crossed polarisation; `lidar()` shows what a laser
+  scanner would see. Compared with published measurements of real objects.
+- `simulate_frame(antenna=...)`: antenna patterns, and `simulate_frame(phase_noise=...)`: the oscillator's phase noise (beta).
+- `DDMMIMO` (beta): all transmitters at once, told apart by Doppler.
 - `scripts/check_radarsimpy.py`: checks the RadarSimPy bridge against your own RadarSimPy install, comparing range, velocity
   and angle with a known target. Works with RadarSimPy's free trial.
 

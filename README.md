@@ -171,6 +171,8 @@ RadarBench is for research, teaching and testing. It is not certified or intende
 | `angle_srp` | SRP-PHAT ported from pyroomacoustics (MIT) | **stable** (verified port; real-data performance reported, not claimed) |
 | `beamforming` | adaptive beamformers (MVDR, LCMV, sidelobe canceller), sparse arrays, beam squint vs true time delay | *beta* |
 | `clutter`, `multipath`, `interference` | ground, sea and rain clutter; two-ray multipath; other radars as interferers and ways to remove them | *beta* |
+| `shapes3d` | echoes from 3-D models (STL, OBJ, or built-in car, drone, corners): shadows, multiple bounces, materials, ground, spinning blades; compared with measured real objects | *beta* |
+| `antenna`, `phasenoise` | antenna patterns and oscillator phase noise for the simulator | *beta* |
 | `platform` | a radar on a moving vehicle: where it is, what it should see | **stable** |
 | `scanning` | a rotating or stepped antenna beam | *beta* |
 | `egomotion` | the radar's own velocity from stationary detections, one or several radars | **stable** |
@@ -366,8 +368,8 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
 - **Only two device readers are hardware-verified:** the MIT coffee-can readers, on MIT's own
   recordings. Every other reader, the live DCA1000 capture, the RadarSimPy bridge, the GPU engine and
   RadarBench Studio are alpha: they run, but have never met real hardware (see [Supported radars](#supported-radars)).
-- **Simulated targets have a fixed radar cross-section:** point scatterers with no Swerling-style
-  fluctuation. Clutter (ground, sea, rain), two-ray multipath, interference and moving or scanning
+- **Simulated point targets have a fixed radar cross-section,** with no Swerling-style fluctuation;
+  3-D shapes glint as they turn, but leave out edge diffraction. Clutter (ground, sea, rain), two-ray multipath, interference and moving or scanning
   radars can be added as effects, but their realism has not been compared with real recordings.
 - **Zero-velocity blind zone:** static-clutter removal also deletes anything
   at zero radial velocity — a hovering drone's body, a person crossing exactly

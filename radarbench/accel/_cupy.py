@@ -26,6 +26,7 @@ from __future__ import annotations
 import numpy as np
 
 from . import _numpy
+from ._numpy import first_hit  # noqa: F401  (no GPU version yet: runs on the processor)
 
 xp = None  # the array module: cupy once check() succeeded (or a stand-in set by tests)
 

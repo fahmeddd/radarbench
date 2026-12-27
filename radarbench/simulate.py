@@ -49,7 +49,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Iterator, Protocol, Sequence, runtime_checkable
 
 import numpy as np
@@ -339,7 +339,7 @@ def _carrier_sign(echo_one, tau, fc: float, family: str) -> float:
     return 1.0 if "FMCW" in family else -1.0
 
 
-def _render(wf, track, k_total: int, gain=None, narrowband: bool = False) -> np.ndarray:
+def _render(wf, track, k_total: int, gain=None, narrowband: bool = False, only=None) -> np.ndarray:
     """Noiseless complex echo of K scatterers, shape ``wf.raw_shape``.
 
     ``track(sl, t_rel)`` returns ``(R, ux, uz)`` for scatterers ``sl`` at times
@@ -353,11 +353,15 @@ def _render(wf, track, k_total: int, gain=None, narrowband: bool = False) -> np.
     ``exp(-/+ j 2 pi delta_n / wavelength)``: n_rx times faster, exact except for
     the tiny change of the echo's *envelope/beat frequency* across the array
     (a range shift of at most half the array size).
+
+    ``only`` renders just these recorded rows (chirps), returned in that order.
     """
     kind = _kind(wf)
     t_rel, rows = sample_times(wf, 0.0)
+    if only is not None:
+        t_rel, rows = t_rel[only], rows[only]
     n_rows, n_f = t_rel.shape
-    out = np.zeros(wf.raw_shape, dtype=complex)
+    out = np.zeros((wf.raw_shape[0], n_rows, wf.raw_shape[2]), dtype=complex)
     if k_total == 0:
         return out
     if kind == "mimo":
@@ -567,22 +571,34 @@ def _render_fmcw_separable(wf, sc: Scatterers, gain: np.ndarray, tol: float = 1e
     return out
 
 
-def _render_scatterers(wf, sc: Scatterers) -> np.ndarray:
+def _render_scatterers(wf, sc: Scatterers, only=None) -> np.ndarray:
     t_mid = wf.dwell_time / 2
-    if sc.pulse_gain is not None and sc.pulse_gain.shape[1] != wf.raw_shape[1]:
+    if sc.pulse_gain is not None and sc.pulse_gain.shape[1] != (wf.raw_shape[1] if only is None else len(only)):
         raise ValueError(f"pulse_gain has {sc.pulse_gain.shape[1]} rows; this radar records {wf.raw_shape[1]}")
     az, el = np.radians(sc.azimuth_deg), np.radians(sc.elevation_deg)
     ux_all, uz_all = np.sin(az) * np.cos(el), np.sin(el)
     amp = sc.amplitude * (1.0 if wf.complex_adc else math.sqrt(2))
-    n_rows = wf.raw_shape[1]
+    n_rows = wf.raw_shape[1] if only is None else len(only)
     gain = np.broadcast_to(amp[:, None], (len(sc), n_rows))
     if sc.pulse_gain is not None:
         gain = gain * sc.pulse_gain
     if _native_sign(wf) > 0:  # raw phase rises with delay (FMCW): canonical -> native is a conjugate
         gain = np.conj(gain)
 
-    if _FAST_FMCW and _fmcw_base(wf) is not None and not np.any(sc.acceleration):
-        return _render_fmcw_separable(wf, sc, np.ascontiguousarray(gain))
+    if only is None and _FAST_FMCW and _fmcw_base(wf) is not None and not np.any(sc.acceleration):
+        out, step = 0, 8192  # in batches, to bound memory
+        for k in range(0, max(len(sc), 1), step):
+            i = slice(k, k + step)
+            part = Scatterers(
+                sc.range[i],
+                sc.velocity[i],
+                sc.azimuth_deg[i],
+                sc.elevation_deg[i],
+                sc.amplitude[i],
+                narrowband=sc.narrowband,
+            )
+            out = out + _render_fmcw_separable(wf, part, np.ascontiguousarray(gain[i]))
+        return out
 
     def track(sl, t_rel):
         dt = (t_rel - t_mid)[None]
@@ -593,7 +609,7 @@ def _render_scatterers(wf, sc: Scatterers) -> np.ndarray:
         )
         return r, ux_all[sl, None, None], uz_all[sl, None, None]
 
-    return _render(wf, track, len(sc), gain, narrowband=sc.narrowband)
+    return _render(wf, track, len(sc), gain, narrowband=sc.narrowband, only=only)
 
 
 def _render_moving(wf, tgt, amp: float, t0: float) -> np.ndarray:
@@ -649,6 +665,38 @@ def _effects_echo(wf, effects, t0, targets, hardware, rng) -> np.ndarray | None:
     return total
 
 
+@dataclass
+class _Weighted:
+    """An effect heard through an antenna: weighted by its gain toward where each echo comes from, out and back."""
+
+    inner: object
+    antenna: object
+
+    def scatterers(self, wf, t0, targets, hardware, rng):
+        f = getattr(self.inner, "scatterers", None)
+        sc = None if f is None else f(wf, t0, targets, hardware, rng)
+        if sc is not None and len(sc):
+            az, el = sc.azimuth_deg, sc.elevation_deg
+            sc.amplitude = sc.amplitude * 10 ** ((self.antenna.gain_db(az, el) + self.antenna.gain_db(az, el, True)) / 20)
+        return sc
+
+    def echo(self, wf, t0, targets, hardware, rng):
+        f = getattr(self.inner, "echo", None)
+        if f is not None:
+            raise ValueError(f"{type(self.inner).__name__} hands over a finished echo, which antenna= cannot weight")
+        return np.zeros(wf.raw_shape, dtype=complex)
+
+
+def _through_antenna(antenna, targets, effects, t_mid):
+    out = []
+    for tg in targets:
+        p = tg.at(t_mid)
+        g = float(antenna.gain_db(p.angle_deg, p.elevation_deg) + antenna.gain_db(p.angle_deg, p.elevation_deg, True))
+        out.append(replace(tg, rcs=tg.rcs * 10 ** (g / 10), snr_db=None if tg.snr_db is None else tg.snr_db + g))
+    heard = [replace(e, antenna=antenna) if hasattr(e, "antenna") else _Weighted(e, antenna) for e in effects]
+    return out, heard
+
+
 def simulate_frame(
     wf: Waveform,
     targets: Sequence[Target | CartesianTarget],
@@ -660,6 +708,8 @@ def simulate_frame(
     platform=None,
     blockers: Sequence = (),
     scan=None,
+    antenna=None,
+    phase_noise=None,
 ) -> np.ndarray:
     """Simulate one coherent dwell of raw receiver data.
 
@@ -670,9 +720,37 @@ def simulate_frame(
     coordinates; those absent or hidden by ``blockers`` at mid-dwell are skipped).
     ``scan`` (a :class:`~radarbench.scanning.Scan`): the antenna scans, so every
     target and every scatterer an effect returns is weighted pulse by pulse by
-    the beam's two-way gain toward it.
+    the beam's two-way gain toward it. ``antenna`` (an :class:`~radarbench.antenna.Antenna`) weights
+    everything by a fixed antenna pattern. ``phase_noise`` (a :class:`~radarbench.phasenoise.PhaseNoise`)
+    adds the oscillator's wander (FMCW and TDM-MIMO).
     """
     rng = np.random.default_rng(rng)
+    from .waveforms.ddm import DDMMIMO
+
+    if isinstance(wf, DDMMIMO):
+        if phase_noise is not None:
+            raise ValueError("phase noise is available for FMCW and TDM-MIMO radars")
+        rest = dict(t0=t0, effects=effects, platform=platform, blockers=blockers, scan=scan, antenna=antenna)
+        return wf.simulate_frame(targets, hardware, noise, rng, **rest)
+    if phase_noise is not None:
+        from .phasenoise import complex_twin
+
+        clean = simulate_frame(
+            complex_twin(wf), targets, hardware, t0, False, rng, effects, platform, blockers, scan, antenna
+        )
+        out = phase_noise.apply(wf, clean, rng)
+        if not wf.complex_adc:
+            out = out.real * math.sqrt(2)
+        return _add_noise(out, wf, rng, wf.complex_adc) if noise else out
+    if antenna is not None:
+        if platform is not None or scan is not None:
+            raise ValueError("antenna= cannot be combined with platform= or scan=")
+        targets, effects = _through_antenna(antenna, targets, effects, t0 + wf.dwell_time / 2)
+    if platform is not None and any(getattr(e, "seen_from_radar", False) for e in effects):
+        raise ValueError(
+            "3-D shapes are placed as seen from the radar, so platform= would be ignored: leave it out "
+            "and give each Shape its position and velocity relative to the radar"
+        )
     if platform is not None:
         from .platform import relative_targets
 

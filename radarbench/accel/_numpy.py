@@ -137,3 +137,46 @@ def backproject_sum(rc, r0, dr, positions, pts, weights, *, fc, slope, phase_kin
         ph = np.exp(1j * phase(2 * r / C, fc, slope, phase_kind))
         out[s : s + step] = np.sum(np.where(ok, v * ph, 0) * w[:, None], axis=0)
     return out
+
+
+# ---- rays against triangles (shapes3d) ----
+def first_hit(corner, low, high, group, origin, direction, far):
+    """Nearest triangle along each ray, see :func:`radarbench.accel.first_hit`.
+
+    The rays walk down the tree of boxes together: at each box, only those that enter it (and have not
+    already met something nearer) go on to its two halves.
+    """
+    best, face = np.array(far, dtype=float), np.full(len(origin), -1, dtype=np.int64)
+    if not len(origin):
+        return best, face
+    leaves = (len(low) + 1) // 2
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        inv = 1.0 / direction
+        todo = [(0, np.arange(len(origin)))]
+        while todo:
+            node, r = todo.pop()
+            if low[node, 0] > high[node, 0]:  # empty box
+                continue
+            t1, t2 = (low[node] - origin[r]) * inv[r], (high[node] - origin[r]) * inv[r]
+            near, away = np.fmin(t1, t2).max(1), np.fmax(t1, t2).min(1)
+            r = r[(away >= near) & (away > 0) & (near < best[r])]
+            if not len(r):
+                continue
+            if node < leaves - 1:
+                todo += [(2 * node + 2, r), (2 * node + 1, r)]
+                continue
+            o, d = origin[r], direction[r]
+            first = (node - leaves + 1) * group
+            for f in range(first, min(first + group, len(corner))):
+                a, e1, e2 = corner[f]
+                h = np.cross(d, e2)
+                det = h @ e1
+                q0 = o - a
+                u = np.einsum("ij,ij->i", q0, h) / det
+                q = np.cross(q0, e1)
+                v = np.einsum("ij,ij->i", d, q) / det
+                t = (q @ e2) / det
+                ok = (u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) & (t > 0) & (t < best[r])
+                k = r[ok]
+                best[k], face[k] = t[ok], f
+    return best, face

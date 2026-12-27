@@ -597,3 +597,20 @@ Used in: `radarbench.roadusers`, `radarbench.validation.radarscenes_auto` and [s
 - N. Scheiner, N. Appenrodt, J. Dickmann and B. Sick, "Radar-based Feature Design and Multiclass Classification for Road User Recognition",
   arXiv:1905.11256: clusters, hand-made features and a classifier, the approach followed here.
 - G. Ke et al., "LightGBM: A Highly Efficient Gradient Boosting Decision Tree", NIPS 2017 (software: MIT licence).
+
+## 3-D shapes
+
+Used in: `radarbench.shapes3d` and [3-D shapes](shapes3d.md).
+
+- H. Ling, R.-C. Chou and S.-W. Lee, "Shooting and Bouncing Rays: Calculating the RCS of an Arbitrarily Shaped Cavity", IEEE Trans.
+  Antennas and Propagation 37(2), 1989, pp. 194-205: following ray tubes through several bounces.
+- E. F. Knott, J. F. Shaeffer and M. T. Tuley, *Radar Cross Section*, 2nd ed., SciTech, 2004: physical optics, and the formulas for plates,
+  corners, balls and cylinders.
+- Austin RCS Benchmark Suite, problem IIB, https://github.com/UTAustinCEMGroup/AustinCEMBenchmarks: the measured plate.
+- Advances in Radio Science 17, 2019, pp. 197-203, https://ars.copernicus.org/articles/17/197/2019/ (CC BY 4.0): the metal corner reflector turned
+  in front of a 76.5 GHz radar.
+- arXiv:2407.13749, Fig. 10: the metal ball with the listener moved round it. arXiv:2401.14287: the propeller. arXiv:2312.11148: the corner
+  reflector over a road.
+- https://doi.org/10.1017/S1759078725102468 (CC BY): the dihedral with crossed polarisation at 77 GHz.
+- US Department of Transportation, https://rosap.ntl.bts.gov/view/dot/79093, Fig. 16: echoes of a 2022 Nissan Rogue all round at 76-77 GHz.
+- Tesla Model Y owner's manual and 2025 rescue sheet: dimensions.

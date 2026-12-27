@@ -919,6 +919,27 @@ _ENTRIES = [
         evidence_type=SIMULATION,
     ),
     Maturity(
+        "3-D shapes (echoes from meshes)",
+        "radarbench.shapes3d / shapes3d_vehicles",
+        BETA,
+        "Matches published measurements of a real corner reflector (0.3 dB), ball, dihedral and plate, and the average echo of "
+        "a real crossover car (1.3 dB), with pass marks written first. Missed two: a propeller's highest Doppler lines and "
+        "fading over a road beyond 80 m.",
+        to_prove="Compare raw recordings of a real car or drone of known shape with their simulated echo.",
+        not_covered="Edge diffraction (propeller blades come out too weak), rough surfaces, parts under about 3 wavelengths.",
+        evidence_test="tests/test_shapes3d.py",
+        evidence_type=SIMULATION,
+    ),
+    Maturity(
+        "Antenna patterns, phase noise and Doppler-division MIMO in the simulator",
+        "radarbench.antenna / phasenoise / waveforms.DDMMIMO",
+        BETA,
+        "Two-way gains, the phase-noise level with its range correlation, and DDM angles match their formulas.",
+        to_prove="Compare with recordings from a radar whose pattern and phase noise were measured.",
+        evidence_test="tests/test_radar_effects.py",
+        evidence_type=SIMULATION,
+    ),
+    Maturity(
         "Interference from other radars, and its removal",
         "radarbench.interference",
         BETA,
@@ -1074,6 +1095,7 @@ BETA_PAGES = {
     "beamforming.md": "radarbench.beamforming",
     "clutter.md": "radarbench.clutter",
     "multipath.md": "radarbench.multipath",
+    "shapes3d.md": "radarbench.shapes3d",
     "interference.md": "radarbench.interference",
     "scanning.md": "radarbench.scanning",
     "injection.md": "radarbench.inject",
