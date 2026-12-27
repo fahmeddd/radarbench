@@ -10,6 +10,8 @@ never break existing code: they fix bugs.
 
 ### Added
 - docs/glossary.md: 44 radar terms in plain words, each with a link to the tutorial that explains it (thanks to @Anshieee, #33).
+- `PipelineSettings(wrapped_angles=True)`: with transmitters that take turns, `GNNTracker(v_max=...)` now also gets the angle of objects
+  beyond the speed limit right (docs/tracking.md, section 11f).
 
 ### Changed
 - Range-Doppler maps show **radial velocity along the bottom and range up the side**, in Studio, in `plotting.plot_range_doppler`, in the

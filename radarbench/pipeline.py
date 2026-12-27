@@ -56,6 +56,7 @@ from .detection import (
 )
 from .processing import chirp_offset_noise, doppler_process, noncoherent_power, remove_chirp_offset
 from .waveforms.fmcw import FMCW
+from .waveforms.mimo import TDMMIMO
 
 StageSpec = Union[str, Callable]
 
@@ -135,6 +136,9 @@ class PipelineSettings:
     #  * points tracked one by one, without grouping: the median radial velocity error grew from -0.08 to -0.13 and
     #    from -0.07 to -0.12 m/s on the two recordings checked. Tracks from grouped points did not change.
     chirp_offset: str = "keep"
+    # TDM-MIMO only (opt-in): also work out each detection's angle for the case that its speed has wrapped round
+    # (Detection.wrapped_angles_deg). GNNTracker(v_max=...) then picks the one that goes with the true speed.
+    wrapped_angles: bool = False
 
     @property
     def clutter_stage(self) -> StageSpec:
@@ -722,6 +726,24 @@ class RadarPipeline:
             a_std = with_floor(a_std, s.angle_std_floor_deg)
         return v_std, r_std, a_std
 
+    def _angles_if_wrapped(self, channels, ctx) -> tuple | None:
+        """Azimuth of one echo for every way its speed may have wrapped (TDM-MIMO only).
+
+        Transmitter m sends m pulses later than the first, so the echo's phase there has turned further, by an amount
+        the pipeline takes out with the speed as read. If the true speed is k spans of twice the limit away, transmitter
+        m keeps a phase of ``2 pi k m / n_tx``: always the same few steps, whatever the speed. So k = 1 ... n_tx - 1
+        are all the cases there are.
+        """
+        n_tx = getattr(self.wf, "n_tx", 1)
+        if not isinstance(self.wf, TDMMIMO) or n_tx < 2:
+            return None
+        turn = np.repeat(np.arange(n_tx), self.wf.base.n_rx)
+        out = []
+        for k in range(1, n_tx):
+            found = self.angle_fn(channels * np.exp(2j * np.pi * k * turn / n_tx), ctx)
+            out.append(float(np.ravel(found)[0]))
+        return tuple(out)
+
     def _run_cfar(self, power, ctx) -> CFARResult:
         name = registry.stage_name(self.settings.cfar_method)
         out = self.cfar_fn(power, ctx)
@@ -796,6 +818,7 @@ class RadarPipeline:
                     raise ValueError(
                         f"angle stage {name!r} must return (az_deg, el_deg) or az_deg; got {ang!r}"
                     ) from None
+            others = self._angles_if_wrapped(rd[:, d, r], ctx) if s.wrapped_angles else None
             local = float(10 * np.log10(max(power[d, r], 1e-30) / max(noise[d, r], 1e-30)))
             fl = floor[r] if floor[r] > 0 else noise[d, r]
             snr = float(10 * np.log10(max(power[d, r], 1e-30) / max(fl, 1e-30)))
@@ -815,6 +838,7 @@ class RadarPipeline:
                     v_std,
                     r_std,
                     a_std,
+                    others,
                 )
             )
         ctx.cell = None

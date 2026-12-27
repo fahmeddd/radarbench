@@ -906,8 +906,22 @@ for t, detections in frames:
 
 The real recordings were used while building this, so they show that it works there, not that it is proven.
 
-**Off by default,** because of those extra false tracks, and because it is not part of the tracker ported from Stone Soup. **Angle:** with
-transmitters that take turns, the angle of an object beyond the limit is wrong, since the processing undoes its motion with the speed as read.
+**The angle wraps as well** when a radar's transmitters take turns. Transmitter $m$ sends $m$ pulses after the first, and the object has moved
+a little by then. The processing takes that motion out, using the speed as read. If the speed has wrapped $k$ times, it takes out the wrong
+amount, and what is left looks like another direction. But it is not just any amount: for $n$ transmitters it is always
+
+$$\Delta\varphi_m = 2\pi\,\frac{k\,m}{n}$$
+
+whatever the speed. With two transmitters that is exactly half a turn. So there are only $n$ angles an echo can have, and
+`PipelineSettings(wrapped_angles=True)` works out all of them. The tracker takes the one that goes with the true speed. With 2 and 3
+transmitters, 40 of 40 simulated objects beyond the limit then get the right angle (within 1.5°) and speed; without it, none.
+
+```python
+pipe = rb.RadarPipeline(radar, rb.PipelineSettings(wrapped_angles=True))
+tracker = GNNTracker(v_max=radar.max_velocity)
+```
+
+**Off by default,** because of the extra false tracks, and because it is not part of the tracker ported from Stone Soup.
 
 ## 12. Parameter cheat sheet
 

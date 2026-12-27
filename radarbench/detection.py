@@ -65,6 +65,8 @@ class Detection:
     velocity_std: float | None = None  # 1-sigma velocity uncertainty, m/s, when estimated
     range_std: float | None = None  # 1-sigma range uncertainty, m, when estimated
     angle_std_deg: float | None = None  # 1-sigma azimuth uncertainty, degrees, when estimated
+    #: Azimuth if the speed read has really wrapped round 1, 2, ... times (``PipelineSettings.wrapped_angles``).
+    wrapped_angles_deg: tuple | None = None
 
     @property
     def x(self) -> float:

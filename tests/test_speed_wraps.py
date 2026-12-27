@@ -1,6 +1,7 @@
 """Tracking objects faster than the radar's speed limit, against ``tests/evidence/speed_wraps/bar.json``."""
 
 import math
+import warnings
 
 import numpy as np
 import pytest
@@ -117,3 +118,45 @@ def test_bad_settings_are_refused():
     for bad in ({"v_max": -1}, {"v_max": 0}, {"max_speed": 20}, {"v_max": 8, "max_speed": 5}, {"v_max": 8, "part_range": 2}):
         with pytest.raises(ValueError):
             GNNTracker(**bad)
+
+
+# ---------------------------------------------------------------- transmitters that take turns: the angle wraps as well
+def mimo(n_tx):
+    """The same speed limit with ``n_tx`` transmitters in turn, each a receive array's width further to the right."""
+    base = rb.FMCW(77e9, 500e6, 22e-6, 12.8e6, 256, 64 * n_tx, _PRI / n_tx - 22e-6, 4)
+    h = base.wavelength / 2
+    return rb.TDMMIMO(base=base, tx_positions=tuple((4 * m * h, 0.0) for m in range(n_tx)))
+
+
+def angle_score(n_tx, lowest, highest, seed, n=20):
+    rng = np.random.default_rng(seed)
+    wf = mimo(n_tx)
+    assert wf.max_velocity == pytest.approx(LIMIT, rel=0.03)
+    pipes = [rb.RadarPipeline(wf, rb.PipelineSettings(wrapped_angles=w)) for w in (True, False)]
+    good = [0, 0]
+    for _ in range(n):
+        speed = rng.uniform(lowest, highest) * LIMIT * rng.choice([-1, 1])
+        motion, trackers = straight(rng, speed), [GNNTracker(v_max=wf.max_velocity) for _ in pipes]
+        for k in range(21):
+            t = k * PERIOD
+            (x, y), (vx, vy) = motion(t)
+            r = math.hypot(x, y)
+            v, a = (x * vx + y * vy) / r, math.degrees(math.atan2(x, y))
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")  # "faster than the limit": that is the point here
+                raw = rb.simulate_frame(wf, [rb.Target(r, v, a, snr_db=-3)], rng=rng)
+            out = [tr.update(p.process(raw).detections, t) for tr, p in zip(trackers, pipes)]
+        for i, tracks in enumerate(out):
+            good[i] += len(tracks) == 1 and abs(tracks[0].radial_velocity - v) < 0.5 and abs(tracks[0].angle_deg - a) < 1.5
+    return good
+
+
+@pytest.mark.parametrize("n_tx", [2, 3])
+def test_angle_of_fast_objects(n_tx):
+    new, old = angle_score(n_tx, 1.1, 2.5, n_tx)
+    assert new >= 19 and old <= 10, (new, old)
+
+
+@pytest.mark.parametrize("n_tx", [2, 3])
+def test_angle_of_slow_objects_is_untouched(n_tx):
+    assert angle_score(n_tx, 0.05, 0.9, 10 + n_tx) == [20, 20]

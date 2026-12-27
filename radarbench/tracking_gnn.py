@@ -289,6 +289,12 @@ class _Track:
         return False
 
 
+def _angle_if(detection, wraps: int) -> float:
+    """The detection's azimuth (deg) if its speed has wrapped ``wraps`` times; the usual one if nothing else is known."""
+    others = detection.wrapped_angles_deg
+    return ((detection.angle_deg, *others)[wraps % (len(others) + 1)]) if others else detection.angle_deg
+
+
 class GNNTracker:
     """Stone Soup's GNN tracker (``GNNWith2DAssignment``, EKF, ``MultiMeasurementInitiator``,
     ``UpdateTimeStepsDeleter``) without Stone Soup, with :class:`radarbench.Tracker`'s ``update``
@@ -342,8 +348,9 @@ class GNNTracker:
 
     The price is up to twice as many false tracks in dense clutter: more guesses fit noise by luck more often.
 
-    ``GNNTrack.wraps`` says how often the last reading had wrapped. The angle of a wrapped echo from a radar whose
-    transmitters take turns is off, because the pipeline undid the motion with the speed as read.
+    ``GNNTrack.wraps`` says how often the last reading had wrapped. If the radar's transmitters take turns, the angle of a
+    wrapped echo is wrong too, because the pipeline undid the motion with the speed as read. Run the pipeline with
+    ``PipelineSettings(wrapped_angles=True)`` and the tracker takes the angle that goes with the speed.
     """
 
     def __init__(
@@ -463,6 +470,10 @@ class GNNTracker:
                     turns = np.floor(y[:, -1] / (2 * self.v_max) + 0.5)
                     y[:, -1] -= 2 * self.v_max * turns
                     mp["wraps"] = -turns
+                    if self.use_angle:  # and with another speed goes another angle, if the pipeline worked it out
+                        y[:, 0] = [
+                            math.radians(_angle_if(m[3], k)) - zhat[0] for m, k in zip(meas, mp["wraps"].astype(int))
+                        ]
                 if self.use_angle:
                     y[:, 0] = mod_bearing(y[:, 0])
                     delta = -y
@@ -622,7 +633,8 @@ class GNNTracker:
             for k, m in enumerate(rest):
                 if k in taken or (guess and abs(m[3].velocity + guess * span) > self.max_speed):
                     continue
-                tr = self._start(replace(m[3], velocity=m[3].velocity + guess * span), m[0], now)
+                first = replace(m[3], velocity=m[3].velocity + guess * span, angle_deg=_angle_if(m[3], guess))
+                tr = self._start(first, m[0], now)
                 tr.guess = tr.wraps = guess
                 family.append(tr)
             families += family

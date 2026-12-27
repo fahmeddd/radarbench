@@ -40,5 +40,18 @@
    2581,
    2687
   ]
+ },
+ "angle": {
+  "fast": {
+   "right": 40,
+   "of": 40,
+   "without": 0
+  },
+  "slow": {
+   "right": 40,
+   "of": 40,
+   "without": 40
+  },
+  "note": "scored on other random scenes than those in the tests; those in the tests came out the same"
  }
 }
