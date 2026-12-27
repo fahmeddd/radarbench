@@ -1,0 +1,33 @@
+{
+ "what": "Pass marks for moving data readers, and Studio, from alpha to beta. Written before any of these scores was computed.",
+ "date": "2026-12-27",
+ "rule": "Every mark of a part must be met. A part that misses one stays alpha, and the miss is written down.",
+ "why_doppler_against_range": "A radar measures range from the echo's delay and velocity from its phase. The two are read from different numbers in a file, so if the range of a real object changes as fast as its Doppler says, and in the same direction, the reader has the units, the order and the sign of both right.",
+ "readers_on_real_files": {
+  "radarscenes": {
+   "data": "RadarScenes recordings on disk, all of them",
+   "standing_things": "Doppler of labelled-static points against minus the car's own motion along the line of sight (odometry): median error at most 0.15 m/s in every recording, right sign for at least 99 % of points faster than 2 m/s",
+   "moving_objects": "labelled movers followed for at least 0.5 s: change in range against Doppler (both relative to the car): median error at most 0.3 m/s, right direction for at least 95 % of those faster than 1 m/s"
+  },
+  "npy_maps": {
+   "data": "CARRADA range-Doppler maps on disk, all recordings with a moving labelled object",
+   "moving_objects": "strongest cell of the labelled object, followed for at least 0.5 s: change in range against Doppler: median error at most 0.5 m/s, right direction for at least 95 % of those faster than 1 m/s",
+   "range": "strongest cell inside the label, read through the reader's own range axis, within one range cell of the label's range"
+  },
+  "matlab": {
+   "data": "TI AWR1843 raw frames as published in .mat files, recordings on disk with camera positions",
+   "range": "nearest detection to a labelled single object: median range error at most 0.35 m",
+   "moving_objects": "followed for at least 0.5 s: change in labelled range against Doppler: median error at most 0.4 m/s, right direction for at least 95 % of those faster than 0.7 m/s"
+  }
+ },
+ "raw_file_readers": {
+  "what": "Files built from the documents, in every sample type, order and layout the reader offers, with a simulated target at a random range, velocity and angle",
+  "raw-binary": "100 random files: range within half a cell, velocity within half a cell and of the right sign, angle within 2 degrees, all 100",
+  "aeris10": "30 random captures: range within one cell, velocity within one cell and of the right sign, all 30"
+ },
+ "studio": {
+  "what": "The numbers on screen (detections, scores, range and velocity of the cursor) against the library called directly, on every built-in scenario with known truth",
+  "same_as_library": "every number equal to within the last digit shown",
+  "true": "targets found by the library within its tolerance are shown at that range and velocity: axes on the map agree with the library's axes within half a pixel cell"
+ }
+}
