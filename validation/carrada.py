@@ -23,9 +23,11 @@ clustered around it), so they are not independent of the radar. They are used he
 not used to judge accuracy (``raw_adc_awr1843`` does that against an independent camera truth).
 
 Three conventions the dataset does not state are measured from the labels and held fixed (see
-:data:`CONVENTIONS`): the range index counts from the far end (index 0 = 51 m), frames are 0.105 s
-apart (a box's range changes at the speed its Doppler says only with that period), and zero velocity
-is Doppler cell 32.
+:data:`CONVENTIONS`): positive speed means approaching, frames are 0.105 s apart (a box's range
+changes at the speed its Doppler says only with that period), and zero velocity is Doppler cell 32.
+Until 27 December 2026 this module had range and speed both back to front (index 0 = 51 m, positive =
+moving away). The two mistakes agree with each other, so following objects could not show them; the
+radar's own points in ``DOAPoints.csv``, published in metres and m/s, did (:mod:`validation.readers`).
 
 What a "false alarm" here really is
 -----------------------------------
@@ -66,7 +68,7 @@ import numpy as np
 N_RANGE, N_DOPPLER = 256, 64
 RANGE_RES, DOPPLER_RES = 0.20, 0.42  # m and m/s per cell (CARRADA paper)
 #: Measured from the labels, then held fixed (see the module docstring).
-CONVENTIONS = {"range_index_reversed": True, "frame_period_s": 0.105, "zero_doppler_bin": 32}
+CONVENTIONS = {"positive_is_approaching": True, "frame_period_s": 0.105, "zero_doppler_bin": 32}
 ZERO_ROWS = slice(31, 34)  # Doppler rows of the static scene (+-0.42 m/s), not scored
 CLASSES = {1: "pedestrian", 2: "cyclist", 3: "car"}
 
@@ -88,9 +90,7 @@ def axes() -> tuple[np.ndarray, np.ndarray]:
     """(velocity per Doppler row in m/s, range per range column in m); negative velocity = approaching."""
     c = CONVENTIONS
     v = (np.arange(N_DOPPLER) - c["zero_doppler_bin"]) * DOPPLER_RES
-    idx = np.arange(N_RANGE)
-    r = ((N_RANGE - 1 - idx) if c["range_index_reversed"] else idx) * RANGE_RES
-    return v, r
+    return (-v if c["positive_is_approaching"] else v), np.arange(N_RANGE) * RANGE_RES
 
 
 def read_map(seq_dir, frame: int | str) -> np.ndarray | None:

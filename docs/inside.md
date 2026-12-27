@@ -65,9 +65,9 @@ RadarBench is for research, teaching and testing. It is not certified or intende
 | `bench` | score a chain against truth (Pd, false alarms, range / velocity / angle RMSE), A/B compare | **stable** |
 | `metrics` | match detections and tracks to truth; range, velocity and angle errors | **stable** |
 | `devices` | adapters for real radars and datasets (see below) | coffee-can: **stable**; others *alpha* |
-| `datasets`, `coffeecan`, `aeris10`, `live` | raw-file readers, MIT coffee-can radar, AERIS-10 stream, live DCA1000 capture | coffeecan: **stable**; others *alpha* |
+| `datasets`, `coffeecan`, `aeris10`, `live` | raw-file readers, MIT coffee-can radar, AERIS-10 stream, live DCA1000 capture | coffeecan: **stable**; others *beta* |
 | `plotting` | range–Doppler, range–angle, spectrograms, RTI, SAR, point clouds, tracks | **stable** |
-| `studio` | RadarBench Studio desktop app (A/B testing); its numbers come from the library parts it calls | *alpha* |
+| `studio` | RadarBench Studio desktop app (A/B testing); its numbers come from the library parts it calls | *beta* |
 
 ## Which tracker should I use?
 

@@ -507,19 +507,21 @@ def test_carrada_rd_map_simulated_target(tmp_path):
         rd = orad.processing.doppler_process(wf.range_compress(raw, "hann"), "hann")  # (rx, doppler, range)
         power = orad.noncoherent_power(rd)  # (doppler, range), velocity ascending
         # radarbench's ascending axis has 0 m/s at bin n/2 - 1; the preset (FFT-shift layout) at n/2: roll by one
-        np.save(d / f"{k:06d}.npy", np.roll(power, 1, axis=0).T.astype(np.float32))  # (range, doppler)
+        # CARRADA stores approaching as positive (measured on its recordings, validation/readers.py): turn the axis round
+        stored = np.roll(np.roll(power, 1, axis=0)[::-1], 1, axis=0)
+        np.save(d / f"{k:06d}.npy", stored.T.astype(np.float32))  # (range, doppler)
     assert guess_device(d / "000000.npy") == ["npy_maps"]
     frames = list(get_device("npy_maps").open(d))
     assert len(frames) == 2
     for fr, (r, v) in zip(frames, truth):
         assert fr.rd.shape == (256, 64) and fr.rd_axes["dims"] == ("range", "doppler")
-        expected = np.concatenate([[-32 * pre["velocity_res"]], wf.velocity_axis()[:-1]])  # rolled axis
+        expected = -np.concatenate([[-32 * pre["velocity_res"]], wf.velocity_axis()[:-1]])  # rolled axis, approaching = +
         assert np.allclose(fr.rd_axes["velocity"], expected)
         ir, iv = np.unravel_index(np.argmax(fr.rd), fr.rd.shape)
         assert abs(fr.rd_axes["range"][ir] - r) <= pre["range_res"]  # range vs truth
         assert abs(fr.rd_axes["velocity"][iv] - v) <= pre["velocity_res"]  # Doppler vs truth
     flipped = next(get_device("npy_maps").open(d / "000000.npy", flip_range=True, doppler_sign=-1))
-    assert flipped.rd_axes["range"][0] == 255 * pre["range_res"] and flipped.rd_axes["velocity"][0] > 0
+    assert flipped.rd_axes["range"][0] == 255 * pre["range_res"] and flipped.rd_axes["velocity"][0] < 0
 
 
 def test_raddet_preset_axes(tmp_path):

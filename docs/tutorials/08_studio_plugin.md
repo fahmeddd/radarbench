@@ -1,7 +1,7 @@
 # Tutorial 8: writing a Studio plug-in to test a new algorithm
 
-!!! danger "Alpha"
-    This runs, but don't trust its numbers yet. Checked so far: Automated tests on Windows, Mac and Linux that it runs and lays out correctly at screen sizes from 1024 px to 4K. No quantitative check of its numbers against theory: they come from the library parts it calls, each with its own level. Next: Beta: tests that the numbers Studio shows equal the library's on scenes with known truth, within a stated tolerance. Then use by real people on their own computers. See [what's proven, and what's not yet](../maturity.md).
+!!! warning "Beta"
+    Checked so far: On all 15 built-in scenes, the points, the range-Doppler map, its axes and the score table in the window equal the library's own answer to the last digit shown. Runs and lays out correctly on Windows, Mac and Linux at screen sizes from 1024 px to 4K (automated tests). Not yet proven: Use by real people on their own computers and recordings. The SAR and tracking views have not been compared number by number. See [what's proven, and what's not yet](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/08_studio_plugin.ipynb)
 

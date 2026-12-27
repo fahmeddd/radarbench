@@ -136,8 +136,8 @@ def test_device_status_follows_hardware_verified():
 
 @pytest.mark.parametrize("name,expected", [
     ("tracking", "beta"), ("radarbench.cfar", "stable"), ("pipeline", "stable"), ("detection", "stable"),
-    ("live", "alpha"), ("radarsimpy", "alpha"), ("_cupy", "alpha"), ("aeris10", "alpha"),
-    ("studio", "alpha"),
+    ("live", "alpha"), ("radarsimpy", "alpha"), ("_cupy", "alpha"), ("aeris10", "beta"),
+    ("studio", "beta"),
     ("TDMMIMO", "stable"), ("angle", "stable"), ("calibration", "stable"),
     ("FMCW", "stable"), ("CWDoppler", "stable"), ("egomotion", "stable"),
     ("vitals", "stable"), ("microdoppler", "beta"), ("radarbench.ml", "beta"), ("detection_theory", "stable"),

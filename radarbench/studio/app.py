@@ -2889,6 +2889,8 @@ class StudioWindow(QtWidgets.QMainWindow):
             paired = core.paired_errors(self.full_scores["A"], self.full_scores["B"])
         self._paired = paired
         rows = core.summary_rows(self.summary["A"], self.summary["B"], paired)
+        self.table.setRowCount(len(rows))  # a radar that moves has one row more
+        self.table.setVerticalHeaderLabels([name for name, *_ in rows])
         for r, (_, a, b, win) in enumerate(rows):
             for c, text in enumerate((a, b, win)):
                 it = QtWidgets.QTableWidgetItem(text)

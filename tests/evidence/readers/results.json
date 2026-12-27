@@ -1,0 +1,68 @@
+{
+ "date": "2026-12-27",
+ "npy_maps": {
+  "passed": true,
+  "recordings": 8,
+  "times": 1866,
+  "median_error_mps": 0.319,
+  "fast": 1303,
+  "direction_right": 0.973,
+  "strongest_cell_vs_radar_own_points": {
+   "frames": 1993,
+   "range_within_a_cell": 0.973,
+   "speed_within_a_cell": 0.983
+  },
+  "first_run": "The reader's default gave speeds with the wrong sign (positive = approaching). Corrected, then scored again on the same recordings; the marks were not changed.",
+  "note": "The bar asked for the label's range in metres; labels are given in cells, so the radar's own points in DOAPoints.csv, in metres and m/s, were used."
+ },
+ "radarscenes": {
+  "passed": false,
+  "recordings": 3,
+  "standing_things": {
+   "median_error_mps": [
+    0.048,
+    0.062,
+    0.015
+   ],
+   "direction_right": [
+    0.98,
+    0.985,
+    0.912
+   ]
+  },
+  "moving_objects": {
+   "median_error_mps": 0.76,
+   "direction_right": 0.965
+  },
+  "missed": [
+   "direction of standing things below 99 %",
+   "moving objects above 0.3 m/s"
+  ]
+ },
+ "matlab": {
+  "passed": false,
+  "times": 2653,
+  "range_median_m": 0.258,
+  "median_error_mps": 0.361,
+  "direction_right": 0.927,
+  "missed": [
+   "direction right below 95 %"
+  ]
+ },
+ "raw-binary": {
+  "passed": true,
+  "files": 100,
+  "right": 100
+ },
+ "aeris10": {
+  "passed": true,
+  "files": 30,
+  "right": 30,
+  "note": "built from the published design, not from a real radar"
+ },
+ "studio": {
+  "passed": true,
+  "scenes": 15,
+  "first_run": "12 of 15: on scenes where the radar moves, the score table's numbers stood one row below their labels. Corrected, then all 15."
+ }
+}

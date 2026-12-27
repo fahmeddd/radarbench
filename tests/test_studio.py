@@ -1368,7 +1368,7 @@ def test_maturity_notes_follow_the_registry():
         assert w in core.WINDOWS
         assert core.maturity_note("range_window", w).startswith(f"Maturity: {_level(_entry('Signal processing'))}")
     from radarbench import maturity
-    assert maturity.status("radarbench.studio") == "alpha"  # Studio itself stays alpha
+    assert maturity.status("radarbench.studio") == "beta"
     # no help text states the claim's contents itself (it would drift from the registry)
     from radarbench.studio import help as studio_help
     for key in ("pfa", "equalise", "looks", "neighbours", "signal_gate"):

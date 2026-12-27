@@ -576,9 +576,9 @@ class RadarScenes(Adapter):
 # range-Doppler / range-angle .npy map datasets
 # --------------------------------------------------------------------------
 
-# Presets from the dataset papers/READMEs. Axis order, flips and the Doppler sign
-# are NOT proven by those documents: check against a known target and use
-# flip_range / doppler_sign. All use a 77 GHz TI radar.
+# Presets from the dataset papers/READMEs. CARRADA's range-Doppler maps were checked on real recordings
+# (validation/readers.py). For the others, axis order, flips and the Doppler sign are NOT proven by those
+# documents: check against a known target and use flip_range / doppler_sign. All use a 77 GHz TI radar.
 MAP_PRESETS = {
     # CARRADA (Ouaknine et al., ICPR 2020, arXiv:2005.01456): RD 256 range x 64 Doppler,
     # 0.20 m range bins to ~50 m, 0.42 m/s Doppler bins (+/-13.43 m/s); RA 256 x 256 (-90..90 deg).
@@ -588,6 +588,7 @@ MAP_PRESETS = {
         "n_range": 256,
         "velocity_res": 0.41968030701528203,
         "n_doppler": 64,
+        "positive_is": "approaching",  # measured: an object's range falls while its stored speed is positive
     },
     "carrada_ra": {"dims": ("range", "angle"), "range_res": 0.1953125, "n_range": 256, "n_angle": 256},
     # RADDet (Zhang et al., CRV 2021, github.com/ZhangAoCanada/RADDet config.json): complex RAD cube
@@ -616,12 +617,13 @@ def map_axes(
     dims = tuple(p["dims"])
     shape = tuple(shape) if shape is not None else tuple(p[f"n_{d}"] for d in dims)
     ax = {"dims": dims}
+    away = -1 if p.get("positive_is") == "approaching" else 1  # RadarBench: + = moving away
     for d, n in zip(dims, shape):
         if d == "range":
             r = np.arange(n) * p.get("range_res", 1.0)
             ax["range"] = r[::-1].copy() if flip_range else r
         elif d == "doppler":
-            ax["velocity"] = doppler_sign * (np.arange(n) - n // 2) * p.get("velocity_res", 1.0)
+            ax["velocity"] = away * doppler_sign * (np.arange(n) - n // 2) * p.get("velocity_res", 1.0)
         elif d == "angle":
             ax["angle_deg"] = np.degrees(np.arcsin(np.clip((np.arange(n) - n // 2) / (n / 2), -1, 1)))
     return ax

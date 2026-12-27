@@ -1010,12 +1010,13 @@ _ENTRIES = [
     Maturity(
         "Raw-file readers (flat binary, TI DCA1000 files, AERIS-10)",
         "radarbench.datasets / radarbench.aeris10",
-        ALPHA,
-        "Tested on files built byte for byte from the vendors' documents; never on a real file.",
-        to_prove="Beta: a test that a file built from the documents puts a simulated target at the right range "
-        "and velocity with a stated tolerance. Stable: read a real file and find a known target at "
-        "the right range and velocity (including its sign).",
-        evidence_test="tests/test_devices_datasets.py",
+        BETA,
+        "Marks written first: 100 flat files in every sample type and order gave range, velocity (with its sign) and angle "
+        "within half a cell and 2 degrees; 30 AERIS-10 captures built from the published design, range and velocity within one "
+        "cell. TI files also on real recordings (see ti-dca1000).",
+        to_prove="A real recording from an AERIS-10, and flat files from several real radars, with known targets.",
+        evidence_test="tests/test_readers_raw_files.py",
+        evidence_type=SIMULATION,
     ),
     Maturity(
         "Live DCA1000 capture",
@@ -1045,13 +1046,14 @@ _ENTRIES = [
     Maturity(
         "RadarBench Studio (desktop app)",
         "radarbench.studio",
-        ALPHA,
-        "Automated tests on Windows, Mac and Linux that it runs and lays out correctly at screen sizes from "
-        "1024 px to 4K. No quantitative check of its numbers against theory: they come from the library parts "
-        "it calls, each with its own level.",
-        to_prove="Beta: tests that the numbers Studio shows equal the library's on scenes with known truth, "
-        "within a stated tolerance. Then use by real people on their own computers.",
-        evidence_test="tests/test_studio.py",
+        BETA,
+        "On all 15 built-in scenes, the points, the range-Doppler map, its axes and the score table in the window equal the "
+        "library's own answer to the last digit shown. Runs and lays out correctly on Windows, Mac and Linux at screen sizes "
+        "from 1024 px to 4K (automated tests).",
+        to_prove="Use by real people on their own computers and recordings. The SAR and tracking views have not been compared "
+        "number by number.",
+        evidence_test="tests/test_studio_numbers.py",
+        evidence_type=SIMULATION,
     ),
 ]
 
@@ -1106,6 +1108,8 @@ BETA_PAGES = {
     "tutorials/11_clutter_multipath.md": "radarbench.clutter",
     "tutorials/12_beamforming.md": "radarbench.beamforming",
     "ml.md": "radarbench.ml",
+    "studio.md": "radarbench.studio",
+    "tutorials/08_studio_plugin.md": "radarbench.studio",
     "tutorials/05_micro_doppler.md": "radarbench.microdoppler",
 }
 
@@ -1114,8 +1118,6 @@ ALPHA_PAGES = {
     "radarsimpy.md": "radarbench.devices.radarsimpy",
     "devices.md": "radarbench.devices",
     "tutorials/07_real_recordings.md": "radarbench.devices",
-    "studio.md": "radarbench.studio",
-    "tutorials/08_studio_plugin.md": "radarbench.studio",
 }
 
 BANNER_START = '!!! warning "Beta"'
@@ -1140,7 +1142,7 @@ def banner(where: str, prefix: str = "") -> str:
         n = sum(e.status == ALPHA for e in devs)
         text = (
             f"{n} of {len(devs)} device readers have not yet read a real file from their radar (so "
-            "far the MIT coffee-can readers and the TI DCA1000 reader have), so don't trust their numbers yet. Check range *and* "
+            "far the MIT coffee-can readers, the TI DCA1000 reader and the CARRADA map reader have), so don't trust their numbers yet. Check range *and* "
             "velocity, including its sign, on a known target before relying on one."
         )
         return f"{ALPHA_BANNER_START}\n    {text} {link}\n"
@@ -1152,7 +1154,7 @@ def banner(where: str, prefix: str = "") -> str:
     return f"{BANNER_START}\n    {text} {link}\n"
 
 
-#: Readers that passed an exam on real files but still lack a box of the "stable" bar: evidence, what is missing, scope, test.
+#: Readers that met the marks for beta (tests/evidence/readers/bar.json): evidence, what is missing, scope, test, real data.
 _BETA_READERS = {
     "ti-dca1000": (
         "Real IWR6843 + DCA1000 recordings, marks written first: one seated person within 0.15 m of the stated distance in "
@@ -1163,6 +1165,32 @@ _BETA_READERS = {
         "Complex samples, 2 LVDS lanes (xWR16xx, 18xx, 68xx), one transmitter at a time or all together. Not tested on real "
         "files: angle, several transmitters in turn, real-valued samples.",
         "tests/test_validation_ti_board.py",
+        ("doi 10.5281/zenodo.23762780", "doi 10.5281/zenodo.25006900"),
+    ),
+    "npy_maps": (
+        "CARRADA range-Doppler maps, eight recordings, marks written first: a labelled object's range changes as fast as its "
+        "Doppler says to 0.32 m/s (median), direction right in 97.3 % of 1303 cases; range and speed within one cell of the "
+        "radar's own published points in 97 and 98 % of frames. The first run showed a wrong velocity sign, now corrected.",
+        "Range-angle maps and the RADDet preset on real files; recordings not used to find the sign.",
+        "CARRADA's range-Doppler maps only. RADDet and range-angle layouts follow the papers and are not checked.",
+        "tests/test_validation_readers.py",
+        ("CARRADA (Ouaknine et al., 2021)",),
+    ),
+    "aeris10": (
+        "30 captures built from the published design: range and velocity (with its sign, and unfolded with the two pulse rates) "
+        "within one cell.",
+        "A capture from a real AERIS-10 with a known target.",
+        "Captures laid out as the published design says. Never read from a real radar.",
+        "tests/test_readers_raw_files.py",
+        (),
+    ),
+    "raw-binary": (
+        "100 files built from the description, in every sample type and order: range, velocity (with its sign) and angle all "
+        "right within half a cell and 2 degrees.",
+        "Flat files from several real radars with known targets.",
+        "Files whose layout and radar settings you know: this reader takes your word for both.",
+        "tests/test_readers_raw_files.py",
+        (),
     ),
 }
 
@@ -1188,7 +1216,7 @@ def device_entries() -> list[Maturity]:
         ok = bool(getattr(dev, "hardware_verified", False))
         cls_name = dev.__name__ if isinstance(dev, type) else type(dev).__name__
         if name in _BETA_READERS:
-            evidence, missing, scope, test = _BETA_READERS[name]
+            evidence, missing, scope, test, data = _BETA_READERS[name]
             out.append(
                 Maturity(
                     f"Device reader: {name}",
@@ -1197,9 +1225,9 @@ def device_entries() -> list[Maturity]:
                     evidence,
                     missing,
                     scope=scope,
-                    datasets=("doi 10.5281/zenodo.23762780", "doi 10.5281/zenodo.25006900"),
+                    datasets=data,
                     evidence_test=test,
-                    evidence_type=REAL_DATA,
+                    evidence_type=REAL_DATA if data else SIMULATION,
                 )
             )
         elif ok:
