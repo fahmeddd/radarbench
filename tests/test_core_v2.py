@@ -498,10 +498,22 @@ def test_notch_refinement_shortcuts_give_the_same_numbers():
         assert _doppler_bins(x, bins, win, n_fft).tobytes() == doppler_process(x, win, n_fft)[:, bins, :].tobytes()
     pipe = orad.RadarPipeline(SCENARIOS["mimo_77ghz"].waveform, orad.PipelineSettings())
     ctx, m = pipe._context(), pipe.wf.n_pulses
-    h1, g1 = pipe._notch_noise_model(m, m, ctx)
-    h2, g2 = pipe._notch_noise_model(m, m, ctx)
+    h1, g1 = pipe._slow_targets.noise_model(m, m, ctx)
+    h2, g2 = pipe._slow_targets.noise_model(m, m, ctx)
     assert h1 is h2 and g1 == g2  # kept, not rebuilt
     eye = np.eye(m, dtype=complex)[:, :, None]
     ref = doppler_process(np.asarray(pipe.clutter_fn(eye, ctx)), pipe.settings.doppler_window, m)[:, :, 0]
     assert h1.tobytes() == ref.tobytes()
     assert g1 == float(np.sum(np.abs(doppler_process(eye, pipe.settings.doppler_window, m)[:, 0, 0]) ** 2))
+
+
+def test_slow_targets_read_the_right_speed_with_a_real_adc():
+    """Clutter removal pushes slow targets away from zero speed. That was undone for I/Q data only, so a
+    real-valued ADC read a target at 0.3 of a speed cell more than one cell too fast."""
+    wf = orad.FMCW(24e9, 500e6, 32e-6, 4e6, 128, 32, 5e-6, 2, complex_adc=False)
+    p, cell = orad.RadarPipeline(wf), wf.velocity_resolution
+    for r in (3.0, 9.0, 15.0):
+        for v in (0.4, -0.4, 1.0, -1.0, 1.5):
+            raw = simulate_frame(wf, [orad.Target(r, v * cell, angle_deg=10, snr_db=5)], rng=3)
+            (d,) = p.process(raw).detections
+            assert abs(d.velocity / cell - v) < 0.12 and abs(d.range - r) < 0.15, (r, v, d.velocity / cell)

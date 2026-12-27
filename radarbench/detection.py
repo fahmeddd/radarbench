@@ -21,6 +21,7 @@ Radars that do not measure range (CW Doppler) report ``range = nan``.
 
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass
 
@@ -424,3 +425,48 @@ def cluster_detections(
         )
     out.sort(key=lambda d: d.range)
     return out
+
+
+@functools.lru_cache(maxsize=64)
+def _gamma_median(k: int) -> float:
+    """Median of Gamma(k, 1) (mean k), by bisection on its survival function.
+
+    Cached: it depends only on k, and noise_floor asks for it on every frame (80
+    bisection steps each time otherwise)."""
+    from .cfar import _gamma_q
+
+    lo, hi = 0.0, k + 10.0 * math.sqrt(k) + 10.0
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        if float(_gamma_q(k, mid)) > 0.5:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def noise_floor(power: np.ndarray, n_integrated: int = 1, exclude_rows=None) -> np.ndarray:
+    """Mean noise power per range column, robust to strong targets (shape ``(n_range,)``).
+
+    Why not the CFAR's own estimate: CFAR averages a small ring around the cell, and
+    a strong target's window sidelobes (Hann: -31 dB at 1.5 bins, falling slowly)
+    land in that ring, so "SNR" against it saturates near alpha (~20 dB) however
+    strong the target is. Here each range column is summarised by the *median* over
+    all Doppler bins (excluding notch / invalid rows): a target fills only a few
+    Doppler bins, so the median sees almost pure noise. For Gamma(K) noise (K summed
+    channels) the median is a fixed fraction of the mean, so mean = median * K /
+    median(Gamma(K, 1)).
+    """
+    p = np.asarray(power, dtype=float)
+    rows = np.ones(p.shape[0], bool) if exclude_rows is None else ~np.asarray(exclude_rows, bool)
+    if rows.sum() < 3:
+        rows = np.ones(p.shape[0], bool)
+    k = max(1, int(n_integrated))
+    return np.median(p[rows], axis=0) * k / _gamma_median(k)
+
+
+def with_floor(std: float | None, floor: float) -> float | None:
+    """``sqrt(std^2 + floor^2)``: an error bar widened by an independent error source (None stays None)."""
+    if std is None:
+        return None
+    return float(math.sqrt(std * std + floor * floor))
