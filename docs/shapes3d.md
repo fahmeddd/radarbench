@@ -1,7 +1,7 @@
 # 3-D shapes: cars, drones and corners instead of dots
 
 !!! warning "Beta"
-    Checked so far: Matches published measurements of a real corner reflector (0.3 dB), ball, dihedral and plate, and the average echo of a real crossover car (1.3 dB), with pass marks written first. Missed: fading over a road beyond 80 m, and edge echoes with the electric field across the edge. Not yet proven: Compare raw recordings of a real car or drone of known shape with their simulated echo. See [what's proven, and what's not yet](maturity.md).
+    Checked so far: Matches published measurements of a real corner reflector (0.4 dB), ball, dihedral and plate, and the average echo of a real crossover car (1.3 dB), with pass marks written first. Missed: fading over a road beyond 80 m, and edge echoes with the electric field across the edge. Not yet proven: Compare raw recordings of a real car or drone of known shape with their simulated echo. See [what's proven, and what's not yet](maturity.md).
 
 **In one sentence:** give RadarBench a 3-D model, and it works out what your radar would hear from it: which
 parts reflect, which are hidden, how waves bounce between surfaces, and how spinning parts spread the Doppler.
@@ -90,7 +90,7 @@ Against real, published measurements. Each pass mark was written down before the
 
 | Real object | What was measured | Result |
 |---|---|---|
-| metal corner reflector, 4.3 cm | echo while it turns, 76.5 GHz | **within 0.3 dB** (rms, ±30°) |
+| metal corner reflector, 4.3 cm | echo while it turns, 76.5 GHz | **within 0.4 dB** (rms, ±30°) |
 | metal ball, 30 cm | listener moved round it, 6 GHz | within 1.1 dB up to 90° |
 | dihedral, 14 x 20 cm | crossed polarisation, 77 GHz | lobes within 1.5 dB |
 | metal plate | 7 and 10 GHz, up to 20° off | within 2 dB |
