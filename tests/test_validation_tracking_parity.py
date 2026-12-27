@@ -42,8 +42,8 @@ def test_carrada_parity_fails_on_people_coverage():
     ours = TS.carrada_scores(HELD, CA.ROBUST_TRACKING)
     cand = TS.carrada_scores(HELD, CA.PARITY_TRACKING)
     ss = TS.carrada_scores(HELD, CA.ROBUST_TRACKING, tracker_factory=TS.stonesoup_factory("carrada"))
-    assert round(ss["pedestrian"]["coverage"][0], 3) == 0.887 and round(ss["false_per_frame"][0], 3) == 0.278
-    assert failures(ours, ss) == [("coverage", "car"), ("coverage", "cyclist"), ("coverage", "pedestrian")]
+    assert round(ss["pedestrian"]["coverage"][0], 3) == 0.887 and round(ss["false_per_frame"][0], 3) == 0.288
+    assert failures(ours, ss) == [("coverage", "cyclist"), ("coverage", "pedestrian")]
     assert failures(cand, ss) == [("coverage", "cyclist"), ("coverage", "pedestrian")]
     assert round(cand["pedestrian"]["coverage"][0], 3) == 0.781
     for res in (ours, cand, ss):

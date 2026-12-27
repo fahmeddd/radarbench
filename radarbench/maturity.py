@@ -837,7 +837,7 @@ _ENTRIES = [
         "section 18). Real-data "
         "results (nothing tuned; Stone Soup comparison settings): CARRADA held-out coverage pedestrians 0.887 "
         "[0.880, 0.901], cyclists 0.935 [0.828, 1.000], cars 0.930 [0.901, 0.958] (chance 0.02-0.19), "
-        "0.278 [0.183, 0.394] false tracks per frame, 1.57 tracks per car; round-3 exam 0.877 / 0.894 / 0.944, "
+        "0.288 [0.184, 0.422] false tracks per frame, 1.57 tracks per car; round-3 exam 0.877 / 0.894 / 0.944, "
         "0.333 false tracks per frame; RadarScenes 10 and 100 cars 0.752, pedestrians 0.801, 0.938 false tracks per "
         "scan. TI pedestrian velocity against the camera -0.05 m/s [-0.14, 0.07] with ground-plane grouping "
         "(-0.03 [-0.14, 0.16] with the default grouping). "

@@ -1,5 +1,8 @@
 """Readers on real files against ``tests/evidence/readers/bar.json`` (needs RADARBENCH_DATA_DIR)."""
 
+import os
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -25,7 +28,8 @@ def test_carrada_maps_have_range_and_speed_the_right_way_round():
 
 def test_radarscenes_speeds_and_movers():
     """The recordings on disk (1, 10 and 100 were used for tuning; the exam's five are named in bar2.json)."""
-    files = sorted((readers._root() / "radarscenes" / "RadarScenes" / "data").glob("sequence_*/radar_data.h5"))
+    root = os.environ.get("RADARBENCH_DATA_DIR")
+    files = sorted(Path(root, "radarscenes", "RadarScenes", "data").glob("sequence_*/radar_data.h5")) if root else []
     if not files:
         pytest.skip("RadarScenes is not here")
     movers = []

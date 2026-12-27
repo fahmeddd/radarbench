@@ -448,12 +448,12 @@ cyclists .935, cars .930), 0.291 false tracks per frame and GOSPA 1.351.
 |---|---|---|---|---|
 | coverage pedestrian | .661 [.64, .67] (.19) | .781 [.77, .79] (.20) | .887 [.88, .90] (.18) | ≥ .867 |
 | coverage cyclist | .863 [.71, .91] (.12) | .908 [.86, .93] (.12) | .935 [.83, 1.0] (.14) | ≥ .915 |
-| coverage car | .908 [.87, .93] (.00) | .962 [.93, .98] (.00) | .930 [.90, .96] (.02) | ≥ .910 |
+| coverage car | .910 [.88, .93] (.00) | .962 [.93, .98] (.00) | .930 [.90, .96] (.02) | ≥ .910 |
 | tracks per object ped / cyc / car | 1.00 / 1.00 / 1.06 | 1.00 / 1.03 / 1.17 | 1.00 / 1.00 / 1.57 | ≤ SS + 0.05 |
-| false tracks per frame | 0.119 [.08, .17] | 0.175 [.12, .23] | 0.278 [.18, .39] | ≤ 0.306 |
-| GOSPA | 1.003 [.89, 1.12] | 1.096 [.95, 1.25] | 1.346 [1.10, 1.63] | ≤ 1.413 |
-| velocity error ped / cyc / car, m/s | +0.11 / +0.09 / +0.01 | +0.16 / +0.11 / +0.03 | +0.16 / +0.13 / +0.00 | within 0.05 of SS |
-| **parity** | **fails** coverage of all three classes | **fails** pedestrian and cyclist coverage | | |
+| false tracks per frame | 0.119 [.08, .17] | 0.175 [.12, .23] | 0.288 [.18, .42] | ≤ 0.317 |
+| GOSPA | 1.003 [.89, 1.12] | 1.100 [.95, 1.26] | 1.354 [1.10, 1.65] | ≤ 1.422 |
+| velocity error ped / cyc / car, m/s | −0.11 / −0.09 / −0.01 | −0.16 / −0.11 / −0.03 | −0.16 / −0.13 / −0.00 | within 0.05 of SS |
+| **parity** | **fails** pedestrian and cyclist coverage | **fails** pedestrian and cyclist coverage | | |
 
 *TI AWR1843 (camera truth), coverage (chance) / tracks per object / GOSPA\* / velocity error vs camera.*
 
@@ -687,16 +687,17 @@ consistency check):
 
 | set | tracker | pedestrian coverage (chance) | cyclist | car | tracks per car | false tracks per frame | GOSPA | velocity error, pedestrian / cyclist / car (m/s) |
 |---|---|---|---|---|---|---|---|---|
-| held-out (5) | GNN port | 0.887 [0.880, 0.901] (0.19) | 0.935 [0.828, 1.000] (0.14) | 0.930 [0.901, 0.958] (0.02) | 1.57 [1.34, 1.74] | 0.278 [0.183, 0.394] | 1.35 [1.10, 1.63] | +0.16 [−0.01, 0.20] / +0.13 [−0.19, 0.20] / 0.00 [−0.20, 0.12] |
-| held-out (5) | RadarBench | 0.661 [0.640, 0.673] (0.19) | 0.863 [0.714, 0.911] (0.12) | 0.908 [0.875, 0.932] (0.00) | 1.06 [1.00, 1.11] | 0.119 [0.075, 0.166] | 1.00 [0.89, 1.12] | +0.11 [0.03, 0.16] / +0.09 [−0.15, 0.18] / +0.01 [−0.20, 0.16] |
+| held-out (5) | GNN port | 0.887 [0.880, 0.901] (0.19) | 0.935 [0.828, 1.000] (0.14) | 0.930 [0.901, 0.958] (0.02) | 1.57 [1.34, 1.74] | 0.288 [0.184, 0.422] | 1.35 [1.10, 1.65] | −0.16 [−0.20, 0.01] / −0.13 [−0.20, 0.19] / 0.00 [−0.12, 0.20] |
+| held-out (5) | RadarBench | 0.661 [0.640, 0.673] (0.19) | 0.863 [0.714, 0.911] (0.12) | 0.910 [0.878, 0.932] (0.00) | 1.06 [1.00, 1.11] | 0.119 [0.075, 0.166] | 1.00 [0.89, 1.12] | −0.11 [−0.16, −0.03] / −0.09 [−0.18, 0.15] / −0.01 [−0.16, 0.20] |
 | round-3 exam (4) | GNN port | 0.877 [0.818, 0.922] (0.16) | 0.894 [0.765, 1.000] (0.09) | 0.944 (one pass) (0.00) | 1.69 | 0.333 [0.227, 0.456] | 1.19 [1.02, 1.38] | −0.01 [−0.08, 0.01] / 0.00 [−0.00, 0.07] / −0.19 |
 | round-3 exam (4) | RadarBench | 0.734 [0.654, 0.822] (0.12) | 0.868 [0.729, 0.981] (0.09) | 0.873 (one pass) (0.00) | 1.00 | 0.198 [0.130, 0.270] | 1.03 [0.92, 1.13] | −0.03 [−0.10, 0.01] / +0.01 [−0.00, 0.03] / −0.20 |
 
 *Until 27 December 2026 we read CARRADA with near and far, and approaching and moving away, both swapped. The two mistakes hide each
-other. We scored again the numbers that our tests check. Four moved, none by more than 0.002: on the held-out recordings car coverage
-with RadarBench's tracker is 0.910, not 0.908; on the tuning recordings car coverage is 0.894, not 0.896, false tracks per frame 0.101,
-not 0.102, and GOSPA 0.984, not 0.983. The other CARRADA figures on this page and in sections 7 and 14 are from the old reading and may be
-off by about as much.*
+other. The held-out rows here and in the parity table above are scored again the right way round. What moved: car coverage with
+RadarBench's tracker (0.910, was 0.908), which now just reaches the parity limit; false tracks per frame of the GNN port (0.288, was 0.278);
+GOSPA of the GNN port (1.354, was 1.346) and of the parity candidate (1.100, was 1.096); and every velocity error changed its sign, not its
+size. The round-3 exam rows, and other CARRADA figures on this page and in sections 7 and 14, are from the old reading and may be off by
+about as much.*
 
 TI AWR1843 (range, Doppler and angle; truth = camera positions, independent of the radar; one object per
 recording, intervals over 1-s blocks; default grouping, then ground-plane grouping `space="xy"`):
@@ -738,7 +739,7 @@ the camera point, which ground-plane grouping fixes: 0.998, 0.979, 0.809, the ca
 
 **The trade-off: when to use which.** The GNN port confirms a track after 5 updates at any time and has
 no merging or sidelobe blanking. So it covers people sooner (CARRADA held-out pedestrians 0.887 vs
-0.661) but starts more false tracks (0.278 vs 0.119 per frame) and more tracks per car (1.57 vs 1.06),
+0.661) but starts more false tracks (0.288 vs 0.119 per frame) and more tracks per car (1.57 vs 1.06),
 and its GOSPA is higher everywhere. RadarBench's tracker keeps its advantage of fewer false tracks (RadarScenes 0.62 vs 0.94 per scan) and
 loses more people (RadarScenes pedestrians 0.61 vs 0.80). Since 16 December 2026 the GNN port is
 RadarBench's default tracker (the owner's decision); RadarBench's tracker stays selectable

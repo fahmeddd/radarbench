@@ -47,8 +47,9 @@ def r3(x):
 def test_port_scores_carrada():
     held = TS.carrada_scores(HELD, CA.ROBUST_TRACKING, tracker_factory="gnn")
     assert [r3(held[c]["coverage"][0]) for c in ("pedestrian", "cyclist", "car")] == [0.887, 0.935, 0.930]
-    assert r3(held["false_per_frame"][0]) == 0.278 and r3(held["gospa"][0]) == 1.346
+    assert r3(held["false_per_frame"][0]) == 0.288 and r3(held["gospa"][0]) == 1.354
     assert round(held["car"]["tracks_per_object"][0], 2) == 1.57
+    # scored before CARRADA was read the right way round (docs/validation/10_tracking.md): may move by about 0.01
     exam = TS.carrada_scores(EXAM, CA.ROBUST_TRACKING, tracker_factory="gnn")
     assert [r3(exam[c]["coverage"][0]) for c in ("pedestrian", "cyclist", "car")] == [0.877, 0.894, 0.944]
     assert r3(exam["false_per_frame"][0]) == 0.333 and r3(exam["gospa"][0]) == 1.188
