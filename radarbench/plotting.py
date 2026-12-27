@@ -65,11 +65,12 @@ def plot_range_doppler(result, ax=None, dynamic_range_db: float = 60.0, show_det
         ax.set_title("Doppler spectrum")
         ax.legend(fontsize=8)
         return ax
+    dv, dr = (v[1] - v[0]) / 2, (r[1] - r[0]) / 2
     im = ax.imshow(
         img.T,
         aspect="auto",
         origin="lower",
-        extent=[v[0], v[-1], r[0], r[-1]],
+        extent=[v[0] - dv, v[-1] + dv, r[0] - dr, r[-1] + dr],  # each cell is drawn around its own value
         vmin=vmax - dynamic_range_db,
         vmax=vmax,
         cmap="viridis",
@@ -140,7 +141,11 @@ def plot_range_angle(result, wf, ax=None, dynamic_range_db: float = 40.0):
 
 
 def plot_tracks(tracks, ax=None, detections_history=None):
-    """Top-down x-y view of track histories (and optional raw detections)."""
+    """Top-down x-y view of tracks (and optional raw detections).
+
+    :class:`~radarbench.Tracker` tracks are drawn as the path so far. The other trackers' tracks hold only where the
+    object is now: those are drawn as a dot, with a line to where it will be in one second.
+    """
     plt = _plt()
     ax = ax or plt.subplots(figsize=(6, 6))[1]
     if detections_history:
@@ -149,8 +154,12 @@ def plot_tracks(tracks, ax=None, detections_history=None):
             xs, ys = zip(*pts)
             ax.plot(xs, ys, ".", color="0.7", ms=3, label="detections")
     for tr in tracks:
-        h = np.array([s for _, s in tr.history])
-        ax.plot(h[:, 0], h[:, 1], "-", lw=2, label=f"track {tr.id}")
+        if hasattr(tr, "history"):
+            h = np.array([s for _, s in tr.history])
+            ax.plot(h[:, 0], h[:, 1], "-", lw=2, label=f"track {tr.id}")
+        elif np.all(np.isfinite(tr.state)):
+            x, y, vx, vy = tr.state
+            ax.plot([x, x + vx], [y, y + vy], "o-", lw=2, markevery=[0], label=f"track {tr.id}")
     ax.plot(0, 0, "k^", ms=10, label="radar")
     ax.set_xlabel("x (m, cross-range)")
     ax.set_ylabel("y (m, boresight)")

@@ -357,7 +357,6 @@ class OmniPreSenseOPS(Adapter):
         timestamps: bool = False,
         kind: str = "speed",
         doppler_sign: int = 1,
-        **_,
     ):
         with open(Path(path), encoding="ascii", errors="replace") as fh:
             yield from parse_ops_lines(

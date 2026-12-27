@@ -315,7 +315,6 @@ class CWAudio(Adapter):
         channel: int = 0,
         doppler_sign: int = 1,
         remove_dc: bool = True,
-        **_,
     ):
         fs, z, fc, conv = _load(path, module, fc, iq, iq_channels, channel, doppler_sign, remove_dc)
         block = _check_block(block, fs, len(z))
@@ -364,7 +363,6 @@ class CWAudioSpeed(Adapter):
         max_targets: int = 1,
         snr_db_min: float = 12.0,
         overlap: float = 0.0,
-        **_,
     ):
         fs, z, fc, conv = _load(path, module, fc, iq, iq_channels, channel, doppler_sign, remove_dc)
         block = _check_block(block, fs, len(z))

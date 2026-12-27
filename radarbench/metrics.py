@@ -80,20 +80,26 @@ def match_detections(
     return results
 
 
-def match_tracks(tracks: Sequence[Track], truth: Sequence[Target], max_range_error: float = 10.0) -> list[MatchResult]:
-    """Match each truth target to the nearest confirmed track by range."""
-    results = []
-    for tgt in truth:
-        cand = [tr for tr in tracks if abs(tr.range - tgt.range) <= max_range_error]
-        if not cand:
-            results.append(MatchResult(tgt, False))
-            continue
-        tr = min(cand, key=lambda t: abs(t.range - tgt.range))
-        results.append(
-            MatchResult(
-                tgt, True, tr.range - tgt.range, tr.radial_velocity - tgt.velocity, tr.angle_deg - tgt.angle_deg
-            )
-        )
+def match_tracks(
+    tracks: Sequence[Track], truth: Sequence[Target], max_range_error: float = 10.0, max_velocity_error: float = 3.0
+) -> list[MatchResult]:
+    """Match truth targets to confirmed tracks in (range, velocity), closest pair first.
+
+    Each track is used once, so a missed target is not scored as found because another target's track is near it.
+    """
+    pairs = []
+    for i, tgt in enumerate(truth):
+        for j, tr in enumerate(tracks):
+            dr, dv = (tr.range - tgt.range) / max_range_error, (tr.radial_velocity - tgt.velocity) / max_velocity_error
+            if abs(dr) <= 1 and abs(dv) <= 1:
+                pairs.append((math.hypot(dr, dv), i, j))
+    results, used = [MatchResult(tgt, False) for tgt in truth], set()
+    for _, i, j in sorted(pairs):
+        if not results[i].matched and j not in used:
+            used.add(j)
+            tgt, tr = truth[i], tracks[j]
+            errors = (tr.range - tgt.range, tr.radial_velocity - tgt.velocity, tr.angle_deg - tgt.angle_deg)
+            results[i] = MatchResult(tgt, True, *errors)
     return results
 
 

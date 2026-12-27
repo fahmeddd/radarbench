@@ -1452,3 +1452,17 @@ def test_gui_settings_fit_without_overlap(qapp, tmp_path, size):
             for wb, rb in rects[i + 1:]:
                 assert not ra.intersects(rb), (type(wa).__name__, ra, type(wb).__name__, rb)
     win.close()
+
+
+def test_gui_old_results_go_when_another_scene_is_picked(qapp, tmp_path):
+    from radarbench.studio import app as studio_app
+
+    assert studio_app.FileDialog(None).kind.currentData() == "device"  # the kind that reads the settings itself
+    win = studio_app.build_window(plugin_dir=tmp_path)
+    win.n_frames.setValue(1)
+    win.run()
+    _wait(qapp, win)
+    assert win.frames["A"] and "same settings" in win.verdict.text()  # A and B start equal: no winner on speed
+    win.scenario.setCurrentIndex((win.scenario.currentIndex() + 1) % win.scenario.count())
+    assert not win.frames["A"] and not win.table.item(0, 0) and win.verdict.text() == ""
+    win.close()

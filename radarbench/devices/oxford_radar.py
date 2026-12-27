@@ -136,7 +136,6 @@ class OxfordRadar(Adapter):
         range_resolution_m: float = DEFAULT_RANGE_RESOLUTION_M,
         encoder_size: int = DEFAULT_ENCODER_SIZE,
         azimuth_sign: int = 1,
-        **_,
     ) -> Iterator[Frame]:
         """Read one polar scan PNG and yield a single range-azimuth frame.
 

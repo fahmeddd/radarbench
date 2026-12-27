@@ -182,7 +182,6 @@ class CSVDetections(Adapter):
         doppler_sign: int = 1,
         azimuth_sign: int = 1,
         frame_period: float | None = None,
-        **_,
     ) -> Iterator[Frame]:
         """Read the CSV file and yield one frame per ``frame`` (or per distinct ``t``).
 

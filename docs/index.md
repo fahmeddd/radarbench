@@ -21,7 +21,7 @@ person = rb.Target(range=12, velocity=1.4, angle_deg=-10, snr_db=0)
 result = rb.RadarPipeline(radar).process(rb.simulate_frame(radar, [person], rng=0))
 d = result.detections[0]
 print(f"range {d.range:.2f} m, velocity {d.velocity:+.2f} m/s, angle {d.angle_deg:+.1f} deg")
-# range 12.01 m, velocity +1.40 m/s, angle -10.0 deg   (truth: 12 m, +1.4 m/s, -10 deg)
+# range 12.00 m, velocity +1.40 m/s, angle -10.0 deg   (truth: 12 m, +1.4 m/s, -10 deg)
 ```
 
 ## Where to start
@@ -74,9 +74,8 @@ order. Every one of them checks its results against the simulated truth —
 
 ## Honest status
 
-- All results in these pages come from simulation, from published
-  measurements ([references](references.md)), or from files built byte for
-  byte from vendor documentation.
-- No device adapter has been checked against a real device's recording yet.
+- Every part says how far it is proven: stable, beta or alpha, with the evidence ([maturity](maturity.md)).
+- Some file readers are checked on real recordings (TI raw captures, MATLAB files and the public datasets); others only
+  on files built from the maker's documentation. [Supported radars](devices.md) says which. No live radar has been tested.
   Always check a new radar on a known target first ([Tutorial 7](tutorials/07_real_recordings.md)).
 - RadarBench is MIT-licensed. Install it with `pip install radarbench`.

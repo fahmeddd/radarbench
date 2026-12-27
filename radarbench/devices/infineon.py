@@ -374,7 +374,6 @@ class InfineonBGT60(Adapter):
         doppler_sign: int = 1,
         rx_spacing: float | None = None,
         rx_positions: tuple | None = None,
-        **_,
     ):
         _check_sign(doppler_sign)
         p = Path(path)
@@ -420,7 +419,6 @@ class InfineonBGT60Fifo(Adapter):
         doppler_sign: int = 1,
         rx_spacing: float | None = None,
         rx_positions: tuple | None = None,
-        **_,
     ):
         _check_sign(doppler_sign)
         p = Path(path)

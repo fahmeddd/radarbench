@@ -333,7 +333,7 @@ class NuScenesRadar(Adapter):
     hardware_verified = False
 
     def open(
-        self, path, compensated: bool = False, apply_default_filters: bool = False, doppler_sign: int = 1, **params
+        self, path, compensated: bool = False, apply_default_filters: bool = False, doppler_sign: int = 1
     ) -> Iterator[Frame]:
         p = Path(path)
         files = sorted(p.glob("*.pcd")) if p.is_dir() else [p]
@@ -406,7 +406,7 @@ class ViewOfDelftRadar(Adapter):
         return p.suffix.lower() == ".bin" and any(part.lower().startswith("radar") for part in p.parts[:-1])
 
     def open(
-        self, path, compensated: bool = False, doppler_sign: int = 1, frame_period: float = 0.0, **params
+        self, path, compensated: bool = False, doppler_sign: int = 1, frame_period: float = 0.0
     ) -> Iterator[Frame]:
         p = Path(path)
         files = sorted(p.glob("*.bin")) if p.is_dir() else [p]
@@ -567,7 +567,6 @@ class RadarScenes(Adapter):
         doppler_sign: int = 1,
         azimuth_sign: int | None = None,
         sensors_json=None,
-        **params,
     ) -> Iterator[Frame]:
         return read_radarscenes(path, sensor_id, compensated, doppler_sign, azimuth_sign, sensors_json)
 
@@ -656,7 +655,6 @@ class NpyMaps(Adapter):
         flip_range: bool = False,
         doppler_sign: int = 1,
         frame_period: float = 0.0,
-        **params,
     ) -> Iterator[Frame]:
         """One Frame per ``.npy`` file (sorted). ``preset`` defaults from the folder name
         (range_doppler_numpy -> carrada_rd, range_angle_numpy -> carrada_ra, RAD -> raddet_rad)."""

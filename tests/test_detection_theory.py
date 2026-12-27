@@ -277,17 +277,17 @@ def _radar():
 
 def test_budget_range_uses_detectability_factor():
     wf, hw = _radar()
-    r0 = budget.max_detection_range_target(wf, hw, 1.0, 0.9, 1e-6, swerling=0)
+    r0 = budget.max_detection_range_target(wf, hw, 1.0, 0.9, 1e-6, swerling=0, coherent_rx=True)
     assert r0 == pytest.approx(budget.max_detection_range(wf, hw, 1.0, dt.required_snr_db(0.9, 1e-6)), rel=1e-12)
-    r1 = budget.max_detection_range_target(wf, hw, 1.0, 0.9, 1e-6, swerling=1)
+    r1 = budget.max_detection_range_target(wf, hw, 1.0, 0.9, 1e-6, swerling=1, coherent_rx=True)
     lf = dt.fluctuation_loss_db(0.9, 1e-6, 1, 1)
     assert r1 / r0 == pytest.approx(10 ** (-lf / 40), rel=1e-9)  # R^4 law
     # At that range the exact Pd is 0.9 for the fluctuating target.
-    lb = budget.link_budget(wf, hw, 1.0, r1, swerling=1)
+    lb = budget.link_budget(wf, hw, 1.0, r1, swerling=1, coherent_rx=True)
     assert lb["pd_exact"] == pytest.approx(0.9, abs=1e-6)
     assert lb["detectability_factor_db_pd90"] == pytest.approx(dt.required_snr_db(0.9, 1e-6, 1, 1))
-    # Non-coherent receivers: looks default to n_rx.
-    rn = budget.max_detection_range_target(wf, hw, 1.0, swerling=0, coherent_rx=False)
+    # Default: receivers' powers added, as the pipeline does, so n_rx looks.
+    rn = budget.max_detection_range_target(wf, hw, 1.0, swerling=0)
     d = dt.required_snr_db(0.9, 1e-6, wf.n_rx)
     assert rn == pytest.approx(budget.max_detection_range(wf, hw, 1.0, d, coherent_rx=False), rel=1e-12)
 

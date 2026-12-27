@@ -454,7 +454,7 @@ class AcconeerA121(Adapter):
             return False
 
     def open(
-        self, path, session: int = 0, group: int = 0, entry: int = 0, subsweep: int = 0, doppler_sign: int = 1, **_
+        self, path, session: int = 0, group: int = 0, entry: int = 0, subsweep: int = 0, doppler_sign: int = 1
     ):
         if doppler_sign not in (1, -1):
             raise ValueError("doppler_sign must be +1 or -1")

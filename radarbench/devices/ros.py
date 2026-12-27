@@ -979,7 +979,7 @@ class Rosbag2Radar(Adapter):
     hardware_verified = False
 
     def open(
-        self, path, topics: Sequence[str] | None = None, frame: str = "ros", doppler_sign: int = 1, **params
+        self, path, topics: Sequence[str] | None = None, frame: str = "ros", doppler_sign: int = 1
     ) -> Iterator[Frame]:
         """One Frame per supported message: PointCloud2/RadarScan -> points, RadarTracks -> tracks.
 

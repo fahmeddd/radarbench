@@ -631,6 +631,8 @@ def parse_cfg(source) -> TIConfig:
         return source
     if isinstance(source, (str, Path)) and "\n" not in str(source) and Path(str(source)).is_file():
         text = Path(source).read_text(errors="replace")
+    elif isinstance(source, Path) or (isinstance(source, str) and "\n" not in source and len(source.split()) < 2):
+        raise FileNotFoundError(f"no configuration file at {str(source)!r}")
     elif isinstance(source, str):
         text = source
     else:
@@ -1257,7 +1259,6 @@ class TIUart(Adapter):
         x_sign: int = 1,
         side_info_lsb_db: float = 0.1,
         frame_period: float | None = None,
-        **_,
     ):
         c = parse_cfg(cfg) if cfg is not None else None
         fp = frame_period if frame_period is not None else (c.frame_period if c is not None else 0.0)
@@ -1350,7 +1351,6 @@ class TIDCA1000(Adapter):
         doppler_sign: int = 1,
         max_frames: int | None = None,
         design_freq: float | None = None,
-        **_,
     ):
         """Frames of ``(n_rx, n_tx * n_loops, n_samples)`` with the cfg's waveform.
 
@@ -1370,6 +1370,8 @@ class TIDCA1000(Adapter):
         if cfg is None:
             raise ValueError("ti-dca1000 needs cfg= (the .cfg file used for the capture, or mmWave Studio's _LogFile.txt)")
         c = parse_cfg(cfg)
+        if not c.profiles:
+            raise ValueError(f"no chirp settings (profileCfg) in {str(cfg)[:80]!r}: is it the .cfg or _LogFile.txt of this capture?")
         if not c.complex_adc:
             raise NotImplementedError("real-ADC DCA1000 captures use a different lane layout; not supported")
         flip = doppler_sign < 0

@@ -292,8 +292,8 @@ peak sits on the skirt of the much stronger car.
 `RadarPipeline` does all of this (clutter notch, FFTs, CFAR, peak picking,
 interpolation, angle). Choose the detector with a setting. (The pipeline
 leaves the clutter-notch cells out of OS-CFAR's training, which changes the
-number of training cells near zero velocity, so it calibrates a few more
-thresholds on first use: expect 10–30 s once, then ~0.1 s per frame.)
+number of training cells near zero velocity, so it works out a few more
+thresholds on first use: the first frame takes a few seconds, later ones about 0.1 s.)
 
 ```python
 settings = rb.PipelineSettings(cfar_method="os")
@@ -381,7 +381,7 @@ equalise=True : false-alarm rate 0.00104 (asked for 0.00100)
 On real raw noise from a TI AWR1843 car radar (26.3 million cells with no object in them, from
 three recordings), plain CA-CFAR reads 6.9x its design rate at 1e-4 and 34x at the library's
 default 1e-6; with `equalise=True` CA, OS and log-CFAR read 1.13–1.15x and 1.82–2.01x. That is
-not within 2x at 1e-6, and 1e-6 was reachable on one radar only, so CFAR stays beta. Detection
+not within 2x at 1e-6, and 1e-6 was reachable on one radar only, so rates below 1e-5 are not proven yet. Detection
 of real targets with `equalise=True` has not been checked on real data yet (only on synthetic
 data). In `RadarPipeline`, turn it on with `PipelineSettings(cfar_equalise=True)`. See
 [RadarBench on real data](../validation/08_cfar_on_real_receiver_noise.md#8-cfar-on-real-receiver-noise-ti-awr1843-and-kthsaab).

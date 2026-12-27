@@ -682,6 +682,16 @@ def pulse_starts(
     raise ValueError(f"unknown timing {timing!r}: 'pri', 'annotations', 'sync' or 'threshold'")
 
 
+_FRAME_OPTIONS = {"doppler_sign", "conjugate", "channels", "timing", "pri_samples", "pulse_offset", "fast_offset", "n_fast"} | {
+    *("frame_pulses", "frame_stride", "if_frequency", "sync_channel", "threshold")
+}
+
+
+def _refuse_unknown(params: dict) -> None:
+    if unknown := sorted(set(params) - _FRAME_OPTIONS):
+        raise TypeError(f"sigmf has no option {', '.join(unknown)}: it has {', '.join(sorted(_FRAME_OPTIONS))}")
+
+
 def _get(params: dict, g: dict, key: str, default=None):
     if params.get(key) is not None:
         return params[key]
@@ -692,6 +702,7 @@ def iter_frames(
     rec: SigMFRecording, waveform=None, doppler_sign: int = 1, conjugate: bool = False, channels=None, **params
 ):
     """Yield :class:`~radarbench.devices.Frame` objects cut from a SigMF recording (see module docstring)."""
+    _refuse_unknown(params)
     g = rec.global_
     wf = waveform
     if isinstance(wf, dict):
@@ -799,5 +810,6 @@ class SigMFRadar(Adapter):
     hardware_verified = False
 
     def open(self, path, waveform=None, normalize: bool = True, **params):
+        _refuse_unknown(params)
         rec = read_sigmf(path, normalize=normalize)
         return iter_frames(rec, waveform, **params)

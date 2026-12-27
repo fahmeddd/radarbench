@@ -819,7 +819,7 @@ class Tracker:
         self._ego = None  # world frame: the radar's EgoState at the current update
         self.last_ego_estimate = None  # world frame: the EgoVelocityEstimate of the last frame (if estimated)
         self.turn_warning_deg = 1.0  # deg/s of apparent turn before warning (see _check_unknown_turn)
-        self._attitude_unknown, self._turn_warned = False, False
+        self._attitude_unknown, self._turn_warned, self._warned_no_own_speed = False, False, False
         self.tracks: list[Track] = []
         self.deleted_tracks: deque = deque(maxlen=keep_deleted)
         self.last_assignment: dict[int, int] = {}  # track id -> detection index (GNN / NN)
@@ -1312,6 +1312,7 @@ class Tracker:
                 )
             else:
                 new = EgoState(np.zeros(3), None, None, np.diag([100.0, 100.0, 0.0]), t)
+                self._warn_no_own_speed(dets, est)
         else:
             new = as_ego_state(src, t)
             new = EgoState(new.velocity_body, new.rotation, new.position, new.cov_body, t)
@@ -1324,6 +1325,25 @@ class Tracker:
             else:
                 new.position = prev.position + 0.5 * (prev.velocity_world + new.velocity_world) * dt
         return new
+
+    def _warn_no_own_speed(self, dets, est) -> None:
+        """Say once that the radar's own speed could not be estimated: until it is, the radar is taken to stand still."""
+        if self._warned_no_own_speed or len(dets) < 3:
+            return
+        import warnings
+
+        self._warned_no_own_speed = True
+        why = est.quality.replace("_", " ")
+        if est.quality == "poor_geometry":
+            why = (
+                "its error came out above the limit (max_std). The detections' error bars are the usual cause: the pipeline "
+                "widens them for people and cars, whose parts move, which fixed objects do not need. Try "
+                "PipelineSettings(static_clutter_removal=False, velocity_std_floor=0, range_std_floor=0)"
+            )
+        warnings.warn(
+            f"the radar's own speed could not be estimated from {len(dets)} detections, so it is taken as 0 for now: {why}",
+            stacklevel=4,
+        )
 
     def _check_unknown_turn(self) -> None:
         """Warn once if the radar seems to turn while its attitude is unknown.

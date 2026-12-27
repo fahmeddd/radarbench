@@ -95,8 +95,8 @@ throws away the loudest surroundings before averaging.
 
 | Panel | What it shows |
 |---|---|
-| **Range-Doppler A / B** | The radar's basic picture: distance across, radial speed up (+ = moving away), colour = echo strength. Circles are each chain's detections; white crosses are the true targets; grey crosses are real but unscored objects (a parked car). |
-| **CFAR cut** | One column of that picture (one distance), with both chains' detection thresholds. A peak above a chain's dashed line is a detection. Near a strong target A's blue threshold jumps up (masking); B's orange one stays low. |
+| **Range-Doppler A / B** | The radar's basic picture: radial speed along the bottom (+ = moving away), distance up the side, colour = echo strength. Circles are each chain's detections; white crosses are the true targets; grey crosses are real but unscored objects (a parked car). |
+| **CFAR cut** | One row of that picture (one distance), with both chains' detection thresholds. A peak above a chain's dashed line is a detection. Near a strong target A's blue threshold jumps up (masking); B's orange one stays low. |
 | **Top-down view** | The street seen from above, radar at the bottom: A's detections (blue circles), B's (orange squares) and the truth. |
 | **Metrics A vs B** | Scores over all frames. `pd` = fraction of targets found; `false_per_frame` = detections that match nothing; `range_rmse`, `velocity_rmse`, `angle_rmse` = typical error in distance, **speed** and direction; `mean_ms` = processing time. Green marks the better chain, only when the gap is bigger than noise. |
 | **Per-frame** | Detections (solid) and false alarms (dashed) in each frame; the dotted line is how many targets are really there. |

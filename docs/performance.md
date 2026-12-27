@@ -154,14 +154,11 @@ images or batches, where the arithmetic outweighs the PCIe transfer.
 
 ## Before / after
 
-`python benchmarks/bench_accel.py --markdown` prints this table. "Before" is the
+`python benchmarks/bench_accel.py --markdown` prints a before/after table for your own machine. "Before" is the
 pre-change code, kept in `benchmarks/reference.py` and swapped in for the
 measurement. The script asserts that every accelerated result equals "before".
-Times are the minimum of several runs. The machine here is a shared 2-core cloud
-VM with other jobs running, so absolute times are noisy; the ratios are the
+Times are the minimum of several runs. Absolute times are noisy when other programs run; the ratios are the
 meaningful part.
-
-BENCH_TABLE
 
 What this means in practice: an OS-CFAR pipeline frame is several times faster,
 the first OS frame no longer stalls for seconds, and a 400×400 backprojection on

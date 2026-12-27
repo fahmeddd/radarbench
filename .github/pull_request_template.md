@@ -9,8 +9,9 @@ include velocity (Doppler vs truth) as well as range. -->
 
 ## Checklist
 
-- [ ] `python -m pytest -q -p no:cacheprovider tests` passes
-- [ ] New behaviour has a test that compares against a predicted value
+- [ ] The tests of the files I changed pass (GitHub runs the full suite)
+- [ ] New behaviour has a test that compares against a predicted value (for output or docs changes: the exact text)
+- [ ] If I changed a tutorial: `python notebooks/build_notebooks.py`, and the notebook is in this change
 - [ ] Docstrings explain *why*, from first principles
 - [ ] New methods are cited in `docs/references.md`
 - [ ] A line was added under `## [Unreleased]` in `CHANGELOG.md`

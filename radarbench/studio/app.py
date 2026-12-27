@@ -611,6 +611,7 @@ class FileDialog(QtWidgets.QDialog):
         super().__init__(parent)
         self.setWindowTitle("Open recording")
         p = params or core.FileParams()
+        first_kind = p.kind if p.path else "device"  # nothing chosen yet: the kind that reads the settings itself
         lay = QtWidgets.QVBoxLayout(self)
         intro = QtWidgets.QLabel(
             "A recording is just numbers; to turn them into range and velocity the program must know how the "
@@ -624,7 +625,7 @@ class FileDialog(QtWidgets.QDialog):
         self.kind = QtWidgets.QComboBox()
         for k, lab in self.KIND_LABELS.items():
             self.kind.addItem(lab, k)
-        self.kind.setCurrentIndex(max(0, self.kind.findData(p.kind)))
+        self.kind.setCurrentIndex(max(0, self.kind.findData(first_kind)))
         self.kind.setToolTip(
             "How the numbers in the file are laid out. 'Any radar' uses radarbench's device "
             "adapters (one per product or dataset format) and is the easiest choice; the other "
@@ -837,7 +838,12 @@ class FileDialog(QtWidgets.QDialog):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Open recording", str(Path.home()), flt)
         if path:
             self.path.setText(path)
-            if k == "device":  # suggest the adapter whose file pattern matches
+            p = Path(path)
+            if k in ("raw", "dca1000") and p.with_name(re.sub(r"_Raw_0$", "", p.stem) + "_LogFile.txt").is_file():
+                k = "device"  # the capture's own log beside it holds the radar's settings: read them, do not ask
+                self.kind.setCurrentIndex(self.kind.findData(k))
+                self.device.setCurrentIndex(max(self.device.findData("ti-dca1000"), 0))
+            elif k == "device":  # suggest the adapter whose file pattern matches
                 try:
                     from ..devices import guess_device
 
@@ -1672,7 +1678,6 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.top.setAspectLocked(False)
         self.top.setLabel("bottom", "x (cross-range)", units="m")
         self.top.setLabel("left", "y (along boresight)", units="m")
-        self.top.addLegend(offset=(-5, 5), brush=theme.legend_brush())
         # A drawn bigger than B so a detection made by both chains shows both markers
         self.top_a = pg.ScatterPlotItem(size=15, pen=pg.mkPen(COLOR_A, width=2), brush=None, symbol="o", name="A")
         self.top_b = pg.ScatterPlotItem(size=8, pen=pg.mkPen(COLOR_B, width=2), brush=None, symbol="s", name="B")
@@ -1705,6 +1710,18 @@ class StudioWindow(QtWidgets.QMainWindow):
             for key in ("trail", "vel", "ell", "tent"):
                 self.top.addItem(art[key])
         self.top.plot([0], [0], symbol="t1", symbolBrush="#aaa", pen=None)
+        # the key stands above the plot: inside it, it would cover the far objects
+        key = QtWidgets.QLabel(
+            f'<span style="color:{COLOR_A}">\u25cb A</span> &nbsp; <span style="color:{COLOR_B}">\u25a1 B</span> &nbsp; '
+            f'<span style="color:{COLOR_TRUTH}">\u2715 truth</span> &nbsp; '
+            '<span style="color:#9aa0aa">\u2715 not scored (e.g. parked)</span>'
+        )
+        self.top_box = QtWidgets.QWidget()
+        box = QtWidgets.QVBoxLayout(self.top_box)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(2)
+        box.addWidget(key)
+        box.addWidget(self.top, 1)
         self.top_msg = QtWidgets.QLabel(
             "CW radar: speed only.\nNo range, so detections\nhave no position to plot.", self.top
         )
@@ -1782,7 +1799,7 @@ class StudioWindow(QtWidgets.QMainWindow):
                 _titled(self.rd_a, "Range-Doppler · chain A", VIEW_HELP["rd"], 240),
                 _titled(self.rd_b, "Range-Doppler · chain B", VIEW_HELP["rd"], 240),
                 _titled(cutbox, "CFAR cut (both thresholds)", VIEW_HELP["cut"], 210),
-                _titled(self.top, "Top-down view", VIEW_HELP["topdown"], 210),
+                _titled(self.top_box, "Top-down view", VIEW_HELP["topdown"], 210),
                 _titled(tbox, "Metrics A vs B (all frames)", VIEW_HELP["metrics"], metrics_h),
                 _titled(self.pf, "Per-frame detections / false alarms", VIEW_HELP["perframe"], 210),
             ],
@@ -2030,6 +2047,8 @@ class StudioWindow(QtWidgets.QMainWindow):
                 leg.setBrush(theme.legend_brush())
                 leg.setPen(pg.mkPen(theme.BORDER_STRONG))
                 leg.setLabelTextColor(theme.TEXT)
+                for _, label in leg.items:  # the colour above only counts from the next change of text
+                    label.setText(label.text, color=theme.TEXT)
         for v in (self.rd_a, self.rd_b, self.sar_a, self.sar_b):
             v.img.setColorMap(theme.colormap(v.img.property("cmap_kind") or "rd"))
         for lab in self.findChildren(QtWidgets.QLabel):
@@ -2153,6 +2172,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         if i >= 0:
             self.scn_desc.setText(self.scenario.itemData(i, QtCore.Qt.ToolTipRole) or "")
             self.src_scn.setChecked(True)
+            if self.frames["A"] and not self.is_running():  # old results must not stand under the new scene's name
+                self._reset_results()
+                self._clear_views("press Run")
             self.blip_event(
                 "scenario",
                 name=self.scenario.currentData(),
@@ -2613,10 +2635,10 @@ class StudioWindow(QtWidgets.QMainWindow):
             self._auto_reload()
 
     # ---------------- views ----------------
-    def _clear_views(self):
+    def _clear_views(self, message="processing..."):
         for v in (self.rd_a, self.rd_b):
             v.show_frame(None, None, None)
-            v.set_message("processing...")
+            v.set_message(message)
             v.reset_axes()
         for c in (
             self.cut_pa,
@@ -2646,7 +2668,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.track_table.clearContents()
         for c in ("A", "B"):
             self._draw_tracks(c, self.trk_a if c == "A" else self.trk_b, [])
-        self.verdict.setText("running...")
+        self.verdict.setText("" if message == "press Run" else "running...")
         self.verdict.setStyleSheet("")
         self._chain_problem = ""
         self._show_problems()
@@ -2901,7 +2923,12 @@ class StudioWindow(QtWidgets.QMainWindow):
                 self.table.setItem(r, c, it)
         sa, sb = self.summary["A"], self.summary["B"]
         if sa and sb:
-            self.verdict.setText(core.verdict(sa, sb, paired))
+            if self.spec_a == self.spec_b:
+                text = "A and B have the same settings, so they find the same. Change one in B and run again."
+                truth = core.has_truth(sa) or core.has_truth(sb)
+                self.verdict.setText(text if truth else f"{text} {core.NO_TRUTH_TEXT}")
+            else:
+                self.verdict.setText(core.verdict(sa, sb, paired))
             no_truth = not (core.has_truth(sa) or core.has_truth(sb))
             self.verdict.setStyleSheet(f"color: {theme.WARN_TEXT};" if no_truth else "")
         elif self.failed_chains and not self.is_running():

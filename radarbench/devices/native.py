@@ -515,7 +515,7 @@ class RadarBenchNative(Adapter):
     )
     hardware_verified = False
 
-    def open(self, path, **params) -> Iterator[Frame]:
+    def open(self, path) -> Iterator[Frame]:
         rec = read_recording(path)
         try:
             yield from rec

@@ -407,7 +407,7 @@ def test_budget_range_for_fluctuating_target_gives_pd_090_by_reviewer_reference(
     hw = B.RadarHardware(tx_power_w=0.01, tx_gain_db=12, rx_gain_db=12, noise_figure_db=12, system_loss_db=3,
                          temperature_k=290)
     for sw in (0, 1, 3):
-        r = B.max_detection_range_target(wf, hw, 1.0, 0.9, 1e-6, sw)
+        r = B.max_detection_range_target(wf, hw, 1.0, 0.9, 1e-6, sw, coherent_rx=True)
         snr = float(B.integrated_snr_db(wf, hw, 1.0, r))
         assert abs(ref_pd(10 ** (snr / 10), 1e-6, 1, sw) - 0.9) < 1e-4
     r = B.max_detection_range_target(wf, hw, 1.0, 0.9, 1e-6, 1, coherent_rx=False)  # 4 rx summed in power

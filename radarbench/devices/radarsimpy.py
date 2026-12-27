@@ -1157,7 +1157,7 @@ class RadarSimPyFile(Adapter):
         except (OSError, zipfile.BadZipFile):
             return False
 
-    def open(self, path, add_noise: bool = True, add_interference: bool = True, doppler_sign: int = 1, **_):
+    def open(self, path, add_noise: bool = True, add_interference: bool = True, doppler_sign: int = 1):
         _check_sign(doppler_sign)
         rec = read_radarsimpy_recording(path)
         yield from rec.frames(add_noise=add_noise, add_interference=add_interference, doppler_sign=doppler_sign)

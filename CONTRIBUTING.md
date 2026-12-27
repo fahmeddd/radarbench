@@ -60,6 +60,10 @@ python -m pytest -q -p no:cacheprovider tests                                  #
   notebook, say), the cache switches itself off until you restart Python, because the code in memory
   would no longer match the files.
 
+While you work, run only the tests of the file you change, e.g. `python -m pytest tests/test_metrics*.py`; GitHub runs the rest.
+
+**Changed a tutorial?** Its notebook is made from it: run `python notebooks/build_notebooks.py` and commit both.
+
 ## 3. What a good change looks like
 
 - **Every change comes with a test that checks physics against a prediction**, not just that

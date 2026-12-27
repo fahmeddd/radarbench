@@ -562,7 +562,6 @@ class Asterix(Adapter):
         boresight_deg: float = 0.0,
         radar_height: float | None = None,
         doppler_sign: int = 1,
-        **_,
     ) -> Iterator[Frame]:
         """Read a recording and yield its frames in file order.
 

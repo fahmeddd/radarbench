@@ -36,6 +36,7 @@ Writing an adapter::
 
 from __future__ import annotations
 
+import difflib
 import fnmatch
 import importlib
 import pkgutil
@@ -117,6 +118,10 @@ def list_devices() -> list[tuple[str, str, str]]:
 
 def get_device(name: str) -> Adapter:
     _discover()
+    if name not in _REGISTRY:
+        near = difflib.get_close_matches(name, _REGISTRY, 1, 0.5)
+        hint = f"did you mean {near[0]!r}? " if near else ""
+        raise ValueError(f"no device named {name!r}: {hint}The names are {', '.join(sorted(_REGISTRY))}")
     return _REGISTRY[name]
 
 

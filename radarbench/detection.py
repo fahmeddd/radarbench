@@ -38,7 +38,9 @@ class Detection:
 
     ``snr_db`` is the peak power over the *noise floor* of its range column (a
     robust median over Doppler, see ``pipeline.noise_floor``), i.e. the SNR a
-    radar engineer would quote. ``cfar_snr_db`` is power over the CFAR's local
+    radar engineer would quote, after the range and Doppler FFTs and per receiver (adding the receivers' powers does not
+    raise it; ``budget.processing_gain_db(..., coherent_rx=False)`` is the matching gain).
+    ``cfar_snr_db`` is power over the CFAR's local
     noise estimate: for a very strong target that estimate includes the target's
     own window sidelobes, so it saturates (around 20 dB with a Hann window) and
     says how far the peak stood above its *neighbourhood*, not above the noise

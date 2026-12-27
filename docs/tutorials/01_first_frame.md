@@ -344,15 +344,19 @@ Zero-padding the FFTs (`range_fft_size`, `doppler_fft_size`) draws extra bins
 between the points without changing `B` or `M`, so you can see where the peaks
 sit as they split.
 
-First, put two walkers about `0.15 m` apart in range and double the chirp
+One thing to watch: padding draws each echo wider, so the detector's **guard cells** (the gap it leaves around a peak
+when it measures the noise, `cfar_guard`, in Doppler and range cells) must grow too. Otherwise a strong target counts as its own
+noise and hides itself. [Tutorial 2](02_range_doppler_cfar.md) explains why.
+
+First, put two walkers `0.2 m` apart in range and double the chirp
 bandwidth (which doubles the sampled bandwidth `B` from `768 MHz` to `1536 MHz`):
 
 ```python
 peds_r = [
     rb.Target(range=10.0, velocity=2.0, snr_db=20, label="walker A"),
-    rb.Target(range=10.1515, velocity=2.0, snr_db=20, label="walker B"),
+    rb.Target(range=10.2, velocity=2.0, snr_db=20, label="walker B"),
 ]
-zpad_r = rb.PipelineSettings(range_fft_size=1024)
+zpad_r = rb.PipelineSettings(range_fft_size=1024, cfar_guard=(2, 8))
 merged_r = rb.RadarPipeline(radar, zpad_r).process(rb.simulate_frame(radar, peds_r, rng=0)).detections
 print(f"dR = {radar.range_resolution:.3f} m -> {len(merged_r)} detection: {merged_r[0].range:.3f} m")
 assert len(merged_r) == 1
@@ -373,12 +377,12 @@ for m in rb.match_detections(sep_r, [p.at(radar_2bw.dwell_time / 2) for p in ped
 ```
 
 ```text
-dR = 0.195 m -> 1 detection: 10.082 m
-dR = 0.098 m -> 2 detections: 9.985 m, 10.179 m
+dR = 0.195 m -> 1 detection: 10.106 m
+dR = 0.098 m -> 2 detections: 10.007 m, 10.206 m
 ```
 
-With the original `ΔR = 0.195 m`, the `0.15 m` spacing fits inside one bin, so
-both walkers merge near `10.08 m`; doubling `bandwidth` halves `ΔR = c / (2 · B)`
+With the original `ΔR = 0.195 m`, the two walkers are only one bin apart, so
+they merge near `10.11 m`; doubling `bandwidth` halves `ΔR = c / (2 · B)`
 to `0.098 m` and separates the two peaks cleanly.
 
 Next, put two targets `0.2 m/s` apart in velocity and double the number of

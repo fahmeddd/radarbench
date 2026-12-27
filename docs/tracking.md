@@ -904,6 +904,11 @@ for t, detections in frames:
 | false tracks, dense random clutter (two scenes) | 6 and 13 | 10 and 17 |
 | real cars above a TI board's 8.1 m/s, against a camera: speed within 1.5 m/s | 1 of 49 | **44 of 49** |
 
+**The angle on the same real cars.** With transmitters in turn, a wrong speed also gives a wrong angle. Camera labels are not good enough to
+score it: these cars sit 5 to 7° beside their labels even when slow. So look at one car as it passes the limit, where its angle should not
+jump. Looked at once, after the fact, on two cars seen on both sides: with `wrapped_angles=True` the offset stays (−7.1 to −6.2° and −4.4 to
+−5.8°); without it, it jumps by 11° (−6.8 to +4.2° and −5.9 to +5.0°).
+
 The real recordings were used while building this, so they show that it works there, not that it is proven.
 
 **The angle wraps as well** when a radar's transmitters take turns. Transmitter $m$ sends $m$ pulses after the first, and the object has moved

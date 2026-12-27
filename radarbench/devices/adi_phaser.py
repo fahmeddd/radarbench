@@ -388,7 +388,6 @@ class PhaserNPY(Adapter):
         doppler_sign: int = 1,
         subarray_order: tuple = (0, 1),
         sum_channels: bool = False,
-        **_,
     ):
         path = Path(path)
         if config is None:

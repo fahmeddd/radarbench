@@ -190,7 +190,6 @@ class Matlab(Adapter):
         conjugate: bool = False,
         mirror: bool = False,
         doppler_sign: int = 1,
-        **_,
     ) -> Iterator[Frame]:
         everything = load_mat(path)
         ours = isinstance(everything.get("radar"), dict) and "radarbench_waveform" in everything["radar"]
@@ -271,8 +270,8 @@ def write_matlab(path, frames: Iterable[Frame] | np.ndarray, waveform=None) -> P
     base = getattr(wf, "base", wf)
     radar = {"type": type(wf).__name__, "radarbench_waveform": json.dumps(said)}
     names = ("fc", "bandwidth", "chirp_duration", "sample_rate", "n_samples", "n_chirps", "n_pulses", "idle_time", "pri")
-    for n in (*names, "n_rx", "slope", "centre_frequency", "wavelength", "range_resolution", "max_range", "max_velocity"):
-        v = getattr(base, n, getattr(wf, n, None))
+    for n in (*names, "n_tx", "n_rx", "slope", "centre_frequency", "wavelength", "range_resolution", "max_range", "max_velocity"):
+        v = getattr(wf, n, getattr(base, n, None))  # wf first: transmitters taking turns lower max_velocity
         if isinstance(v, (int, float, np.number)) and not isinstance(v, bool):
             radar[n] = float(v)
     radar["positions_m"] = np.asarray(wf.positions, dtype=float)  # x to the right, z up, one row per (virtual) channel

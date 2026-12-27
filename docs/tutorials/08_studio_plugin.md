@@ -111,6 +111,9 @@ The contract, in short:
 - A `cfar` stage receives the power map `(n_doppler, n_range)` and a context
   `ctx` (`ctx.settings.pfa`, `ctx.guard`, `ctx.train`, `ctx.n_integrated`,
   `ctx.range_axis`, `ctx.velocity_axis`, `ctx.wf` = the radar, ...).
+- **Leave out `ctx.exclude`** when you measure the noise (a true/false map, or `None`): clutter removal has emptied those
+  cells, so counting them makes the noise look too quiet and the false alarms too many. Then check your stage on noise
+  alone: at `pfa=1e-3`, about one cell in a thousand should fire.
 - It returns a `CFARResult` (mask + threshold + noise) or just a boolean mask.
 
 The full guide is in [Studio, section 4](../studio.md#4-writing-your-own-stage-a-plugin).

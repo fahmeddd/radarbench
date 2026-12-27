@@ -38,7 +38,7 @@ class Aeris10Capture(Adapter):
             return ae.looks_like_hdf5(path)
         return ae.looks_like_capture(path)
 
-    def open(self, path, doppler_sign: int = 1, start_bin: int = 0, **_):
+    def open(self, path, doppler_sign: int = 1, start_bin: int = 0):
         from .. import aeris10 as ae
 
         frames = ae.read_hdf5(path) if str(path).lower().endswith(".h5") else ae.read_capture(path)
@@ -111,7 +111,6 @@ class CoffeeCanRanging(Adapter):
         ramp: str = "up",
         ramp_s: float | None = None,
         sync_channel: int | None = None,
-        **_,
     ):
         from .. import coffeecan as cc
 
@@ -176,7 +175,6 @@ class CoffeeCanDoppler(Adapter):
         preset: str = "ism",
         sync_channel: int | None = None,
         video_channel: int | None = None,
-        **_,
     ):
         from .. import coffeecan as cc
 
@@ -220,7 +218,7 @@ class RawBinary(Adapter):
     kind = "raw"
     file_patterns = ("*.raw", "*.dat")
 
-    def open(self, path, waveform=None, sample_format: str = "complex64", order: str = "pulse,rx,fast", **_):
+    def open(self, path, waveform=None, sample_format: str = "complex64", order: str = "pulse,rx,fast"):
         from ..datasets import read_raw_cube
 
         if waveform is None:

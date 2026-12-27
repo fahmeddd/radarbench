@@ -251,7 +251,7 @@ explanation. **Help → How A/B testing works** repeats the essentials.
 
 | View | What you see |
 |---|---|
-| Range-Doppler A / B | colour = echo power (dB) over range (x) and radial velocity (y, + = moving away). Circles = this chain's detections, white crosses = true targets, grey crosses = real but unscored objects. |
+| Range-Doppler A / B | colour = echo power (dB) over radial velocity (along the bottom, + = moving away) and range (up the side). Circles = this chain's detections, white crosses = true targets, grey crosses = real but unscored objects. |
 | CFAR cut | power vs velocity at the chosen range bin, plus both chains' thresholds. |
 | Top-down | the radar at (0, 0) looking up the y axis; A's detections (blue circles), B's (orange squares), truth (crosses). |
 | Metrics | the summary over all processed frames; green = the better chain on that row. **File → Copy metrics table** copies it as text. |
@@ -365,12 +365,14 @@ The smallest possible plugin (`examples/plugins/my_first_plugin.py`):
 ```python
 import numpy as np
 from radarbench.cfar import CFARResult
+from radarbench.detection_theory import threshold_from_pfa
 from radarbench.registry import register
 
 @register("cfar", "fixed_threshold", description="one global threshold")
 def fixed_threshold(power, ctx):
-    noise = np.median(power) / np.log(2)          # typical noise power
-    factor = -np.log(ctx.settings.pfa)            # P(noise > a*mean) = exp(-a)
+    k = ctx.n_integrated                                  # receivers whose powers were added
+    noise = np.median(power) * k / threshold_from_pfa(0.5, k)  # half of all noise cells lie above the median
+    factor = threshold_from_pfa(ctx.settings.pfa, k) / k  # how far above the noise only a share pfa lies
     thr = np.full_like(power, factor * noise)
     return CFARResult(mask=power > thr, threshold=thr, noise=np.full_like(power, noise),
                       alpha=factor, n_train=power.size)

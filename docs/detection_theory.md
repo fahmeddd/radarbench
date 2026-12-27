@@ -318,17 +318,19 @@ for case, what in [(0, "corner reflector"), (1, "tumbling drone"), (3, "ship / c
 ```
 
 ```text
-corner reflector  (case 0):   25.4 m
-tumbling drone    (case 1):   16.0 m
-ship / car        (case 3):   20.0 m
+corner reflector  (case 0):   23.8 m
+tumbling drone    (case 1):   14.9 m
+ship / car        (case 3):   18.7 m
 ```
 
 The same 0.01 m² average RCS, and the drone is seen only 63 % as far: 8 dB of
 fluctuation loss divided by 40 dB per decade of range (the R⁴ law). Here the
-Doppler FFT already added the 64 chirps coherently, so the detector sees one
-"look" per dwell; pass `n_looks` if you add several dwells or receivers in
-power. `budget.link_budget(..., swerling=k)` reports the exact Pd at a given
-range next to the Albersheim estimate.
+Doppler FFT already added the 64 chirps coherently, and the powers of the four
+receivers are added, as `RadarPipeline` does: four "looks" per dwell. If one beam
+points at the target instead, pass `coherent_rx=True` (one look, a little further,
+but only in that direction). `budget.link_budget(..., swerling=k)` reports the exact
+Pd at a given range next to the Albersheim estimate; the CFAR's own loss, about 1 dB,
+comes on top.
 
 Detection probability says whether a target is *seen*; how accurately its
 range and velocity are measured once seen is a separate question (see the

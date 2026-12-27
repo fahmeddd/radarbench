@@ -212,39 +212,56 @@ def max_detection_range_target(
     pfa: float = 1e-6,
     swerling: int = 0,
     n_looks: int | None = None,
+    coherent_rx: bool = False,
     **gain_kwargs,
 ) -> float:
     """Range (m) at which a target of average RCS ``rcs`` is detected with probability ``pd``.
 
     Steps: (1) integrated SNR at 1 m from the radar equation plus processing gain
-    (range FFT x Doppler FFT x coherent beamforming), (2) the detectability factor
+    (range FFT x Doppler FFT, and a beam if ``coherent_rx``), (2) the detectability factor
     for this Pd, Pfa, number of non-coherent looks and Swerling case, (3) solve
-    ``SNR(R) = SNR(1 m) / R^4`` for R. ``n_looks`` defaults to 1, or to ``wf.n_rx``
-    when ``coherent_rx=False`` (receivers then add in power, not amplitude).
+    ``SNR(R) = SNR(1 m) / R^4`` for R.
+
+    ``coherent_rx`` says how the receivers are combined before detection. ``False`` (default): their powers are added,
+    as :class:`~radarbench.RadarPipeline` does unless told otherwise, so ``n_looks`` is ``wf.n_rx``. ``True``: one beam
+    points at the target and adds their amplitudes (``n_looks`` = 1), which reaches further but only in that direction.
 
     A Swerling 1 target needs ~8 dB more SNR than a steady one at Pd = 0.9, so its
     range is 10^(-8/40) ~ 0.63 times shorter: fluctuation matters.
     """
     if n_looks is None:
-        n_looks = 1 if gain_kwargs.get("coherent_rx", True) else int(wf.n_rx)
+        n_looks = 1 if coherent_rx else int(wf.n_rx)
     d = detectability_factor_db(pd, pfa, n_looks, swerling)
-    return max_detection_range(wf, hw, rcs, d, **gain_kwargs)
+    return max_detection_range(wf, hw, rcs, d, coherent_rx=coherent_rx, **gain_kwargs)
 
 
 def link_budget(
-    wf, hw: RadarHardware, rcs: float, range_m: float, pfa: float = 1e-6, swerling: int = 0, **gain_kwargs
+    wf,
+    hw: RadarHardware,
+    rcs: float,
+    range_m: float,
+    pfa: float = 1e-6,
+    swerling: int = 0,
+    coherent_rx: bool = False,
+    **gain_kwargs,
 ) -> dict:
     """Step-by-step budget for one target, every entry in plain units.
 
     ``required_snr_db_pd90`` / ``pd_estimate`` use Albersheim (steady target);
     ``detectability_factor_db_pd90`` / ``pd_exact`` are exact and include the
-    ``swerling`` fluctuation case (single look, integrated SNR).
+    ``swerling`` fluctuation case.
+
+    By default the receivers' powers are added, as :class:`~radarbench.RadarPipeline` does unless told otherwise:
+    ``integrated_snr_db`` and the required SNRs are then per receiver, with ``n_looks = wf.n_rx`` receivers summed.
+    With ``coherent_rx=True`` one beam points at the target: a single look with the whole array's gain. The CFAR's own
+    loss (about 1 dB, from estimating the noise) is not included.
     """
     pr = float(
         received_power(hw.tx_power_w, hw.tx_gain_db, hw.rx_gain_db, wf.wavelength, rcs, range_m, hw.system_loss_db)
     )
     pn = noise_power(wf.noise_bandwidth, hw.noise_figure_db, hw.temperature_k)
-    gain = processing_gain_db(wf, **gain_kwargs)
+    n_looks = 1 if coherent_rx else int(wf.n_rx)
+    gain = processing_gain_db(wf, coherent_rx=coherent_rx, **gain_kwargs)
     snr_int = float(db(pr / pn)) + gain
     return {
         "range_m": range_m,
@@ -255,9 +272,10 @@ def link_budget(
         "per_sample_snr_db": float(db(pr / pn)),
         "processing_gain_db": gain,
         "integrated_snr_db": snr_int,
-        "required_snr_db_pd90": albersheim_snr_db(0.9, pfa),
-        "pd_estimate": pd_from_snr(snr_int, pfa),
+        "n_looks": n_looks,
+        "required_snr_db_pd90": albersheim_snr_db(0.9, pfa, n_looks),
+        "pd_estimate": pd_from_snr(snr_int, pfa, n_looks),
         "swerling": int(swerling),
-        "detectability_factor_db_pd90": detectability_factor_db(0.9, pfa, 1, swerling),
-        "pd_exact": float(_dt.probability_of_detection(snr_int, pfa, 1, swerling)),
+        "detectability_factor_db_pd90": detectability_factor_db(0.9, pfa, n_looks, swerling),
+        "pd_exact": float(_dt.probability_of_detection(snr_int, pfa, n_looks, swerling)),
     }

@@ -49,6 +49,19 @@ few functions nothing used were removed (see *Changed* and *Removed*).
   `RadarPipeline.process` and `simulate_frame` (results are bit for bit the same).
 
 ### Fixed
+- **Found by trying RadarBench the way seven kinds of new user would** (tests/test_user_reports.py keeps each one fixed):
+  - `link_budget` and `max_detection_range_target` promised too much for several receivers: 90 % where the pipeline finds 34 %. They now count
+    the receivers as `RadarPipeline` combines them; for one beam pointed at the target pass `coherent_rx=True` (the old numbers).
+  - `match_tracks` could count one track for two targets, so a missed one looked found. Each track now counts once, and its speed must fit too.
+  - Raw samples that are NaN or infinite are an error; before, one of them silently hid every target.
+  - `Tracker(ego="estimate")` says so when it cannot tell the radar's own speed, and how to fix it; before, it silently took it as 0.
+  - A longer FFT (`range_fft_size`, `doppler_fft_size`) can make strong targets hide themselves: there is now a warning with the right guard size.
+  - `write_matlab` gave twice the true speed limit for transmitters in turn; it now also writes `n_tx`.
+  - File readers refuse options they do not know (a typo was ignored), and explain a wrong device name or a missing `.cfg`.
+  - `plot_tracks` draws every tracker's tracks; `plot_range_doppler` places each cell exactly (it was up to half a cell off).
+  - Studio: "Any radar" is the first choice when you open a recording, TI captures use the log beside them, old results go away when you pick
+    another scene, the key no longer covers far objects, and two chains with the same settings are no longer given a winner.
+  - Tutorial 1's exercise works at any spacing, the example plug-in works with several receivers, and pages that disagreed now agree.
 - `npy_maps`: velocities of CARRADA's range-Doppler maps had the wrong sign (approaching objects read as moving away). If you worked
   round it with `doppler_sign=-1`, take that out.
 - Studio: when the radar itself moves, the score table's numbers stood one row below their labels.

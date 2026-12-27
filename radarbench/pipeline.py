@@ -37,6 +37,7 @@ Example: ``PipelineSettings(cfar_method=my_cfar)`` where
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Callable, Union
 
@@ -352,6 +353,11 @@ class RadarPipeline:
     """Process raw dwells from one radar (any :class:`~radarbench.waveforms.Waveform`)."""
 
     def __init__(self, waveform, settings: PipelineSettings | None = None):
+        if not hasattr(waveform, "default_range_window") and hasattr(waveform, "decode"):
+            raise TypeError(
+                f"{type(waveform).__name__} frames must be separated by transmitter first: call its decode(), and give "
+                "RadarPipeline the waveform it returns or documents"
+            )
         self.wf = waveform
         self.settings = settings or PipelineSettings()
         s = self.settings
@@ -369,6 +375,7 @@ class RadarPipeline:
         if s.chirp_offset != "keep":
             self._prepare_chirp_offset()
         self.velocity_axis = waveform.velocity_axis(s.doppler_fft_size)
+        self._warn_if_padding_hides_targets()
         # Look the stages up once (a hot-reloaded plugin takes effect in the next pipeline).
         self.clutter_fn = registry.resolve("clutter", s.clutter_stage)
         self.cfar_fn = registry.resolve("cfar", s.cfar_method)
@@ -459,6 +466,22 @@ class RadarPipeline:
             )
         return nb if nb.any() else None
 
+    def _warn_if_padding_hides_targets(self) -> None:
+        """A longer FFT spreads one echo over more cells; past the guard cells, a target raises its own threshold."""
+        s = self.settings
+        cells = (
+            ("doppler", s.doppler_fft_size, self.wf.n_pulses),
+            ("range", s.range_fft_size, getattr(self.wf, "n_samples", None)),
+        )
+        for (axis, size, own), guard in zip(cells, s.cfar_guard):
+            if size and own and size / own > max(guard, 2) and s.cfar_method in ("ca", "log"):
+                warnings.warn(
+                    f"{axis}_fft_size={size} is {size / own:.0f} times the radar's own {own}, so an echo is wider than the "
+                    f"{guard} guard cells and strong targets can hide themselves: use about {round(2 * size / own)} guard "
+                    f"cells in {axis} (cfar_guard=(doppler, range))",
+                    stacklevel=3,
+                )
+
     def _context(self) -> registry.StageContext:
         s = self.settings
         return registry.StageContext(
@@ -482,6 +505,12 @@ class RadarPipeline:
             raw = raw[None]
         if raw.shape != wf.raw_shape:
             raise ValueError(f"raw shape {raw.shape} != (n_rx, n_pulses, n_fast) {wf.raw_shape}")
+        if not np.isfinite(raw.sum()):  # an FFT spreads one bad sample over the whole map: every echo would vanish
+            bad = int(np.count_nonzero(~np.isfinite(raw)))
+            raise ValueError(
+                f"{bad} of {raw.size} raw samples are NaN or infinite, which would hide every target. Skip this frame, "
+                "or set those samples to 0"
+            )
 
         if hasattr(wf, "to_virtual"):  # TDM-MIMO: regroup chirps into virtual channels
             raw = wf.to_virtual(raw)
