@@ -1,0 +1,6 @@
+{
+ "what": "Angle of objects beyond the speed limit, for radars whose transmitters take turns (TDM-MIMO). Marks written 27 December 2026, before the code was run.",
+ "fast": "40 random objects at 1.1 to 2.5 times the limit, 2 and 3 transmitters, raw echoes through the pipeline and GNNTracker(v_max=...): the confirmed track's angle within 1.5 degrees of the truth and its radial velocity within 0.5 m/s, at least 38 of 40; the reason for doing this at all: without the option at most 20 of 40",
+ "slow": "40 random objects below 0.9 of the limit: the same tracks as without the option, all 40 right",
+ "off": "with the option off every detection is bit for bit what it was"
+}
