@@ -56,20 +56,24 @@ for name, kind, description in list_devices():
 acconeer-a121        raw     Acconeer A121 pulsed coherent radar, Exploration Tool .h5 re
 adi-phaser           raw     Analog Devices CN0566 Phaser (Pluto) FMCW range-Doppler data
 aeris10              rd      AERIS-10 / PLFM_RADAR USB capture (.bin) or GUI recording (.
+asterix              points  ASTERIX category 048 detections and 062 tracks (plain file o
 coffeecan-doppler    raw     MIT coffee-can radar, Doppler mode WAV
 coffeecan-ranging    raw     MIT coffee-can radar, ranging/SAR mode stereo WAV
+csv-detections       points  Generic CSV detection list (range, velocity, angle, SNR per
 cw-audio             raw     CW Doppler module (HB100, CDM324, I/Q modules) via sound car
 cw-audio-speed       speed   CW Doppler module (HB100, CDM324, I/Q modules) via sound car
 infineon-bgt60       raw     Infineon XENSIV BGT60 60 GHz FMCW frames (.npy/.npz, SDK lay
-infineon-bgt60-fifo  raw     Infineon XENSIV BGT60 raw FIFO dump (.bin, uint16 or packed 
+infineon-bgt60-fifo  raw     Infineon XENSIV BGT60 raw FIFO dump (.bin, uint16 or packed
 npy_maps             rd      Range-Doppler / range-angle(-Doppler) .npy map datasets (CAR
 nuscenes_radar       points  nuScenes radar point clouds (binary .pcd, Continental ARS 40
 omnipresense-ops     speed   OmniPreSense OPS241/242/243 serial output log (plain or JSON
+oxford-radar         rd      Oxford Radar RobotCar polar scan PNG (Navtech CTS350-X, rang
 radarbench           raw     radarbench native recording (.orad.npz): any frame kind + ex
 radarscenes          points  RadarScenes radar_data.h5 (4 sensors, per-scan detections wi
+radarsimpy           raw     RadarSimPy simulation saved by RadarBench (.rsim.npz)
 raw-binary           raw     Generic flat binary ADC file (you describe the layout)
 rosbag2              points  ROS 2 bag (.db3 sqlite3 or .mcap): PointCloud2, radar_msgs R
-sigmf                raw     SigMF IQ recording from any SDR radar (Pluto, USRP, HackRF, 
+sigmf                raw     SigMF IQ recording from any SDR radar (Pluto, USRP, HackRF,
 ti-dca1000           raw     TI mmWave DCA1000 raw ADC capture (adc_data.bin) + chirp .cf
 ti-uart              points  TI mmWave demo UART output (TLV byte stream: points, side in
 vod_radar            points  View-of-Delft 3+1D radar point clouds (radar*/.../*.bin, flo

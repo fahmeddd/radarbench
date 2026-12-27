@@ -47,7 +47,7 @@ A radar sends a signal, and the echo comes back as numbers. Everything in the mi
 | score something on real recordings | `radarbench/validation/<dataset>.py` | `tests/test_validation_<topic>.py`, marked `realdata` |
 | explain something better | `docs/` | `mkdocs build --strict` |
 
-A new top-level module also needs an entry in `radarbench/maturity.py`, a line in the README's module table and a place on this page. Tests check all three, so you cannot forget.
+A new top-level module also needs an entry in `radarbench/maturity.py`, a line in the module table of [What's inside](inside.md) and a place on this page. Tests check all three, so you cannot forget.
 
 ## Rules every module follows
 

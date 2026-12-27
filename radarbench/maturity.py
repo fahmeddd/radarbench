@@ -349,7 +349,7 @@ _ENTRIES = [
     _maths(
         "This alpha / beta / stable registry",
         "radarbench.maturity",
-        "Bookkeeping; tests keep it consistent with the code, the docs banners and the README.",
+        "Bookkeeping; tests keep it consistent with the code, the docs banners and the module map.",
         scope="The level, evidence and missing boxes of every part, and the pages generated from them.",
         test="tests/test_maturity.py",
         not_covered="Whether each entry's evidence is right: that is the separate check's job (box 9).",

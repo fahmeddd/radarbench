@@ -36,7 +36,9 @@ exclude_docs: |
 nav:
   - Start here: start_here.md
   - Home: index.md
+  - What's inside: inside.md
   - Tutorials:
+      - All tutorials: all_tutorials.md
       - Your first radar frame: tutorials/01_first_frame.md
       - Range-Doppler and CFAR: tutorials/02_range_doppler_cfar.md
       - Angle finding and point clouds: tutorials/03_angle_point_clouds.md
@@ -70,6 +72,7 @@ nav:
       - Interference from other radars: interference.md
       - Vital signs: vitals.md
       - "What's proven, and what's not yet": maturity.md
+      - What was checked, and known limits: checked.md
       - RadarSimPy simulations: radarsimpy.md
       - RadarBench on real data:
           - Overview: validation.md
@@ -105,6 +108,7 @@ nav:
       - Theory: theory.md
       - References: references.md
       - API: api/
+  - About the project: about.md
 
 plugins:
   - search

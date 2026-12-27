@@ -78,6 +78,7 @@ __all__ = [
 
 _DT = 1e-6  # s: time step for the speed of a freely moving shape
 _OFFSET = 1e-6  # m: a reflected ray starts this far off the surface, so it cannot hit it again
+_SIMPLE = 64  # a mesh of no more triangles than this counts as a few flat faces
 
 
 # ---------------------------------------------------------------------------------------------
@@ -493,6 +494,12 @@ class _Surfaces:
                 code |= ((q[:, k] >> b) & 1) << (3 * b + k)
         return np.argsort(code, kind="stable")
 
+    def blocked(self, origin, direction, far) -> np.ndarray:
+        """True where any triangle stands in the way within ``far``."""
+        if self.empty:
+            return np.zeros(len(origin), dtype=bool)
+        return accel.any_hit(self.corner, self.low, self.high, self.GROUP, origin, direction, far)
+
     def hit(self, origin, direction, far=None, ground=True):
         """Nearest triangle along each ray: ``(distance, triangle)``. Triangle -1 is nothing, -2 is the ground."""
         limit = np.full(len(origin), np.inf) if far is None else np.asarray(far, dtype=float)
@@ -518,6 +525,15 @@ class _Hits:
     amplitude: np.ndarray  # |.|^2 is an RCS in m^2; the travel phase is NOT included
     owner: np.ndarray
     rays: int = 0
+
+
+def _cross(a, b):
+    """np.cross for rows of three, without its overhead."""
+    out = np.empty(np.broadcast_shapes(np.shape(a), np.shape(b)), dtype=np.result_type(a, b))
+    for k in range(3):
+        i, j = (k + 1) % 3, (k + 2) % 3
+        out[..., k] = a[..., i] * b[..., j] - a[..., j] * b[..., i]
+    return out
 
 
 def _dot(a, b):
@@ -619,7 +635,7 @@ def _direct(
         raise ValueError(f"shape {shape.label or k} reaches the radar at (0, 0, 0)")
     edge = min(math.sqrt(wavelength * near / 8), range_cell / 4, near * angle_cell / 4, 4 * size / rays_across)
     corners = shape.mesh.vertices[shape.mesh.faces]
-    whole = 0.5 * np.linalg.norm(np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1).sum()
+    whole = 0.5 * np.linalg.norm(_cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1).sum()
     if whole / edge**2 > 5e6:
         raise ValueError(
             f"shape {shape.label or k} needs about {4 * whole / edge**2:.0e} small triangles at this distance "
@@ -629,29 +645,30 @@ def _direct(
     out = []
     for i0 in range(0, len(tri), chunk):
         v = tri[i0 : i0 + chunk]
-        n = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
+        n = _cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
         area = 0.5 * np.linalg.norm(n, axis=1)
         keep = area > 1e-15
         v, n, area = v[keep], n[keep] / (2 * area[keep, None]), area[keep]
         p = v.mean(1)
         m = len(p)
         eps, refl = np.full(m, surf.permittivity[k]), np.full(m, surf.reflection[k])
-        moving = vel + np.cross(turn, p - p0)
+        moving = vel + _cross(turn, p - p0)
         ways = {}
         sent, heard = _pair(polarization)
-        for via, listen in itertools.product((False, True) if surf.ground is not None else (False,), (False, True)):
-            stand = listener if listen else None
-            u, back, field, look = _receiver(surf, p, via, heard if listen else sent, stand)
-            side = -np.sign(_dot(n, u))  # which face of the surface this way meets: along its normal, or against
-            lit = np.abs(_dot(n, u)) > 1e-9
-            i = np.flatnonzero(lit)
-            lit[i] = _clear(surf, p[i] + _OFFSET * (side[:, None] * n)[i], u[i], back[i], via)
-            o = np.array([0.0, 0.0, 2 * surf.ground.height]) if via else np.zeros(3)  # the radar, or its mirror image
-            if stand is not None:
-                o = stand
-            if antenna is not None:
-                field = field * antenna.voltage(look, receive=listen)[:, None]
-            ways.setdefault(listen, []).append((via, u, back, field, look, lit, side, np.linalg.norm(v - o, axis=2)))
+        for via in (False, True) if surf.ground is not None else (False,):
+            for listen in (False, True):
+                stand = listener if listen else None
+                u, back, field, look = _receiver(surf, p, via, heard if listen else sent, stand)
+                if not listen or stand is not None:  # otherwise the way back is the way out, shadows and all
+                    side = -np.sign(_dot(n, u))  # which face of the surface this way meets: along its normal, or against
+                    lit = np.abs(_dot(n, u)) > 1e-9
+                    i = np.flatnonzero(lit)
+                    lit[i] = _clear(surf, p[i] + _OFFSET * (side[:, None] * n)[i], u[i], back[i], via)
+                    o = np.array([0.0, 0.0, 2 * surf.ground.height]) if via else np.zeros(3)  # the radar, or its mirror image
+                    away = np.linalg.norm(v - (o if stand is None else stand), axis=2)
+                if antenna is not None:
+                    field = field * antenna.voltage(look, receive=listen)[:, None]
+                ways.setdefault(listen, []).append((via, u, back, field, look, lit, side, away))
         for _, u1, back1, field1, _, lit1, side1, corner1 in ways[False]:  # out ...
             for via2, u2, back2, field2, look2, lit2, side2, corner2 in ways[True]:  # ... and back
                 g = np.flatnonzero(lit1 & lit2 & (side1 == side2))
@@ -661,9 +678,9 @@ def _direct(
                 d2, e2 = _mirror(u1[g], field1[g].astype(complex), ng, eps[g], refl[g], shape.thickness, wavelength)
                 # The arriving wave goes on behind a thin sheet, so on its two faces that part cancels.
                 arriving = field1[g] if shape.thickness is None else 0.0 * field1[g]
-                jh = np.cross(ng, np.cross(u1[g], arriving) + np.cross(d2, e2))
-                je = np.cross(ng, arriving + e2)
-                j = _dot(field2[g], jh) - _dot(np.cross(field2[g], u2[g]), je)
+                jh = _cross(ng, _cross(u1[g], arriving) + _cross(d2, e2))
+                je = _cross(ng, arriving + e2)
+                j = _dot(field2[g], jh) - _dot(_cross(field2[g], u2[g]), je)
                 whole = back1[g] + back2[g]
                 phase = -2 * np.pi / wavelength * (corner1[g] + corner2[g] - whole[:, None])
                 spread = whole**2 / (4 * back1[g] * back2[g])
@@ -686,10 +703,37 @@ def _direct(
                     share = -50j * (_triangle_sum(*(phase[i] + step).T) - _triangle_sum(*(phase[i] - step).T))
                     away = path[i, c] - 0.5 * whole[i]
                     share = share * np.exp(4j * np.pi / wavelength * away)
-                    at = vel + np.cross(turn, v[g[i], c] - p0)
+                    at = vel + _cross(turn, v[g[i], c] - p0)
                     rate = 0.5 * _dot((u1 + u2)[g[i]], at)
                     out.append((path[i, c], rate, corners[i, c], scale[i] * share, np.full(len(i), k)))
     return out
+
+
+def _across(shape, wanted) -> int:
+    """Ray tubes along the longer side of a shape. A few large flat faces need no more than 60 for 0.1-0.2 dB."""
+    given = shape.rays_across or wanted
+    return int(given) if given else 60 if len(shape.mesh.faces) <= _SIMPLE else 200
+
+
+def _convex(mesh) -> bool:
+    """Whether a small mesh is flat, or closed and bulging outward everywhere: no wave can go from one part to another.
+
+    A corner reflector bulges outward too, seen from behind, but is open: waves get to its inside.
+    """
+    if len(mesh.faces) > _SIMPLE:
+        return False
+    v = mesh.vertices[np.unique(mesh.faces)]
+    tri = mesh.vertices[mesh.faces]
+    n = _cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    size = np.linalg.norm(n, axis=1)
+    tri, n = tri[size > 1e-14], n[size > 1e-14] / size[size > 1e-14, None]
+    above = v @ n.T - _dot(tri[:, 0], n)
+    slack = 1e-9 * max(float(np.ptp(v)), 1.0)
+    if np.abs(above).max() <= slack:
+        return True
+    sides = np.sort(np.concatenate([mesh.faces[:, [0, 1]], mesh.faces[:, [1, 2]], mesh.faces[:, [2, 0]]]), axis=1)
+    closed = np.all(np.unique(sides, axis=0, return_counts=True)[1] == 2)
+    return bool(closed and np.all((above.max(0) <= slack) | (above.min(0) >= -slack)))
 
 
 def _trace(
@@ -711,12 +755,13 @@ def _trace(
     for k, s in enumerate(shapes):
         if ground is not None and (s._pose(t)[0][2] @ s.mesh.vertices.T).min() + s._pose(t)[1][2] < ground.height - 0.02:
             raise ValueError(f"shape {s.label or k} reaches below the ground")
-        across = rays_across if s.rays_across is None else s.rays_across
+        across = _across(s, rays_across)
         if not s.echo:
             continue
         parts += _direct(surf, k, s, t, wavelength, across, polarization, range_cell, angle_cell, listener, antenna)
     if bounces < 2 or surf.empty:
         shapes = []
+    single = len(shapes) == 1 and ground is None and _convex(shapes[0].mesh)
     for k, s in enumerate(shapes):
         if s.thickness is not None:
             continue
@@ -733,13 +778,15 @@ def _trace(
                 raise ValueError(
                     f"shape {s.label or k} reaches the radar or stretches past it: move or split it, or use bounces=1"
                 )
-            e1 = np.cross(axis, (0.0, 0.0, 1.0))
+            if single:  # nothing can bounce twice
+                continue
+            e1 = _cross(axis, np.array([0.0, 0.0, 1.0]))
             e1 = e1 / np.linalg.norm(e1) if np.linalg.norm(e1) > 1e-9 else np.array([1.0, 0.0, 0.0])
-            e2 = np.cross(e1, axis)
+            e2 = _cross(e1, axis)
             # the outline seen from the radar, on a screen through the middle of the shape
             depth = w @ axis
             x, y = (w @ e1) * dist / depth, (w @ e2) * dist / depth
-            across = rays_across if s.rays_across is None else s.rays_across
+            across = _across(s, rays_across)
             step = max(np.ptp(x), np.ptp(y)) / across
             # whole tubes that cover the outline exactly when it is a rectangle
             nx, ny = max(1, math.ceil(np.ptp(x) / step - 1e-6)), max(1, math.ceil(np.ptp(y) / step - 1e-6))
@@ -788,7 +835,7 @@ def _follow(surf, first, image, screen, side1, side2, wavelength, bounces, polar
         n = np.where((f >= 0)[:, None], surf.normal[f], np.array([0.0, 0.0, 1.0]))
         n = np.where(_dot(n, d)[:, None] > 0, -n, n)  # both sides reflect: point the normal at the wave
         nd = _dot(n, d)
-        moving = np.where((f >= 0)[:, None], surf.velocity[who] + np.cross(surf.turn[who], p - surf.pivot[who]), 0.0)
+        moving = np.where((f >= 0)[:, None], surf.velocity[who] + _cross(surf.turn[who], p - surf.pivot[who]), 0.0)
         rate = rate + _dot(d, moving)
         d2, e2 = _mirror(d, e, n, surf.permittivity[who], surf.reflection[who])
         # what the surface radiates: currents n x H and n x E of the arriving and reflected waves together
@@ -796,18 +843,18 @@ def _follow(surf, first, image, screen, side1, side2, wavelength, bounces, polar
         solid = np.flatnonzero((f >= 0) & (nd < -1e-6) & surf.echo[who]) if step > image else []
         if len(solid):
             ns = n[solid]
-            jh = np.cross(ns, np.cross(d[solid], e[solid]) + np.cross(d2[solid], e2[solid]))
-            je = np.cross(ns, e[solid] + e2[solid])
+            jh = _cross(ns, _cross(d[solid], e[solid]) + _cross(d2[solid], e2[solid]))
+            je = _cross(ns, e[solid] + e2[solid])
             grow = (path[solid] / s0[solid])[:, None]
             # the tube's footprint: its two sides, grown with distance and slid along the ray onto the surface
             fa = grow * (a[solid] - d[solid] * (_dot(ns, a[solid]) / nd[solid])[:, None])
             fb = grow * (b[solid] - d[solid] * (_dot(ns, b[solid]) / nd[solid])[:, None])
-            area = np.linalg.norm(np.cross(fa, fb), axis=1)
+            area = np.linalg.norm(_cross(fa, fb), axis=1)
             for via in (False, True) if surf.ground is not None else (False,):
                 u, back, seen, come = _receiver(surf, p[solid], via, heard, listener)
                 if antenna is not None:
                     seen = seen * antenna.voltage(come, receive=True)[:, None]
-                j = _dot(seen, jh) - _dot(np.cross(seen, u), je)
+                j = _dot(seen, jh) - _dot(_cross(seen, u), je)
                 g = np.flatnonzero((_dot(ns, u) < -1e-9) & (np.abs(j) > 1e-9))
                 g = g[_clear(surf, p[solid[g]] + _OFFSET * ns[g], u[g], back[g], via)]  # can it see the radar?
                 if not len(g):
@@ -860,12 +907,12 @@ def _receiver(surf, p, via, polarization, origin=None):
 def _clear(surf, p, u, back, via):
     """True where nothing stands between the points and the radar."""
     if not via:
-        return surf.hit(p, -u, far=back - 2 * _OFFSET, ground=False)[1] < 0
+        return ~surf.blocked(p, -u, back - 2 * _OFFSET)
     down = (surf.ground.height - p[:, 2]) / -u[:, 2]  # distance to the ground
-    ok = surf.hit(p, -u, far=down, ground=False)[1] < 0
+    ok = ~surf.blocked(p, -u, down)
     q = p - down[:, None] * u
     up = u * np.array([-1.0, -1.0, 1.0])
-    return ok & (surf.hit(q, up, far=np.maximum(back - down, 0) - 2 * _OFFSET, ground=False)[1] < 0)
+    return ok & ~surf.blocked(q, up, np.maximum(back - down, 0) - 2 * _OFFSET)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -879,8 +926,21 @@ def _pair(polarization):
 def _check(bounces, rays_across, polarization):
     if any(p not in ("v", "h", "+45", "-45") for p in _pair(polarization)):
         raise ValueError('polarization must be "v" (upright), "h" (level), "+45" or "-45", or a pair (sent, received)')
-    if int(bounces) < 1 or int(rays_across) < 2:
+    if int(bounces) < 1 or (rays_across is not None and int(rays_across) < 2):
         raise ValueError("bounces must be at least 1 and rays_across at least 2")
+
+
+class _Turned:
+    """A shape at rest in a given attitude and place. It keeps the mesh, and so the triangles already cut from it."""
+
+    def __init__(self, shape, turn, place):
+        self._shape, self._still = shape, (turn, place, np.zeros(3), np.zeros(3))
+
+    def __getattr__(self, name):
+        return getattr(self._shape, name)
+
+    def _pose(self, t):
+        return self._still
 
 
 def rcs(
@@ -890,7 +950,7 @@ def rcs(
     elevation_deg=0.0,
     *,
     bounces: int = 3,
-    rays_across: int = 200,
+    rays_across: int | None = None,
     polarization="v",
     listener_azimuth_deg=None,
     listener_elevation_deg=None,
@@ -916,11 +976,11 @@ def rcs(
     az, el, az2, el2 = np.broadcast_arrays(*(np.radians(np.asarray(a, float)) for a in given))
     out = np.empty(az.shape)
     # parts keep their places relative to the first
-    corners = [p.mesh.vertices @ p._pose(0.0)[0].T + p.centre(0.0) - parts[0].centre(0.0) for p in parts]
-    size = float(np.linalg.norm(np.ptp(np.concatenate(corners), axis=0)))
+    poses = [(p._pose(0.0)[0], p.centre(0.0) - parts[0].centre(0.0)) for p in parts]
+    corners = np.concatenate([p.mesh.vertices @ q.T + o for p, (q, o) in zip(parts, poses)])
+    size = float(np.linalg.norm(np.ptp(corners, axis=0)))
     far = max(1e3, 200 * size**2 / lam)  # beyond this the wavefront is flat across the shape
     toward = lambda a, e: np.array([math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)])  # noqa: E731
-    still = dict(velocity=(0.0,) * 3, yaw_deg=0.0, pitch_deg=0.0, roll_deg=0.0, spin_rpm=0.0, spin_phase_deg=0.0, motion=None)
     for i in np.ndindex(az.shape):
         # turn the world so that the radar's direction becomes -y; with a second place, only about the upright axis,
         # so that "upright" keeps its meaning there
@@ -928,7 +988,7 @@ def rcs(
         if not two:
             r = _turn((1, 0, 0), el[i]) @ r
         middle = -far * (r @ toward(az[i], el[i]))
-        view = [replace(p, mesh=Mesh(v @ r.T, p.mesh.faces), position=tuple(middle), **still) for p, v in zip(parts, corners)]
+        view = [_Turned(p, r @ q, middle + r @ o) for p, (q, o) in zip(parts, poses)]
         listener = middle + far * (r @ toward(az2[i], el2[i])) if two else None
         h = _trace(view, 0.0, lam, bounces, rays_across, polarization, listener=listener)
         out[i] = abs(np.sum(h.amplitude * np.exp(-4j * np.pi * (h.range - far) / lam))) ** 2
@@ -966,8 +1026,8 @@ class Shapes:
 
     bounces : how many reflections to follow, those off the ground not counted. 1 is enough for a lone
         convex object, 3 for corners.
-    rays_across : ray tubes along the longer side of each object's outline. Raise it for objects with small
-        parts, and check that the answer settles.
+    rays_across : ray tubes along the longer side of each object's outline. ``None`` takes 200, or 60 for a mesh
+        of a few flat faces. Raise it for objects with small parts, and check that the answer settles.
     polarization : "v" (upright field), "h" (level), "+45", "-45", or a pair (sent, received).
     snr_db : only without ``hardware``: the per-sample SNR that a 1 m^2 target would have at the first
         object's distance.
@@ -979,7 +1039,7 @@ class Shapes:
 
     shapes: Sequence[Shape]
     bounces: int = 3
-    rays_across: int = 200
+    rays_across: int | None = None
     polarization: str | tuple = "v"
     snr_db: float | None = None
     ground: Ground | None = None

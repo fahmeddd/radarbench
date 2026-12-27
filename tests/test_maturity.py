@@ -175,8 +175,8 @@ def test_maturity_page_is_up_to_date():
     assert page.strip() == mat.table().strip(), "regenerate: python -m radarbench.maturity > docs/maturity.md"
 
 
-def test_readme_module_map_agrees_with_the_registry():
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+def test_module_map_agrees_with_the_registry():
+    readme = (ROOT / "docs" / "inside.md").read_text(encoding="utf-8")
     table = readme[readme.index("| Module | What's in it | Status |"):]
     table = table[:table.index("\n\n")]
     for row in table.splitlines()[2:]:
@@ -185,9 +185,9 @@ def test_readme_module_map_agrees_with_the_registry():
         if name in ("waveforms", "devices", "datasets"):
             continue  # mixed rows, written out by hand
         want = mat.status(name)
-        assert (want == "stable") == ("**stable**" in cell), f"README module map row {name!r}: {cell!r} vs {want}"
+        assert (want == "stable") == ("**stable**" in cell), f"docs/inside.md module map row {name!r}: {cell!r} vs {want}"
         if want != "stable":
-            assert f"*{want}*" in cell, f"README module map row {name!r}: {cell!r} vs {want}"
+            assert f"*{want}*" in cell, f"docs/inside.md module map row {name!r}: {cell!r} vs {want}"
 
 
 def test_every_module_is_on_the_map_for_contributors():

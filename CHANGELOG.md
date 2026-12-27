@@ -14,6 +14,7 @@ only fix bugs.
   own STL/OBJ file. `rcs()` gives the size of the echo, also for a separate receiver or crossed polarisation; `lidar()` shows what a laser
   scanner would see. Compared with published measurements of real objects.
 - `simulate_frame(antenna=...)`: antenna patterns, and `simulate_frame(phase_noise=...)`: the oscillator's phase noise (beta).
+- A shorter README; the module map, limits, credits and full tutorial list now have their own pages in the docs.
 - `DDMMIMO` (beta): all transmitters at once, told apart by Doppler.
 - `scripts/check_radarsimpy.py`: checks the RadarSimPy bridge against your own RadarSimPy install, comparing range, velocity
   and angle with a known target. Works with RadarSimPy's free trial.

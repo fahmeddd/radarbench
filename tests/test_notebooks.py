@@ -56,8 +56,8 @@ def test_notebook_structure_badge_and_no_stored_outputs(md):
     assert any("assert" in c.source and ("velocity" in c.source or "rate" in c.source) for c in code), \
         "the notebook must check velocity against truth, like its tutorial"
     assert build_notebooks.badge(md.stem) in md.read_text(encoding="utf-8"), f"{md.name} lacks its Colab badge"
-    assert build_notebooks.badge(md.stem) in (ROOT / "README.md").read_text(encoding="utf-8"), \
-        f"README tutorial table lacks the Colab badge for {md.stem}"
+    assert build_notebooks.badge(md.stem) in (ROOT / "docs" / "all_tutorials.md").read_text(encoding="utf-8"), \
+        f"docs/all_tutorials.md lacks the Colab badge for {md.stem}"
 
 
 @pytest.mark.skipif(not HAVE_KERNEL, reason="needs nbclient and ipykernel: pip install -e '.[notebooks]'")

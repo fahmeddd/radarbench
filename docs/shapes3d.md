@@ -96,13 +96,14 @@ On 2 cores of a 2.3 GHz server, with `radarbench.accel.set_backend("numba")` (in
 
 | Scene | Time |
 |---|---|
-| the car (33,000 triangles) at 150 m, 77 GHz, 100 MHz, 512 chirps | 0.5 s |
-| the same over a road | 1.3 s |
+| the car (33,000 triangles) at 150 m, 77 GHz, 100 MHz, 512 chirps | 0.4 s |
+| the same over a road | 0.9 s |
 | the car at 16 m with a 1 GHz sweep, 128 chirps, 4 receivers | 4 s |
 
 Without Numba, detailed scenes take many times longer. Scenes with spinning parts are traced again for every few chirps, so they take longest.
 
-`rays_across` (default 200) trades detail for time in the later bounces. For a car, compare with 400 before trusting single angles.
+`rays_across` trades detail for time in the later bounces. By default it is 200, or 60 for shapes of a few flat faces, which need no more
+for 0.2 dB. For a car, compare with 400 before trusting single angles.
 
 ## 5. What it leaves out
 

@@ -140,6 +140,11 @@ def backproject_sum(rc, r0, dr, positions, pts, weights, *, fc, slope, phase_kin
 
 
 # ---- rays against triangles (shapes3d) ----
+def any_hit(corner, low, high, group, origin, direction, far):
+    """Whether anything is met, see :func:`radarbench.accel.any_hit`."""
+    return first_hit(corner, low, high, group, origin, direction, far)[1] >= 0
+
+
 def first_hit(corner, low, high, group, origin, direction, far):
     """Nearest triangle along each ray, see :func:`radarbench.accel.first_hit`.
 

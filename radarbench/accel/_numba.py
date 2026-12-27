@@ -332,52 +332,79 @@ def _enter(low, high, node, o, inv, best):
     return near if near <= away else np.inf
 
 
+@njit(cache=True, nogil=True, error_model="numpy")
+def _meet(corner, f, o, d, nearest):
+    """Distance at which a ray meets triangle ``f``, or infinity if it misses or meets it beyond ``nearest``."""
+    ex, ey, ez = corner[f, 1, 0], corner[f, 1, 1], corner[f, 1, 2]
+    gx, gy, gz = corner[f, 2, 0], corner[f, 2, 1], corner[f, 2, 2]
+    hx, hy, hz = d[1] * gz - d[2] * gy, d[2] * gx - d[0] * gz, d[0] * gy - d[1] * gx
+    det = hx * ex + hy * ey + hz * ez
+    sx, sy, sz = o[0] - corner[f, 0, 0], o[1] - corner[f, 0, 1], o[2] - corner[f, 0, 2]
+    u = (sx * hx + sy * hy + sz * hz) / det
+    if not (u >= -1e-9 and u <= 1 + 1e-9):
+        return np.inf
+    qx, qy, qz = sy * ez - sz * ey, sz * ex - sx * ez, sx * ey - sy * ex
+    v = (d[0] * qx + d[1] * qy + d[2] * qz) / det
+    if not (v >= -1e-9 and u + v <= 1 + 1e-9):
+        return np.inf
+    t = (qx * gx + qy * gy + qz * gz) / det
+    return t if t > 0 and t < nearest else np.inf
+
+
 @njit(cache=True, parallel=True, error_model="numpy")
-def _first_hit(corner, low, high, group, origin, direction, far):
+def _first_hit(corner, low, high, group, origin, direction, far, any_will_do):
     n, m = len(origin), len(corner)
     leaves = (len(low) + 1) // 2
     best, face = far.copy(), np.full(n, -1, dtype=np.int64)
-    for i in prange(n):
-        ox, oy, oz = origin[i, 0], origin[i, 1], origin[i, 2]
-        dx, dy, dz = direction[i, 0], direction[i, 1], direction[i, 2]
-        o, inv = (ox, oy, oz), (1.0 / dx, 1.0 / dy, 1.0 / dz)
-        nearest, which = far[i], -1
-        stack = np.empty(64, dtype=np.int64)
-        stack[0], top = 0, 1
-        while top:
-            top -= 1
-            node = stack[top]
-            if low[node, 0] > high[node, 0] or _enter(low, high, node, o, inv, nearest) == np.inf:
+    for block in prange((n + 255) // 256):
+        stack, enters = np.empty(64, dtype=np.int64), np.empty(64)
+        blocker = -1  # rays next to each other are often stopped by the same triangle
+        for i in range(256 * block, min(256 * block + 256, n)):
+            o = (origin[i, 0], origin[i, 1], origin[i, 2])
+            d = (direction[i, 0], direction[i, 1], direction[i, 2])
+            inv = (1.0 / d[0], 1.0 / d[1], 1.0 / d[2])
+            nearest, which = far[i], -1
+            if any_will_do and blocker >= 0 and _meet(corner, blocker, o, d, nearest) < np.inf:
+                face[i] = blocker
                 continue
-            if node < leaves - 1:
-                p, q = 2 * node + 1, 2 * node + 2
-                if _enter(low, high, p, o, inv, nearest) > _enter(low, high, q, o, inv, nearest):
-                    p, q = q, p
-                stack[top], stack[top + 1] = q, p  # the nearer half is looked at first
-                top += 2
-                continue
-            first = (node - leaves + 1) * group
-            for f in range(first, min(first + group, m)):
-                ax, ay, az = corner[f, 0, 0], corner[f, 0, 1], corner[f, 0, 2]
-                ex, ey, ez = corner[f, 1, 0], corner[f, 1, 1], corner[f, 1, 2]
-                gx, gy, gz = corner[f, 2, 0], corner[f, 2, 1], corner[f, 2, 2]
-                hx, hy, hz = dy * gz - dz * gy, dz * gx - dx * gz, dx * gy - dy * gx
-                det = hx * ex + hy * ey + hz * ez
-                sx, sy, sz = ox - ax, oy - ay, oz - az
-                u = (sx * hx + sy * hy + sz * hz) / det
-                if not (u >= -1e-9 and u <= 1 + 1e-9):
+            stack[0], enters[0], top = 0, _enter(low, high, 0, o, inv, nearest), 1
+            while top:
+                top -= 1
+                node = stack[top]
+                if not enters[top] < nearest:
                     continue
-                qx, qy, qz = sy * ez - sz * ey, sz * ex - sx * ez, sx * ey - sy * ex
-                v = (dx * qx + dy * qy + dz * qz) / det
-                if not (v >= -1e-9 and u + v <= 1 + 1e-9):
+                if node < leaves - 1:
+                    p, q = 2 * node + 1, 2 * node + 2
+                    a = _enter(low, high, p, o, inv, nearest) if low[p, 0] <= high[p, 0] else np.inf
+                    b = _enter(low, high, q, o, inv, nearest) if low[q, 0] <= high[q, 0] else np.inf
+                    if a > b:
+                        p, q, a, b = q, p, b, a
+                    if b < np.inf:
+                        stack[top], enters[top] = q, b
+                        top += 1
+                    if a < np.inf:  # the nearer half is looked at first
+                        stack[top], enters[top] = p, a
+                        top += 1
                     continue
-                t = (qx * gx + qy * gy + qz * gz) / det
-                if t > 0 and t < nearest:
-                    nearest, which = t, f
-        best[i], face[i] = nearest, which
+                first = (node - leaves + 1) * group
+                for f in range(first, min(first + group, m)):
+                    t = _meet(corner, f, o, d, nearest)
+                    if t < np.inf:
+                        nearest, which = t, f
+                        if any_will_do:
+                            break
+                if any_will_do and which >= 0:
+                    blocker = which
+                    break
+            best[i], face[i] = nearest, which
     return best, face
 
 
 def first_hit(corner, low, high, group, origin, direction, far):
     c = np.ascontiguousarray
-    return _first_hit(c(corner), c(low), c(high), int(group), c(origin), c(direction), np.array(far, dtype=float))
+    return _first_hit(c(corner), c(low), c(high), int(group), c(origin), c(direction), np.array(far, dtype=float), False)
+
+
+def any_hit(corner, low, high, group, origin, direction, far):
+    c = np.ascontiguousarray
+    return _first_hit(c(corner), c(low), c(high), int(group), c(origin), c(direction), np.array(far, dtype=float), True)[1] >= 0

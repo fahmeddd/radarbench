@@ -17,8 +17,9 @@ for frame in open_recording("adc_data.bin", device="ti-dca1000", cfg="profile.cf
     ...                                      # frame.raw + frame.waveform -> RadarPipeline
 ```
 
-**Hardware status: no adapter has been tested on a real device or a real
-recording yet** (`hardware_verified = False` everywhere). Every adapter was
+**Hardware status: only the two MIT coffee-can readers have been checked on real
+radar recordings** (MIT's own; `hardware_verified = True`). The ASTERIX reader was compared
+with two independent decoders on real records. Every adapter was
 written from the vendor's public documentation or open-source code. It is
 tested on files built byte for byte from that documentation, and (for raw
 data) on simulated targets whose range and velocity are known. The table says
@@ -163,7 +164,7 @@ Verification: **sim** = a target simulated, encoded in the device format,
 decoded and run through `RadarPipeline`, with range and velocity checked
 against truth; **doc** = byte vectors built by hand from the vendor's
 documented layout and decoded exactly; **real** = tested on a real recording
-(none yet). Most rows are also checked by independent vectors in
+(so far MIT's own coffee-can files). Most rows are also checked by independent vectors in
 `tests/test_review_devices.py`, written from the format
 documents rather than from the adapter. The exceptions: `coffeecan-*`,
 `raw-binary` and `npy_maps` (only their own tests) and `aeris10` (independent
@@ -182,7 +183,7 @@ vectors in `tests/test_review.py`).
 | `omnipresense-ops` | OmniPreSense OPS24x/OPS243 text output (log or live serial) | speed | doc | sensor prints + = approaching (inferred, not documented); converted; option | no SNR (`meta["snr_db_is"]`); magnitude only when enabled |
 | `cw-audio`, `cw-audio-speed` | CW Doppler modules (HB100 etc.) recorded as WAV, mono or I/Q stereo | raw / speed | sim | I/Q wiring not standardised; option (conjugates) | mono gives speed without sign; HB100 carrier varies per unit |
 | `aeris10` | AERIS-10 (PLFM_RADAR) USB capture `.bin` or GUI `.h5` | rd (+detections) | sim (re-implemented FPGA frame) + doc | hardware sign unproven (receiver may mirror the spectrum); option | 64 x 32 maps only; range quantised to 24 m bins |
-| `coffeecan-ranging`, `coffeecan-doppler` | MIT coffee-can radar WAV (sync + video; PCM 8-32 bit or float, any rate) | raw | sim | not applicable: one real channel gives speed without sign | ranging: set your unit's sweep (`preset`, `f_start`/`f_stop`), 16 ramps per frame by default; Doppler: carrier defaults to the course's 2.495 GHz (measure yours) |
+| `coffeecan-ranging`, `coffeecan-doppler` | MIT coffee-can radar WAV (sync + video; PCM 8-32 bit or float, any rate) | raw | sim + **real** (MIT's own recordings) | not applicable: one real channel gives speed without sign | ranging: set your unit's sweep (`preset`, `f_start`/`f_stop`), 16 ramps per frame by default; Doppler: carrier defaults to the course's 2.495 GHz (measure yours) |
 | `raw-binary` | any flat binary ADC file you describe | raw | sim | you describe the data; flip with your waveform | you must know the layout |
 | `rosbag2` | ROS 2 bags (sqlite3 `.db3`, `.mcap`): PointCloud2, radar_msgs RadarScan/RadarTracks; also `sensor_msgs/Image` (range-Doppler, 32FC1) and `vision_msgs/Detection3DArray` ([naming objects](validation/24_two_views.md)) | points / tracks | doc | REP does not state it; assumed + = receding; option | ROS 1 `.bag` not read; `snr_db` from the first of snr/intensity/power/rcs/amplitude (`meta["snr_db_is"]` unless it is an SNR) |
 | `nuscenes_radar` | nuScenes radar `.pcd` | points | doc | dataset sign assumed; option | `snr_db` holds RCS (dBsm) |

@@ -167,6 +167,11 @@ def first_hit(corner, low, high, group: int, origin, direction, far):
     return _impl().first_hit(corner, low, high, group, origin, direction, far)
 
 
+def any_hit(corner, low, high, group, origin, direction, far):
+    """Whether each ray meets any triangle within ``far``: quicker than :func:`first_hit` when that is all that matters."""
+    return _impl().any_hit(corner, low, high, group, origin, direction, far)
+
+
 set_backend(None)  # honour RADARBENCH_BACKEND at import; otherwise numpy
 
 __all__ = [
@@ -174,6 +179,7 @@ __all__ = [
     "available_backends",
     "backend_info",
     "backproject_sum",
+    "any_hit",
     "first_hit",
     "get_backend",
     "os_noise",

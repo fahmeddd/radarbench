@@ -491,3 +491,32 @@ def test_corner_over_a_road_seems_twice_as_high():
     height = np.fft.rfftfreq(8192, u[1] - u[0]) * lam / (2 * hr)
     seen = height[np.argmax(s * (height > 0.3))]
     assert seen == pytest.approx(2 * ht, rel=0.15)
+
+
+# --------------------------------------------------------------------------- shortcuts that must not change answers
+def test_only_shapes_without_second_bounces_skip_them():
+    from radarbench.shapes3d import _convex
+
+    assert _convex(plate(1, 1)) and _convex(box(0.1, 0.2, 0.3))
+    assert not any(_convex(m) for m in (corner(0.1), dihedral(0.1, 0.1), box(1, 1, 1) + box(1, 1, 1).moved((3, 0, 0))))
+
+
+def test_fewer_rays_suffice_for_a_few_flat_faces():
+    angle = np.arange(-30, 31, 7.5)
+    few, many = (rcs(corner(0.1), 77e9, angle, rays_across=n) for n in (None, 400))
+    assert np.sqrt(np.mean(db(few / many) ** 2)) < 0.2
+
+
+def test_engines_agree_on_shadows():
+    from radarbench.accel import _numpy
+    from radarbench.shapes3d import _Surfaces
+
+    numba = pytest.importorskip("radarbench.accel._numba")
+    s = _Surfaces(car((0, 20, -0.5)), 0.0)
+    d = np.random.default_rng(0).normal(size=(3000, 3)) * (0.12, 0.02, 0.04) + (0, 1, 0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    rays = (s.corner, s.low, s.high, s.GROUP, np.zeros_like(d), d, np.full(len(d), 19.8))
+    a, b = _numpy.any_hit(*rays), numba.any_hit(*rays)
+    assert 0.05 < a.mean() < 0.95
+    np.testing.assert_array_equal(a, b)
+    np.testing.assert_array_equal(a, numba.first_hit(*rays)[1] >= 0)

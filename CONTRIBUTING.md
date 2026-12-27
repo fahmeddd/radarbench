@@ -71,7 +71,7 @@ python -m pytest -q -p no:cacheprovider tests                                  #
   beginners. Say *why*, from the physics up, in plain words: what the quantity means, where a
   formula comes from, what goes wrong if a setting is wrong.
 - **Generic, published methods only.** Cite the textbook or paper in `docs/references.md`.
-- **Keep the conventions** (see the README "Conventions" section): phase `exp(-j2*pi*fc*tau)`,
+- **Keep the conventions** (see "Conventions" in `docs/inside.md`): phase `exp(-j2*pi*fc*tau)`,
   positive velocity = moving away, axes x right / y boresight / z up.
 - Keep pull requests focused: one feature or fix per pull request is easiest to review.
 
