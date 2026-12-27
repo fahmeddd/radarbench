@@ -1,7 +1,7 @@
 # Supported radars and recording formats
 
 !!! danger "Alpha"
-    21 of 23 device readers have not yet read a real file from their radar (so far only the MIT coffee-can readers have), so don't trust their numbers yet. Check range *and* velocity, including its sign, on a known target before relying on one. See [what's proven, and what's not yet](maturity.md).
+    21 of 24 device readers have not yet read a real file from their radar (so far the MIT coffee-can readers and the TI DCA1000 reader have), so don't trust their numbers yet. Check range *and* velocity, including its sign, on a known target before relying on one. See [what's proven, and what's not yet](maturity.md).
 
 radarbench reads data from many radars through **device adapters**
 (`radarbench/devices/`). Each adapter turns one product's files or stream into
@@ -17,8 +17,8 @@ for frame in open_recording("adc_data.bin", device="ti-dca1000", cfg="profile.cf
     ...                                      # frame.raw + frame.waveform -> RadarPipeline
 ```
 
-**Hardware status: only the two MIT coffee-can readers have been checked on real
-radar recordings** (MIT's own; `hardware_verified = True`). The ASTERIX reader was compared
+**Hardware status: the two MIT coffee-can readers and the TI DCA1000 reader have been checked on real
+radar recordings** (`hardware_verified = True`; for TI see [a real TI board](validation/25_a_real_ti_board.md)). The ASTERIX reader was compared
 with two independent decoders on real records. Every adapter was
 written from the vendor's public documentation or open-source code. It is
 tested on files built byte for byte from that documentation, and (for raw
@@ -164,7 +164,7 @@ Verification: **sim** = a target simulated, encoded in the device format,
 decoded and run through `RadarPipeline`, with range and velocity checked
 against truth; **doc** = byte vectors built by hand from the vendor's
 documented layout and decoded exactly; **real** = tested on a real recording
-(so far MIT's own coffee-can files). Most rows are also checked by independent vectors in
+(so far MIT's own coffee-can files and TI's IWR6843). Most rows are also checked by independent vectors in
 `tests/test_review_devices.py`, written from the format
 documents rather than from the adapter. The exceptions: `coffeecan-*`,
 `raw-binary` and `npy_maps` (only their own tests) and `aeris10` (independent
@@ -172,7 +172,7 @@ vectors in `tests/test_review.py`).
 
 | Adapter (`device=`) | Radar / format | Kind | Verified | `doppler_sign` status | Known limits / check first on hardware |
 |---|---|---|---|---|---|
-| `ti-dca1000` | TI mmWave xWR14xx/16xx/18xx/68xx + DCA1000 `adc_data.bin` + chirp `.cfg` | raw | sim (1-3 TX, 1-4 GHz sweeps at 77 GHz: velocity within 0.3 %, range, angle) + doc | raw beat sign follows from physics; option to flip (reverses chirp order and TX order) | complex ADC only (real-ADC lane layout not supported); antenna spacing = lambda/2 at `design_freq` (default: `fc`, first ADC sample; set your board's design frequency for exact angles); check IQ swap (`conjugate=True` if a target appears at max_range - R) |
+| `ti-dca1000` | TI mmWave xWR14xx/16xx/18xx/68xx + DCA1000 `adc_data.bin` (or mmWave Studio's `..._Raw_0.bin`) + chirp `.cfg` or Studio's `..._LogFile.txt` | raw | **real** (IWR6843: [range and velocity](validation/25_a_real_ti_board.md), not angle) + sim (1-3 TX, 1-4 GHz sweeps at 77 GHz: velocity within 0.3 %, range, angle) + doc | raw beat sign follows from physics; option to flip (reverses chirp order and TX order) | complex ADC only (real-ADC lane layout not supported); antenna spacing = lambda/2 at `design_freq` (default: `fc`, first ADC sample; set your board's design frequency for exact angles); check IQ swap (`conjugate=True` if a target appears at max_range - R) |
 | `ti-uart` | TI mmWave demo UART TLV stream (SDK 1-3, L-SDK, people-counting TLVs 1010-1021, 301) | points (+rd heatmap, tracks) | doc | assumed + = receding (TI does not state it; their visualisers use it); option | `x_sign` for the side of +x; TLV 1020 SNR is a linear ratio (`meta["snr_db_is"]`); points without TLV 7 have no SNR |
 | `infineon-bgt60` | Infineon XENSIV BGT60 frames from the Radar SDK (`.npy`/`.npz` + JSON) | raw | sim (58-62 GHz 4 GHz sweep: velocity within 0.3 %, range, angle; down-chirps) + doc | **proven** from physics (real beat signal); option kept | assumes the configured band is the one swept while sampling; BGT60TR13C receivers are not a uniform line: pass `rx_positions` before trusting angles |
 | `infineon-bgt60-fifo` | BGT60 raw FIFO dump (`uint16` or packed 12-bit) | raw | sim + doc | as above | interleave order and packing: check on a real dump |
@@ -192,6 +192,7 @@ vectors in `tests/test_review.py`).
 | `csv-detections` | any CSV detection list: one row per detection (range, radial velocity, azimuth, elevation, SNR, optional 1-sigma stds), grouped into frames by `frame` or `t`; also RadarBench's own point-cloud CSVs (contributed by GitHub user ShashankS1011, PR #15) | points | sim (tracker follows range and velocity) | you state it: `doppler_sign` and `azimuth_sign` (+1 = RadarBench convention) | units via `range_unit` / `speed_unit`; column names via `columns=`; no SNR column gives `meta["snr_db_is"]` |
 | `asterix` | ASTERIX category 048 (detections, edition 1.32) and 062 (tracks, edition 1.21), plain file or `.pcap` capture of UDP | points / tracks | doc + every field compared with two independent decoders on real records | the standard recommends + = receding but leaves it to each radar; `doppler_sign` | range step 7.2 m and speed step 1 m/s in category 048; no date in the time; other categories are skipped with a warning; see [below](#asterix-in-and-out) |
 | `radarsimpy` | RadarSimPy simulation saved by RadarBench (`.rsim.npz`) | raw | sim (documented signal model; RadarSimPy itself never imported, GPL) + doc | documented: FMCW as is, CW/pulsed conjugated; option | run `check_convention` once on your RadarSimPy version; no down-chirps, `gate_delay` or CDM; see [RadarSimPy simulations](radarsimpy.md) |
+| `matlab` | MATLAB `.mat` raw data (v5-7.3), and files written by `write_matlab` | raw | real AWR1843 frames read as by the validated loader + echoes built with MATLAB's `dechirp` formula; no exchange with a running MATLAB yet | `dechirp` gives RadarBench's sign; `conjugate`, `doppler_sign` | you give the waveform and, if not samples x receivers x pulses, `dims`; see [MATLAB](matlab.md) |
 | `npy_maps` | CARRADA / RADDet `.npy` maps | rd | sim (CARRADA RD) + doc | axis order, flips and sign from papers, unproven; option | angle axis assumed uniform in sin(angle) |
 | `oxford-radar` | Oxford Radar RobotCar polar scan PNG (Navtech CTS350-X): one row per azimuth, 11 metadata columns (timestamp, sweep counter, valid flag), then 8-bit power per range bin | rd (range-azimuth) | doc (byte-exact PNG, peak range/azimuth vs truth) | no Doppler: `meta["velocity_available"] = False`, velocity NaN, never 0 | azimuth sign and little-endian metadata unproven on a real scan: check a target on the right reads +90 degrees (`azimuth_sign=-1` flips) and timestamps match the file name; invalid (interpolated) rows are masked NaN; needs Pillow |
 

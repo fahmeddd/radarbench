@@ -78,7 +78,7 @@ def test_contract_metadata(module):
     if not ads:
         pytest.skip(f"{module} not written yet")
     for a in ads:
-        assert a.hardware_verified is False, a.name
+        assert a.hardware_verified is (a.name == "ti-dca1000"), a.name
         assert a.vendor_docs, f"{a.name}: vendor_docs empty"
         assert a.kind in D.KINDS
         doc = (type(a).__doc__ or "") + (importlib.import_module(type(a).__module__).__doc__ or "")

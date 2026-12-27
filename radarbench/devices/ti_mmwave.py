@@ -94,11 +94,11 @@ Conventions (TI vs radarbench)
   they are used literally (column 0 of positions = antGeometry0 * lambda/2) and
   ``azimuth_sign=-1`` mirrors them.
 
-Not verified on hardware
-------------------------
-``hardware_verified = False``: everything here is written from TI's public
-documentation and tested on synthetic byte streams. First things to check on a
-real device: (1) a corner reflector at a measured range lands in the right
+How far this is checked on hardware
+-----------------------------------
+Raw DCA1000 files of an IWR6843 have been read with range and velocity confirmed (docs/validation/25_a_real_ti_board.md).
+Everything else here (``ti-uart``, antenna geometry, angles, other chips) is written from TI's public documentation
+and tested on synthetic byte streams. First things to check on a real device: (1) a corner reflector at a measured range lands in the right
 range bin (layout, I/Q order); (2) a target walking *away* gives positive
 velocity (Doppler sign, both raw and UART); (3) a target on your right gives
 positive azimuth / ``x`` (geometry sign); (4) for xWR14xx (4 LVDS lanes) and
@@ -277,6 +277,8 @@ class TIConfig:
         seq = []
         for i in range(self.frame.chirp_start, self.frame.chirp_end + 1):
             b = _bits(self._chirp_for(i).tx_mask)
+            if len(b) > 1 and self.frame.chirp_start == self.frame.chirp_end:
+                return b[:1]  # the same transmitters together in every chirp: to the receivers that is one transmitter
             if len(b) != 1:
                 raise NotImplementedError(
                     f"chirp {i} enables transmitters {[x + 1 for x in b]} at once (beamforming/BPM); "
@@ -566,8 +568,50 @@ class TIConfig:
         return "\n".join(f"{k:<{w}}  {v}" for k, v in rows)
 
 
+def studio_log_to_cfg(text: str) -> str:
+    """Turn mmWave Studio's log (``..._LogFile.txt``) into the ``.cfg`` lines that say the same.
+
+    Studio logs every call to the chip as ``API:Name,number,number,...`` in the chip's own units: times in steps of
+    10 ns (frame period: 5 ns), frequency in steps of 3.6 GHz / 2^26 and slope in steps of 3.6 GHz x 900 / 2^26 per
+    microsecond (48.28 kHz/us); on 60 GHz chips both use 2.7 GHz instead of 3.6 GHz. The last value of each setting counts.
+    """
+    calls: dict = {}
+    chirps: dict = {}
+    for line in text.splitlines():
+        if "API:" not in line:
+            continue
+        name, *args = [x.strip() for x in line.split("API:", 1)[1].split(",")]
+        args = [a for a in args if a]
+        if name == "ChirpConfig":
+            chirps[tuple(args[:2])] = args
+        else:
+            calls[name] = args
+    missing = [n for n in ("ChannelConfig", "AdcOutConfig", "ProfileConfig", "FrameConfig") if n not in calls]
+    if missing or not chirps:
+        raise ValueError(f"this mmWave Studio log lacks {', '.join(missing) or 'ChirpConfig'}")
+    chip = (calls.get("select_chip_version") or [""])[0].upper()
+    vco = 2.7e9 if any(k in chip for k in ("68", "64")) else 3.6e9
+    p = [int(float(v)) for v in calls["ProfileConfig"]]
+    start_ghz, slope = p[1] * vco / 2**26 / 1e9, p[7] * vco * 900 / 2**26 / 1e6  # GHz, MHz/us
+    lines = [
+        f"channelCfg {calls['ChannelConfig'][1]} {calls['ChannelConfig'][0]} 0",
+        f"adcCfg {calls['AdcOutConfig'][0]} {calls['AdcOutConfig'][1]}",
+        f"profileCfg {p[0]} {start_ghz:.9f} {p[2] / 100} {p[3] / 100} {p[4] / 100} 0 0 {slope:.9f} {p[8] / 100} "
+        f"{p[9]} {p[10]} 0 0 {p[13]}",
+    ]
+    for c in chirps.values():
+        if any(float(v) for v in c[3:7]):
+            raise NotImplementedError("chirps that differ in start frequency, slope or timing are not supported")
+        lines.append(f"chirpCfg {c[0]} {c[1]} {c[2]} 0 0 0 0 {c[7]}")
+    f = calls["FrameConfig"]
+    lines.append(f"frameCfg {f[0]} {f[1]} {f[3]} {f[2]} {int(f[4]) * 5e-6} 1 0")
+    return "\n".join(lines)
+
+
 def parse_cfg(source) -> TIConfig:
     """Parse a TI mmWave ``.cfg`` (path, text, or iterable of lines) into a :class:`TIConfig`.
+
+    The ``..._LogFile.txt`` that mmWave Studio writes beside a capture works too (:func:`studio_log_to_cfg`).
 
     Comments (``%`` or ``#``) and unknown commands are ignored (unknown ones
     are still stored in ``commands``).
@@ -580,6 +624,8 @@ def parse_cfg(source) -> TIConfig:
         text = source
     else:
         text = "\n".join(source)
+    if "API:ProfileConfig" in text:
+        text = studio_log_to_cfg(text)
     cfg = TIConfig()
     for line in text.splitlines():
         line = line.split("%")[0].split("#")[0].strip()
@@ -1257,7 +1303,8 @@ DEVICE_CONVENTION_RAW = (
 class TIDCA1000(Adapter):
     """TI mmWave + DCA1000 raw ADC capture (``adc_data.bin``) + the ``.cfg`` used -> raw frames.
 
-    Params: ``cfg`` (path, text or TIConfig; required), ``geometry`` (preset name,
+    Params: ``cfg`` (path, text or TIConfig; the ``..._LogFile.txt`` that mmWave Studio writes also works, and is
+    found by itself when it lies beside ``..._Raw_0.bin``), ``geometry`` (preset name,
     see :data:`GEOMETRY_PRESETS`; None = cfg antGeometry or a uniform line),
     ``azimuth_sign``, ``conjugate`` (True if your I/Q are swapped: targets
     appear mirrored in range), ``doppler_sign`` (+1; -1 flips velocity only:
@@ -1269,14 +1316,18 @@ class TIDCA1000(Adapter):
     firing order, what TDMMIMO expects) and the waveform. Byte layout handled by
     :func:`radarbench.datasets.read_ti_dca1000`: complex 16-bit, 2 LVDS lanes
     (xWR16xx/18xx/68xx). xWR14xx (4 lanes) and real-ADC captures are not
-    supported. hardware_verified = False.
+    supported.
+
+    hardware_verified = True for range and velocity with one transmitter (or several at once) on an IWR6843:
+    docs/validation/25_a_real_ti_board.md. Angles have not been checked on real files.
     """
 
     name = "ti-dca1000"
     description = "TI mmWave DCA1000 raw ADC capture (adc_data.bin) + chirp .cfg"
     kind = "raw"
-    file_patterns = ("adc_data*.bin",)
+    file_patterns = ("adc_data*.bin", "*_raw_0.bin")
     vendor_docs = DOCS_CFG + ("https://github.com/PreSenseRadar/OpenRadar",)
+    hardware_verified = True
 
     def open(
         self,
@@ -1297,8 +1348,16 @@ class TIDCA1000(Adapter):
         """
         from ..datasets import read_ti_dca1000
 
+        path = Path(path)
+        parts = [path]  # Studio starts a new file every 1 GB: ..._Raw_0.bin, ..._Raw_1.bin
+        if path.stem.lower().endswith("_raw_0"):
+            log = path.with_name(path.stem[: -len("_Raw_0")] + "_LogFile.txt")
+            if cfg is None and log.is_file():
+                cfg = log
+            while (more := path.with_name(f"{path.stem[:-1]}{len(parts)}{path.suffix}")).is_file():
+                parts.append(more)
         if cfg is None:
-            raise ValueError("ti-dca1000 needs cfg= (the .cfg file used for the capture)")
+            raise ValueError("ti-dca1000 needs cfg= (the .cfg file used for the capture, or mmWave Studio's _LogFile.txt)")
         c = parse_cfg(cfg)
         if not c.complex_adc:
             raise NotImplementedError("real-ADC DCA1000 captures use a different lane layout; not supported")
@@ -1308,7 +1367,7 @@ class TIDCA1000(Adapter):
         if flip and cal is not None and c.n_tx > 1:  # virtual channels are TX-slot major
             cal = cal[: c.n_tx * c.n_rx].reshape(c.n_tx, c.n_rx)[::-1].ravel()
         for k, raw in enumerate(
-            read_ti_dca1000(str(path), c.n_samples, c.n_loops, c.n_rx, c.n_tx, max_frames=max_frames, layout="physical")
+            read_ti_dca1000(parts, c.n_samples, c.n_loops, c.n_rx, c.n_tx, max_frames=max_frames, layout="physical")
         ):
             if conjugate:
                 raw = np.conj(raw)
@@ -1343,6 +1402,7 @@ def encode_dca1000(cube_physical: np.ndarray, n_tx: int) -> np.ndarray:
 
 __all__ = [
     "parse_cfg",
+    "studio_log_to_cfg",
     "TIConfig",
     "ProfileCfg",
     "ChirpCfg",

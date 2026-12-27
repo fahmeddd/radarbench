@@ -127,10 +127,11 @@ def test_device_status_follows_hardware_verified():
         if name == "radarbench":
             continue
         want = mat.STABLE if getattr(get_device(name), "hardware_verified", False) else mat.ALPHA
+        want = mat.BETA if name in mat._BETA_READERS else want
         assert mat.status(name) == want, name
-    # only readers proven on real files are verified: today, the two coffee-can readers
+    # only readers proven on real files are verified: today, the two coffee-can readers and TI's raw data
     assert mat.status("coffeecan-ranging") == mat.STABLE and mat.status("coffeecan-doppler") == mat.STABLE
-    assert mat.status("ti-dca1000") == mat.ALPHA
+    assert mat.status("ti-dca1000") == mat.BETA and mat.status("ti-uart") == mat.ALPHA
 
 
 @pytest.mark.parametrize("name,expected", [

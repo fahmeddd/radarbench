@@ -21,7 +21,8 @@ background needed. Full documentation: **<https://fahmeddd.github.io/radarbench/
 - **Simulate** a radar (FMCW, pulsed, CW and more) and the scene in front of it, and always know the right answer.
 - **Process** raw samples into detections, angles, 3-D points and tracks, with one function per step.
 - **Compare** a new algorithm with the stock one on the same frames in Studio, a desktop app.
-- **Read** recordings from TI, Infineon, Acconeer and other radars, ROS 2 bags, ASTERIX and public datasets.
+- **Read** recordings from TI, Infineon, Acconeer and other radars, MATLAB files, ROS 2 bags, ASTERIX
+  and public datasets, or show a radar live in ROS 2.
 
 NumPy is the only dependency. MIT licence, Python 3.10+.
 
@@ -68,6 +69,7 @@ phase shifts from one chirp to the next. [Tutorial 1](https://github.com/fahmedd
 | new to radar | [Start here](https://github.com/fahmeddd/radarbench/blob/main/docs/start_here.md), then the [tutorials](https://github.com/fahmeddd/radarbench/blob/main/docs/all_tutorials.md) |
 | an engineer testing an algorithm | [What's inside](https://github.com/fahmeddd/radarbench/blob/main/docs/inside.md) and the [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/studio.md) |
 | the owner of a radar board | [Supported radars](https://github.com/fahmeddd/radarbench/blob/main/docs/devices.md) and [reading a real recording](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/07_real_recordings.md) |
+| coming from MATLAB | [MATLAB and RadarBench](https://github.com/fahmeddd/radarbench/blob/main/docs/matlab.md) |
 | working with a dataset | [RadarBench on real data](https://github.com/fahmeddd/radarbench/blob/main/docs/validation.md) and [machine-learning datasets](https://github.com/fahmeddd/radarbench/blob/main/docs/ml.md) |
 | looking for one function | the [API pages](https://fahmeddd.github.io/radarbench/api/) |
 
@@ -77,8 +79,8 @@ Every part carries a label: *alpha* (it runs), *beta* (matches theory and simula
 recordings, or pure maths). [What's proven, and what's not yet](https://github.com/fahmeddd/radarbench/blob/main/docs/maturity.md) lists the evidence part by part, and
 [known limits](https://github.com/fahmeddd/radarbench/blob/main/docs/checked.md) says where it falls short. The two that matter most:
 
-- **Most radar readers have never met a real file.** They follow the makers' documents; only the MIT coffee-can readers have been
-  proven on recordings from their radar. Test range *and* velocity on a known target first.
+- **Most radar readers have never met a real file.** They follow the makers' documents; only the TI DCA1000 and MIT coffee-can readers
+  have been checked on recordings from their radar. Test range *and* velocity on a known target first.
 - **Not for safety-critical use.** It is for research, teaching and testing.
 
 ## RadarBench Studio

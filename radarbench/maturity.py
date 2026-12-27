@@ -1140,7 +1140,7 @@ def banner(where: str, prefix: str = "") -> str:
         n = sum(e.status == ALPHA for e in devs)
         text = (
             f"{n} of {len(devs)} device readers have not yet read a real file from their radar (so "
-            "far only the MIT coffee-can readers have), so don't trust their numbers yet. Check range *and* "
+            "far the MIT coffee-can readers and the TI DCA1000 reader have), so don't trust their numbers yet. Check range *and* "
             "velocity, including its sign, on a known target before relying on one."
         )
         return f"{ALPHA_BANNER_START}\n    {text} {link}\n"
@@ -1151,6 +1151,20 @@ def banner(where: str, prefix: str = "") -> str:
     text = f"Checked so far: {e.evidence} Not yet proven: {e.to_prove}"
     return f"{BANNER_START}\n    {text} {link}\n"
 
+
+#: Readers that passed an exam on real files but still lack a box of the "stable" bar: evidence, what is missing, scope, test.
+_BETA_READERS = {
+    "ti-dca1000": (
+        "Real IWR6843 + DCA1000 recordings, marks written first: one seated person within 0.15 m of the stated distance in "
+        "seven recordings; "
+        "five people never looked at before walking and running toward the radar: Doppler agrees with the change in range to "
+        "0.09 m/s (median), direction right in 95.7 % of 70 windows.",
+        "A separate check of these numbers by somebody else, and recordings with targets at surveyed positions to test angle.",
+        "Complex samples, 2 LVDS lanes (xWR16xx, 18xx, 68xx), one transmitter at a time or all together. Not tested on real "
+        "files: angle, several transmitters in turn, real-valued samples.",
+        "tests/test_validation_ti_board.py",
+    ),
+}
 
 _VERIFIED_EVIDENCE = {
     "coffeecan-ranging": "MIT's own recording: identical ramps to the proven coffee-can decoder (whose results "
@@ -1173,7 +1187,22 @@ def device_entries() -> list[Maturity]:
         dev = get_device(name)
         ok = bool(getattr(dev, "hardware_verified", False))
         cls_name = dev.__name__ if isinstance(dev, type) else type(dev).__name__
-        if ok:
+        if name in _BETA_READERS:
+            evidence, missing, scope, test = _BETA_READERS[name]
+            out.append(
+                Maturity(
+                    f"Device reader: {name}",
+                    f"radarbench.devices ({cls_name})",
+                    BETA,
+                    evidence,
+                    missing,
+                    scope=scope,
+                    datasets=("doi 10.5281/zenodo.23762780", "doi 10.5281/zenodo.25006900"),
+                    evidence_test=test,
+                    evidence_type=REAL_DATA,
+                )
+            )
+        elif ok:
             out.append(
                 _stable_pending(
                     f"Device reader: {name}",

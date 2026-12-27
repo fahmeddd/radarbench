@@ -1,7 +1,7 @@
 # Tutorial 7: reading a real recording (AERIS-10, TI, WAV)
 
 !!! danger "Alpha"
-    21 of 23 device readers have not yet read a real file from their radar (so far only the MIT coffee-can readers have), so don't trust their numbers yet. Check range *and* velocity, including its sign, on a known target before relying on one. See [what's proven, and what's not yet](../maturity.md).
+    21 of 24 device readers have not yet read a real file from their radar (so far the MIT coffee-can readers and the TI DCA1000 reader have), so don't trust their numbers yet. Check range *and* velocity, including its sign, on a known target before relying on one. See [what's proven, and what's not yet](../maturity.md).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/07_real_recordings.ipynb)
 
@@ -64,6 +64,7 @@ cw-audio             raw     CW Doppler module (HB100, CDM324, I/Q modules) via 
 cw-audio-speed       speed   CW Doppler module (HB100, CDM324, I/Q modules) via sound car
 infineon-bgt60       raw     Infineon XENSIV BGT60 60 GHz FMCW frames (.npy/.npz, SDK lay
 infineon-bgt60-fifo  raw     Infineon XENSIV BGT60 raw FIFO dump (.bin, uint16 or packed
+matlab               raw     MATLAB .mat raw data (radar data cube), or a file written by
 npy_maps             rd      Range-Doppler / range-angle(-Doppler) .npy map datasets (CAR
 nuscenes_radar       points  nuScenes radar point clouds (binary .pcd, Continental ARS 40
 omnipresense-ops     speed   OmniPreSense OPS241/242/243 serial output log (plain or JSON

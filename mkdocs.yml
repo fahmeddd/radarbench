@@ -74,6 +74,8 @@ nav:
       - "What's proven, and what's not yet": maturity.md
       - What was checked, and known limits: checked.md
       - RadarSimPy simulations: radarsimpy.md
+      - MATLAB: matlab.md
+      - ROS 2: ros2.md
       - RadarBench on real data:
           - Overview: validation.md
           - "1. People, birds and small multirotor aircraft": validation/01_people_birds_multirotors.md
@@ -100,6 +102,7 @@ nav:
           - "22. A radar that moves": validation/22_a_radar_that_moves.md
           - "23. Drone or not, from the Doppler picture": validation/23_drone_or_not.md
           - "24. Points and range-Doppler picture together": validation/24_two_views.md
+          - "25. A real TI board": validation/25_a_real_ti_board.md
       - Detection theory: detection_theory.md
       - Waveforms and pulse compression: waveforms.md
       - Angle finding (first principles): angle_finding.md

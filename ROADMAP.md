@@ -46,8 +46,6 @@ approach, then see [CONTRIBUTING.md](CONTRIBUTING.md).
   from.
 - **A browser demo with nothing to install.** Drag a target around a web page and watch the
   range-Doppler map, detections and measured-vs-true range and velocity update live.
-- **A "MATLAB to RadarBench" guide** that pairs common MATLAB radar tasks with their
-  RadarBench equivalent.
 - **More realistic simulation for testing processing:** phase noise and channel mismatch. Clutter,
   multipath and interference are in (see [Done](#done)), but still have to be compared with real
   recordings.

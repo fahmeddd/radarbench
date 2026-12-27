@@ -404,10 +404,10 @@ def test_dca1000_needs_cfg(tmp_path):
         list(open_recording(p, device="ti-dca1000", cfg=real))
 
 
-def test_adapters_registered_and_unverified():
+def test_adapters_registered():
     for name, kind in (("ti-uart", "points"), ("ti-dca1000", "raw")):
         a = get_device(name)
-        assert a.kind == kind and a.hardware_verified is False and a.vendor_docs
+        assert a.kind == kind and a.hardware_verified is (name == "ti-dca1000") and a.vendor_docs
 
 
 def test_dca1000_doppler_sign_flips_only_velocity(tmp_path):

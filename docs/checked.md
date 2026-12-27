@@ -69,9 +69,10 @@ vital-signs set, raw TI AWR1843 car-radar data and MIT's coffee-can files) are o
   keeps 5–7 tracks per frame off the one labelled object on the TI recordings, and on CARRADA's
   range-Doppler maps the default grouping (`uncertainty="spread"`) leaves 0.3–5.6 tracks on nothing per
   frame unless merging and blanking are turned on.
-- **Only two device readers are hardware-verified:** the MIT coffee-can readers, on MIT's own
-  recordings. Every other reader, the live DCA1000 capture, the RadarSimPy bridge, the GPU engine and
-  RadarBench Studio are alpha: they run, but have never met real hardware (see [Supported radars](devices.md)).
+- **Only three device readers are hardware-verified:** the two MIT coffee-can readers, on MIT's own
+  recordings, and TI's raw data, on an IWR6843 (range and velocity, [not angle](validation/25_a_real_ti_board.md)). Every other reader, the live DCA1000
+  capture, the live ROS 2 node, the RadarSimPy bridge, the GPU engine and RadarBench Studio are alpha: they run, but have never met real hardware
+  (see [Supported radars](devices.md)).
 - **Simulated point targets have a fixed radar cross-section,** with no Swerling-style fluctuation;
   3-D shapes glint as they turn, but leave out edge diffraction. Clutter (ground, sea, rain), two-ray multipath, interference and moving or scanning
   radars can be added as effects, but their realism has not been compared with real recordings.

@@ -108,7 +108,7 @@ def organize_ti_frame(
 
 
 def read_ti_dca1000(
-    path: str,
+    path,
     n_samples: int,
     n_chirps: int,
     n_rx: int = 4,
@@ -118,22 +118,25 @@ def read_ti_dca1000(
 ) -> Iterator[np.ndarray]:
     """Yield frames from a TI mmWave + DCA1000 capture file (``adc_data.bin``).
 
-    See :func:`organize_ti_frame` for the byte layout and the two output
-    layouts. ``n_chirps`` is chirps per transmitter (TI's "loops").
+    ``path`` is one file, or a list of files that continue each other. See
+    :func:`organize_ti_frame` for the byte layout and the two output layouts.
+    ``n_chirps`` is chirps per transmitter (TI's "loops").
 
     TI's layout differs between device families and capture settings (e.g.
     xWR14xx uses four LVDS lanes and real-only modes exist), so check the first
     frame against a target at a known range before trusting it.
     """
     per_frame = n_samples * n_chirps * n_tx * n_rx * 2
-    with open(path, "rb") as fh:
-        k = 0
-        while max_frames is None or k < max_frames:
-            raw = np.fromfile(fh, dtype=np.int16, count=per_frame)
-            if raw.size < per_frame:
-                return
-            yield organize_ti_frame(raw, n_samples, n_chirps, n_rx, n_tx, layout)
-            k += 1
+    k, rest = 0, np.zeros(0, dtype=np.int16)
+    for part in path if isinstance(path, (list, tuple)) else [path]:
+        with open(part, "rb") as fh:
+            while max_frames is None or k < max_frames:
+                raw = np.concatenate([rest, np.fromfile(fh, dtype=np.int16, count=per_frame - len(rest))])
+                if raw.size < per_frame:
+                    rest = raw  # the frame goes on in the next file
+                    break
+                yield organize_ti_frame(raw, n_samples, n_chirps, n_rx, n_tx, layout)
+                k, rest = k + 1, raw[:0]
 
 
 def write_ti_dca1000(path: str, frames: Sequence[np.ndarray], n_tx: int = 1) -> None:

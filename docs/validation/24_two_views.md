@@ -49,7 +49,7 @@ for topic, kind, t, msg in ros.read_bag("drive.mcap"):
             print(t, thing.id, thing.name, thing.position)
 ```
 
-This works on recorded bags without ROS installed. `examples/ros2_object_namer.py` is the live node. **The messages** were checked byte for byte against an independent ROS 2 library (`rosbags`), **the live node has not yet been run on a ROS 2 system**, and no bag from a real
+This works on recorded bags without ROS installed. `examples/ros2_object_namer.py` is the live node. **The messages** were checked byte for byte against an independent ROS 2 library (`rosbags`), **this live node has not yet been run on a ROS 2 system** ([the one that publishes a radar's points](../ros2.md) has), and no bag from a real
 radar driver has been tried.
 
 ## Repeat it
