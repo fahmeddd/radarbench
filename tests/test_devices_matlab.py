@@ -126,6 +126,23 @@ def test_clear_errors(tmp_path):
         write_matlab(tmp_path / "b.mat", np.zeros((4, 64, 256)))
 
 
+def test_doppler_sign_keeps_a_movers_range(tmp_path):
+    wf, true = fmcw(), rb.Target(20.0, 12.0, 0.0, snr_db=10)
+    raw = rb.simulate_frame(wf, [rb.Target(20.0 + 24.0 * wf.dwell_time / 2, -12.0, snr_db=10)], rng=0)  # same middle, other sign
+    savemat(tmp_path / "z.mat", {"x": raw.transpose(2, 0, 1)})
+    f = next(iter(open_recording(tmp_path / "z.mat", waveform=wf, doppler_sign=-1)))
+    d = max(rb.RadarPipeline(f.waveform).process(f.raw).detections, key=lambda d: d.snr_db)
+    assert d.velocity == pytest.approx(12, abs=0.05)
+    assert d.range == pytest.approx(true.range + 12 * wf.dwell_time / 2, abs=0.02)
+
+
+def test_mirror_refuses_several_transmitters(tmp_path):
+    wf = rb.TDMMIMO(base=fmcw(), tx_positions=((0.0, 0.0), (0.0078, 0.0)))
+    savemat(tmp_path / "z.mat", {"x": np.zeros((256, 4, 64))})
+    with pytest.raises(ValueError, match="one transmitter"):
+        next(iter(open_recording(tmp_path / "z.mat", waveform=wf, mirror=True)))
+
+
 @pytest.mark.realdata
 def test_real_recording_of_a_ti_board():
     """Raw frames of a TI AWR1843 that its owners published as .mat files (Gao et al.): the reader gives the same samples as

@@ -25,6 +25,7 @@ By default the array is taken as MathWorks' *radar data cube*: samples x receive
 - **Range.** MATLAB's `dechirp(x, xref)` gives the sign RadarBench expects. If a target appears at *maximum range minus its distance*, the signals were mixed the other way
   round: add `conjugate=True`.
 - **Left and right.** MATLAB counts azimuth to the left, RadarBench to the right, and `phased.ULA` numbers its elements from right to left. Add `mirror=True` for data from such an array.
+  With several transmitters, give the real antenna positions in the waveform instead (x to the right).
 
 ## From RadarBench to MATLAB
 
@@ -61,19 +62,23 @@ The methods are the same, the defaults are not: windows, training cells and scal
 | Task | MATLAB (Phased Array System / Radar / Sensor Fusion toolboxes) | RadarBench |
 |---|---|---|
 | describe a chirp radar | `phased.FMCWWaveform` | `rb.FMCW` |
-| describe a pulse | `phased.LinearFMWaveform`, `phased.PhaseCodedWaveform` | `rb.Pulsed` with `rb.LFMPulse`, `rb.PhaseCodedPulse` |
+| describe a pulse | `phased.LinearFMWaveform` (*see below*), `phased.PhaseCodedWaveform` | `rb.Pulsed` with `rb.LFMPulse`, `rb.PhaseCodedPulse` |
 | simulate targets | `radarTransceiver`, `phased.RadarTarget` | `rb.simulate_frame` with `rb.Target` |
 | range-Doppler map | `phased.RangeDopplerResponse` | `rb.range_doppler` |
 | add up pulses or antennas | `pulsint` | `rb.noncoherent_power` |
 | find targets in noise | `phased.CFARDetector2D` | `rb.ca_cfar_2d`, `rb.os_cfar_2d` |
 | SNR needed for a detection | `albersheim`, `rocpfa` | `rb.albersheim_snr_db`, `rb.pd_from_snr` |
-| radar equation | `radareqrng`, `radareqpow` | `rb.max_detection_range`, `rb.received_power` |
+| radar equation: how far | `radareqrng` | `rb.max_detection_range` |
 | steering vector | `steervec` | `rb.steering_vector` |
-| direction finding | `musicdoa`, `espritdoa` | `rb.music_spectrum`, `rb.esprit` |
-| adaptive beam | `mvdrweights` | `rb.mvdr_spectrum`, `radarbench.beamforming` |
+| direction finding | `phased.MUSICEstimator`, `phased.ESPRITEstimator` | `rb.music_spectrum`, `rb.esprit` |
+| adaptive beam: its weights | `mvdrweights` | `radarbench.beamforming.mvdr_weights` |
+| adaptive beam: a spectrum over angle | `phased.MVDREstimator` | `rb.mvdr_spectrum` |
 | ambiguity function | `ambgfun` | `rb.ambiguity_function` |
 | group detections | `clusterDBSCAN` | `rb.dbscan` |
 | follow several objects | `trackerGNN` | `rb.GNNTracker` |
+
+**Chirped pulses start elsewhere.** `phased.LinearFMWaveform` sweeps from 0 to the bandwidth by default, `rb.LFMPulse` from minus half to plus half of it. Mixed up, every
+distance comes out short by a quarter of the pulse's length in space, 375 m for a 5 µs pulse. Set `'SweepInterval','Symmetric'` in MATLAB.
 
 ## How far it is checked
 

@@ -1159,7 +1159,7 @@ _BETA_READERS = {
         "seven recordings; "
         "five people never looked at before walking and running toward the radar: Doppler agrees with the change in range to "
         "0.09 m/s (median), direction right in 95.7 % of 70 windows.",
-        "A separate check of these numbers by somebody else, and recordings with targets at surveyed positions to test angle.",
+        "Recordings with targets at surveyed positions, to test angle, and from a second kind of TI board.",
         "Complex samples, 2 LVDS lanes (xWR16xx, 18xx, 68xx), one transmitter at a time or all together. Not tested on real "
         "files: angle, several transmitters in turn, real-valued samples.",
         "tests/test_validation_ti_board.py",

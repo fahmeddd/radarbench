@@ -25,7 +25,11 @@ Signs
 * **Pulsed.** The echo's phase is ``exp(-j 2 pi fc tau)`` in both.
 * **Left and right.** In MATLAB azimuth grows to the *left* of the direction the array looks, in RadarBench to the
   right; and ``phased.ULA`` numbers its elements from right to left. ``mirror=True`` reverses the receivers, which
-  turns data from such an array into RadarBench's left-to-right order.
+  turns data from such an array into RadarBench's left-to-right order (one transmitter only; otherwise give the real
+  antenna positions in the waveform).
+* **Chirped pulses.** MATLAB's ``phased.LinearFMWaveform`` sweeps from 0 to B by default, RadarBench's ``LFMPulse`` from
+  -B/2 to B/2. Read without care, ranges come out short by a quarter of the pulse's length (c tau / 4). Simulate with
+  ``'SweepInterval','Symmetric'``, or shift the data by -B/2 in frequency before writing it.
 
 ``doppler_sign=-1`` flips the speeds of a radar with one transmitter by reversing the order of its pulses.
 
@@ -45,6 +49,7 @@ from __future__ import annotations
 
 import json
 import math
+from dataclasses import replace
 from pathlib import Path
 from typing import Iterable, Iterator
 
@@ -123,6 +128,8 @@ def _pick(everything: dict, variable, n_dims: int) -> tuple[str, np.ndarray]:
             found = found[part]
         return variable, np.asarray(found)
     fit = {k: v for k, v in everything.items() if isinstance(v, np.ndarray) and v.dtype.kind in "fciu" and v.size > 1}
+    if not fit and any(isinstance(v, list) for v in everything.values()):
+        raise ValueError("this file holds arrays of structs or cells: save the raw data as one plain numeric array")
     many = {k: v for k, v in fit.items() if v.ndim == n_dims} or {k: v for k, v in fit.items() if v.ndim > 1}
     if len(many) != 1:
         shapes = {k: v.shape for k, v in fit.items()}
@@ -205,8 +212,15 @@ class Matlab(Adapter):
             if hasattr(waveform, "base"):
                 raise ValueError("doppler_sign=-1 needs a radar with one transmitter")
             cube = cube[:, :, ::-1]
+            if hasattr(waveform, "chirps_reversed"):  # a mover's range at mid-frame depends on the order, so say so
+                waveform = replace(waveform, chirps_reversed=not waveform.chirps_reversed)
         if conjugate:
             cube = np.conj(cube)
+        if mirror and hasattr(waveform, "base"):
+            raise ValueError(
+                "mirror=True works for a radar with one transmitter. With several, give rx_positions and tx_positions in your "
+                "waveform where they really are, x to the right"
+            )
         if mirror:
             cube = cube[:, ::-1]
         t = np.ravel(everything["t"]) if ours and "t" in everything else None

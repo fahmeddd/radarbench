@@ -112,6 +112,8 @@ def publish(
             if pipeline is None or f.waveform != pipeline.wf:
                 pipeline = RadarPipeline(f.waveform, settings or PipelineSettings())
                 tracker = GNNTracker() if track and f.waveform.measures_range else None
+                if not f.waveform.measures_range:
+                    node.get_logger().warning("this radar measures speed but no distance: there are no points or tracks to show")
             result = pipeline.process(f.raw)
             if start is None:
                 start = time.monotonic() - f.t
@@ -191,13 +193,14 @@ def main(argv=None) -> int:
 
         shift = 0.0
         while True:
-            last = 0.0
+            times = []
             for f in open_recording(a.recording, device=a.device, **({"cfg": a.cfg} if a.cfg else {})):
-                last, f.t = f.t, f.t + shift
+                times.append(f.t)
+                f.t = f.t - times[0] + shift  # some recordings count from 1970, and none needs to
                 yield f
-            if not a.loop or not last:
+            if not a.loop or len(times) < 2:
                 return
-            shift += last + 0.1
+            shift += times[-1] - times[0] + (times[-1] - times[0]) / (len(times) - 1)
 
     source = dca1000_frames(a.cfg, host_ip=a.host_ip) if a.dca1000 else frames()
     try:

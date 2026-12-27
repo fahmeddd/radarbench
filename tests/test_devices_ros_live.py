@@ -47,6 +47,16 @@ def test_arguments_and_missing_ros(capsys):
             live.publish(_frames(1))
 
 
+def test_loop_plays_on_without_a_gap(tmp_path, monkeypatch):
+    from radarbench.devices.native import save_frames
+
+    path = save_frames(tmp_path / "a.orad.npz", [Frame(t=1.7e9 + f.t, raw=f.raw, waveform=f.waveform) for f in _frames(3)])
+    seen = []
+    monkeypatch.setattr(live, "publish", lambda frames, *a, **k: [seen.append(next(frames).t) for _ in range(7)] and 7)
+    live.main([str(path), "--loop"])
+    assert seen == pytest.approx([0.1 * k for k in range(7)], abs=1e-5)
+
+
 def test_node_with_ros_2_installed():
     rclpy = pytest.importorskip("rclpy")
     from rclpy.qos import qos_profile_sensor_data

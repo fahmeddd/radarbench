@@ -119,6 +119,7 @@ from __future__ import annotations
 
 import io
 import math
+import re
 import struct
 import warnings
 from dataclasses import dataclass, field
@@ -577,6 +578,7 @@ def studio_log_to_cfg(text: str) -> str:
     """
     calls: dict = {}
     chirps: dict = {}
+    profiles: dict = {}
     for line in text.splitlines():
         if "API:" not in line:
             continue
@@ -584,26 +586,35 @@ def studio_log_to_cfg(text: str) -> str:
         args = [a for a in args if a]
         if name == "ChirpConfig":
             chirps[tuple(args[:2])] = args
+        elif name == "ProfileConfig":
+            profiles[int(args[0])] = [int(float(v)) for v in args]
         else:
             calls[name] = args
-    missing = [n for n in ("ChannelConfig", "AdcOutConfig", "ProfileConfig", "FrameConfig") if n not in calls]
-    if missing or not chirps:
-        raise ValueError(f"this mmWave Studio log lacks {', '.join(missing) or 'ChirpConfig'}")
-    chip = (calls.get("select_chip_version") or [""])[0].upper()
-    vco = 2.7e9 if any(k in chip for k in ("68", "64")) else 3.6e9
-    p = [int(float(v)) for v in calls["ProfileConfig"]]
-    start_ghz, slope = p[1] * vco / 2**26 / 1e9, p[7] * vco * 900 / 2**26 / 1e6  # GHz, MHz/us
+    missing = [n for n in ("ChannelConfig", "AdcOutConfig", "FrameConfig") if n not in calls]
+    missing += [n for n, found in (("ProfileConfig", profiles), ("ChirpConfig", chirps)) if not found]
+    if missing:
+        raise ValueError(f"this mmWave Studio log lacks {', '.join(missing)}")
+    number = re.search(r"\d{4}", (calls.get("select_chip_version") or [""])[0])  # 1642, 1843, 2944: 77 GHz; 6843: 60 GHz
+    if number is None:
+        raise ValueError("this mmWave Studio log does not name the chip (select_chip_version), which sets the frequency scale")
+    vco = 2.7e9 if number.group().startswith("6") else 3.6e9
     lines = [
         f"channelCfg {calls['ChannelConfig'][1]} {calls['ChannelConfig'][0]} 0",
         f"adcCfg {calls['AdcOutConfig'][0]} {calls['AdcOutConfig'][1]}",
-        f"profileCfg {p[0]} {start_ghz:.9f} {p[2] / 100} {p[3] / 100} {p[4] / 100} 0 0 {slope:.9f} {p[8] / 100} "
-        f"{p[9]} {p[10]} 0 0 {p[13]}",
     ]
+    for p in profiles.values():
+        start_ghz, slope = p[1] * vco / 2**26 / 1e9, p[7] * vco * 900 / 2**26 / 1e6  # GHz, MHz/us
+        lines.append(
+            f"profileCfg {p[0]} {start_ghz:.9f} {p[2] / 100} {p[3] / 100} {p[4] / 100} 0 0 {slope:.9f} {p[8] / 100} "
+            f"{p[9]} {p[10]} 0 0 {p[13]}"
+        )
+    f = calls["FrameConfig"]
     for c in chirps.values():
+        if int(c[1]) < int(f[0]) or int(c[0]) > int(f[1]):
+            continue  # left over from an earlier setup: the frame does not play it
         if any(float(v) for v in c[3:7]):
             raise NotImplementedError("chirps that differ in start frequency, slope or timing are not supported")
         lines.append(f"chirpCfg {c[0]} {c[1]} {c[2]} 0 0 0 0 {c[7]}")
-    f = calls["FrameConfig"]
     lines.append(f"frameCfg {f[0]} {f[1]} {f[3]} {f[2]} {int(f[4]) * 5e-6} 1 0")
     return "\n".join(lines)
 

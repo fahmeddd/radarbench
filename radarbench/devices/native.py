@@ -124,6 +124,7 @@ def _allowed_classes() -> dict[str, type]:
         for n in (
             "FMCW",
             "TDMMIMO",
+            "DDMMIMO",
             "Pulsed",
             "CWDoppler",
             "RectPulse",

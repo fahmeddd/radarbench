@@ -74,3 +74,20 @@ def test_exam_on_a_real_ti_board():
     s = ti_board.score([ti_board.approach(found[k]) for k in walkers])
     assert s["same_direction"] >= 0.95 and s["approaching"] >= 9
     assert s["speed_difference"] <= 0.25 and s["relative"] <= 0.15
+
+
+@pytest.mark.parametrize(
+    "chip,ghz,slope", [("AWR1642", 77, 60), ("IWR1443", 77, 60), ("AWR2944", 77, 60), ("IWR6443", 57.75, 45)]
+)
+def test_the_chip_sets_the_frequency_scale(chip, ghz, slope):
+    log = LOG.replace("IWR6843", chip).replace("1491308089", "1435388860").replace(",2486,", ",1243,")
+    c = parse_cfg(log)
+    assert c.profile.start_freq_ghz == pytest.approx(ghz, rel=1e-4) and c.slope / 1e12 == pytest.approx(slope, rel=1e-3)
+
+
+def test_studio_log_with_leftovers_of_earlier_setups():
+    extra = LOG.replace(
+        "API:ChirpConfig,0", "API:ProfileConfig,1,1491308089,500,600,4000,0,0,1000,0,64,5000,0,0,30,0,\nAPI:ChirpConfig,0"
+    )
+    extra = extra.replace("API:FrameConfig", "API:ChirpConfig,5,5,1,77,0,0,0,1,0,\nAPI:FrameConfig")
+    assert parse_cfg(extra).waveform() == parse_cfg(LOG).waveform()
