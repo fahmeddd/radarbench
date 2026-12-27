@@ -33,6 +33,7 @@ never break existing code: they fix bugs.
 - `ti-dca1000` moves from alpha to beta: range and velocity confirmed on real IWR6843 recordings (docs/validation/25_a_real_ti_board.md).
 - **`radarbench.validation` is now the folder `validation/` of the repository**, no longer part of the installed package, which
   is a fifth smaller. To use it, clone the repository and write `import validation` instead of `import radarbench.validation`.
+- `match_beats` and `ibi_agreement` (radar heartbeats against a reference) are now in `radarbench.vitals`.
 - `simulate_scene` takes `antenna=` and `phase_noise=`, like `simulate_frame`.
 - For contributors: a map of the folders in docs/architecture.md, a one-page set of rules for radar readers, and shorter
   `RadarPipeline.process` and `simulate_frame` (results are bit for bit the same).

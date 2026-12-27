@@ -280,7 +280,7 @@ def test_box_sum_and_integer_check_unchanged():
 
 
 def test_gamma_median_cache_is_the_median():
-    from radarbench.pipeline import _gamma_median
+    from radarbench.detection import _gamma_median
 
     for k in (1, 4, 8):
         m = _gamma_median(k)

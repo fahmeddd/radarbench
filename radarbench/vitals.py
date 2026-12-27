@@ -99,6 +99,8 @@ HEART_BAND = (0.7, 3.0)
 _USE_SCIPY = True  # tests switch this off to exercise the NumPy fallback
 
 __all__ = [
+    "ibi_agreement",
+    "match_beats",
     "BREATHING_BAND",
     "HEART_BAND",
     "CircleFit",
@@ -1400,3 +1402,65 @@ class ChestEffect:
             math.sqrt(10 ** (self.snr_db / 10)),
             np.exp(1j * phase)[None, :],
         )
+
+
+def match_beats(radar_beats, ecg_r, max_offset_frac: float = 0.3):
+    """Pair radar beats with ECG beats after removing the recording's typical radar-after-R delay.
+
+    Returns ``(pairs, delay_s)``; ``pairs`` is an ``(n, 2)`` array of (ecg_index, radar_index).
+    """
+    rb, er = np.asarray(radar_beats), np.asarray(ecg_r)
+    if len(rb) < 3 or len(er) < 3:
+        return np.zeros((0, 2), int), float("nan")
+    rr = float(np.median(np.diff(er)))
+    # delay of each radar beat after the preceding R peak, wrapped into one beat period
+    k = np.searchsorted(er, rb) - 1
+    ok = k >= 0
+    lag = rb[ok] - er[k[ok]]
+    ang = 2 * np.pi * lag / rr
+    delay = float((np.angle(np.mean(np.exp(1j * ang))) % (2 * np.pi)) * rr / (2 * np.pi))
+    pairs = []
+    shifted = rb - delay
+    for i, t in enumerate(er):
+        j = int(np.argmin(np.abs(shifted - t)))
+        if abs(shifted[j] - t) <= max_offset_frac * rr:
+            pairs.append((i, j))
+    pairs = np.array(pairs, int).reshape(-1, 2)
+    # one radar beat per ECG beat
+    if len(pairs):
+        _, first = np.unique(pairs[:, 1], return_index=True)
+        pairs = pairs[np.sort(first)]
+    return pairs, delay
+
+
+def ibi_agreement(radar_beats, ecg_r) -> dict:
+    """Interval agreement (ms) for consecutive matched beats: bias, RMSE, % within 10/50 ms, coverage."""
+    pairs, delay = match_beats(radar_beats, ecg_r)
+    if len(pairs) < 3:
+        return {
+            "n": 0,
+            "coverage": 0.0,
+            "delay_ms": float("nan"),
+            "bias_ms": float("nan"),
+            "rmse_ms": float("nan"),
+            "within_10ms": float("nan"),
+            "within_50ms": float("nan"),
+            "corr": float("nan"),
+            "loa_ms": (float("nan"), float("nan")),
+        }
+    cons = np.flatnonzero((np.diff(pairs[:, 0]) == 1) & (np.diff(pairs[:, 1]) == 1))
+    ie = np.diff(np.asarray(ecg_r))[pairs[cons, 0]]
+    ir = np.diff(np.asarray(radar_beats))[pairs[cons, 1]]
+    e = 1e3 * (ir - ie)
+    sd = float(e.std())
+    return {
+        "n": int(len(e)),
+        "coverage": float(len(e) / max(1, len(ecg_r) - 1)),
+        "delay_ms": 1e3 * delay,
+        "bias_ms": float(e.mean()),
+        "rmse_ms": float(np.sqrt(np.mean(e**2))),
+        "within_10ms": float(np.mean(np.abs(e) <= 10)),
+        "within_50ms": float(np.mean(np.abs(e) <= 50)),
+        "corr": float(np.corrcoef(ir, ie)[0, 1]) if len(e) > 2 else float("nan"),
+        "loa_ms": (float(e.mean() - 1.96 * sd), float(e.mean() + 1.96 * sd)),
+    }

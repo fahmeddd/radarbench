@@ -148,7 +148,7 @@ def test_rates_within_one_per_minute_on_clean_simulation(hr, br, seed):
     truth = np.array([m.heart_rate_between(c - tr.window_s / 2, c + tr.window_s / 2) for c in tr.times_s])
     assert np.median(np.abs(tr.rate_bpm - truth)) < 1.5
     # beat-to-beat intervals (the radar pulse lags the beat by a fixed delay, so intervals match)
-    from validation.vitals_clinical import ibi_agreement
+    from radarbench.vitals import ibi_agreement
     bt = m.beat_times_s[(m.beat_times_s > 1) & (m.beat_times_s < DUR - 1)]
     ibi = ibi_agreement(v.beat_times_s, bt)
     assert ibi["coverage"] > 0.95 and ibi["rmse_ms"] < 20

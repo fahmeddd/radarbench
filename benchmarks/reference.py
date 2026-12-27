@@ -18,7 +18,7 @@ import types
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
-from radarbench import accel, cfar, pipeline
+from radarbench import accel, cfar
 
 
 def os_noise(padded, tmask, k, shape):
@@ -76,14 +76,14 @@ _REF_BACKEND = types.SimpleNamespace(os_noise=os_noise, os_noise_excluded=os_noi
 
 @contextlib.contextmanager
 def before():
-    saved = (dict(accel._state), cfar._log_gamma_cdf_sf, cfar._box_sum_1d, pipeline._gamma_median)
+    saved = (dict(accel._state), cfar._log_gamma_cdf_sf, cfar._box_sum_1d, detection._gamma_median)
     accel._state.update(active="numpy", module=_REF_BACKEND)
     cfar._log_gamma_cdf_sf = log_gamma_cdf_sf
     cfar._box_sum_1d = box_sum_1d
-    pipeline._gamma_median = pipeline._gamma_median.__wrapped__
+    detection._gamma_median = detection._gamma_median.__wrapped__
     try:
         yield
     finally:
         accel._state.clear()
         accel._state.update(saved[0])
-        cfar._log_gamma_cdf_sf, cfar._box_sum_1d, pipeline._gamma_median = saved[1:]
+        cfar._log_gamma_cdf_sf, cfar._box_sum_1d, detection._gamma_median = saved[1:]

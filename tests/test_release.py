@@ -120,3 +120,11 @@ def test_installer_bundles_a_windowed_and_a_console_launcher():
     assert wf.count("--windowed") == 3
     iss = (ROOT / "packaging" / "windows" / "radarbench_studio.iss").read_text(encoding="utf-8")
     assert '#define AppExe "RadarBenchStudio.exe"' in iss          # Start menu = the windowed launcher
+
+
+def test_the_library_and_the_tutorials_work_without_a_clone():
+    """People who only ran ``pip install radarbench`` have no validation/ folder."""
+    files = [*(ROOT / "radarbench").rglob("*.py"), *(ROOT / "examples").rglob("*.py")]
+    files += [*(ROOT / "docs" / "tutorials").glob("*.md"), *(ROOT / "notebooks").glob("*.ipynb"), ROOT / "README.md"]
+    needs = re.compile(r"^[\s\"]*(from|import) (validation|tests|benchmarks)\b", re.M)
+    assert [f.name for f in files if needs.search(f.read_text(encoding="utf-8"))] == []
