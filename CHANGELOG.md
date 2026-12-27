@@ -8,6 +8,10 @@ never break existing code: they fix bugs.
 
 ## [Unreleased]
 
+### Added
+- `radarbench.shapes3d` now includes what sharp metal edges send back (diffraction). Off the glints, echoes used to be many dB too weak.
+  On by default; `edges=False` switches it off. Checked against a brute-force solution, with one miss (docs/shapes3d.md).
+
 ## [0.6.0] - 2026-12-28
 
 **Two things can need a change in your code:** `radarbench.validation` moved, and a few functions nothing used were removed

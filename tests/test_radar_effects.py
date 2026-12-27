@@ -256,7 +256,7 @@ def test_separate_listener_with_a_raised_transmitter():
         for one, two in (("v", "v"), ("h", "h"), ("v", "h")):
             current = 2 * np.cross(n * np.sign(n @ tx), np.cross(-tx, field(-tx, one)))
             want = 4 * np.pi * abs(total * (current @ field(-rx, two)) / (2 * lam)) ** 2
-            got = rcs(q, f, *a[:2], listener_azimuth_deg=a[2], listener_elevation_deg=a[3], polarization=(one, two))
+            got = rcs(q, f, *a[:2], listener_azimuth_deg=a[2], listener_elevation_deg=a[3], polarization=(one, two), edges=False)
             assert db(float(got) / want) == pytest.approx(0, abs=0.1)
 
 

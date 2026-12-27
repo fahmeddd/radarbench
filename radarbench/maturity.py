@@ -923,10 +923,10 @@ _ENTRIES = [
         "radarbench.shapes3d / shapes3d_vehicles",
         BETA,
         "Matches published measurements of a real corner reflector (0.3 dB), ball, dihedral and plate, and the average echo of "
-        "a real crossover car (1.3 dB), with pass marks written first. Missed two: a propeller's highest Doppler lines and "
-        "fading over a road beyond 80 m.",
+        "a real crossover car (1.3 dB), with pass marks written first. Missed: fading over a road beyond 80 m, and edge "
+        "echoes with the electric field across the edge.",
         to_prove="Compare raw recordings of a real car or drone of known shape with their simulated echo.",
-        not_covered="Edge diffraction (propeller blades come out too weak), rough surfaces, parts under about 3 wavelengths.",
+        not_covered="Waves going from edge to edge, rough surfaces, parts under about 3 wavelengths.",
         evidence_test="tests/test_shapes3d.py",
         evidence_type=SIMULATION,
     ),

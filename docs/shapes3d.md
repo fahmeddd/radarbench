@@ -1,7 +1,7 @@
 # 3-D shapes: cars, drones and corners instead of dots
 
 !!! warning "Beta"
-    Checked so far: Matches published measurements of a real corner reflector (0.3 dB), ball, dihedral and plate, and the average echo of a real crossover car (1.3 dB), with pass marks written first. Missed two: a propeller's highest Doppler lines and fading over a road beyond 80 m. Not yet proven: Compare raw recordings of a real car or drone of known shape with their simulated echo. See [what's proven, and what's not yet](maturity.md).
+    Checked so far: Matches published measurements of a real corner reflector (0.3 dB), ball, dihedral and plate, and the average echo of a real crossover car (1.3 dB), with pass marks written first. Missed: fading over a road beyond 80 m, and edge echoes with the electric field across the edge. Not yet proven: Compare raw recordings of a real car or drone of known shape with their simulated echo. See [what's proven, and what's not yet](maturity.md).
 
 **In one sentence:** give RadarBench a 3-D model, and it works out what your radar would hear from it: which
 parts reflect, which are hidden, how waves bounce between surfaces, and how spinning parts spread the Doppler.
@@ -64,7 +64,20 @@ exact formula, so a triangle can be many wavelengths wide. A line back to the ra
 of thin *ray tubes*. Each is followed from mirror to mirror, and at every surface after the first it adds its echo. The method is
 called *shooting and bouncing rays* (Ling, Chou and Lee, 1989).
 
-**Step 3: range, velocity and direction.** Every path has its own length, its own rate of change and its own direction of arrival. They
+**Step 3: the edges.** The surface sum of step 1 lets the current in the metal simply stop at an edge. Real current cannot: it piles up
+there and flows round, and this extra current sends out a wave of its own (*diffraction*). In a glint you never notice it. Where no
+surface faces the radar, it is all there is.
+
+How strong is it? For one straight, endless edge between two flat faces, the full answer has been known exactly since Sommerfeld (1896).
+Part of that answer is already in the surface sum. So the edge's own wave is what is left:
+
+$$\text{edge wave} = \text{exact answer for the wedge} - \text{what the surfaces already gave}$$
+
+A real edge is then a line of small sources, each this strong per metre. For a thin metal sheet seen exactly edge-on, with the electric
+field along an edge of length $L$, it gives an echo of $\sigma = L^2/\pi$, whatever the wavelength. The surface sum alone gives zero there.
+The method is Ufimtsev's *physical theory of diffraction*. `edges=False` switches it off.
+
+**Step 4: range, velocity and direction.** Every path has its own length, its own rate of change and its own direction of arrival. They
 are gathered on a fine grid, with weights that keep the recording the same to about 0.05 %, and handed to the simulator.
 
 **The ground** works like a mirror. Four paths reach each surface: out and back, each either straight or by the ground.
@@ -84,7 +97,17 @@ Against real, published measurements. Each pass mark was written down before the
 | crossover car (another make, similar size) | all round, 77 GHz, 30 m | average within 1.3 dB; 7 of 9 directions within 6 dB |
 | corner reflector 1 m above a road | seems twice as high at 10-50 m | 1.98 m: **the doubling is there** |
 | the same at 80-160 m | seems 1.2 m high | **missed**: ours still says 2.0 m |
-| spinning propeller, 3.7 GHz | Doppler lines beyond the blade tip | **missed** by about 3 dB; the blade's shape was guessed |
+| spinning propeller, 3.7 GHz | Doppler lines beyond the blade tip | missed without edges (9.5 dB too weak); with them within 6 dB, on a second look and with a guessed blade shape |
+
+**Edges, against a brute-force solution** of the wave equations (method of moments) for a metal strip and a square bar, 4 wavelengths wide.
+Average error over all angles:
+
+| | surfaces only | with edges |
+|---|---|---|
+| strip, electric field along its edges | 17.7 dB | **0.1 dB** |
+| square bar, field along its edges | 4.5 dB | **0.1 dB** |
+| strip, field across its edges | 16.7 dB | 4.2 dB (mark: 1.5, **missed**) |
+| square bar, field across its edges | 4.0 dB | 1.5 dB (mark: 1.5, **just missed**) |
 
 Against theory: flat plate within 0.05 dB, corners within 0.4 dB, ball and cylinder within 0.7 dB, a slanted plate and a spinning blade
 within about 1 % of a brute-force sum. `tests/test_shapes3d.py` and `tests/test_radar_effects.py` re-run these. Sources are in the
@@ -107,9 +130,10 @@ as many as its smallest face needs. For a car, compare with 400 before trusting 
 
 ## 5. What it leaves out
 
-- **Edges.** Waves also bend round edges (*diffraction*). Where no surface faces the radar, only edges answer, so echoes come out too
-  weak: at 30° off a plate, by several dB. This matters most for **propeller blades seen from the side**, so do not trust how strong
-  they look.
+- **Waves that travel from one edge to another.** With the electric field square to an edge, the edge's wave runs along the metal and
+  meets the next edge. Across a face of 4 wavelengths, leaving that out costs 1.5 to 4 dB between the glints; with the field along the edge,
+  under 0.1 dB.
+- **Edges of plastic and glass,** and of surfaces that meet at less than 30°, which count as one curved surface.
 - **Small parts.** Trust it for surfaces wider than about 3 wavelengths.
 - **Curves made of flat pieces.** Keep the gap to the true curve under 1/64 of a wavelength for 0.5 dB: 0.06 mm at 77 GHz.
   Low-detail game models are too coarse for curved parts.

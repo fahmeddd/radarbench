@@ -602,6 +602,10 @@ Used in: `radarbench.roadusers`, `validation.radarscenes_auto` and [section 20 o
 
 Used in: `radarbench.shapes3d` and [3-D shapes](shapes3d.md).
 
+- P. Ya. Ufimtsev, "Fundamentals of the Physical Theory of Diffraction", Wiley, 2007 (first published in Russian, 1962): the edge's own wave.
+- J. B. Keller, "Geometrical Theory of Diffraction", J. Opt. Soc. Am. 52, 1962; A. Sommerfeld, Mathematische Annalen 47, 1896: the wedge.
+- E. F. Knott and T. B. A. Senior, "Comparison of three high-frequency diffraction techniques", Proc. IEEE 62, 1974: edges as lines of sources.
+- R. F. Harrington, "Field Computation by Moment Methods", 1968: the brute-force solution that the edges are checked against.
 - H. Ling, R.-C. Chou and S.-W. Lee, "Shooting and Bouncing Rays: Calculating the RCS of an Arbitrarily Shaped Cavity", IEEE Trans.
   Antennas and Propagation 37(2), 1989, pp. 194-205: following ray tubes through several bounces.
 - E. F. Knott, J. F. Shaeffer and M. T. Tuley, *Radar Cross Section*, 2nd ed., SciTech, 2004: physical optics, and the formulas for plates,

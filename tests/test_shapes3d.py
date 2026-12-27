@@ -76,8 +76,8 @@ def test_plate_pattern_follows_the_sinc():
     az = np.array([1.0, 3.0, 3.1, 6.0, 9.5, 20.0])
     x = 2 * w / (C / f) * np.sin(np.radians(az))
     theory = 4 * math.pi * (w * h) ** 2 * f**2 / C**2 * (np.cos(np.radians(az)) * np.sinc(x)) ** 2
-    np.testing.assert_allclose(rcs(plate(w, h), f, az), theory, rtol=0.02)
-    np.testing.assert_allclose(rcs(plate(h, w), f, 0.0, az), theory, rtol=0.02)
+    np.testing.assert_allclose(rcs(plate(w, h), f, az, edges=False), theory, rtol=0.02)
+    np.testing.assert_allclose(rcs(plate(h, w), f, 0.0, az, edges=False), theory, rtol=0.02)
 
 
 def test_ball_reflects_its_own_shadow_area():
@@ -156,7 +156,7 @@ def test_corner_range_velocity_angle_and_power(kind):
 def test_spinning_blade_against_brute_force():
     """Every sample of a turning blade's echo against a plain sum over its surface (flashes and all)."""
     length, rpm, wf = 0.25, 1200, rb.CWDoppler(fc=10e9, sample_rate=16e3, n_samples=800)
-    scene = Shapes(Shape(plate(2 * length, 0.02), (0, 8, 0), spin_rpm=rpm), snr_db=0, bounces=1)
+    scene = Shapes(Shape(plate(2 * length, 0.02), (0, 8, 0), spin_rpm=rpm), snr_db=0, bounces=1, edges=False)
     x = rb.simulate_frame(wf, [], effects=[scene], noise=False).ravel()
     a = rpm * 2 * np.pi / 60 * (np.arange(800) / 16e3)[:, None]
     s = (np.arange(4000) + 0.5) / 4000 * 2 * length - length
@@ -307,7 +307,7 @@ def test_slanted_plate_has_only_its_two_edges():
     """Its inside is silent: every bit cancels against its neighbours, at every frequency of the sweep and every element."""
     wf = rb.FMCW(24e9, 1e9, 20e-6, 6.4e6, 128, 1, n_rx=6, rx_spacing=0.03)
     x = rb.simulate_frame(
-        wf, [], hardware=HW, effects=[Shapes(Shape(plate(1, 1), (0, 5, 0), yaw_deg=20), bounces=1)], noise=False
+        wf, [], hardware=HW, effects=[Shapes(Shape(plate(1, 1), (0, 5, 0), yaw_deg=20), bounces=1, edges=False)], noise=False
     )
     q = (np.arange(500) + 0.5) / 500 - 0.5
     u, z = np.meshgrid(q, q)
@@ -357,7 +357,8 @@ def test_underside_seen_in_the_ground():
     """A plate below the radar that faces only the radar's mirror image, 2.5 m under it."""
     p = Shape(plate(0.1, 0.1), (0, 1.0, -0.5), pitch_deg=math.degrees(math.atan2(2.5, 1.0)))
     wf = rb.CWDoppler(fc=C / 0.02, sample_rate=1e3, n_samples=4)
-    x = rb.simulate_frame(wf, [], hardware=HW, effects=[Shapes(p, bounces=1, ground=Ground(-1.5, None))], noise=False)
+    scene = Shapes(p, bounces=1, ground=Ground(-1.5, None), edges=False)
+    x = rb.simulate_frame(wf, [], hardware=HW, effects=[scene], noise=False)
     far = math.hypot(1.0, 2.5)
     want = rb.budget.per_sample_snr(wf, HW, 4 * math.pi * 0.1**4 / 0.02**2, far)
     assert db(np.mean(abs(x) ** 2) / want) == pytest.approx(0, abs=0.5)

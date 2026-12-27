@@ -35,10 +35,11 @@ from and return to that one point; each antenna element then gets its own path d
 always as seen from the radar, so for a moving radar give velocities relative to it (``platform=`` is refused).
 The radar hears equally well in every direction, also behind it, unless a ``scan`` gives it a beam.
 
-What it leaves out: waves bending round edges (diffraction) and creeping round curves, rough surfaces, the
-inside of solid plastic or glass, and what a thin sheet takes from the wave that passes through it.
-Trust it for objects many wavelengths in size
-and directions where some surface faces the radar; expect echoes to come out too weak where only edges do.
+Sharp metal edges add a wave of their own, worked out in :mod:`radarbench._edges`.
+
+What it leaves out: waves that travel from edge to edge or creep round curves, rough surfaces, the inside of
+solid plastic or glass, and what a thin sheet takes from the wave that passes through it. Trust it for
+objects many wavelengths in size.
 """
 
 from __future__ import annotations
@@ -54,6 +55,7 @@ from typing import Sequence
 import numpy as np
 
 from . import accel
+from ._edges import edge_echo, find_edges
 from .budget import RadarHardware, per_sample_snr
 from .simulate import Scatterers, Target, _render_scatterers, sample_times
 from .waveforms.base import C, Waveform
@@ -95,7 +97,7 @@ class Mesh:
     faces: np.ndarray
 
     def __post_init__(self):
-        self._cut = None
+        self._cut = self._sharp = None
         self.vertices = np.asarray(self.vertices, dtype=float).reshape(-1, 3)
         self.faces = np.asarray(self.faces, dtype=np.int64).reshape(-1, 3)
         if not len(self.faces):
@@ -131,6 +133,13 @@ class Mesh:
                 left = np.concatenate([np.stack([a, m, c], 1), np.stack([m, b, c], 1)])
             self._cut = (key, np.concatenate(done))
         return self._cut[1]
+
+    def _edges(self):
+        """Its sharp edges, see :func:`radarbench._edges.find_edges`; kept until the mesh is edited."""
+        key = (hash(self.vertices.tobytes()), hash(self.faces.tobytes()))
+        if self._sharp is None or self._sharp[0] != key:
+            self._sharp = (key, find_edges(self))
+        return self._sharp[1]
 
     def __add__(self, other: "Mesh") -> "Mesh":
         return Mesh(np.vstack([self.vertices, other.vertices]), np.vstack([self.faces, other.faces + len(self.vertices)]))
@@ -713,6 +722,57 @@ def _direct(
     return out
 
 
+def _edges(surf, k, shape, t, wavelength, rays_across, polarization, range_cell, angle_cell, listener=None, antenna=None):
+    """The echo of the shape's sharp edges, in the same form as :func:`_direct` (see :mod:`radarbench._edges`)."""
+    if shape.permittivity is not None or shape.thickness is not None:
+        return []
+    ends, a, b = shape.mesh._edges()
+    if not len(ends):
+        return []
+    rot, p0, vel, turn = shape._pose(t)
+    ends, a, b = ends @ rot.T + p0, a @ rot.T, b @ rot.T
+    size = float(np.ptp(shape.mesh.vertices, axis=0).max())
+    near = max(float(np.linalg.norm(ends, axis=2).min()), 1e-3)
+    # short enough that the phase changes evenly along each piece, and that its middle can stand for its range
+    longest = min(math.sqrt(wavelength * near / 8), range_cell / 16, near * angle_cell / 16, 4 * size / rays_across)
+    length = np.linalg.norm(ends[:, 1] - ends[:, 0], axis=1)
+    many = np.maximum(np.ceil(length / longest), 1).astype(int)
+    e = np.repeat(np.arange(len(ends)), many)
+    i = np.arange(len(e)) - np.repeat(np.cumsum(many) - many, many)
+    step = (ends[:, 1] - ends[:, 0]) / many[:, None]
+    p = ends[e, 0] + (i + 0.5)[:, None] * step[e]
+    a, b, step, piece = a[e], b[e], step[e], (length / many)[e]
+    along = step / piece[:, None]
+    outward = -(a + b)
+    outward = outward / np.maximum(np.linalg.norm(outward, axis=1, keepdims=True), 1e-30)
+    moving = vel + _cross(turn, p - p0)
+    ways = {}
+    sent, heard = _pair(polarization)
+    for via in (False, True) if surf.ground is not None else (False,):
+        for listen in (False, True):
+            u, back, field, look = _receiver(surf, p, via, heard if listen else sent, listener if listen else None)
+            if not listen or listener is not None:
+                # look from just outside the edge, on the side the wave comes from
+                aside = -u + _dot(u, along)[:, None] * along
+                aside = aside / np.maximum(np.linalg.norm(aside, axis=1, keepdims=True), 1e-30)
+                lit = _clear(surf, p + _OFFSET * (outward + aside), u, back, via)
+            if antenna is not None:
+                field = field * antenna.voltage(look, receive=listen)[:, None]
+            ways.setdefault(listen, []).append((u, back, field, look, lit))
+    out = []
+    for u1, back1, field1, _, lit1 in ways[False]:
+        for u2, back2, field2, look2, lit2 in ways[True]:
+            g = np.flatnonzero(lit1 & lit2)
+            whole = back1[g] + back2[g]
+            wave = edge_echo(along[g], a[g], b[g], u1[g], field1[g], u2[g], field2[g])
+            even = np.sinc(_dot(u1[g] + u2[g], step[g]) / wavelength)  # the phase runs evenly from end to end
+            amp = shape.reflection * wave * piece[g] * even * whole**2 / (4 * back1[g] * back2[g])
+            i = np.flatnonzero(amp)
+            rate = 0.5 * _dot((u1 + u2)[g[i]], moving[g[i]])
+            out.append((0.5 * whole[i], rate, look2[g[i]], amp[i].astype(complex), np.full(len(i), k)))
+    return out
+
+
 def _across(shape, wanted) -> int:
     """Pieces along the longer side of a shape: 200, or for a few flat faces what their smallest needs."""
     given = shape.rays_across or wanted
@@ -805,6 +865,7 @@ def _trace(
     listener=None,
     antenna=None,
     chunk=1 << 16,
+    edges=True,
 ) -> _Hits:
     surf = _Surfaces(shapes, t, ground)
     parts, total = [], 0
@@ -814,7 +875,8 @@ def _trace(
         across = _across(s, rays_across)
         if not s.echo:
             continue
-        parts += _direct(surf, k, s, t, wavelength, across, polarization, range_cell, angle_cell, listener, antenna)
+        given = (surf, k, s, t, wavelength, across, polarization, range_cell, angle_cell, listener, antenna)
+        parts += _direct(*given) + (_edges(*given) if edges else [])
     if bounces < 2 or surf.empty:
         shapes = []
     single = len(shapes) == 1 and ground is None and _convex(shapes[0].mesh)
@@ -1007,6 +1069,7 @@ def rcs(
     polarization="v",
     listener_azimuth_deg=None,
     listener_elevation_deg=None,
+    edges: bool = True,
 ) -> np.ndarray:
     """Radar cross-section in m^2 of a mesh, a shape or a list of shapes (such as a car), seen from far away.
 
@@ -1018,6 +1081,7 @@ def rcs(
     polarization : "v" (upright), "h" (level), "+45" or "-45", or a pair ``("v", "h")`` for sent and received.
     listener_azimuth_deg, listener_elevation_deg : where the receiver stands, if not beside the transmitter
         (*bistatic*). Only echoes thrown back toward the lit side are computed, not the shadow behind the shape.
+    edges : also add what sharp metal edges send back (*diffraction*); False leaves the surfaces alone.
     """
     _check(bounces, rays_across, polarization)
     parts = [p if isinstance(p, Shape) else Shape(p) for p in (shape if isinstance(shape, (list, tuple)) else [shape])]
@@ -1043,7 +1107,7 @@ def rcs(
         middle = -far * (r @ toward(az[i], el[i]))
         view = [_Turned(p, r @ q, middle + r @ o) for p, (q, o) in zip(parts, poses)]
         listener = middle + far * (r @ toward(az2[i], el2[i])) if two else None
-        h = _trace(view, 0.0, lam, bounces, rays_across, polarization, listener=listener)
+        h = _trace(view, 0.0, lam, bounces, rays_across, polarization, listener=listener, edges=edges)
         out[i] = abs(np.sum(h.amplitude * np.exp(-4j * np.pi * (h.range - far) / lam))) ** 2
     return out
 
@@ -1086,6 +1150,7 @@ class Shapes:
     snr_db : only without ``hardware``: the per-sample SNR that a 1 m^2 target would have at the first
         object's distance.
     ground : a :class:`Ground`, or ``None`` for free space.
+    edges : also add what sharp metal edges send back (*diffraction*); False leaves the surfaces alone.
     antenna : an :class:`~radarbench.antenna.Antenna`; ``simulate_frame(antenna=...)`` fills it in.
     updates : how many times per frame to trace the scene again. ``None`` chooses it from the fastest spin
         and from how fast objects cross the view.
@@ -1099,6 +1164,7 @@ class Shapes:
     ground: Ground | None = None
     updates: int | None = None
     antenna: object = None
+    edges: bool = True
     beam_deg: float | None = None  # filled in for a turning beam: its width, which echoes must be kept apart for
     seen_from_radar = True  # read by simulate_frame: positions are not world coordinates
     last: dict = field(default_factory=dict, repr=False)  # what the last frame took: rays, hits, scatterers
@@ -1206,6 +1272,7 @@ class Shapes:
             _cell(wf),
             min(wf.wavelength / max(float(np.ptp(np.asarray(wf.positions), axis=0).max()), 1e-9), self._beam),
             antenna=self.antenna,
+            edges=self.edges,
         )
         self.last["rays"] += h.rays
         self.last["hits"] += len(h.range)
