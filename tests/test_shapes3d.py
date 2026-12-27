@@ -581,3 +581,8 @@ def test_tiny_round_part_in_a_huge_model_keeps_its_faces():
     ball = sphere(0.001, 1e-6)
     both = ball + plate(1, 1).moved((2000, 0, 0))
     assert len(both._patches(1e9)) == len(ball.faces) + 2
+
+
+def test_flat_box_seen_edge_on_beside_another_shape():
+    scene = [Shape(box(1, 1, 0), (0, 9, 0)), Shape(corner(0.1), (0, 9, 1))]
+    assert np.isfinite(rcs(scene, 10e9, [0.0, 5.0])).all()

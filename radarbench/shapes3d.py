@@ -725,8 +725,11 @@ def _across(shape, wanted) -> int:
 
 
 def _shortest(mesh) -> float:
+    """The shortest side of any face, those without area not counted."""
     tri = mesh.vertices[mesh.faces]
-    return max(float(np.linalg.norm(tri - np.roll(tri, -1, axis=1), axis=2).min()), 1e-12)
+    sides = np.linalg.norm(tri - np.roll(tri, -1, axis=1), axis=2)
+    real = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1) > 1e-14
+    return float(sides[real].min()) if real.any() else float(sides.max())
 
 
 def _tubes(shape, wanted, x, y):
@@ -741,7 +744,7 @@ def _tubes(shape, wanted, x, y):
     if sparse:
         fx, fy = x.reshape(-1, 3), y.reshape(-1, 3)
         covered = float((np.ptp(fx, axis=1) * np.ptp(fy, axis=1)).sum())
-        step = min(max(_shortest(shape.mesh) / 60, math.sqrt(covered / 160_000)), max(wide, tall) / 60)
+        step = min(max(_shortest(shape.mesh) / 60, math.sqrt(covered / 160_000), max(wide, tall) / 20_000), max(wide, tall) / 60)
     # whole tubes that cover the outline exactly when it is a rectangle
     nx, ny = max(1, math.ceil(wide / step - 1e-6)), max(1, math.ceil(tall / step - 1e-6))
     if not sparse:
