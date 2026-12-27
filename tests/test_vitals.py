@@ -148,7 +148,7 @@ def test_rates_within_one_per_minute_on_clean_simulation(hr, br, seed):
     truth = np.array([m.heart_rate_between(c - tr.window_s / 2, c + tr.window_s / 2) for c in tr.times_s])
     assert np.median(np.abs(tr.rate_bpm - truth)) < 1.5
     # beat-to-beat intervals (the radar pulse lags the beat by a fixed delay, so intervals match)
-    from radarbench.validation.vitals_clinical import ibi_agreement
+    from validation.vitals_clinical import ibi_agreement
     bt = m.beat_times_s[(m.beat_times_s > 1) & (m.beat_times_s < DUR - 1)]
     ibi = ibi_agreement(v.beat_times_s, bt)
     assert ibi["coverage"] > 0.95 and ibi["rmse_ms"] < 20
@@ -346,7 +346,7 @@ def test_result_object_is_studio_friendly():
 # -----------------------------------------------------------------------------
 
 def test_r_peak_detector_on_synthetic_ecg():
-    from radarbench.validation.vitals_clinical import detect_r_peaks
+    from validation.vitals_clinical import detect_r_peaks
     fs = 1000.0
     rng = np.random.default_rng(3)
     rr = 0.85 + 0.05 * rng.standard_normal(80)
@@ -368,7 +368,7 @@ def test_r_peak_detector_on_synthetic_ecg():
 # -----------------------------------------------------------------------------
 
 def _vc():
-    from radarbench.validation import vitals_clinical as vc
+    from validation import vitals_clinical as vc
     return vc
 
 

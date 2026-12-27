@@ -8,7 +8,7 @@ import pytest
 import radarbench as rb
 from radarbench.devices import guess_device, open_recording
 from radarbench.devices.ti_mmwave import encode_dca1000, parse_cfg
-from radarbench.validation import ti_board
+from validation import ti_board
 
 # the settings lines of a real log (doi 10.5281/zenodo.25006900, CC BY 4.0), as mmWave Studio writes them
 LOG = """API:select_chip_version,IWR6843,0,
@@ -68,7 +68,7 @@ def test_exam_on_a_real_ti_board():
     seated = [k for k in ti_board.SEATED if k in found]
     walkers = [k for k in ti_board.WALKERS if k in found]
     if not seated or len(walkers) < 10:
-        pytest.skip("set RADARBENCH_DATA_DIR to a folder with ti_iwr6843/ (see radarbench/validation/ti_board.py)")
+        pytest.skip("set RADARBENCH_DATA_DIR to a folder with ti_iwr6843/ (see validation/ti_board.py)")
     for k in seated:
         assert ti_board.seated_distance(found[k]) == pytest.approx(ti_board.SEATED[k], abs=0.25), k
     s = ti_board.score([ti_board.approach(found[k]) for k in walkers])

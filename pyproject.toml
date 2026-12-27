@@ -78,6 +78,7 @@ include = ["radarbench*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # so that tests can import validation/, which is not part of the installed package
 # Test tiers (see CONTRIBUTING.md, "Running the tests"): the fast tier is -m "not slow and not realdata".
 markers = [
     "slow: takes about 3 s or more (measured on 2 CPU cores)",

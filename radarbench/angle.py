@@ -33,6 +33,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .processing import parabolic_offset
+
 
 def steering_vector(angles_deg, n_rx: int, spacing: float, wavelength: float) -> np.ndarray:
     """ULA steering vectors, shape ``(n_angles, n_rx)``."""
@@ -163,20 +165,13 @@ def fft_angle(x: np.ndarray, wf, n_fft: int = 64, window="rect"):
     return np.degrees(np.arcsin(s[valid])), np.abs(spec[..., valid]) ** 2
 
 
-def _parabolic(y_m, y_0, y_p) -> float:
-    den = y_m - 2 * y_0 + y_p
-    if den >= 0:
-        return 0.0
-    return float(np.clip(0.5 * (y_m - y_p) / den, -0.5, 0.5))
-
-
 def peak_angle(angles_deg: np.ndarray, spectrum: np.ndarray) -> float:
     """Peak of an angle spectrum with parabolic (sub-grid) interpolation in dB."""
     i = int(np.argmax(spectrum))
     if 0 < i < len(spectrum) - 1:
         s = 10 * np.log10(np.maximum(spectrum[i - 1 : i + 2], 1e-30))
         step = angles_deg[i + 1] - angles_deg[i]
-        return float(angles_deg[i] + _parabolic(*s) * step)
+        return float(angles_deg[i] + parabolic_offset(*s) * step)
     return float(angles_deg[i])
 
 
@@ -444,7 +439,7 @@ def find_peaks_1d(grid: np.ndarray, spectrum: np.ndarray, n: int) -> np.ndarray:
     out = []
     for i in idx:
         y = 10 * np.log10(np.maximum(s[i - 1 : i + 2], 1e-30))
-        out.append(grid[i] + _parabolic(*y) * (grid[1] - grid[0]))
+        out.append(grid[i] + parabolic_offset(*y) * (grid[1] - grid[0]))
     return np.sort(np.array(out))
 
 
@@ -1028,7 +1023,7 @@ def ml_refine(snapshots, wf, init_deg, n_sweeps: int = 4, half_width_deg: float 
             i = int(np.argmin(cost))
             th[k] = grid[i]
             if 0 < i < len(grid) - 1:
-                th[k] += _parabolic(-cost[i - 1], -cost[i], -cost[i + 1]) * step
+                th[k] += parabolic_offset(-cost[i - 1], -cost[i], -cost[i + 1]) * step
     # fine: joint Newton steps. Close sources are strongly coupled (moving one
     # changes the best position of the other), which one-at-a-time search follows
     # only slowly; a Newton step on all angles together jumps along that valley.

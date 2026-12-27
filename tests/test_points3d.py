@@ -16,7 +16,7 @@ from radarbench.points3d import (
     relax_directions,
 )
 from radarbench.ti_style import COLORADAR_BOARD, second_direction_bin, ti_style_points
-from radarbench.validation import point_cloud_coloradar as cr
+from validation import point_cloud_coloradar as cr
 
 POST_FFT_GAIN_DB = 10 * math.log10(128 * 128) - 2 * 2.5  # both FFTs, less about 2.5 dB of window loss each
 

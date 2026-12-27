@@ -280,7 +280,7 @@ _ENTRIES = [
     ),
     _maths(
         "Real-data validation",
-        "radarbench.validation",
+        "validation",
         "This is the evidence: every number on the real-data page comes from it. Its scoring helpers "
         "(confidence intervals, chance levels, matching) are bookkeeping checked by hand-worked examples.",
         scope="Loading the public datasets and scoring RadarBench against their truth.",
@@ -1244,14 +1244,6 @@ def status(name: str) -> str:
         if key in wheres or key in last or key == e.name.lower() or e.name.lower() == f"device reader: {key}":
             return e.status
     raise KeyError(f"no maturity entry for {name!r}; see radarbench.maturity.table()")
-
-
-def is_beta(name: str) -> bool:
-    return status(name) == BETA
-
-
-def is_alpha(name: str) -> bool:
-    return status(name) == ALPHA
 
 
 def stable_label(e: Maturity) -> str:

@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from radarbench import RadarPipeline, Target, simulate_frame, ti_style
-from radarbench.validation import point_cloud_chain as pc
+from validation import point_cloud_chain as pc
 
 OUT = Path(__file__).resolve().parents[1] / "tests" / "evidence/point_cloud/golden.json"
 
@@ -60,7 +60,7 @@ def margins(raw, wf) -> float:
 def main() -> None:
     op = pc.load_openradar()
     out = {"what": "Outputs of OpenRadar (github.com/PreSenseRadar/OpenRadar, Apache-2.0, commit "
-                   f"{pc.OPENRADAR_COMMIT}, with the changes listed in radarbench.validation.point_cloud_chain.PATCHES) "
+                   f"{pc.OPENRADAR_COMMIT}, with the changes listed in validation.point_cloud_chain.PATCHES) "
                    "on two simulated scenes. samples: base64 of little-endian int16, shape + (real, imaginary).",
            "scenes": []}
     for name in ("2tx_odd", "3tx"):

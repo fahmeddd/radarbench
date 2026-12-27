@@ -740,18 +740,12 @@ def optimal_m(n: int, pd: float = 0.9, pfa: float = 1e-6, swerling: int = 0) -> 
 # --------------------------------------------------------------------------
 
 
-def _plt():
-    try:
-        import matplotlib.pyplot as plt
-    except ImportError as exc:  # pragma: no cover
-        raise ImportError("plotting needs matplotlib: pip install radarbench[plot]") from exc
-    return plt
-
-
 def plot_roc(
     snr_db_values=(5, 8, 10, 13, 16), n_pulses: int = 1, swerling: int = 0, integration: str = "noncoherent", ax=None
 ):
     """ROC curves (Pd vs Pfa, log Pfa axis), one per SNR. Returns the axes."""
+    from .plotting import _plt
+
     plt = _plt()
     ax = ax or plt.subplots(figsize=(7, 5))[1]
     for snr in snr_db_values:
@@ -770,6 +764,8 @@ def plot_pd_vs_snr(
     pfa: float = 1e-6, n_pulses: int = 1, cases=(0, 1, 2, 3, 4), snr_db=None, integration: str = "noncoherent", ax=None
 ):
     """Pd vs single-pulse SNR, one curve per Swerling case. Returns the axes."""
+    from .plotting import _plt
+
     plt = _plt()
     ax = ax or plt.subplots(figsize=(7, 5))[1]
     snr_db = np.linspace(-5, 35, 161) if snr_db is None else np.asarray(snr_db, dtype=float)

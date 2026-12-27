@@ -1,4 +1,4 @@
-"""RadarBench on real recordings (radarbench.validation).
+"""RadarBench on real recordings (validation).
 
 The geometry/parsing checks always run. The real-data checks need the public
 datasets (not bundled; see docs/validation.md) under RADARBENCH_DATA_DIR:
@@ -20,10 +20,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from radarbench.validation import data_paths, error_stats, per_class_scores
-from radarbench.validation import glasgow as G
-from radarbench.validation import kth_saab as K
-from radarbench.validation import radarscenes as RS
+from validation import data_paths, error_stats, per_class_scores
+from validation import glasgow as G
+from validation import kth_saab as K
+from validation import radarscenes as RS
 
 PATHS = data_paths()
 DATA_DIR = os.environ.get("RADARBENCH_DATA_DIR")

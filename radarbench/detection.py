@@ -29,6 +29,7 @@ import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
 from .angle import estimate_az_el
+from .processing import parabolic_offset
 
 
 @dataclass
@@ -96,14 +97,6 @@ def local_maxima(
     p = pad(p, ((0, 0), (hr, hr)), wrap[1])
     mx = sliding_window_view(p, (2 * hd + 1, 2 * hr + 1)).max(axis=(-1, -2))
     return mask & (power >= mx)
-
-
-def parabolic_offset(y_m: float, y_0: float, y_p: float) -> float:
-    """Vertex offset (bins, within +/-0.5) of a parabola through three points."""
-    den = y_m - 2 * y_0 + y_p
-    if den >= 0:
-        return 0.0
-    return float(np.clip(0.5 * (y_m - y_p) / den, -0.5, 0.5))
 
 
 def interpolation_std(window, n: int, n_fft: float, delta: float, snr_eff: float) -> float:

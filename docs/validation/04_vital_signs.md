@@ -33,7 +33,7 @@ their breath; volunteers 1-3 did not do this test).
   reads "GND0006", so names are taken from the file names.
 
 ```python
-from radarbench.validation import vitals_clinical as vc
+from validation import vitals_clinical as vc
 results = vc.evaluate()          # every Resting / Apnea file found
 print(vc.format_report(results))
 ```

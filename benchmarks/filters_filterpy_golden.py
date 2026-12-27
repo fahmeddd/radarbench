@@ -1,6 +1,6 @@
 """Write the golden reference for the FilterPy port: ``tests/evidence/filters_filterpy/golden.json``.
 
-Runs live FilterPy on every scenario of ``radarbench.validation.filters_ports.GOLDEN_SEEDS`` (shortened
+Runs live FilterPy on every scenario of ``validation.filters_ports.GOLDEN_SEEDS`` (shortened
 to ``GOLDEN_STEPS`` steps) and stores its outputs together with the scenario's inputs (measurements,
 starts, F, Q, R, gains: stored exactly, since ``repr`` floats round-trip), so the test feeds the port the
 very same numbers on any platform. Also stores FilterPy's outputs for the checks of RadarBench's own
@@ -15,12 +15,12 @@ import json
 
 import numpy as np
 
-from radarbench.validation import filters_ports as fp
+from validation import filters_ports as fp
 
 
 def main() -> None:
     lib = fp.filterpy_lib()
-    out = {"what": "FilterPy outputs for radarbench.validation.filters_ports.GOLDEN_SEEDS "
+    out = {"what": "FilterPy outputs for validation.filters_ports.GOLDEN_SEEDS "
                    f"({fp.GOLDEN_STEPS} steps each): the port families and the RadarBench-own checks",
            "versions": {"filterpy": lib.version, "numpy": np.__version__}, "scenarios": []}
     for seed in fp.GOLDEN_SEEDS:

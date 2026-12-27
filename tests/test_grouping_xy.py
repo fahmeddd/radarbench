@@ -5,7 +5,7 @@ import pytest
 
 import radarbench as rb
 from radarbench.detection import Detection
-from radarbench.validation.tracking_scores import parity_check
+from validation.tracking_scores import parity_check
 
 
 def det(r, ang, v=5.0, power=1.0, rs=None, astd=None):

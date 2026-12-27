@@ -11,9 +11,9 @@ import os
 import numpy as np
 import pytest
 
-from radarbench.validation import cfar_noise as N
-from radarbench.validation import data_paths
-from radarbench.validation import raw_adc_awr1843 as G
+from validation import cfar_noise as N
+from validation import data_paths
+from validation import raw_adc_awr1843 as G
 
 GAO = [p for p in N.gao_sequences() if p.name in N.GAO_SEQUENCES[:3]]
 needs_gao = pytest.mark.skipif(len(GAO) < 3, reason="AWR1843 raw ADC data not under RADARBENCH_DATA_DIR")
@@ -98,7 +98,7 @@ def test_awr1843_noise_is_eight_looks():
 def test_saab_doppler_cfar_near_design_rate():
     """A second, unrelated radar (one channel, K = 1): Doppler-only CA- and log-CFAR within
     0.5x-2x of design down to 1e-4 on walking-people recordings, cells faster than 9 m/s."""
-    from radarbench.validation import kth_saab as KS
+    from validation import kth_saab as KS
     recs = [r for r in KS.load(KTH) if r["label"] == "human_walk"]
     res = N.kth_false_alarms(recs, pfas=(1e-2, 1e-3, 1e-4))
     for m in ("ca", "log"):
@@ -197,7 +197,7 @@ needs_gla = pytest.mark.skipif(not os.path.isdir(GLA_ROOT), reason="Glasgow data
 
 
 def _gla_take(name, subset):
-    from radarbench.validation import glasgow as GL
+    from validation import glasgow as GL
     return next(f for f in GL.list_files(GLA_ROOT) if f["path"].name == name and f["subset_index"] == subset)
 
 

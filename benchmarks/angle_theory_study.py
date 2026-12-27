@@ -15,7 +15,7 @@ import json
 import sys
 import time
 
-from radarbench.validation import angle_theory as T
+from validation import angle_theory as T
 
 
 def main(argv):

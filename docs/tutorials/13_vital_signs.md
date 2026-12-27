@@ -139,7 +139,7 @@ print(f"breathing error {v.breathing_rate_bpm - person.true_breathing_rate_bpm:+
       f"heart error {v.heart_rate_bpm - person.true_heart_rate_bpm:+.2f} /min")
 assert abs(v.breathing_rate_bpm - person.true_breathing_rate_bpm) <= 1.0
 assert abs(v.heart_rate_bpm - person.true_heart_rate_bpm) <= 1.0
-from radarbench.validation.vitals_clinical import ibi_agreement
+from validation.vitals_clinical import ibi_agreement
 beats = person.beat_times_s[(person.beat_times_s > 1) & (person.beat_times_s < 59)]
 ibi = ibi_agreement(v.beat_times_s, beats)
 print(f"beat intervals: {ibi['n']} matched, error {ibi['bias_ms']:+.1f} ms mean, {ibi['rmse_ms']:.1f} ms rms; "

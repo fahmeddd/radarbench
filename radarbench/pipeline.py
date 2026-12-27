@@ -486,18 +486,7 @@ class RadarPipeline:
         ctx = self._context()
 
         # ---- clutter stage (slow-time filtering of the raw cube) ----
-        x = np.asarray(self.clutter_fn(raw, ctx))
-        if (
-            x.ndim != 3
-            or x.shape[0] != raw.shape[0]
-            or x.shape[2] != raw.shape[2]
-            or not 1 <= x.shape[1] <= raw.shape[1]
-        ):
-            raise ValueError(
-                f"clutter stage {registry.stage_name(s.clutter_stage)!r} returned shape {x.shape}; it must keep "
-                f"n_rx={raw.shape[0]} and n_fast={raw.shape[2]} and have 1..{raw.shape[1]} pulses"
-            )
-
+        x = self._remove_clutter(raw, ctx)
         self._n_slow = x.shape[1]  # pulses left after the clutter stage (MTI drops some)
         # ---- range compression + Doppler FFT ----
         rc = wf.range_compress(x, self.range_window, s.range_fft_size)
@@ -511,26 +500,13 @@ class RadarPipeline:
             rd = wf.compensate_doppler(rd, self.velocity_axis)
         if s.channel_calibration is not None:
             rd = rd * np.asarray(s.channel_calibration)[:, None, None]
-        excl_rows = None
-        for rows in (self._notch, self._invalid):
-            if rows is not None:
-                excl_rows = rows if excl_rows is None else (excl_rows | rows)
-        if excl_rows is not None:
-            ctx.exclude = np.repeat(excl_rows[:, None], rd.shape[2], axis=1)
+        ctx.exclude = self._rows_without_noise(rd.shape[2])
         ctx.rd_cube = rd
 
         # ---- beamform stage (optional): spatial interference rejection before detection ----
         rd_det = rd
         if self.beamform_fn is not None:
-            out = self.beamform_fn(rd, ctx)
-            rd_det = np.asarray(getattr(out, "cube", out))
-            if rd_det.ndim != 3 or rd_det.shape[1:] != rd.shape[1:] or rd_det.shape[0] < 1:
-                raise ValueError(
-                    f"beamform stage {registry.stage_name(s.beamform)!r} returned a cube of shape "
-                    f"{rd_det.shape}; expected (n_out, {rd.shape[1]}, {rd.shape[2]})"
-                )
-            ctx.beamform = out
-            ctx.n_integrated = rd_det.shape[0]
+            rd_det = self._beamform(rd, ctx)
         power = noncoherent_power(rd_det)
         if s.cfar_looks != "channels" and rd_det.shape[0] >= 2 and power.shape[1] > 1:
             power, ctx.looks = self._measured_looks(rd_det, power, ctx)
@@ -541,48 +517,17 @@ class RadarPipeline:
         ctx.train_efficiency = self._train_efficiency(ctx.guard, ctx.train)
         res = self._run_cfar(power, ctx)
 
-        mask = res.mask.copy()
-        min_range = wf.min_range if s.min_range is None else s.min_range
-        if s.min_range is None and s.chirp_offset != "keep":  # what is left in bin 0 is residue: no echo peaks there
-            min_range = max(min_range, 0.5 * wf.range_resolution)
-        if min_range > 0 and wf.measures_range:
-            mask[:, self.range_axis < min_range] = False
-        if s.min_abs_velocity > 0:
-            mask[np.abs(self.velocity_axis) < s.min_abs_velocity, :] = False
-        if self._invalid is not None:  # no echo can be there: anything found is round-off noise
-            mask[self._invalid, :] = False
-        # which bin holds a peak is a question about the echo: undo the noise scaling of the bins beside 0 m for it
-        mask = local_maxima(power if s.chirp_offset == "keep" else power / self._offset_gain**2, mask)
+        mask = self._keep_peaks(res.mask, power)
 
         # ---- angle stage (inside detection extraction) + detection filter ----
         dets = self._extract(rd, power, mask, res.noise, ctx)
-        rd_ref = rd_slots
-        if self.beamform_fn is not None:
-            # The notch refinement fits each channel separately, so it holds for any linear
-            # mix of channels: give it the same channels the power map was made from.
-            t = getattr(ctx.beamform, "transform", None)
-            if t is None or hasattr(wf, "compensate_doppler"):
-                rd_ref = None  # not linear, or MIMO (its Doppler compensation does not commute with T)
-            else:
-                cal = s.channel_calibration
-                base = rd_slots if cal is None else rd_slots * np.asarray(cal)[:, None, None]
-                rd_ref = np.tensordot(np.asarray(t), base, axes=([1], [0]))
+        rd_ref = self._cube_for_refinement(rd_slots, ctx)
         if rd_ref is not None:
             dets, refined = self._slow_targets.refine(dets, rd_ref, power, ctx)
         else:
             refined = []
         if self.filter_fn is not None:
-            out = self.filter_fn(dets, ctx)
-            if out is None or isinstance(out, (str, bytes)) or not hasattr(out, "__iter__"):
-                raise ValueError(
-                    f"detection_filter {registry.stage_name(s.detection_filter)!r} returned {type(out).__name__}; "
-                    "it must return a list of Detection objects (did you forget `return`?)"
-                )
-            dets = list(out)
-            if not all(isinstance(d, Detection) for d in dets):
-                raise ValueError(
-                    f"detection_filter {registry.stage_name(s.detection_filter)!r} must return Detection objects only"
-                )
+            dets = self._filter(dets, ctx)
         self.frame_index += 1
         return FrameResult(
             rd,
@@ -602,6 +547,91 @@ class RadarPipeline:
                 "beamform": ctx.beamform,
             },
         )
+
+    def _remove_clutter(self, raw, ctx) -> np.ndarray:
+        """The clutter stage's output, after checking that a plugin kept the data's shape."""
+        x = np.asarray(self.clutter_fn(raw, ctx))
+        if (
+            x.ndim != 3
+            or x.shape[0] != raw.shape[0]
+            or x.shape[2] != raw.shape[2]
+            or not 1 <= x.shape[1] <= raw.shape[1]
+        ):
+            raise ValueError(
+                f"clutter stage {registry.stage_name(self.settings.clutter_stage)!r} returned shape {x.shape}; it must keep "
+                f"n_rx={raw.shape[0]} and n_fast={raw.shape[2]} and have 1..{raw.shape[1]} pulses"
+            )
+        return x
+
+    def _rows_without_noise(self, n_range: int) -> np.ndarray | None:
+        """Cells that hold no receiver noise (emptied by clutter removal or by the waveform), or None."""
+        excl_rows = None
+        for rows in (self._notch, self._invalid):
+            if rows is not None:
+                excl_rows = rows if excl_rows is None else (excl_rows | rows)
+        if excl_rows is not None:
+            return np.repeat(excl_rows[:, None], n_range, axis=1)
+        return None
+
+    def _beamform(self, rd, ctx) -> np.ndarray:
+        """The beamform stage's cube, after checking its shape."""
+        out = self.beamform_fn(rd, ctx)
+        rd_det = np.asarray(getattr(out, "cube", out))
+        if rd_det.ndim != 3 or rd_det.shape[1:] != rd.shape[1:] or rd_det.shape[0] < 1:
+            raise ValueError(
+                f"beamform stage {registry.stage_name(self.settings.beamform)!r} returned a cube of shape "
+                f"{rd_det.shape}; expected (n_out, {rd.shape[1]}, {rd.shape[2]})"
+            )
+        ctx.beamform = out
+        ctx.n_integrated = rd_det.shape[0]
+        return rd_det
+
+    def _keep_peaks(self, hits, power) -> np.ndarray:
+        """CFAR hits that are allowed (range and speed limits, usable rows) and are the highest of their neighbours."""
+        s = self.settings
+        mask = hits.copy()
+        min_range = self.wf.min_range if s.min_range is None else s.min_range
+        if s.min_range is None and s.chirp_offset != "keep":  # what is left in bin 0 is residue: no echo peaks there
+            min_range = max(min_range, 0.5 * self.wf.range_resolution)
+        if min_range > 0 and self.wf.measures_range:
+            mask[:, self.range_axis < min_range] = False
+        if s.min_abs_velocity > 0:
+            mask[np.abs(self.velocity_axis) < s.min_abs_velocity, :] = False
+        if self._invalid is not None:  # no echo can be there: anything found is round-off noise
+            mask[self._invalid, :] = False
+        # which bin holds a peak is a question about the echo: undo the noise scaling of the bins beside 0 m for it
+        mask = local_maxima(power if s.chirp_offset == "keep" else power / self._offset_gain**2, mask)
+        return mask
+
+    def _cube_for_refinement(self, rd_slots, ctx) -> np.ndarray | None:
+        """The channels in which a slow target is still a single tone, or None if beamforming mixed them otherwise."""
+        rd_ref = rd_slots
+        if self.beamform_fn is not None:
+            # The notch refinement fits each channel separately, so it holds for any linear
+            # mix of channels: give it the same channels the power map was made from.
+            t = getattr(ctx.beamform, "transform", None)
+            if t is None or hasattr(self.wf, "compensate_doppler"):
+                rd_ref = None  # not linear, or MIMO (its Doppler compensation does not commute with T)
+            else:
+                cal = self.settings.channel_calibration
+                base = rd_slots if cal is None else rd_slots * np.asarray(cal)[:, None, None]
+                rd_ref = np.tensordot(np.asarray(t), base, axes=([1], [0]))
+        return rd_ref
+
+    def _filter(self, dets, ctx) -> list[Detection]:
+        """The detection filter's output, after checking its type."""
+        out = self.filter_fn(dets, ctx)
+        if out is None or isinstance(out, (str, bytes)) or not hasattr(out, "__iter__"):
+            raise ValueError(
+                f"detection_filter {registry.stage_name(self.settings.detection_filter)!r} returned {type(out).__name__}; "
+                "it must return a list of Detection objects (did you forget `return`?)"
+            )
+        dets = list(out)
+        if not all(isinstance(d, Detection) for d in dets):
+            raise ValueError(
+                f"detection_filter {registry.stage_name(self.settings.detection_filter)!r} must return Detection objects only"
+            )
+        return dets
 
     def _measured_looks(self, cube, power, ctx):
         """``(power, looks)`` for ``cfar_looks="measured"`` / ``"balanced"`` (see :class:`PipelineSettings`).

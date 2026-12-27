@@ -1,7 +1,7 @@
 """Write the golden reference for the ported angle methods: ``tests/evidence/angle_ports/golden.json``.
 
 Runs the reference libraries (doatools.py, Acoular, pyroomacoustics) on every scenario of
-``radarbench.validation.angle_ports.GOLDEN_SCENARIOS`` and stores their outputs, together with
+``validation.angle_ports.GOLDEN_SCENARIOS`` and stores their outputs, together with
 the scenario's inputs (snapshots, covariance, source covariance and starting angles, stored exactly), so
 the test feeds the ports the very same numbers on any platform.
 ``tests/test_angle_ports.py`` runs the ports on the same scenarios and checks them against this
@@ -19,7 +19,7 @@ import warnings
 
 import numpy as np
 
-from radarbench.validation import angle_ports as ap
+from validation import angle_ports as ap
 
 
 def main() -> None:
@@ -30,7 +30,7 @@ def main() -> None:
     if missing:
         raise SystemExit(f"reference libraries missing: {missing}")
     out = {"what": "Reference outputs of doatools.py (commit 9469db2), Acoular and pyroomacoustics for "
-                   "radarbench.validation.angle_ports.GOLDEN_SCENARIOS",
+                   "validation.angle_ports.GOLDEN_SCENARIOS",
            "versions": {"acoular": md.version("acoular"), "pyroomacoustics": md.version("pyroomacoustics"),
                         "doatools": "git 9469db201e0418aef6b97583ef54b6fec2769502", "numpy": np.__version__},
            "scenarios": []}

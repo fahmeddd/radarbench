@@ -17,8 +17,8 @@ import pytest
 
 import radarbench as rb
 from radarbench.tracking_gnn import GNNTracker, make_tracker
-from radarbench.validation import confirmation_retune as CR
-from radarbench.validation import filters_real as fr
+from validation import confirmation_retune as CR
+from validation import filters_real as fr
 
 HERE = Path(__file__).parent
 BAR = json.loads((HERE / "evidence/track_confirmation/bar.json").read_text())
@@ -120,7 +120,7 @@ def test_close_pairs_reproduce_on_the_recording_with_the_loss():
     name = "2019_05_09_mlms003"
     if not ROOT or fr.find_sequence(name) is None:
         pytest.skip(f"needs {name} under RADARBENCH_DATA_DIR")
-    from radarbench.validation import raw_adc_awr1843 as G
+    from validation import raw_adc_awr1843 as G
     d, objs = CR.detections(name), CR.truth(name)
     for key, kw in (("today", {}), ("part_rule_only", {"part_range": 1.0, "part_db": 6.0})):
         tracks = CR.run(d, rb.Tracker(**CR.TI_NOISE, **G.ROBUST_TRACKER, **kw))
@@ -132,7 +132,7 @@ def test_rescore_the_short_held_out_recording():
     name = "2019_04_30_cm1s000"
     if not ROOT or fr.find_sequence(name) is None:
         pytest.skip(f"needs {name} under RADARBENCH_DATA_DIR")
-    from radarbench.validation import raw_adc_awr1843 as G
+    from validation import raw_adc_awr1843 as G
     d = CR.detections(name)
     for key, kw in (("radarbench_today", {}),
                     ("radarbench_candidate", FROZEN["radarbench_tracker"]["candidate_options"])):

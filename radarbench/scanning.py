@@ -418,10 +418,6 @@ class Scan:
         _, k0 = self._sector_phase(0.0)
         return (k - k0).astype(int)
 
-    def _beam_index(self, t) -> np.ndarray:
-        tm = np.mod(np.asarray(t, dtype=float), self.scan_period)
-        return np.clip(np.searchsorted(self._starts, tm, side="right") - 1, 0, len(self.positions_deg) - 1)
-
     def offset(self, t, azimuth_deg):
         """Angle between the beam axis at time(s) t and a direction, deg.
 

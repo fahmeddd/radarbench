@@ -125,6 +125,6 @@ section 10 (merging and sidelobe blanking) bring them down to 0.04–0.17 per fr
   itself, so they are not independent velocity truth. Velocity against independent
   truth is in section 5 (TI AWR1843, camera-derived range rate).
 
-Reproduce: `radarbench.validation.carrada.estimate_n_integrated`,
+Reproduce: `validation.carrada.estimate_n_integrated`,
 `false_alarm_rate` and `track_sequence` (about 10 min for all eight sequences on
 one core).

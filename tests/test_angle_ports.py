@@ -18,7 +18,7 @@ import pytest
 
 from radarbench import angle
 from radarbench import angle_doatools as dt
-from radarbench.validation import angle_ports as ap
+from validation import angle_ports as ap
 
 BAR = json.loads((Path(__file__).parent / "evidence/beamforming/bar.json").read_text())
 GOLDEN = ap.load_golden()

@@ -171,7 +171,7 @@ def test_real_heart_rate_vs_my_ecg_truth(subject):
 @pytest.mark.realdata
 @needs_data
 def test_their_ecg_truth_matches_mine():
-    vc = pytest.importorskip("radarbench.validation.vitals_clinical")
+    vc = pytest.importorskip("validation.vitals_clinical")
     import scipy.io as sio
     for subject in ("GDN0001", "GDN0004", "GDN0010"):
         p = _vitals_dir() / subject / f"{subject}_1_Resting.mat"

@@ -117,8 +117,8 @@ and one flight cannot stand for all. Faint drones in motion are still missed fou
 
 ```python
 from radarbench import dronebird
-from radarbench.validation import st_andrews as sa
-from radarbench.validation.evidence import load
+from validation import st_andrews as sa
+from validation.evidence import load
 
 if __name__ == "__main__":  # the pictures are read by several processes
     split = load(f"{sa.EVIDENCE}/split.json")

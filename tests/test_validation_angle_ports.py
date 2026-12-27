@@ -16,9 +16,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from radarbench.validation import angle_ports as ap
-from radarbench.validation import angle_real as ar
-from radarbench.validation import two_target_angle as tta
+from validation import angle_ports as ap
+from validation import angle_real as ar
+from validation import two_target_angle as tta
 
 ROOT = os.environ.get("RADARBENCH_DATA_DIR", "")
 RESULTS = json.loads((Path(__file__).parent / "evidence/angle_ports/results.json").read_text())

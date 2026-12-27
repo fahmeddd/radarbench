@@ -28,7 +28,7 @@ import numpy as np
 
 from radarbench.detection import Detection
 from radarbench.tracking_stonesoup import StoneSoupTracker
-from radarbench.validation.gnn_equivalence import stonesoup_snapshot
+from validation.gnn_equivalence import stonesoup_snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "tests" / "evidence/gnn_port/golden.json"
@@ -60,7 +60,7 @@ def synthetic(seed: int, n: int, use_angle: bool, behind: bool = False):
 
 
 def ti_snippet(n: int = 30):
-    from radarbench.validation import raw_adc_awr1843 as G
+    from validation import raw_adc_awr1843 as G
     seq = {p.name: p for p in G.sequences()}["2019_04_09_pms1000"]
     frames = []
 
@@ -120,7 +120,7 @@ def main():
     gold["cases"]["synthetic_behind"] = record(synthetic(2, 30, True, behind=True), angle)
     gold["cases"]["synthetic_range_doppler"] = record(synthetic(3, 30, False), {**angle, "use_angle": False})
     if "--no-real" not in sys.argv:
-        from radarbench.validation import tracking_scores as TS
+        from validation import tracking_scores as TS
         gold["cases"]["ti_pms1000_first30"] = record(ti_snippet(), {**TS._comparison_settings("ti"), "min_points": 5})
     OUT.write_text(json.dumps(gold, separators=(",", ":")))
     print(OUT, OUT.stat().st_size, "bytes")

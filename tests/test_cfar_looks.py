@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from radarbench import cfar as C
-from radarbench.validation.cfar_noise import window_power_correlation
+from validation.cfar_noise import window_power_correlation
 
 GUARD, TRAIN = (2, 2), (4, 8)
 N_RING = len(C.ring_offsets(GUARD, TRAIN))

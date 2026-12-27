@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from radarbench.validation import moving_radar as mr
+from validation import moving_radar as mr
 
 RESULTS = json.loads((Path(__file__).parent / "evidence/moving_radar/results.json").read_text())
 
@@ -122,8 +122,8 @@ def _paths(role, which):
     [("held_out_1", "held_out", "platform"), ("held_out_2", "held_out", "platform2"), ("exam", "exam", "platform2")],
 )
 def test_every_stored_number(step, role, which):
-    from radarbench.validation import point_cloud_coloradar as cr
-    from radarbench.validation import radarscenes as rs
+    from validation import point_cloud_coloradar as cr
+    from validation import radarscenes as rs
 
     cars, rigs, base = _paths(role, which)
     sensors = rs.load_sensors(base)

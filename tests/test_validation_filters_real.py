@@ -15,8 +15,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from radarbench.validation import filters_ports as fp
-from radarbench.validation import filters_real as fr
+from validation import filters_ports as fp
+from validation import filters_real as fr
 
 ROOT = os.environ.get("RADARBENCH_DATA_DIR", "")
 HERE = Path(__file__).parent

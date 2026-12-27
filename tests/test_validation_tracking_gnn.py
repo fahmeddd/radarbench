@@ -3,7 +3,7 @@
 * ``test_port_scores_*`` re-run the port's real-data numbers (CARRADA held-out and round-3 exam, TI
   AWR1843). They need the data only, not Stone Soup.
 * ``test_port_equals_stonesoup_*`` run the port and real Stone Soup in lockstep on identical detections
-  (radarbench.validation.gnn_equivalence) and require the bar of tests/evidence/gnn_port/equivalence_bar.json:
+  (validation.gnn_equivalence) and require the bar of tests/evidence/gnn_port/equivalence_bar.json:
   no frame with a different track count, assignment, state or covariance. They need Stone Soup and the
   data; the full sweep (all 21 CARRADA sequences, 3 TI recordings x 2 groupings, RadarScenes 1, 10 and
   100, about 3 hours on 2 CPU cores) runs with RADARBENCH_RUN_LONG=1.
@@ -14,9 +14,9 @@ import warnings
 
 import pytest
 
-from radarbench.validation import carrada as CA
-from radarbench.validation import raw_adc_awr1843 as G
-from radarbench.validation import tracking_scores as TS
+from validation import carrada as CA
+from validation import raw_adc_awr1843 as G
+from validation import tracking_scores as TS
 
 _EXTRA = os.environ.get("RADARBENCH_CARRADA_EXTRA_DIR")
 _roots = [None] + [r for r in (_EXTRA,) if r]
@@ -75,7 +75,7 @@ def test_port_scores_ti():
 def _lockstep(dataset):
     from radarbench.tracking_gnn import GNNTracker
     from radarbench.tracking_stonesoup import StoneSoupTracker
-    from radarbench.validation.gnn_equivalence import Lockstep
+    from validation.gnn_equivalence import Lockstep
     kw = TS._comparison_settings(dataset)
     made = []
 
@@ -86,7 +86,7 @@ def _lockstep(dataset):
 
 
 def _assert_equal(made):
-    from radarbench.validation.gnn_equivalence import merge_stats
+    from validation.gnn_equivalence import merge_stats
     st = merge_stats([m.stats for m in made])
     assert st["frames"] > 0 and st["tracks_compared"] > 0
     assert {k: st[k] for k in ("count", "assign", "state", "cov", "outputs")} == dict.fromkeys(

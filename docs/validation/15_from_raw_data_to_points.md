@@ -107,7 +107,7 @@ antennas predicts the step *between* the two transmitters' groups; whatever is l
 | the index-to-speed rule assumes an even number of loops | OpenRadar bug | bin +127 of 255 read as −128: −8.1 instead of +8.0 m/s |
 | its demo program never calls the TDM correction | OpenRadar omission | only 29 % of simulated moving targets land at the right place |
 
-The changed passages of OpenRadar are listed in `radarbench.validation.point_cloud_chain.PATCHES`, and
+The changed passages of OpenRadar are listed in `validation.point_cloud_chain.PATCHES`, and
 `tests/test_point_cloud_chain.py::test_live_openradar_defects` shows each defect against theory. Two workarounds sit outside
 that list, in the code that calls OpenRadar:
 

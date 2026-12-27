@@ -68,4 +68,4 @@ to 0.64.
 
 So this **stays beta**.
 
-Reproduce: `radarbench.validation.two_target_angle`; `tests/test_validation_two_target_angle.py`.
+Reproduce: `validation.two_target_angle`; `tests/test_validation_two_target_angle.py`.

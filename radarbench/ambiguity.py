@@ -109,19 +109,6 @@ def unfold_velocity(v_measured, v_max, v_hint):
     return unfolded, k
 
 
-def max_unambiguous(spans: list) -> float:
-    """Largest |value| two or more spans can resolve in principle (half their LCM).
-
-    Spans are compared on a fine grid, so this is an estimate for real-valued spans.
-    """
-    q = 1e-3 * min(spans)
-    ints = [int(round(s / q)) for s in spans]
-    lcm = ints[0]
-    for v in ints[1:]:
-        lcm = lcm * v // np.gcd(lcm, v)
-    return lcm * q / 2
-
-
 def ambiguity_function(
     signal: np.ndarray,
     fs: float,

@@ -114,7 +114,7 @@ real-data accuracy on TI AWR1843 single objects reported, not claimed."
 *Credit: `radarbench.filters_filterpy` is adapted from FilterPy (Roger R. Labbe Jr, MIT licence); the
 notice is in `THIRD_PARTY_LICENSES`.*
 
-`radarbench.validation.filters_ports` feeds identical inputs to the port and to FilterPy and compares
+`validation.filters_ports` feeds identical inputs to the port and to FilterPy and compares
 every output of every step.
 
 | inputs | compared | mismatches | largest difference |
@@ -290,7 +290,7 @@ For the **multi-target tracker** (`radarbench.Tracker`): it stays beta; its boxe
 the untested runaway question above.
 
 Reproduce (data under `RADARBENCH_DATA_DIR`; FilterPy for the live checks):
-`radarbench.validation.filters_ports` (`lockstep(seed)`, `ours_vs_filterpy`),
-`radarbench.validation.filters_theory` (`kalata_check`, `kf_consistency`, `radar_consistency`,
-`imm_switching`), `radarbench.validation.filters_real` (`collect`, `score`, `decide_both`,
+`validation.filters_ports` (`lockstep(seed)`, `ours_vs_filterpy`),
+`validation.filters_theory` (`kalata_check`, `kf_consistency`, `radar_consistency`,
+`imm_switching`), `validation.filters_real` (`collect`, `score`, `decide_both`,
 `real_lockstep`, `self_sensitivity`); `benchmarks/filters_filterpy_golden.py` writes the golden file.

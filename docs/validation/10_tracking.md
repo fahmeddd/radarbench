@@ -112,7 +112,7 @@ New terms used in the tables:
   c / 2. RadarBench's `radarbench.tracking.gospa` matches Stone Soup's `GOSPAMetric` to rounding error
   on 300 random cases each for p = 1 and p = 2 (`tests/test_tracking_stonesoup.py`).
 - **95 % intervals** (in square brackets) come from a cluster bootstrap
-  (`radarbench.validation.tracking_scores.bootstrap_ratio`, 2000 resamples): the data are resampled
+  (`validation.tracking_scores.bootstrap_ratio`, 2000 resamples): the data are resampled
   in whole independent units, not single frames, since neighbouring frames are nearly copies of each
   other. For coverage and tracks per object a unit is one continuous pass of one object (on RadarScenes
   one labelled object); for false tracks and GOSPA it is a 2-second block of time; on the TI recordings
@@ -124,7 +124,7 @@ Settings were chosen only on CARRADA 2019-09-16-12-52-12, 2019-09-16-13-11-12 an
 and RadarScenes sequence_1. Everything else is held out.
 
 Rows marked † come from an exploratory script, not in the repo; every other number is reproduced by
-the functions in `radarbench.validation.tracking_scores` (see "Reproduce" at the end of this section).
+the functions in `validation.tracking_scores` (see "Reproduce" at the end of this section).
 
 **CARRADA, tuning (3 sequences pooled)**
 
@@ -330,7 +330,7 @@ this subsection.
 
 A *final exam* is a dataset scored once, with settings frozen beforehand, and never used for any
 choice. It is to be RadarScenes sequences 2, 77 and 131, with the settings and the scoring function
-(`radarbench.validation.tracking_scores.radarscenes_track_scores`) frozen in
+(`validation.tracking_scores.radarscenes_track_scores`) frozen in
 `tests/evidence/tracking/settings.json` before any attempt. The download was refused (HTTP 403) on
 every try, and no other untouched data was at hand, so it has **not been run**. Retried on 16 December
 2026: Zenodo still answers 403 ("access restricted due to unusual traffic from your network") from the
@@ -648,7 +648,7 @@ filter, *gates* (rules out detections too far from a track's prediction, measure
 expected spread: the Mahalanobis distance), lets GNN (global nearest neighbour) pick the one-to-one
 pairing of tracks and detections with the smallest total distance, and updates. Two trackers that do
 all this identically must agree, frame by frame, on how many tracks exist, which detection each one
-took, and the states and covariances that result. `radarbench.validation.gnn_equivalence.Lockstep` feeds
+took, and the states and covariances that result. `validation.gnn_equivalence.Lockstep` feeds
 the same detections to the port and to real Stone Soup (1.9.1, `StoneSoupTracker`, the comparison
 settings of `tracking_scores.stonesoup_factory`) and checks all four, every frame, for every track,
 including held tentative ones.
@@ -791,7 +791,7 @@ results reported, not all absolute bars met"). Status: **stable** (promoted 16 D
 And the bar itself (box 1) is **not passed**: parity with Stone Soup GNN fails on CARRADA and RadarScenes held-out, and the absolute coverage and false-track bars are missed as listed above.
 
 Reproduce (with the data under `RADARBENCH_DATA_DIR`; `RADARBENCH_CACHE_DIR` makes re-runs faster):
-`radarbench.validation.tracking_scores.carrada_scores(sequences, tracking)` for the CARRADA tables
+`validation.tracking_scores.carrada_scores(sequences, tracking)` for the CARRADA tables
 (`tracker_factory=` for Stone Soup), `tracking_scores.ti_scores(recording, tracker)` for the TI table
 and `tracking_scores.radarscenes_track_scores(sequences, tracking)` for RadarScenes; per sequence,
 `carrada.track_quality` and `raw_adc_awr1843.run_chain` with `tracked_where_detected` and

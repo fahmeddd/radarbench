@@ -224,4 +224,4 @@ not "0 m". No golden file changes.
 - **One target near 0 m is assumed** by the range fit. Two echoes within the first two bins at the same speed would be read as one.
 
 Reproduce: `tests/test_zero_range.py` (no data needed) and `tests/test_validation_zero_range.py` (recordings; all of them with
-`RADARBENCH_RUN_LONG=1`). In code: `radarbench.validation.zero_range`. Numbers: `tests/evidence/zero_range/results.json`.
+`RADARBENCH_RUN_LONG=1`). In code: `validation.zero_range`. Numbers: `tests/evidence/zero_range/results.json`.

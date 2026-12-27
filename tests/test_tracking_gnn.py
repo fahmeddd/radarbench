@@ -24,7 +24,7 @@ from radarbench.tracking_gnn import (
     numeric_jacobian,
     time_us,
 )
-from radarbench.validation.gnn_equivalence import compare_snapshots
+from validation.gnn_equivalence import compare_snapshots
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLD = json.loads((ROOT / "tests" / "evidence/gnn_port/golden.json").read_text())
@@ -203,7 +203,7 @@ def test_time_is_rounded_to_microseconds_like_stonesoup():
 
 
 def test_tracker_choice_in_the_scoring_functions():
-    from radarbench.validation import tracking_scores as TS
+    from validation import tracking_scores as TS
     assert TS.tracker_factory("carrada") is None
     t = TS.tracker_factory("ti", "gnn")()
     assert isinstance(t, GNNTracker) and t.min_points == 5 and t.use_angle
@@ -243,7 +243,7 @@ def test_gnn_is_the_default_tracker_and_ours_stays_selectable():
     assert DEFAULT_TRACKER == "gnn" and isinstance(make_tracker(), GNNTracker) and rb.GNNTracker is GNNTracker
     assert type(make_tracker("radarbench")) is Tracker and type(make_tracker("classic")) is Tracker
     t = GNNTracker()   # the defaults are the configuration verified against Stone Soup (TI comparison settings)
-    from radarbench.validation import tracking_scores as TS
+    from validation import tracking_scores as TS
     ref = TS.gnn_factory("ti")()
     assert {k: getattr(t, k) for k in ("sigma_a", "range_std", "angle_std", "velocity_std", "min_points", "gate",
                                        "init_max_misses", "max_misses", "cross_velocity_std", "use_angle")} == \

@@ -6,7 +6,7 @@ import pytest
 
 import radarbench as rb
 from radarbench import cfar as C
-from radarbench.validation.raw_adc_awr1843 import waveform as awr1843_waveform
+from validation.raw_adc_awr1843 import waveform as awr1843_waveform
 
 # ---------------------------------------------------------------- noise averaging (n_integrated)
 

@@ -1,9 +1,9 @@
-"""The pooling and bootstrap helpers behind the tracking tables (radarbench.validation.tracking_scores)."""
+"""The pooling and bootstrap helpers behind the tracking tables (validation.tracking_scores)."""
 import math
 
 import numpy as np
 
-from radarbench.validation import tracking_scores as TS
+from validation import tracking_scores as TS
 
 
 def test_bootstrap_ratio_value_and_interval():
@@ -41,7 +41,7 @@ def test_final_exam_settings_match_the_committed_scoring():
     import json
     from pathlib import Path
 
-    from radarbench.validation import carrada as CA
+    from validation import carrada as CA
 
     cfg = json.loads((Path(__file__).parent / "evidence/tracking/settings.json").read_text())
     mod, _, fn = cfg["scoring_function"].rpartition(".")
@@ -57,7 +57,7 @@ def test_final_exam_settings_match_the_committed_scoring():
 
 def test_ti_chance_shift_is_capped_for_short_recordings():
     """A recording shorter than the 210-frame shift is shifted by half its length, not round to itself."""
-    from radarbench.validation import raw_adc_awr1843 as G
+    from validation import raw_adc_awr1843 as G
     off, xs = G.CONVENTIONS["frame_offset"], G.CONVENTIONS["x_sign"]
     labels = {k: [(1, 0, xs * 0.0, 2.0 + 0.5 * k)] for k in range(21)}   # 21 frames: 210 % 21 == 0
     tr = G.truth(labels, xs)

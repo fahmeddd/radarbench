@@ -14,8 +14,8 @@ pytest.importorskip("stonesoup")
 
 import radarbench as rbm  # noqa: E402
 from radarbench.tracking_stonesoup import StoneSoupTracker  # noqa: E402
-from radarbench.validation import carrada as CA  # noqa: E402
-from radarbench.validation import raw_adc_awr1843 as G  # noqa: E402
+from validation import carrada as CA  # noqa: E402
+from validation import raw_adc_awr1843 as G  # noqa: E402
 
 CSEQ = {p.name: p for p in CA.sequences()}
 HELD_OUT = "2020-02-28-12-17-57"  # one pedestrian and one cyclist

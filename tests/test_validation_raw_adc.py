@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 import radarbench as rb
-from radarbench.validation import raw_adc_awr1843 as V
+from validation import raw_adc_awr1843 as V
 
 SEQS = {p.name: p for p in V.sequences()}
 # noqa: E731

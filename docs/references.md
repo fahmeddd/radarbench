@@ -522,7 +522,7 @@ Used in `radarbench.egomotion` and [its guide](egomotion.md).
 
 ## Real-data validation (datasets)
 
-Used in `radarbench.validation` and [RadarBench on real data](validation.md). The data are not
+Used in `validation` and [RadarBench on real data](validation.md). The data are not
 redistributed with RadarBench; download them from their owners under their own licences.
 
 - O. Schumann, M. Hahn, N. Scheiner, F. Weishaupt, J. F. Tilly, J. Dickmann and C. Wöhler,
@@ -542,13 +542,13 @@ redistributed with RadarBench; download them from their owners under their own l
 - Fitzgibbon, Pilu, Fisher (1999). Direct least square fitting of ellipses. IEEE Trans. PAMI 21(5); Halir, Flusser (1998). Numerically stable direct least squares fitting of ellipses. WSCG.
 - Hermes (1988). Measurement of pitch by subharmonic summation. J. Acoust. Soc. Am. 83(1).
 - Pan, Tompkins (1985). A real-time QRS detection algorithm. IEEE Trans. Biomed. Eng. 32(3).
-- Gao, Xing, Roy, Liu (2021). RAMP-CNN: a novel neural network for enhanced automotive radar object recognition. IEEE Sensors Journal 21(4). Dataset: Raw ADC data of 77 GHz mmWave radar for automotive object detection, IEEE DataPort, doi:10.21227/xm40-jx59 (format: github.com/Xiangyu-Gao/Raw_ADC_radar_dataset_for_automotive_object_detection, MIT). Used in `radarbench.validation.raw_adc_awr1843`.
-- Ouaknine, Newson, Rebut, Tupin, Pérez (2021). CARRADA dataset: camera and automotive radar with range-angle-Doppler annotations. ICPR 2020 (IEEE, 2021). Data under CC BY-NC-SA 4.0 (github.com/valeoai/carrada_dataset). Used in `radarbench.validation.carrada`.
+- Gao, Xing, Roy, Liu (2021). RAMP-CNN: a novel neural network for enhanced automotive radar object recognition. IEEE Sensors Journal 21(4). Dataset: Raw ADC data of 77 GHz mmWave radar for automotive object detection, IEEE DataPort, doi:10.21227/xm40-jx59 (format: github.com/Xiangyu-Gao/Raw_ADC_radar_dataset_for_automotive_object_detection, MIT). Used in `validation.raw_adc_awr1843`.
+- Ouaknine, Newson, Rebut, Tupin, Pérez (2021). CARRADA dataset: camera and automotive radar with range-angle-Doppler annotations. ICPR 2020 (IEEE, 2021). Data under CC BY-NC-SA 4.0 (github.com/valeoai/carrada_dataset). Used in `validation.carrada`.
 - Schellenberger, Shi, Steigleder, Malessa, Michler, Hameyer, Neumann, Lurz, Weigel, Ostgathe, Koelpin (2020). A dataset of clinically recorded radar vital signs with synchronised reference sensor signals. Scientific Data 7, 291. doi:10.1038/s41597-020-00629-5; data doi:10.6084/m9.figshare.12186516 (CC BY 4.0).
 
 ## 3-D points from a moving radar
 
-Used in: `radarbench.points3d`, `radarbench.validation.point_cloud_coloradar` and [section 17 of the real-data page](validation.md).
+Used in: `radarbench.points3d`, `validation.point_cloud_coloradar` and [section 17 of the real-data page](validation.md).
 
 - J. Li and P. Stoica, "Efficient mixed-spectrum estimation with applications to target feature extraction", IEEE Trans.
   Signal Processing 44(2), 281-295, 1996: the RELAX method (find a wave, subtract it, re-fit the others).
@@ -558,7 +558,7 @@ Used in: `radarbench.points3d`, `radarbench.validation.point_cloud_coloradar` an
 
 ## TI's mmWave chain and OpenRadar (compared with, not copied)
 
-Used in: `radarbench.ti_style`, `radarbench.validation.point_cloud_chain` and
+Used in: `radarbench.ti_style`, `validation.point_cloud_chain` and
 [section 15 of the real-data page](validation.md).
 
 - Texas Instruments, *MIMO Radar*, application report SWRA554A, 2017, revised July 2018,
@@ -576,7 +576,7 @@ Used in: `radarbench.ti_style`, `radarbench.validation.point_cloud_chain` and
 
 ## Drone or not
 
-Used in: `radarbench.dronebird`, `radarbench.validation.st_andrews` and [section 23 of the real-data page](validation/23_drone_or_not.md).
+Used in: `radarbench.dronebird`, `validation.st_andrews` and [section 23 of the real-data page](validation/23_drone_or_not.md).
 
 - Z. Guo, "MathWorks Radar Drone Classification Project Training Dataset", Zenodo, 2025, https://doi.org/10.5281/zenodo.15224888 (CC BY 4.0): the Doppler pictures
   for training and exam. The trained model in `tests/evidence/dronebird/model/` was made from them.
@@ -585,7 +585,7 @@ Used in: `radarbench.dronebird`, `radarbench.validation.st_andrews` and [section
 
 ## Road users from radar points
 
-Used in: `radarbench.roadusers`, `radarbench.validation.radarscenes_auto` and [section 20 of the real-data page](validation.md).
+Used in: `radarbench.roadusers`, `validation.radarscenes_auto` and [section 20 of the real-data page](validation.md).
 
 - O. Schumann, M. Hahn, N. Scheiner, F. Weishaupt, J. F. Tilly, J. Dickmann and C. Wöhler, "RadarScenes: A Real-World Radar Point Cloud Data
   Set for Automotive Applications", FUSION 2021, arXiv:2104.02493; data https://zenodo.org/records/4559821 (CC BY-NC-SA 4.0): the recordings, the

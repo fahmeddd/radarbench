@@ -18,9 +18,9 @@ import numpy as np
 
 import radarbench as rb
 from radarbench.angle import cfg_steering, estimate_angles
-from radarbench.validation import raw_adc_awr1843 as gao
-from radarbench.validation.angle_real import ALL_METHODS
-from radarbench.validation.two_target_angle import remove_phase_ramp, resolved
+from validation import raw_adc_awr1843 as gao
+from validation.angle_real import ALL_METHODS
+from validation.two_target_angle import remove_phase_ramp, resolved
 
 METHODS = (
     "root_music (default)",

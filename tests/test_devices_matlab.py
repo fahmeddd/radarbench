@@ -147,7 +147,7 @@ def test_mirror_refuses_several_transmitters(tmp_path):
 def test_real_recording_of_a_ti_board():
     """Raw frames of a TI AWR1843 that its owners published as .mat files (Gao et al.): the reader gives the same samples as
     the loader behind docs/validation.md section 5, whose range and velocity were checked there against labels."""
-    from radarbench.validation.raw_adc_awr1843 import read_frame, waveform
+    from validation.raw_adc_awr1843 import read_frame, waveform
 
     root = os.environ.get("RADARBENCH_DATA_DIR")
     files = sorted(Path(root or "/none").glob("gao_*/Automotive/*/radar_raw_frame/*.mat"))[::200][:10]

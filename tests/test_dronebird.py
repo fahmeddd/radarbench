@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 
 from radarbench import dronebird as db
-from radarbench.validation import st_andrews as sa
-from radarbench.validation.evidence import load
+from validation import st_andrews as sa
+from validation.evidence import load
 
 PRI, WAVELENGTH = 200e-6, 0.0125
 

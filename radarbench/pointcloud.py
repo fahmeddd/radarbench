@@ -183,15 +183,6 @@ class Cluster:
     extent: np.ndarray  # size along x, y, z, m
     snr_db: float
 
-    def to_detection(self) -> Detection:
-        """Turn the cluster into a single detection (for the tracker)."""
-        x, y, z = self.centroid
-        r = float(math.sqrt(x * x + y * y + z * z))
-        az = math.degrees(math.atan2(x, y))
-        el = math.degrees(math.atan2(z, math.hypot(x, y)))
-        return Detection(r, self.velocity, az, self.snr_db, 10 ** (self.snr_db / 10), -1, -1, el)
-
-
 class PointCloudAccumulator:
     """Keep the last ``n_frames`` clouds and return them merged."""
 

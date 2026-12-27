@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from radarbench.validation import point_cloud_coloradar as cr
+from validation import point_cloud_coloradar as cr
 
 ROUNDS = json.loads((Path(__file__).parent / "evidence/points3d/results.json").read_text())["rounds"]
 RESULTS = ROUNDS["1"]

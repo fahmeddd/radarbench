@@ -13,7 +13,7 @@ import pytest
 pytest.importorskip("scipy")
 
 from radarbench import roadusers as ru  # noqa: E402
-from radarbench.validation import radarscenes_auto as rs  # noqa: E402
+from validation import radarscenes_auto as rs  # noqa: E402
 
 HERE = Path(__file__).parent
 

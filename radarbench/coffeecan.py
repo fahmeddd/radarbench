@@ -635,19 +635,6 @@ def find_sync_edges(sync: np.ndarray, fs: float = AUDIO_RATE, min_dwell_s: float
     return SyncEdges(np.array(rising), np.array(falling), np.array(rlen), np.array(flen), float(lo), float(hi))
 
 
-def ramp_starts(sync: np.ndarray, threshold: float = 0.0, min_low: int = 11) -> np.ndarray:
-    """Integer indices where the sync rises above ``threshold`` after ``min_low`` low samples.
-
-    This is the simple rule the course's processing uses (a fixed 0 V threshold
-    and 11 low samples before the edge); kept for comparison. The robust
-    detector used everywhere else is :func:`find_sync_edges`.
-    """
-    hi = np.asarray(sync) > threshold
-    rising = np.flatnonzero(hi[1:] & ~hi[:-1]) + 1
-    ok = [i for i in rising if i >= min_low and not hi[i - min_low : i].any()]
-    return np.array(ok, dtype=int)
-
-
 _SINC_HALF = 16
 
 

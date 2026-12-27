@@ -23,7 +23,7 @@ huge gate is weak evidence. That is the idea this section tests.
 
 ## The bar (set 21 December 2026, 15:21 CST, committed before any candidate was run or any score of this study computed)
 
-Machine-readable copy: `tests/evidence/track_confirmation/bar.json`; scoring: `radarbench.validation.confirmation_retune`.
+Machine-readable copy: `tests/evidence/track_confirmation/bar.json`; scoring: `validation.confirmation_retune`.
 
 * **Trackers.** Today's RadarBench tracker (TI noise settings plus `raw_adc_awr1843.ROBUST_TRACKER`, guard on;
   section 13's gated table) and today's GNN (`tracking_scores.gnn_factory("ti")`). **The GNN's default stays
@@ -255,7 +255,7 @@ same code as before (the option branches are skipped). The tests that hold the c
 Stone Soup 1.9.1 output (`tests/evidence/gnn_port/golden.json`, recorded before this change), and the frame-by-frame
 lockstep against real Stone Soup 1.9.1 on a CARRADA sequence and a TI recording (`tests/test_validation_tracking_gnn.py`).
 
-All numbers: `tests/evidence/track_confirmation/results.json`; harness `radarbench.validation.confirmation_retune`
+All numbers: `tests/evidence/track_confirmation/results.json`; harness `validation.confirmation_retune`
 (`detections`, `truth`, `run`, `records`, `pooled`, `passes`). Evidence test:
 `tests/test_validation_confirmation_retune.py`; simulation tests `tests/test_tracking_confirmation.py`.
 

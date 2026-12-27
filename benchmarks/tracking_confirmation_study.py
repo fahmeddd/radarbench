@@ -38,8 +38,8 @@ import sys
 from pathlib import Path
 
 import radarbench as rb
-from radarbench.validation import carrada as CA
-from radarbench.validation import tracking_scores as TS
+from validation import carrada as CA
+from validation import tracking_scores as TS
 
 BASE = CA.ROBUST_TRACKING
 

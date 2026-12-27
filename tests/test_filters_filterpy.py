@@ -23,8 +23,8 @@ import pytest
 
 from radarbench import filters_filterpy as port
 from radarbench import tracking as trk
-from radarbench.validation import filters_ports as fp
-from radarbench.validation import filters_theory as th
+from validation import filters_ports as fp
+from validation import filters_theory as th
 
 BAR = json.loads((Path(__file__).parent / "evidence/filters_filterpy/bar.json").read_text())
 GOLDEN = fp.load_golden()

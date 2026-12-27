@@ -670,7 +670,7 @@ the results; a new untouched exam scored once against it would close it. Other r
 unvalidated; a multi-channel raw-data recording from a still radar, with no persistent spurs and ~10-30
 million noise-only cells, would be the way to test one.
 
-Reproduce: `radarbench.validation.cfar_noise`. Round 1: `gao_false_alarms` (tuning:
+Reproduce: `validation.cfar_noise`. Round 1: `gao_false_alarms` (tuning:
 `gao_sequences()`; first exam: `gao_exam_sequences()`, `looks="measured"`), `column_share`,
 `gao_simulated_false_alarms`, `gao_object_detections`, `kth_false_alarms`, and `glasgow_false_alarms`
 with `glasgow_sample` and `glasgow_doppler_line_db`. Round 2: `gao_false_alarms(...,

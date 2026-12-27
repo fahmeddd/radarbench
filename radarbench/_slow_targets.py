@@ -106,7 +106,9 @@ class SlowTargetCorrection:
         ):
             return dets, []
         vres = wf.velocity_resolution
-        first = 3 * len(self.pipe.range_axis) / wf.raw_shape[2] if real else 0  # nearest range bin free of the mirror echo
+        first = (
+            3 * len(self.pipe.range_axis) / wf.raw_shape[2] if real else 0
+        )  # nearest range bin free of the mirror echo
         near = [i for i, d in enumerate(dets) if abs(d.velocity) < 3 * vres and d.range_bin >= first]
         if not near:
             return dets, []

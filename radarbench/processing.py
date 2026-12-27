@@ -336,3 +336,11 @@ def noncoherent_power(rd_cube: np.ndarray) -> np.ndarray:
 def to_db(power: np.ndarray, floor: float = 1e-30) -> np.ndarray:
     """Power to dB with a small floor to avoid log(0)."""
     return 10 * np.log10(np.maximum(power, floor))
+
+
+def parabolic_offset(y_m: float, y_0: float, y_p: float) -> float:
+    """Vertex offset (bins, within +/-0.5) of a parabola through three points."""
+    den = y_m - 2 * y_0 + y_p
+    if den >= 0:
+        return 0.0
+    return float(np.clip(0.5 * (y_m - y_p) / den, -0.5, 0.5))

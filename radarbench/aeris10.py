@@ -139,11 +139,6 @@ def subframe_velocity_axis(pri: float, doppler_sign: int = 1) -> np.ndarray:
     return -fd * (C / FC) / 2
 
 
-def velocity_axes(doppler_sign: int = 1) -> tuple[np.ndarray, np.ndarray]:
-    """(long-PRI axis for bins 0-15, short-PRI axis for bins 16-31)."""
-    return subframe_velocity_axis(PRI_LONG, doppler_sign), subframe_velocity_axis(PRI_SHORT, doppler_sign)
-
-
 def gui_velocity(doppler_bin, pri: float = PRI_LONG):
     """Velocity as the AERIS-10 v7 GUI computes it (AERIS sign: + = approaching), for comparison."""
     v_res = (C / FC) / (2 * CHIRPS_PER_SUBFRAME * pri)

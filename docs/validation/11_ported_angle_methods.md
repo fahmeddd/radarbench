@@ -121,7 +121,7 @@ since no reference implementation with real array data and a known interferer wa
 `radarbench.angle_srp` from pyroomacoustics (EPFL-LCAV, Robin Scheibler and contributors, MIT);
 the notices are in `THIRD_PARTY_LICENSES`.*
 
-`radarbench.validation.angle_ports` feeds identical inputs to each port and to the real library
+`validation.angle_ports` feeds identical inputs to each port and to the real library
 and compares every output.
 
 | inputs | comparisons | mismatches | largest difference |
@@ -356,8 +356,8 @@ check re-derived these numbers, but box 5 and 7 keep it beta.
 real array data and a known interferer was found.
 
 Reproduce (data under `RADARBENCH_DATA_DIR`; for the live library checks doatools.py's source folder,
-Acoular and pyroomacoustics importable): `radarbench.validation.angle_ports` (equivalence,
-`lockstep(seed, ...)` for a fresh scenario), `radarbench.validation.angle_theory` and
-`benchmarks/angle_theory_study.py` (CRB and resolution), `radarbench.validation.angle_real`
+Acoular and pyroomacoustics importable): `validation.angle_ports` (equivalence,
+`lockstep(seed, ...)` for a fresh scenario), `validation.angle_theory` and
+`benchmarks/angle_theory_study.py` (CRB and resolution), `validation.angle_real`
 (`collect_singles`, `collect_pairs`, `score_singles`, `score_pairs`, `toeplitz_calibration`);
 `benchmarks/angle_ports_golden.py` writes the golden file.

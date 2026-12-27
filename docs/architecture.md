@@ -44,7 +44,7 @@ A radar sends a signal, and the echo comes back as numbers. Everything in the mi
 | read another radar's files | a new file in `radarbench/devices/` ([guide](devices.md#4-tutorial-add-your-own-radar-about-50-lines)) | `tests/test_devices_<family>.py` |
 | add a CFAR, window or angle method | the module of that step | the matching `tests/test_<step>*.py`, on noise and on a target you placed |
 | port a method from another library | its own module, `<step>_<library>.py`, with the licence in `THIRD_PARTY_LICENSES` | against stored outputs of the original (`golden.json`) |
-| score something on real recordings | `radarbench/validation/<dataset>.py` | `tests/test_validation_<topic>.py`, marked `realdata` |
+| score something on real recordings | `validation/<dataset>.py` | `tests/test_validation_<topic>.py`, marked `realdata` |
 | explain something better | `docs/` | `mkdocs build --strict` |
 
 A new top-level module also needs an entry in `radarbench/maturity.py`, a line in the module table of [What's inside](inside.md) and a place on this page. Tests check all three, so you cannot forget.

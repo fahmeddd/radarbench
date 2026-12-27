@@ -18,8 +18,8 @@ import collections
 import numpy as np
 
 from radarbench.pointcloud import dbscan
-from radarbench.validation import radarscenes as RS
-from radarbench.validation import tracking_scores as TS
+from validation import radarscenes as RS
+from validation import tracking_scores as TS
 
 
 def _seeded(X, power):

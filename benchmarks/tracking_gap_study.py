@@ -32,8 +32,8 @@ from pathlib import Path
 import numpy as np
 
 import radarbench as rb
-from radarbench.validation import carrada as CA
-from radarbench.validation import tracking_scores as TS
+from validation import carrada as CA
+from validation import tracking_scores as TS
 
 BASE = {"sigma_a": 2.0, "range_std": 0.1, "velocity_std": 0.2, "use_angle": False}
 ROBUST = CA.ROBUST_TRACKING["tracker"]

@@ -389,11 +389,6 @@ def read_vod_radar(path, compensated: bool = False, doppler_sign: int = 1, frame
     return pc, extras
 
 
-def write_vod_radar(path, x, y, z, rcs, v_r, v_r_comp, time) -> None:
-    """Write arrays (in VoD axes) as a VoD radar ``.bin`` (for tests/export)."""
-    np.column_stack([x, y, z, rcs, v_r, v_r_comp, time]).astype("<f4").tofile(path)
-
-
 @register_device
 class ViewOfDelftRadar(Adapter):
     name = "vod_radar"

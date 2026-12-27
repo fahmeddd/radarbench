@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from radarbench.validation import filters_real as fr
-from radarbench.validation import zero_range as zr
+from validation import filters_real as fr
+from validation import zero_range as zr
 
 HERE = Path(__file__).parent
 RESULTS = json.loads((HERE / "evidence/zero_range/results.json").read_text())

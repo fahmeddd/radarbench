@@ -1,4 +1,4 @@
-"""The opt-in detection cache of the real-data checks (radarbench.validation._cache).
+"""The opt-in detection cache of the real-data checks (validation._cache).
 
 The cache may only ever save time: a run with it must give *bit-identical* results to a run without
 it, and any change to the inputs, the settings or the code must make it recompute. These tests check
@@ -14,9 +14,9 @@ import pytest
 
 import radarbench as rb
 from radarbench.detection import Detection
-from radarbench.validation import _cache as K
-from radarbench.validation import carrada as CA
-from radarbench.validation import raw_adc_awr1843 as G
+from validation import _cache as K
+from validation import carrada as CA
+from validation import raw_adc_awr1843 as G
 
 scipy_io = pytest.importorskip("scipy.io")
 
@@ -353,7 +353,7 @@ def test_failed_save_leaves_no_temporary_file(monkeypatch, tmp_path):
 def test_code_hash_does_not_depend_on_reference_counts_or_hash_seed():
     """On Python 3.10/3.11 ``marshal.dumps`` of a code object changes with reference counts, which once made
     a warm run miss the cache. The hash must be the same however many references the constants have."""
-    from radarbench.validation import _cache as C
+    from validation import _cache as C
 
     def f(x):
         return [x, "abc", (1, 2), x in {"p", "q", "r"}, lambda y: y + 1.5]

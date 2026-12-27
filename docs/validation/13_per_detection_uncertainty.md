@@ -155,7 +155,7 @@ extra tracks (bm1s007: 0.59). **CARRADA**: its detections are cut from the datas
 and its tracks are range-Doppler only (no iterated update), so nothing changes; the stored CARRADA scores of
 the GNN port and the RadarBench tracker reproduce exactly.
 
-All numbers: `tests/evidence/detection_uncertainty/results.json`; harness `radarbench.validation.detection_uncertainty`
+All numbers: `tests/evidence/detection_uncertainty/results.json`; harness `validation.detection_uncertainty`
 (`samples`, `calibration`, `by_class`, `tuned_floors`, `passes`), `filters_real.collect` with
 `pipeline_detections(seq, settings=PipelineSettings())` and the filter `radarbench_ekf_guarded`, and
 `tracking_scores.ti_scores(rec, dict(ROBUST_TRACKER, iteration_guard=True), settings=PipelineSettings())`.

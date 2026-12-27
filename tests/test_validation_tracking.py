@@ -13,9 +13,9 @@ import pytest
 
 import radarbench as rb
 from radarbench.detection import Detection
-from radarbench.validation import carrada as CA
-from radarbench.validation import radarscenes as RS
-from radarbench.validation import raw_adc_awr1843 as G
+from validation import carrada as CA
+from validation import radarscenes as RS
+from validation import raw_adc_awr1843 as G
 
 OLD = {"tracker": {}, "cluster": {"uncertainty": "member"}}  # grouping and tracker as before December 2026
 
@@ -176,7 +176,7 @@ def test_radarscenes_cars_one_track_and_fewer_false_tracks():
 def test_radarscenes_scores_in_the_docs_reproduce():
     """The committed scoring (the one the final exam freezes) gives the tuning numbers quoted in
     docs/validation.md section 10: car coverage .81 [.57, .91], chance .03, GOSPA 1.76, 0.33 false/scan."""
-    from radarbench.validation import tracking_scores as TS
+    from validation import tracking_scores as TS
     res = TS.radarscenes_track_scores(RS_SEQ)
     car = res["car"]
     assert car["coverage"][0] == pytest.approx(0.81, abs=0.01) and car["chance"] < 0.05, car

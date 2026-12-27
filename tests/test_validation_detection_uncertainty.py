@@ -17,8 +17,8 @@ import pytest
 
 import radarbench as rb
 from radarbench import pipeline as P
-from radarbench.validation import detection_uncertainty as du
-from radarbench.validation import filters_real as fr
+from validation import detection_uncertainty as du
+from validation import filters_real as fr
 
 HERE = Path(__file__).parent
 BAR = json.loads((HERE / "evidence/detection_uncertainty/bar.json").read_text())

@@ -20,7 +20,7 @@ from radarbench import ti_style
 from radarbench.angle import array_steering, estimate_angle, estimate_az_el, fft_angle
 from radarbench.processing import doppler_process
 from radarbench.simulate import Target, simulate_frame
-from radarbench.validation import point_cloud_chain as pc
+from validation import point_cloud_chain as pc
 
 HERE = Path(__file__).parent
 BAR = json.loads((HERE / "evidence/point_cloud/bar.json").read_text())
@@ -210,7 +210,7 @@ def test_ti_style_input_checks():
 
 def test_simulated_scenes_pass_the_bar():
     """Part b in simulation, on 20 scenes (the full 200 are in docs/validation.md)."""
-    from radarbench.validation import raw_adc_awr1843 as gao
+    from validation import raw_adc_awr1843 as gao
 
     wf = gao.waveform()
     chains = pc.make_chains(wf)
@@ -244,7 +244,7 @@ def test_partner_limits():
 
 
 def test_results_file_uses_the_bar_and_its_split():
-    from radarbench.validation import filters_real as fr
+    from validation import filters_real as fr
 
     res = json.loads((HERE / "evidence/point_cloud/results.json").read_text())
     assert res["partners_bar_met"] is False  # stated as found: the chains do not give the same points on real data
@@ -263,7 +263,7 @@ def test_results_file_uses_the_bar_and_its_split():
 @live
 @pytest.mark.parametrize("name", ("2tx_odd", "3tx", "recordings"))
 def test_live_every_stage_meets_the_bar(name):
-    from radarbench.validation import raw_adc_awr1843 as gao
+    from validation import raw_adc_awr1843 as gao
 
     wf = gao.waveform() if name == "recordings" else pc.golden_waveform(name)
     op, tol = pc.load_openradar(), BAR["a_deterministic_stages"]["tolerances"]

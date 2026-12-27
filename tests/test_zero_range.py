@@ -12,8 +12,8 @@ import pytest
 
 import radarbench as rb
 from radarbench.processing import chirp_offset_noise, get_window, remove_chirp_offset
-from radarbench.validation import raw_adc_awr1843 as gao
-from radarbench.validation import zero_range as zr
+from validation import raw_adc_awr1843 as gao
+from validation import zero_range as zr
 
 
 def test_offset_and_line_go_and_whole_turn_tones_stay():

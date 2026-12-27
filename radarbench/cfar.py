@@ -1050,7 +1050,7 @@ def balance_channels(
     of it, median over frames, against 33 % in other columns) and does not line up with the
     reflector's own channel vector, so it is one channel carrying extra noise, not the reflector's
     phase noise or leakage, which every channel would share
-    (:func:`radarbench.validation.cfar_noise.reflector_column_diagnosis`). A sum of K exponentials with unequal
+    (:func:`validation.cfar_noise.reflector_column_diagnosis`). A sum of K exponentials with unequal
     means has a heavier tail than Gamma(K). Dividing each channel by its own noise level in that
     column (the median of its power over the column's Doppler cells, rows in ``exclude`` and cells
     above ``trim`` x the column's median summed power left out, as in :func:`effective_looks`)

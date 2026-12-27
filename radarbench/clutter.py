@@ -517,12 +517,6 @@ def ca_cfar_pfa_k(alpha: float, n_train: int, nu: float) -> float:
 # ---------------------------------------------------------------------------
 # Doppler spectra
 # ---------------------------------------------------------------------------
-def gaussian_spectrum(velocity, sigma_v: float, mean_v: float = 0.0):
-    """Gaussian clutter power spectrum vs radial velocity (integrates to 1)."""
-    v = np.asarray(velocity, dtype=float)
-    return np.exp(-0.5 * ((v - mean_v) / sigma_v) ** 2) / (math.sqrt(2 * math.pi) * sigma_v)
-
-
 def billingsley_beta(wind_mps: float) -> float:
     """Billingsley's exponential shape factor beta (s/m) vs wind speed.
 
@@ -1201,18 +1195,3 @@ class RainClutter:
             np.full(r.size, float(self.wind_radial)) if self.wind_radial else None,
             t0,
         )
-
-
-def clutter_frame(wf, effects, hardware=None, t0: float = 0.0, noise: bool = True, rng=None) -> np.ndarray:
-    """Clutter (+ optional unit-power noise) only, without targets: a handy test cube.
-
-    Uses the same amplitude convention as :func:`radarbench.simulate_frame`.
-    """
-    rng = np.random.default_rng(rng)
-    sig = sum(e.echo(wf, t0, None, hardware, rng) for e in effects)
-    shape = wf.raw_shape
-    if wf.complex_adc:
-        out = sig + ((rng.standard_normal(shape) + 1j * rng.standard_normal(shape)) / math.sqrt(2) if noise else 0)
-    else:
-        out = np.real(sig) + (rng.standard_normal(shape) if noise else 0)
-    return out

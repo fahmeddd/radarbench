@@ -17,9 +17,9 @@ import pytest
 
 pytest.importorskip("stonesoup")
 
-from radarbench.validation import carrada as CA  # noqa: E402
-from radarbench.validation import raw_adc_awr1843 as G  # noqa: E402
-from radarbench.validation import tracking_scores as TS  # noqa: E402
+from validation import carrada as CA  # noqa: E402
+from validation import raw_adc_awr1843 as G  # noqa: E402
+from validation import tracking_scores as TS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 R3 = json.loads((ROOT / "tests" / "evidence/tracking/settings_r3.json").read_text())

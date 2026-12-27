@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from radarbench.validation import carrada as CA
-from radarbench.validation import raw_adc_awr1843 as G
-from radarbench.validation import tracking_scores as TS
+from validation import carrada as CA
+from validation import raw_adc_awr1843 as G
+from validation import tracking_scores as TS
 
 CSEQ = {p.name: p for p in CA.sequences()}
 TUNE = [CSEQ[n] for n in CA.TUNING_SEQUENCES if n in CSEQ]

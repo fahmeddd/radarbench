@@ -11,7 +11,7 @@ import pytest
 from radarbench import twoviews as tv
 from radarbench.devices import ros
 from radarbench.devices.ros_naming import ObjectNamer
-from radarbench.validation.evidence import load
+from validation.evidence import load
 
 N, M, DV, DR = 128, 100, 0.12, 0.25
 

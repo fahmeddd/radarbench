@@ -116,5 +116,5 @@ What this shows:
   of tenths of a metre and tenths of a m/s, not centimetres. A corner reflector at
   tape-measured distances is still needed for that.
 
-Reproduce: `radarbench.validation.raw_adc_awr1843.run_chain`, `score`,
+Reproduce: `validation.raw_adc_awr1843.run_chain`, `score`,
 `chance_level` and `fit_conventions` (about 100 s per sequence on one core).

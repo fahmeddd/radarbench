@@ -14,9 +14,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from radarbench.validation import filters_real as fr
-from radarbench.validation import point_cloud_chain as pc
-from radarbench.validation import raw_adc_awr1843 as gao
+from validation import filters_real as fr
+from validation import point_cloud_chain as pc
+from validation import raw_adc_awr1843 as gao
 
 RESULTS = json.loads((Path(__file__).parent / "evidence/point_cloud/results.json").read_text())
 LONG = os.environ.get("RADARBENCH_RUN_LONG") == "1"

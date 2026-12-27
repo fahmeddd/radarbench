@@ -238,11 +238,6 @@ class NLFMPulse(Pulse):
         t = np.asarray(t, float)
         return np.where(self._support(t), np.exp(1j * np.interp(t, tg, ph)), 0)
 
-    def instantaneous_frequency(self, t):
-        """Instantaneous frequency (Hz, relative to the carrier) at times t."""
-        tg, ph = self._table()
-        return np.interp(t, tg, np.gradient(ph, tg) / (2 * np.pi))
-
     @property
     def bandwidth(self):
         return abs(self.bandwidth_hz)

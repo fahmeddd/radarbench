@@ -418,26 +418,6 @@ def write_a121_record(
             r.create_dataset(key, data=np.zeros(n, dtype=bool))
 
 
-def default_metadata(
-    sensor_config: dict, max_sweep_rate: float = 10_000.0, base_step_length_m: float = APPROX_BASE_STEP_M
-) -> dict:
-    """A Metadata dict consistent with ``sensor_config`` (for writing simulated recordings)."""
-    subs = sensor_config["subsweeps"]
-    lens = [int(s["num_points"]) for s in subs]
-    offs = list(np.cumsum([0] + lens[:-1]).astype(int))
-    sweep_len = sum(lens)
-    return {
-        "frame_data_length": sweep_len * int(sensor_config["sweeps_per_frame"]),
-        "sweep_data_length": sweep_len,
-        "subsweep_data_offset": [int(o) for o in offs],
-        "subsweep_data_length": lens,
-        "calibration_temperature": 25,
-        "tick_period": 0,
-        "base_step_length_m": float(base_step_length_m),
-        "max_sweep_rate": float(max_sweep_rate),
-    }
-
-
 @register_device
 class AcconeerA121(Adapter):
     """Acconeer A121 Exploration Tool recording (.h5) -> raw sparse-IQ frames + :class:`SparseIQ` waveform.

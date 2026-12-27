@@ -5,7 +5,7 @@ skipped otherwise.
 """
 import pytest
 
-from radarbench.validation import carrada as V
+from validation import carrada as V
 
 SEQS = {p.name: p for p in V.sequences()}
 needs = pytest.mark.skipif(len(SEQS) < 2, reason="CARRADA not under RADARBENCH_DATA_DIR/carrada")

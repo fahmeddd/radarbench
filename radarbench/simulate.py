@@ -677,7 +677,9 @@ class _Weighted:
         sc = None if f is None else f(wf, t0, targets, hardware, rng)
         if sc is not None and len(sc):
             az, el = sc.azimuth_deg, sc.elevation_deg
-            sc.amplitude = sc.amplitude * 10 ** ((self.antenna.gain_db(az, el) + self.antenna.gain_db(az, el, True)) / 20)
+            sc.amplitude = sc.amplitude * 10 ** (
+                (self.antenna.gain_db(az, el) + self.antenna.gain_db(az, el, True)) / 20
+            )
         return sc
 
     def echo(self, wf, t0, targets, hardware, rng):
@@ -695,6 +697,56 @@ def _through_antenna(antenna, targets, effects, t_mid):
         out.append(replace(tg, rcs=tg.rcs * 10 ** (g / 10), snr_db=None if tg.snr_db is None else tg.snr_db + g))
     heard = [replace(e, antenna=antenna) if hasattr(e, "antenna") else _Weighted(e, antenna) for e in effects]
     return out, heard
+
+
+def _warn_if_folded(wf: Waveform, tg: Target) -> None:
+    """Say so when a target is too far or too fast for this radar, and will show up in the wrong place."""
+    if wf.measures_range and tg.range > wf.max_range:
+        warnings.warn(
+            f"target at {tg.range:.1f} m is beyond the unambiguous range "
+            f"{wf.max_range:.1f} m and will appear folded/aliased",
+            UserWarning,
+            stacklevel=3,
+        )
+    v_max = getattr(wf, "max_velocity", None)
+    if (
+        v_max is not None
+        and math.isfinite(v_max)
+        and v_max > 0
+        and getattr(wf, "n_pulses", 2) > 1
+        and abs(tg.velocity) > v_max
+    ):
+        v_wrap = tg.velocity - 2 * v_max * round(tg.velocity / (2 * v_max))
+        warnings.warn(
+            f"target velocity {tg.velocity:.2f} m/s exceeds the unambiguous limit +/-{v_max:.2f} m/s: "
+            f"the inter-pulse phase shift passes half a cycle (pi rad), so Doppler aliases and "
+            f"the speed will appear as {v_wrap:.2f} m/s",
+            UserWarning,
+            stacklevel=3,
+        )
+
+
+def _render_points(wf: Waveform, targets, hardware, t0: float) -> np.ndarray:
+    """Echoes of targets that move in a straight line at constant speed, without noise."""
+    t_fast = wf.fast_time()
+    m = np.arange(wf.n_pulses)
+    # stored row m was recorded at chirp m, or at chirp N-1-m if the reader stored them backwards
+    rec = m[::-1] if getattr(wf, "chirps_reversed", False) else m
+    t = (rec * wf.pri)[:, None] + t_fast[None, :]
+    shape = wf.raw_shape
+    sig = np.zeros(shape, dtype=np.complex128)
+    pos = wf.positions
+
+    for raw in targets:
+        tgt = raw.at(t0)
+        snr = _snr_linear(wf, tgt, hardware)
+        amp = math.sqrt(snr) if wf.complex_adc else math.sqrt(2 * snr)
+        tau0 = 2 * (tgt.range + tgt.velocity * t) / C
+        az, el = math.radians(tgt.angle_deg), math.radians(tgt.elevation_deg)
+        path = (pos[:, 0] * math.sin(az) * math.cos(el) + pos[:, 1] * math.sin(el)) / C
+        for n in range(wf.n_rx):
+            sig[n] += amp * wf.echo(tau0 - path[n], t_fast, m)
+    return sig
 
 
 def simulate_frame(
@@ -758,30 +810,7 @@ def simulate_frame(
 
         targets = relative_targets(targets, platform, t0 + wf.dwell_time / 2, blockers)
     for raw in targets:
-        tg = raw.at(t0)
-        if wf.measures_range and tg.range > wf.max_range:
-            warnings.warn(
-                f"target at {tg.range:.1f} m is beyond the unambiguous range "
-                f"{wf.max_range:.1f} m and will appear folded/aliased",
-                UserWarning,
-                stacklevel=2,
-            )
-        v_max = getattr(wf, "max_velocity", None)
-        if (
-            v_max is not None
-            and math.isfinite(v_max)
-            and v_max > 0
-            and getattr(wf, "n_pulses", 2) > 1
-            and abs(tg.velocity) > v_max
-        ):
-            v_wrap = tg.velocity - 2 * v_max * round(tg.velocity / (2 * v_max))
-            warnings.warn(
-                f"target velocity {tg.velocity:.2f} m/s exceeds the unambiguous limit +/-{v_max:.2f} m/s: "
-                f"the inter-pulse phase shift passes half a cycle (pi rad), so Doppler aliases and "
-                f"the speed will appear as {v_wrap:.2f} m/s",
-                UserWarning,
-                stacklevel=2,
-            )
+        _warn_if_folded(wf, raw.at(t0))
     if scan is not None:  # scanning antenna: targets and effects rendered with the beam's per-pulse gain
         from .scanning import scan_effects
 
@@ -810,35 +839,13 @@ def simulate_frame(
             out = out.real
         return _add_noise(out, wf, rng, wf.complex_adc) if noise else out
 
-    t_fast = wf.fast_time()
-    m = np.arange(wf.n_pulses)
-    # stored row m was recorded at chirp m, or at chirp N-1-m if the reader stored them backwards
-    rec = m[::-1] if getattr(wf, "chirps_reversed", False) else m
-    t = (rec * wf.pri)[:, None] + t_fast[None, :]
-    shape = wf.raw_shape
-    sig = np.zeros(shape, dtype=np.complex128)
-    pos = wf.positions
-
-    for raw in simple:
-        tgt = raw.at(t0)
-        snr = _snr_linear(wf, tgt, hardware)
-        amp = math.sqrt(snr) if wf.complex_adc else math.sqrt(2 * snr)
-        tau0 = 2 * (tgt.range + tgt.velocity * t) / C
-        az, el = math.radians(tgt.angle_deg), math.radians(tgt.elevation_deg)
-        path = (pos[:, 0] * math.sin(az) * math.cos(el) + pos[:, 1] * math.sin(el)) / C
-        for n in range(wf.n_rx):
-            sig[n] += amp * wf.echo(tau0 - path[n], t_fast, m)
+    sig = _render_points(wf, simple, hardware, t0)
     if extra is not None:
         sig += extra
 
-    if wf.complex_adc:
-        out = sig
-        if noise:
-            out = out + (rng.standard_normal(shape) + 1j * rng.standard_normal(shape)) / math.sqrt(2)
-    else:
-        out = sig.real
-        if noise:
-            out = out + rng.standard_normal(shape)
+    out = sig if wf.complex_adc else sig.real
+    if noise:
+        out = _add_noise(out, wf, rng, wf.complex_adc)
     mask = wf.receive_mask()
     if mask is not None:
         out = out * mask[None, None, :]
@@ -856,6 +863,8 @@ def simulate_scene(
     platform=None,
     blockers: Sequence = (),
     scan=None,
+    antenna=None,
+    phase_noise=None,
 ) -> Iterator[tuple[float, np.ndarray, list[Target]]]:
     """Yield ``(t_center, raw, truth)`` for consecutive dwells.
 
@@ -865,6 +874,7 @@ def simulate_scene(
     visible in that frame, as :class:`radarbench.platform.RelativeTruth`
     (range and radial velocity relative to the radar, plus
     ``ground_velocity``/``ground_radial_velocity`` in the world frame).
+    The other options are those of :func:`simulate_frame`.
     """
     if frame_period < wf.dwell_time:
         raise ValueError("frame_period is shorter than one dwell")
@@ -877,5 +887,7 @@ def simulate_scene(
         t_start = k * frame_period
         t_center = t_start + wf.dwell_time / 2
         now = [tgt for tgt in targets if not hasattr(tgt, "visible") or bool(tgt.visible(t_center))]
-        raw = simulate_frame(wf, now, hardware, t0=t_start, rng=rng, effects=effects, scan=scan)
+        raw = simulate_frame(
+            wf, now, hardware, t0=t_start, rng=rng, effects=effects, scan=scan, antenna=antenna, phase_noise=phase_noise
+        )
         yield t_center, raw, [tgt.at(t_center) for tgt in now]

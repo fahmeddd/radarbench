@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 import radarbench as rb
-from radarbench.validation import point_cloud_coloradar as cr
+from validation import point_cloud_coloradar as cr
 
 pytest.importorskip("scipy")
 RULE = {"blocks": 2, "frames_per_block": 1, "pose_margin_s": 0.2}

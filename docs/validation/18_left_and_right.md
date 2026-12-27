@@ -20,7 +20,7 @@ $$
 So a list written in the wrong direction gives a perfect mirror image. Range comes from the echo's delay and radial velocity from its
 change from chirp to chirp; neither uses \(p_m\), so neither can show the mistake.
 
-That happened in `radarbench.validation.raw_adc_awr1843.waveform()`: it lists the antennas from left to right, and the board, as
+That happened in `validation.raw_adc_awr1843.waveform()`: it lists the antennas from left to right, and the board, as
 mounted in these recordings, has them from right to left. A second setting, `CONVENTIONS["x_sign"] = -1`, mirrored the camera's
 labels too. Two mirrors cancel, so the scores looked right while every azimuth had the wrong side.
 

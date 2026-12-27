@@ -51,4 +51,4 @@ The figures were worked out a second time with separately written code that shar
 
 ## Repeat it
 
-Put the files into `<RADARBENCH_DATA_DIR>/ti_iwr6843` and run `tests/test_validation_ti_board.py`, or use `radarbench.validation.ti_board` (`seated_distance`, `approach`, `score`). It takes about a minute.
+Put the files into `<RADARBENCH_DATA_DIR>/ti_iwr6843` and run `tests/test_validation_ti_board.py`, or use `validation.ti_board` (`seated_distance`, `approach`, `score`). It takes about a minute.

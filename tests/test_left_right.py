@@ -17,8 +17,8 @@ import pytest
 
 import radarbench as rb
 from radarbench.devices.ti_mmwave import GEOMETRY_PRESETS
-from radarbench.validation import filters_real as fr
-from radarbench.validation import raw_adc_awr1843 as gao
+from validation import filters_real as fr
+from validation import raw_adc_awr1843 as gao
 
 C = 299792458.0
 HERE = Path(__file__).parent
@@ -137,7 +137,7 @@ def carrier_against_range(rec, tone: float = 300.0) -> tuple[int, float]:
     """``(cells, share)`` of strong ColoRadar cells whose range, from the first to the second half of a frame *in file
     order*, moves the way that TI's phase rule (receding = growing phase) says. Range from the FFT peak needs no
     carrier phase, so a share well under 0.5 means that the stored carrier phase turns the other way."""
-    from radarbench.validation import point_cloud_coloradar as cr
+    from validation import point_cloud_coloradar as cr
 
     c, dr = cr.CHIRP, cr.waveform().range_axis(None)[1] / 8
     half = c["loops"] // 2
@@ -168,7 +168,7 @@ def test_coloradar_the_same_board_numbered_from_right_to_left():
     """A second rig with the same board, judged by a lidar. ColoRadar's file holds the complex conjugate of TI's carrier
     phase: ranges grow while the phase says "approaching". Conjugate phases mirror an array, so the left-to-right list
     that agrees with the lidar there (section 17) means antennas running from right to left."""
-    from radarbench.validation import point_cloud_coloradar as cr
+    from validation import point_cloud_coloradar as cr
 
     p = cr.find(cr.split()["roles"]["tuning"][0])
     if p is None:

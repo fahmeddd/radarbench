@@ -17,7 +17,7 @@ import pytest
 import radarbench as rb
 from radarbench.detection import Detection
 from radarbench.tracking_gnn import GNNTracker
-from radarbench.validation import raw_adc_awr1843 as G
+from validation import raw_adc_awr1843 as G
 
 DT = 0.1
 

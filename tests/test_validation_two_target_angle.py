@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 
 from radarbench import angle as A
-from radarbench.validation import raw_adc_awr1843 as gao
-from radarbench.validation import two_target_angle as T
+from validation import raw_adc_awr1843 as gao
+from validation import two_target_angle as T
 
 WF = gao.waveform()  # the 8-element virtual array (beamwidth ~14 deg)
 TRUTH = (20.0, 25.0)  # 5 deg apart: about a third of a beamwidth

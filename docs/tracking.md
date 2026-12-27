@@ -352,7 +352,7 @@ switch; `Track.turn_rate` the estimated ω.)
   if its detections return it carries on with the same ID.
 
 On real data (RadarScenes, CARRADA, TI AWR1843) these two, with 4-of-5
-confirmation (`radarbench.validation.carrada.PRIORITY_TRACKING`), raised
+confirmation (`validation.carrada.PRIORITY_TRACKING`), raised
 coverage for every class and cut false tracks on RadarScenes, while CARRADA's
 false-track rate stayed the same; see
 [RadarBench on real data, section 10](validation/10_tracking.md#confirmation-and-reporting-rules-december-2026).
@@ -743,7 +743,7 @@ CARRADA sequences (from 0.21–0.61) and to 0.33–0.66 per scan on RadarScenes 
 the tracker follows the object in only 61–71 % of the frames where the detector
 sees it. Details, and the failures, in
 [RadarBench on real data](validation/10_tracking.md#10-tracking-on-carrada-ti-awr1843-and-radarscenes).
-The settings used there are `radarbench.validation.carrada.ROBUST_TRACKING`.
+The settings used there are `validation.carrada.ROBUST_TRACKING`.
 
 ## 11d. Optional Stone Soup backend
 
