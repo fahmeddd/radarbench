@@ -152,7 +152,7 @@ from .waveforms import (
     ura,
 )
 
-__version__ = "0.5.0"
+__version__ = "0.5.1"
 
 
 def range_fft(raw, waveform, window="default", n_fft=None):

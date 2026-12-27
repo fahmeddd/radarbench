@@ -18,7 +18,7 @@
 #     a workflow's own token does not fire the "release: published" event, so release.yml calls this.
 #
 # The builds are not code-signed (no signing certificates exist): Windows SmartScreen and macOS
-# Gatekeeper warn the first time; README "Install Studio" says how to open them.
+# Gatekeeper warn the first time; docs/studio.md, section 2, says how to open them.
 name: Studio installers
 
 on:

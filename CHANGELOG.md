@@ -4,9 +4,11 @@ All notable changes to this project are written down here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version
 numbers follow [Semantic Versioning](https://semver.org/): while the version starts with
 `0.`, any minor release (0.3 -> 0.4) may change the API; patch releases (0.3.0 -> 0.3.1)
-only fix bugs.
+never break existing code: they fix bugs and, from 0.5.1 on, may add new beta parts.
 
 ## [Unreleased]
+
+## [0.5.1] - 2026-12-27
 
 ### Added
 - `radarbench.shapes3d` (beta): echoes from 3-D models instead of single points, with shadows, several bounces, materials, thin plastic, a
@@ -880,7 +882,8 @@ in your imports.
 - Documentation site with tutorials and an API reference generated from the docstrings.
 - Continuous integration on Linux, Windows and macOS with Python 3.10 to 3.13.
 
-[Unreleased]: https://github.com/fahmeddd/radarbench/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/fahmeddd/radarbench/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/fahmeddd/radarbench/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/fahmeddd/radarbench/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/fahmeddd/radarbench/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/fahmeddd/radarbench/releases/tag/v0.4.0

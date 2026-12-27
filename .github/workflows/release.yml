@@ -191,7 +191,7 @@ jobs:
           fi
           gh release create "$GITHUB_REF_NAME" assets/* \
             --title "RadarBench $GITHUB_REF_NAME" \
-            --notes "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md). Studio apps are unsigned: see [Install Studio](https://github.com/${GITHUB_REPOSITORY}#install-studio) in the README for how to open them: Windows (More info -> Run anyway), macOS (right-click -> Open; macOS 15+: System Settings > Privacy & Security > Open Anyway)." \
+            --notes "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md). Studio apps are unsigned: see [Install Studio](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/studio.md#2-install-and-launch) in the Studio guide for how to open them: Windows (More info -> Run anyway), macOS (right-click -> Open; macOS 15+: System Settings > Privacy & Security > Open Anyway)." \
             --verify-tag
 
   installers:

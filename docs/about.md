@@ -85,7 +85,7 @@ If RadarBench helps your work, please cite it:
   author  = {Ahmed, Fahim},
   title   = {{RadarBench}: an open-source radar signal-processing toolkit in Python},
   year    = {2026},
-  version = {0.5.0},
+  version = {0.5.1},
   url     = {https://github.com/fahmeddd/radarbench},
   license = {MIT},
   note    = {AI-assisted development}
