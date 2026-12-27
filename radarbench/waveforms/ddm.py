@@ -8,12 +8,14 @@ phase by ``2 pi m / S`` from one chirp to the next. To the receiver that looks l
 transmitter ``m`` land ``m / S`` of the way across the Doppler spectrum. Undoing one transmitter's turning and
 keeping only the middle ``1 / S`` of the spectrum leaves that transmitter alone.
 
-The price: true speeds must fit in one slot, ``|v| < v_max / S``. All transmitters together give ``n_tx`` times the
-signal power per chirp of one alone.
+The price: true speeds must fit in one slot, ``|v| < v_max / S``; beyond that they fold to another speed. The
+slot has hard edges, so close to its limit (beyond about 0.9 of it) part of the echo is cut off, and speed and
+angle suffer. All transmitters together give ``n_tx`` times the signal power per chirp of one alone.
 """
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -73,7 +75,23 @@ class DDMMIMO:
         from ..simulate import _add_noise, simulate_frame
 
         rng = np.random.default_rng(rng)
-        each = simulate_frame(self._virtual(complex_adc=True), targets, hardware, noise=False, rng=rng, **k)
+        t_mid = k.get("t0", 0.0) + self.base.dwell_time / 2
+        for v in (tg.at(t_mid).velocity for tg in targets if k.get("platform") is None):
+            if abs(v) > self.max_velocity:
+                warnings.warn(
+                    f"target velocity {v:.2f} m/s is beyond the limit of +/-{self.max_velocity:.2f} m/s that "
+                    f"{self.slots} Doppler slots leave, and will appear at another speed",
+                    UserWarning,
+                    stacklevel=3,
+                )
+        base = self.base
+
+        class Virtual(type(base)):  # drawn as complex, but with the noise that the radar's own sampling lets in
+            noise_bandwidth = property(lambda _: base.noise_bandwidth)
+
+        virtual = self._virtual(complex_adc=True)
+        object.__setattr__(virtual, "__class__", Virtual)
+        each = simulate_frame(virtual, targets, hardware, noise=False, rng=rng, **k)
         each = each.reshape(self.n_tx, self.base.n_rx, *each.shape[1:])
         out = np.einsum("mrpf,mp->rpf", each, self.codes)
         if not self.base.complex_adc:
@@ -86,8 +104,13 @@ class DDMMIMO:
         raw = np.asarray(raw)
         if raw.shape != self.raw_shape:
             raise ValueError(f"expected a recording of shape {self.raw_shape}, got {raw.shape}")
+        same = {}
         if not self.base.complex_adc:
-            raw = np.fft.ifft(np.fft.fft(raw, axis=-1)[..., : raw.shape[-1] // 2], raw.shape[-1], axis=-1) * np.sqrt(2)
+            # A real recording holds each tone twice, as +f and -f. The + half alone is a complex recording with half the
+            # samples at half the rate: the same ranges, and noise of the same size.
+            whole, half = raw.shape[-1], raw.shape[-1] // 2
+            raw = np.fft.ifft(np.fft.fft(raw, axis=-1)[..., :half], axis=-1) * (half / whole) * np.sqrt(2)
+            same = dict(n_samples=half, sample_rate=self.base.sample_rate * half / whole)
         n, s = self.base.n_chirps, self.slots
         keep = n // s
         cubes = []
@@ -96,5 +119,5 @@ class DDMMIMO:
             d = np.roll(d, keep // 2, axis=1)[:, :keep]  # the middle slot
             # fewer chirps, each the average of ``slots``: scale so that the noise keeps its size
             cubes.append(np.fft.ifft(np.roll(d, -(keep // 2), axis=1), axis=1) / np.sqrt(s))
-        b = self._virtual(n_chirps=keep, idle_time=s * self.base.pri - self.base.chirp_duration, complex_adc=True)
+        b = self._virtual(n_chirps=keep, idle_time=s * self.base.pri - self.base.chirp_duration, complex_adc=True, **same)
         return np.concatenate(cubes), b

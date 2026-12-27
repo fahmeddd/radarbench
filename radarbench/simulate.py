@@ -733,10 +733,12 @@ def simulate_frame(
         rest = dict(t0=t0, effects=effects, platform=platform, blockers=blockers, scan=scan, antenna=antenna)
         return wf.simulate_frame(targets, hardware, noise, rng, **rest)
     if phase_noise is not None:
-        from .phasenoise import complex_twin
+        from .phasenoise import longer_twin
 
+        if _fmcw_base(wf) is None:
+            raise ValueError("phase noise is available for FMCW and TDM-MIMO radars")
         clean = simulate_frame(
-            complex_twin(wf), targets, hardware, t0, False, rng, effects, platform, blockers, scan, antenna
+            longer_twin(wf), targets, hardware, t0, False, rng, effects, platform, blockers, scan, antenna
         )
         out = phase_noise.apply(wf, clean, rng)
         if not wf.complex_adc:

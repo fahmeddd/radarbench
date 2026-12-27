@@ -188,3 +188,114 @@ def test_ply_through_trimesh(tmp_path):
     trimesh = pytest.importorskip("trimesh")
     trimesh.creation.box((1, 2, 3)).export(tmp_path / "a.ply")
     np.testing.assert_allclose(load_mesh(tmp_path / "a.ply", scale=0.5).size, (0.5, 1.0, 1.5))
+
+
+# --------------------------------------------------------------------------- faults found by checking, kept from coming back
+@pytest.mark.parametrize("bins", [1.5, 10.5])
+def test_phase_noise_of_a_near_target_between_two_range_bins(bins):
+    """Range correlation must also hold when the beat tone lies between two bins: compare with a delayed copy."""
+    wf = fmcw(n_chirps=32, n_rx=1, n_samples=512, chirp_duration=80e-6)
+    pn = rb.PhaseNoise((1e4, 1e5, 1e6, 1e7), (-75, -90, -95, -115))
+    r = bins * wf.range_resolution
+    clean = rb.simulate_frame(wf, [rb.Target(r, snr_db=0)], noise=False)
+    ours, ref = [], []
+    for seed in range(12):
+        x = rb.simulate_frame(wf, [rb.Target(r, snr_db=0)], noise=False, phase_noise=pn, rng=seed)
+        ours.append(np.mean(abs(x - clean) ** 2))
+        fs, t = 4 * wf.sample_rate, (np.arange(32) * wf.pri)[:, None] + wf.fast_time()
+        p = pn.wander(int((t.max() + 2e-6) * fs) + 9, fs, np.random.default_rng(900 + seed), highest=wf.sample_rate / 2)
+        read = lambda q, p=p: np.interp((q + 1e-6) * fs, np.arange(len(p)), p)  # noqa: E731
+        ref.append(np.mean(abs(np.exp(1j * (read(t) - read(t - 2 * r / C))) - 1) ** 2))
+    assert db(np.mean(ours) / np.mean(ref)) == pytest.approx(0, abs=1.0)
+
+
+@pytest.mark.parametrize("complex_adc", [True, False])
+def test_silent_phase_noise_changes_nothing(complex_adc):
+    wf = fmcw(complex_adc=complex_adc)
+    a, b = (
+        rb.simulate_frame(wf, [rb.Target(20, 2.0, 10.0)], HW, noise=False, phase_noise=q)
+        for q in (None, rb.PhaseNoise((1e4,), (-250,)))
+    )
+    np.testing.assert_allclose(a, b, atol=1e-6 * abs(a).max())
+
+
+def test_real_sampled_ddm_has_the_right_noise_strength_and_reach():
+    wf = rb.DDMMIMO(fmcw(n_chirps=128, complex_adc=False), n_tx=3, slots=4)
+    false = 0
+    for seed in range(5):
+        cube, plain = wf.decode(rb.simulate_frame(wf, [], HW, rng=seed))
+        assert np.mean(abs(cube) ** 2) == pytest.approx(1, abs=0.05)
+        false += len(rb.RadarPipeline(plain).process(cube).detections)
+    assert false <= 1 and plain.max_range == pytest.approx(wf.base.max_range)
+    one = [rb.Target(20, 1.0, 5.0)]
+    a = rb.simulate_frame(rb.DDMMIMO(wf.base, n_tx=1), one, HW, noise=False)
+    np.testing.assert_allclose(a, rb.simulate_frame(wf.base, one, HW, noise=False), atol=1e-6 * abs(a).max())
+    with pytest.warns(UserWarning, match="Doppler slots"):
+        rb.simulate_frame(wf, [rb.Target(20, 1.1 * wf.max_velocity)], HW)
+
+
+def test_separate_listener_with_a_raised_transmitter():
+    """ "Upright" and "level" stay so when the transmitter looks down: compare with a plain sum over the plate."""
+    f, lam = 24e9, C / 24e9
+    q = plate(0.1, 0.1).moved(yaw_deg=10, pitch_deg=15)
+    p, (e1, e2) = q.vertices.mean(0), np.diff(q.vertices[q.faces[0]], axis=0)
+    e3 = -(e1 + e2)
+    x, y = sorted((e1, e2, e3), key=np.linalg.norm)[:2]
+    n = np.cross(x, y) / np.linalg.norm(np.cross(x, y))
+    s = (np.arange(600) + 0.5) / 600 - 0.5
+    grid = p + s[:, None, None] * x + s[None, :, None] * y
+    to = lambda a, e: np.array([np.sin(a) * np.cos(e), -np.cos(a) * np.cos(e), np.sin(e)])  # noqa: E731
+
+    def field(u, pol):
+        h = np.cross(u, (0, 0, 1)) / np.linalg.norm(np.cross(u, (0, 0, 1)))
+        return h if pol == "h" else np.cross(h, u)
+
+    for a in ((10, 35, -20, 10), (0, 40, 40, -5)):
+        tx, rx = to(*np.radians(a[:2])), to(*np.radians(a[2:]))
+        total = np.exp(2j * np.pi / lam * (grid @ (tx + rx))).mean() * 0.01
+        for one, two in (("v", "v"), ("h", "h"), ("v", "h")):
+            current = 2 * np.cross(n * np.sign(n @ tx), np.cross(-tx, field(-tx, one)))
+            want = 4 * np.pi * abs(total * (current @ field(-rx, two)) / (2 * lam)) ** 2
+            got = rcs(q, f, *a[:2], listener_azimuth_deg=a[2], listener_elevation_deg=a[3], polarization=(one, two))
+            assert db(float(got) / want) == pytest.approx(0, abs=0.1)
+
+
+def test_very_thin_sheet_disappears_from_every_side():
+    film, metal = Shape(plate(0.2, 0.2), permittivity=3.0, thickness=1e-7), plate(0.2, 0.2)
+    for out in (0.0, 30.0, 60.0):
+        assert rcs(film, 24e9, 0.0, listener_azimuth_deg=out) < 1e-5 * rcs(metal, 24e9, 0.0, listener_azimuth_deg=out)
+
+
+def test_silent_mirror_still_passes_waves_on():
+    """Two plates make a corner. With one silent, one of its two equal paths remains: half the field."""
+    wf = rb.CWDoppler(fc=24e9, sample_rate=1e3, n_samples=4)
+    halves = [((-0.1, 10, 0), 45, True), ((0.1, 10, 0), -45, True)]
+    power = lambda *h: np.mean(  # noqa: E731
+        abs(
+            rb.simulate_frame(
+                wf,
+                [],
+                hardware=HW,
+                noise=False,
+                effects=[Shapes([Shape(plate(0.2, 0.2).moved(yaw_deg=y), p, echo=e) for p, y, e in h])],
+            )
+        )
+        ** 2
+    )
+    assert db(power(halves[0], (*halves[1][:2], False)) / power(*halves)) == pytest.approx(-6.02, abs=0.3)
+
+
+def test_later_frames_and_objects_behind():
+    wf = fmcw(n_chirps=1024)
+    ball = sphere(0.05, 1e-3)
+    late = Shapes(Shape(ball, (-200, 10, 0), (20, 0, 0)))
+    now = Shapes(Shape(ball, (0, 10, 0), (20, 0, 0)))
+    assert late._updates(wf, 10.0) == now._updates(wf, 0.0) > 5
+    one = rb.CWDoppler(fc=24e9, sample_rate=1e3, n_samples=4)
+    seen = Shapes(Shape(ball, (1, -10, 0))).scatterers(one, 0.0, [], HW, None)
+    np.testing.assert_allclose(seen.azimuth_deg, 180 - math.degrees(math.atan(0.1)), atol=0.5)
+
+
+def test_rcs_of_a_list_of_parts():
+    both = [Shape(plate(0.1, 0.1), (-0.05, 7, 0)), Shape(plate(0.1, 0.1), (0.05, 7, 0))]
+    np.testing.assert_allclose(rcs(both, 24e9, [0.0, 4.0]), rcs(plate(0.2, 0.1), 24e9, [0.0, 4.0]), rtol=0.02)

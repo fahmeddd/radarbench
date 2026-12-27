@@ -41,8 +41,8 @@ array. Axes are RadarBench's: x right, y straight ahead, z up, with the radar at
 | thin plastic that radar sees through | add `thickness=0.003` |
 | waves that bounce off the road | `Shapes(..., ground=Ground(height=-0.5))` for a radar 0.5 m above it |
 | an antenna pattern | `simulate_frame(..., antenna=rb.Antenna(...))` |
-| the oscillator's phase noise | `simulate_frame(..., phase_noise=rb.PhaseNoise(...))` |
-| only the size of the echo | `rcs(mesh, frequency, azimuth_deg)` in m²; also for a receiver elsewhere, and crossed polarisation |
+| the oscillator's phase noise | `simulate_frame(..., phase_noise=rb.PhaseNoise(...))`, for FMCW and TDM-MIMO radars |
+| only the size of the echo | `rcs(mesh, frequency, azimuth_deg)` in m², or `rcs(car(), ...)`; also for a receiver elsewhere, and crossed polarisation |
 | what a laser scanner would see | `lidar(shapes, azimuths, elevations)` |
 
 **The car** has the published dimensions of a Tesla Model Y, **the drone** those of a typical 1.2 kg folding camera drone. They are
@@ -114,6 +114,9 @@ Without Numba, detailed scenes take many times longer. Scenes with spinning part
   Low-detail game models are too coarse for curved parts.
 - **The inside of solid plastic or glass,** where waves bend and bounce.
 - **Rough surfaces, and the ground's own echo.** Add [clutter](clutter.md) for that.
+- **Exact broadside of the drone.** Its camera and battery are perfectly flat boxes here, so straight on they glint far brighter than a
+  real drone would. Average over some degrees.
+- **What a thin sheet takes** from the wave passing through it: about 2 dB there and back for a 3 mm bumper.
 - **The shadow side** when the receiver stands behind the object.
 
 [RadarSimPy](radarsimpy.md) is a mature alternative, with GPU support, that RadarBench can read.

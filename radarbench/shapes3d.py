@@ -25,9 +25,9 @@ The method is known as *shooting and bouncing rays* (H. Ling, R.-C. Chou and S.-
 Antennas and Propagation 37(2), 1989) with physical optics at every hit.
 
     import radarbench as rb
-    from radarbench.shapes3d import Shape, Shapes, car
+    from radarbench.shapes3d import Shapes, car
 
-    scene = Shapes([Shape(car(), position=(0, 25, 0), velocity=(0, -5, 0))])
+    scene = Shapes(car(position=(0, 25, 0), velocity=(0, -5, 0)))
     raw = rb.simulate_frame(radar, [], hardware=hw, effects=[scene])
 
 Axes are RadarBench's: x right, y straight ahead, z up, metres, with the radar at (0, 0, 0). Rays leave
@@ -35,8 +35,9 @@ from and return to that one point; each antenna element then gets its own path d
 always as seen from the radar, so for a moving radar give velocities relative to it (``platform=`` is refused).
 The radar hears equally well in every direction, also behind it, unless a ``scan`` gives it a beam.
 
-What it leaves out: waves bending round edges (diffraction) and creeping round curves, rough or partly
-see-through materials, and the radar's own antenna pattern. Trust it for objects many wavelengths in size
+What it leaves out: waves bending round edges (diffraction) and creeping round curves, rough surfaces, the
+inside of solid plastic or glass, and what a thin sheet takes from the wave that passes through it.
+Trust it for objects many wavelengths in size
 and directions where some surface faces the radar; expect echoes to come out too weak where only edges do.
 """
 
@@ -658,8 +659,10 @@ def _direct(
                     continue
                 ng = side1[g, None] * n[g]
                 d2, e2 = _mirror(u1[g], field1[g].astype(complex), ng, eps[g], refl[g], shape.thickness, wavelength)
-                jh = np.cross(ng, np.cross(u1[g], field1[g]) + np.cross(d2, e2))
-                je = np.cross(ng, field1[g] + e2)
+                # The arriving wave goes on behind a thin sheet, so on its two faces that part cancels.
+                arriving = field1[g] if shape.thickness is None else 0.0 * field1[g]
+                jh = np.cross(ng, np.cross(u1[g], arriving) + np.cross(d2, e2))
+                je = np.cross(ng, arriving + e2)
                 j = _dot(field2[g], jh) - _dot(np.cross(field2[g], u2[g]), je)
                 whole = back1[g] + back2[g]
                 phase = -2 * np.pi / wavelength * (corner1[g] + corner2[g] - whole[:, None])
@@ -715,7 +718,7 @@ def _trace(
     if bounces < 2 or surf.empty:
         shapes = []
     for k, s in enumerate(shapes):
-        if s.thickness is not None or not s.echo:
+        if s.thickness is not None:
             continue
         v = surf.tri[surf.owner == k].reshape(-1, 3)
         if not len(v):
@@ -892,18 +895,19 @@ def rcs(
     listener_azimuth_deg=None,
     listener_elevation_deg=None,
 ) -> np.ndarray:
-    """Radar cross-section in m^2 of a mesh or shape, seen from far away.
+    """Radar cross-section in m^2 of a mesh, a shape or a list of shapes (such as a car), seen from far away.
 
     ``azimuth_deg`` and ``elevation_deg`` say where the radar stands, as seen from the shape: 0, 0 is on its
     -y side (where the radar is for ``Shape(mesh, position=(0, r, 0))``), positive azimuth is toward +x and
-    positive elevation is above it. Arrays broadcast. Position and velocity of a :class:`Shape` are ignored.
+    positive elevation is above it. Arrays broadcast. Where a :class:`Shape` stands
+    and moves is ignored, except that the parts of a list keep their places relative to the first.
 
     polarization : "v" (upright), "h" (level), "+45" or "-45", or a pair ``("v", "h")`` for sent and received.
     listener_azimuth_deg, listener_elevation_deg : where the receiver stands, if not beside the transmitter
         (*bistatic*). Only echoes thrown back toward the lit side are computed, not the shadow behind the shape.
     """
     _check(bounces, rays_across, polarization)
-    s = shape if isinstance(shape, Shape) else Shape(shape)
+    parts = [p if isinstance(p, Shape) else Shape(p) for p in (shape if isinstance(shape, (list, tuple)) else [shape])]
     lam = C / frequency
     two = listener_azimuth_deg is not None or listener_elevation_deg is not None
     given = [azimuth_deg, elevation_deg]
@@ -911,30 +915,22 @@ def rcs(
     given += [elevation_deg if listener_elevation_deg is None else listener_elevation_deg]
     az, el, az2, el2 = np.broadcast_arrays(*(np.radians(np.asarray(a, float)) for a in given))
     out = np.empty(az.shape)
-    v0 = s.mesh.vertices @ s._pose(0.0)[0].T
-    size = float(np.linalg.norm(np.ptp(v0, axis=0)))
-    mesh = Mesh(v0, s.mesh.faces)
+    # parts keep their places relative to the first
+    corners = [p.mesh.vertices @ p._pose(0.0)[0].T + p.centre(0.0) - parts[0].centre(0.0) for p in parts]
+    size = float(np.linalg.norm(np.ptp(np.concatenate(corners), axis=0)))
     far = max(1e3, 200 * size**2 / lam)  # beyond this the wavefront is flat across the shape
+    toward = lambda a, e: np.array([math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)])  # noqa: E731
+    still = dict(velocity=(0.0,) * 3, yaw_deg=0.0, pitch_deg=0.0, roll_deg=0.0, spin_rpm=0.0, spin_phase_deg=0.0, motion=None)
     for i in np.ndindex(az.shape):
-        # turn the world so that the radar's direction becomes -y
-        r = _turn((1, 0, 0), el[i]) @ _turn((0, 0, 1), -az[i])
-        view = replace(
-            s,
-            mesh=Mesh(mesh.vertices @ r.T, mesh.faces),
-            position=(0.0, far, 0.0),
-            velocity=(0.0, 0.0, 0.0),
-            yaw_deg=0.0,
-            pitch_deg=0.0,
-            roll_deg=0.0,
-            spin_rpm=0.0,
-            spin_phase_deg=0.0,
-            motion=None,
-        )
-        listener = None
-        if two:
-            there = np.array([math.sin(az2[i]) * math.cos(el2[i]), -math.cos(az2[i]) * math.cos(el2[i]), math.sin(el2[i])])
-            listener = np.array([0.0, far, 0.0]) + far * (r @ there)
-        h = _trace([view], 0.0, lam, bounces, s.rays_across or rays_across, polarization, listener=listener)
+        # turn the world so that the radar's direction becomes -y; with a second place, only about the upright axis,
+        # so that "upright" keeps its meaning there
+        r = _turn((0, 0, 1), -az[i])
+        if not two:
+            r = _turn((1, 0, 0), el[i]) @ r
+        middle = -far * (r @ toward(az[i], el[i]))
+        view = [replace(p, mesh=Mesh(v @ r.T, p.mesh.faces), position=tuple(middle), **still) for p, v in zip(parts, corners)]
+        listener = middle + far * (r @ toward(az2[i], el2[i])) if two else None
+        h = _trace(view, 0.0, lam, bounces, rays_across, polarization, listener=listener)
         out[i] = abs(np.sum(h.amplitude * np.exp(-4j * np.pi * (h.range - far) / lam))) ** 2
     return out
 
@@ -1014,10 +1010,14 @@ class Shapes:
                 rate = max(np.linalg.norm(s._pose(t0 + t)[3]) for t in times[:: max(1, len(times) // 64)])
                 need = max(need, wf.dwell_time * rate * 16 * np.abs(s.mesh.vertices).max() / lam)
                 continue
-            p, v = s.centre(0.0), np.asarray(s.velocity, dtype=float)
-            far = max(float(np.linalg.norm(p)), 1e-9)
-            across = float(np.linalg.norm(np.cross(p, v))) / far
-            if across:  # something passing by speeds up and slows down along the line of sight by v^2 / r
+            v = np.asarray(s.velocity, dtype=float)
+            for t in (0.0, 0.5 * wf.dwell_time, wf.dwell_time):
+                p = s.centre(t0 + t)
+                far = max(float(np.linalg.norm(p)), 1e-9)
+                across = float(np.linalg.norm(np.cross(p, v))) / far
+                if not across:
+                    continue
+                # something passing by speeds up and slows down along the line of sight by v^2 / r
                 need = max(need, wf.dwell_time / (2 * math.sqrt(0.2 * lam * far / (2 * math.pi)) / across))
             w = abs(s.spin_rate)
             if w:
@@ -1098,12 +1098,20 @@ class Shapes:
         else:
             r1 = float(np.linalg.norm(self.shapes[0].centre(t0)))
             h.amplitude = h.amplitude * 10 ** (self.snr_db / 20) * (r1 / h.range) ** 2
-        r, v, ux, uz, amp = _merge(wf, h, duration)
-        self.last["scatterers"] += len(r)
-        # the simulator wants the state at mid-frame
-        el = np.arcsin(np.clip(uz, -1, 1))
-        az = np.arcsin(np.clip(ux / np.maximum(np.cos(el), 1e-9), -1, 1))
-        return Scatterers(r + v * (wf.dwell_time / 2 - tb), v, np.degrees(az), np.degrees(el), amp)
+        out = []
+        behind = h.direction[:, 1] < 0  # joined apart: a flat array cannot tell front from back, a turning beam can
+        for back in np.unique(behind):
+            k = behind == back
+            r, v, ux, uz, amp = _merge(
+                wf, _Hits(h.range[k], h.velocity[k], h.direction[k], h.amplitude[k], h.owner[k], h.rays), duration
+            )
+            el = np.arcsin(np.clip(uz, -1, 1))
+            az = np.arcsin(np.clip(ux / np.maximum(np.cos(el), 1e-9), -1, 1))
+            az = np.where(az < 0, -np.pi - az, np.pi - az) if back else az
+            # the simulator wants the state at mid-frame
+            out.append((r + v * (wf.dwell_time / 2 - tb), v, np.degrees(az), np.degrees(el), amp))
+        self.last["scatterers"] += sum(len(o[0]) for o in out)
+        return Scatterers(*(np.concatenate(x) for x in zip(*out)))
 
 
 def _merge(wf, h: _Hits, duration: float):

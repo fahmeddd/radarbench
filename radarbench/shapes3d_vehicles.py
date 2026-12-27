@@ -232,7 +232,7 @@ def car(position=(0.0, 0.0, 0.0), velocity=(0.0, 0.0, 0.0), yaw_deg: float = 0.0
     """A crossover car (4.79 x 1.92 x 1.62 m) as a list of :class:`~radarbench.shapes3d.Shape`: ``Shapes(car(...))``.
 
     position : of the point on the road under the car's middle. With a radar 0.5 m above the road, z is -0.5.
-    yaw_deg : 0 has the nose toward the radar, 90 shows its left side, 180 its back (seen from above, the car
+    yaw_deg : 0 has the nose toward the radar, 90 shows its right side, 180 its back (seen from above, the car
         turns anticlockwise).
     detail : size of the flat pieces, m. Curved panels need small ones at short wavelengths: 0.05 suits 77 GHz.
 
