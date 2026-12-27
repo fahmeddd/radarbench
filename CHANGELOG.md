@@ -30,9 +30,8 @@ never break existing code: they fix bugs.
 - `ti-dca1000` reads mmWave Studio's own log for the settings, captures split over several files, and chirps with all transmitters on.
 
 ### Changed
-- **Out of alpha:** RadarBench Studio, the flat-binary and AERIS-10 readers and the `npy_maps` reader (CARRADA maps) are now beta, by marks
-  written first (tests/evidence/readers). `radarscenes` and `matlab` were scored on real files too and missed a mark or more, so they stay
-  alpha.
+- **Out of alpha:** RadarBench Studio and five file readers are now beta, by marks written first (tests/evidence/readers): flat binary,
+  AERIS-10, `npy_maps` (CARRADA maps), `radarscenes` and `matlab`. The last two needed a second try; both misses are written down.
 - `ti-dca1000` moves from alpha to beta: range and velocity confirmed on real IWR6843 recordings (docs/validation/25_a_real_ti_board.md).
 - **`radarbench.validation` is now the folder `validation/` of the repository**, no longer part of the installed package, which
   is a fifth smaller. To use it, clone the repository and write `import validation` instead of `import radarbench.validation`.

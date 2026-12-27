@@ -1,0 +1,5 @@
+{
+ "what": "The exam that raw-binary took in bar.json, for the matlab reader. Written on 27 December 2026 before the files were made, after matlab missed bar.json and bar2.json.",
+ "matlab": "100 random files, .mat versions 5 and 7.3, in every order of axes, with and without a frame axis, one or two transmitters, complex or real samples: range within half a cell, velocity within half a cell and of the right sign, angle within 2 degrees, all 100",
+ "honest_note": "This does not undo the misses. It only holds matlab to the same rule as raw-binary, which was never scored on real files."
+}

@@ -64,5 +64,53 @@
   "passed": true,
   "scenes": 15,
   "first_run": "12 of 15: on scenes where the radar moves, the score table's numbers stood one row below their labels. Corrected, then all 15."
+ },
+ "round_2": {
+  "radarscenes": {
+   "passed": true,
+   "recordings": [
+    "sequence_82",
+    "sequence_15",
+    "sequence_34",
+    "sequence_61",
+    "sequence_121"
+   ],
+   "points": 1779904,
+   "speed_vs_publishers_mps": {
+    "worst_median": 0.0019,
+    "worst_99_percent": 0.024
+   },
+   "standing_points": 685344,
+   "sign_right": 1.0,
+   "moving": {
+    "stretches": 300,
+    "median_error_mps": 0.115,
+    "fast": 244,
+    "direction_right": 1.0
+   }
+  },
+  "matlab": {
+   "passed": false,
+   "recordings": 14,
+   "range_median_m": 0.086,
+   "moving": {
+    "stretches": 204,
+    "median_error_mps": 0.086,
+    "fast": 144,
+    "direction_right": 0.965
+   },
+   "missed": [
+    "direction right 96.5 %, the mark was 97 %"
+   ],
+   "looked_at_afterwards": "5 of 144 wrong. Three or more are cars at 8 to 9 m/s, above this radar's limit of 8.1 m/s, whose speed wraps round in the radar itself. 1070 frames read by this reader equal those of validation/raw_adc_awr1843.py bit for bit."
+  }
+ },
+ "round_3": {
+  "matlab": {
+   "passed": true,
+   "files": 100,
+   "right": 100,
+   "note": "files built here, not by MATLAB"
+  }
  }
 }

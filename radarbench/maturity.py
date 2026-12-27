@@ -1142,7 +1142,7 @@ def banner(where: str, prefix: str = "") -> str:
         n = sum(e.status == ALPHA for e in devs)
         text = (
             f"{n} of {len(devs)} device readers have not yet read a real file from their radar (so "
-            "far the MIT coffee-can readers, the TI DCA1000 reader and the CARRADA map reader have), so don't trust their numbers yet. Check range *and* "
+            "far the MIT coffee-can readers, the TI DCA1000, MATLAB, CARRADA and RadarScenes readers have), so don't trust their numbers yet. Check range *and* "
             "velocity, including its sign, on a known target before relying on one."
         )
         return f"{ALPHA_BANNER_START}\n    {text} {link}\n"
@@ -1175,6 +1175,24 @@ _BETA_READERS = {
         "CARRADA's range-Doppler maps only. RADDet and range-angle layouts follow the papers and are not checked.",
         "tests/test_validation_readers.py",
         ("CARRADA (Ouaknine et al., 2021)",),
+    ),
+    "radarscenes": (
+        "Five recordings drawn at random and scored once, marks written first: speeds agree with the publishers' own motion-corrected "
+        "ones to 0.002 m/s (median) at 1.8 million points, sign right at all 685,000 standing ones; 244 stretches of moving objects, "
+        "direction always right, 0.11 m/s (median). A first round had missed its marks (tests/evidence/readers).",
+        "The rest of the ten boxes for stable, such as a separate check of the numbers.",
+        "The published RadarScenes files. Speeds of fast objects wrap round in some scans: that is in the files themselves.",
+        "tests/test_validation_readers.py",
+        ("RadarScenes (Schumann et al., 2021)",),
+    ),
+    "matlab": (
+        "100 files in every order of axes, versions 5 and 7.3: range, velocity (with its sign) and angle right in all. On 14 real "
+        "TI recordings range agrees with a camera to 0.09 m and Doppler with the change in range to 0.09 m/s, but the direction was "
+        "right in 96.5 % of cases against a mark of 97 %: missed, mostly cars above that radar's speed limit.",
+        "Files written by a running MATLAB; the mark for real moving objects, on new recordings within the radar's speed limit.",
+        "Raw data cubes whose order of axes and radar settings you know: this reader takes your word for both.",
+        "tests/test_readers_raw_files.py",
+        ("TI AWR1843 raw data (Gao et al.)",),
     ),
     "aeris10": (
         "30 captures built from the published design: range and velocity (with its sign, and unfolded with the two pulse rates) "

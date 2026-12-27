@@ -4,6 +4,7 @@ import itertools
 import math
 
 import numpy as np
+import pytest
 
 import radarbench as rb
 from radarbench import aeris10 as ae
@@ -80,3 +81,53 @@ def test_aeris10_captures(tmp_path):
         off = abs(fr.rd_axes["velocity"][i] - folded)
         assert min(off, wave / (2 * ae.PRI_LONG) - off) <= cell, (k, v, folded)
         assert abs(fr.rd_axes["range"][j] - r) <= ae.RANGE_BIN_M
+
+
+def write_mat(path, name, x, version):
+    """A .mat file as MATLAB lays it out: version 5, or 7.3 (HDF5, axes reversed, complex as real/imag pairs)."""
+    if version == 5:
+        pytest.importorskip("scipy.io").savemat(path, {name: x})
+        return
+    h5py = pytest.importorskip("h5py")
+    with h5py.File(path, "w", userblock_size=512) as f:
+        y = x.T
+        if np.iscomplexobj(y):
+            pair = np.empty(y.shape, dtype=[("real", y.real.dtype), ("imag", y.real.dtype)])
+            pair["real"], pair["imag"] = y.real, y.imag
+            y = pair
+        d = f.create_dataset(name, data=y)
+        d.attrs["MATLAB_class"] = np.bytes_("double" if x.real.dtype == np.float64 else "single")
+    with open(path, "r+b") as f:
+        f.write(b"MATLAB 7.3 MAT-file".ljust(124) + b"\x00\x02IM")
+
+
+def test_matlab_files_in_every_layout(tmp_path):
+    rng = np.random.default_rng(73)
+    for k in range(100):
+        two, frames, real = k % 3 == 0, k % 2 == 0, k % 5 == 0
+        n_tx, fc = 2 if two else 1, float(rng.choice([10e9, 24e9, 77e9]))
+        base = rb.FMCW(fc, 5e8, 32e-6, 8e6, 128, 32 * n_tx, 8e-6, 4, complex_adc=not real)
+        half = base.wavelength / 2
+        wf = rb.TDMMIMO(base=base, tx_positions=((0.0, 0.0), (4 * half, 0.0))) if two else base
+        cell = wf.velocity_resolution
+        r, az = rng.uniform(4, 0.8 * wf.max_range), rng.uniform(-50, 50)
+        v = rng.uniform(cell, 0.8 * wf.max_velocity) * rng.choice([-1, 1])
+        raw = [rb.simulate_frame(wf, [rb.Target(r, v, az, snr_db=5)], rng=int(rng.integers(1e9))) for _ in range(1 + frames)]
+        x = np.stack(raw)  # frame, rx, pulse (transmitters in turn), fast
+        x = x.reshape(len(x), 4, -1, n_tx, x.shape[-1])
+        names = ["frame", "rx", "pulse", "tx", "fast"]
+        for gone, there in (("tx", two), ("frame", frames)):
+            if not there:
+                x, names = x.squeeze(names.index(gone)), [n for n in names if n != gone]
+        order = rng.permutation(len(names))
+        x = x.transpose(order).astype(rng.choice(["f4", "f8"]) if real else rng.choice(["c8", "c16"]))
+        path = tmp_path / f"r{k}.mat"
+        write_mat(path, "adc", x, 5 if k % 4 else 7.3)
+        got = list(open_recording(path, device="matlab", waveform=wf, dims=tuple(names[i] for i in order)))
+        assert len(got) == len(raw)
+        for fr in got:
+            d = max(rb.RadarPipeline(wf).process(fr.raw).detections, key=lambda q: q.snr_db)
+            what = (k, [names[i] for i in order], r, v, az, d)
+            assert abs(d.range - (r + v * base.dwell_time / 2)) < base.range_resolution / 2, what
+            assert abs(d.velocity - v) < cell / 2 and np.sign(d.velocity) == np.sign(v), what
+            assert abs(d.angle_deg - az) < 2, what
