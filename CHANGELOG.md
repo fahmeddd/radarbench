@@ -8,17 +8,7 @@ never break existing code: they fix bugs and, from 0.5.1 on, may add new beta pa
 
 ## [Unreleased]
 
-### Added
-- `radarbench.devices.matlab`: reads raw data from MATLAB `.mat` files (v5 to 7.3) and writes files MATLAB opens; a guide pairs MATLAB
-  functions with RadarBench's (docs/matlab.md).
-- `python -m radarbench.devices.ros_live` (alpha): plays a recording, or a TI board as it measures, into ROS 2 as points, range-Doppler
-  picture and tracks for RViz (docs/ros2.md).
-- `ti-dca1000` reads mmWave Studio's own log for the settings, captures split over several files, and chirps with all transmitters on.
-
-### Changed
-- `ti-dca1000` moves from alpha to beta: range and velocity confirmed on real IWR6843 recordings (docs/validation/25_a_real_ti_board.md).
-
-## [0.5.1] - 2026-12-27
+## [0.5.1] - 2026-12-28
 
 ### Added
 - `radarbench.shapes3d` (beta): echoes from 3-D models instead of single points, with shadows, several bounces, materials, thin plastic, a
@@ -30,6 +20,14 @@ never break existing code: they fix bugs and, from 0.5.1 on, may add new beta pa
 - `DDMMIMO` (beta): all transmitters at once, told apart by Doppler.
 - `scripts/check_radarsimpy.py`: checks the RadarSimPy bridge against your own RadarSimPy install, comparing range, velocity
   and angle with a known target. Works with RadarSimPy's free trial.
+- `radarbench.devices.matlab`: reads raw data from MATLAB `.mat` files (v5 to 7.3) and writes files MATLAB opens; a guide pairs MATLAB
+  functions with RadarBench's (docs/matlab.md).
+- `python -m radarbench.devices.ros_live` (alpha): plays a recording, or a TI board as it measures, into ROS 2 as points, range-Doppler
+  picture and tracks for RViz (docs/ros2.md).
+- `ti-dca1000` reads mmWave Studio's own log for the settings, captures split over several files, and chirps with all transmitters on.
+
+### Changed
+- `ti-dca1000` moves from alpha to beta: range and velocity confirmed on real IWR6843 recordings (docs/validation/25_a_real_ti_board.md).
 
 ## [0.5.0] - 2026-12-26
 
