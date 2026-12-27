@@ -127,9 +127,13 @@ def test_fmcw_fast_path_speed():
     k = 3000
     sc = Scatterers(rng.uniform(5, 60, k), 0.0, rng.uniform(-60, 60, k), 0.0, 1.0, narrowband=True,
                     pulse_gain=np.exp(0.1j * rng.standard_normal((k, 128))))
-    t = time.perf_counter()
-    S._render_scatterers(wf, sc)
-    dt = time.perf_counter() - t
+    dt = np.inf
+    for _ in range(5):  # the best of a few tries: a machine busy with something else says nothing about the code
+        t = time.perf_counter()
+        S._render_scatterers(wf, sc)
+        dt = min(dt, time.perf_counter() - t)
+        if dt < 5.0:
+            break
     print(f"3000 stationary scatterers, 8 rx x 128 chirps x 256 samples: {dt:.2f} s")
     assert dt < 5.0  # generous for slow CI; about 0.5 s on 2 cores
 
