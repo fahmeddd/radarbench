@@ -75,7 +75,62 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.present = None  # the Present window, once it was opened
         self._reset_results()
 
-        # ---------------- left column ----------------
+        self.setCentralWidget(self._central_widget())
+        self._build_menus()
+        self._watch_plugins()
+        for line in getattr(self, "_pending_log", []):
+            self.log(line)
+        self._update_plugin_label()
+        self.reload_plugins()
+        self._scenario_changed()
+
+    # ---------------- building the window, from the outside in ----------------
+    def _central_widget(self):
+        """The settings on the left; the views, the playback bar and the log on the right."""
+        self.main_split = main = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
+        main.setObjectName("mainSplit")
+        main.setChildrenCollapsible(False)
+        main.setHandleWidth(6)
+        main.addWidget(self._sidebar())
+        main.addWidget(self._views_and_log())
+        main.setStretchFactor(0, 0)
+        main.setStretchFactor(1, 1)
+        main.setSizes([360, 1200])
+        return main
+
+    def _views_and_log(self):
+        centre = QtWidgets.QWidget()
+        cvl = QtWidgets.QVBoxLayout(centre)
+        cvl.setContentsMargins(4, 12, 4, 4)
+        cvl.setSpacing(10)
+        self.amb_banner = QtWidgets.QLabel()
+        self.amb_banner.setWordWrap(True)
+        self.amb_banner.setObjectName("warn")
+        self.amb_banner.setToolTip(core.AMBIGUITY_HELP)
+        self.amb_banner.hide()
+        cvl.addWidget(self.amb_banner)
+        cvl.addWidget(self._views(), 1)
+        cvl.addLayout(self._playback_row())
+
+        self.logbox = QtWidgets.QPlainTextEdit()
+        self.logbox.setReadOnly(True)
+        self.logbox.setMaximumBlockCount(5000)
+        self.logbox.setToolTip(
+            "Messages: plugin loading, errors explained in plain words (file, line, what it "
+            "usually means), and the final A/B table."
+        )
+        split = QtWidgets.QSplitter(QtCore.Qt.Vertical)
+        split.addWidget(centre)
+        split.addWidget(self.logbox)
+        self.logbox.setMinimumHeight(48)
+        split.setChildrenCollapsible(False)
+        split.setStretchFactor(0, 8)
+        split.setStretchFactor(1, 1)
+        split.setSizes([940, 84])
+        return split
+
+    def _sidebar(self):
+        """Source, plug-ins and the two chains, which scroll; Run, Stop and the progress stay below."""
         left = QtWidgets.QWidget()
         left.setObjectName("sidebar")
         lv = QtWidgets.QVBoxLayout(left)
@@ -92,6 +147,55 @@ class StudioWindow(QtWidgets.QMainWindow):
         head.addWidget(t2)
         lv.addLayout(head)
 
+        lv.addWidget(self._source_box())
+        lv.addWidget(self._plugin_box())
+        self.chain_a = ChainPanel("Chain A - baseline", COLOR_A)
+        self.chain_b = ChainPanel("Chain B - candidate", COLOR_B)
+        self.chain_a.setToolTip(
+            "Chain A is the reference: usually the stock settings. Same data as B.\n\n" + MATURITY_HELP
+        )
+        self.chain_b.setToolTip(
+            "Chain B is the candidate: change one thing here (e.g. pick your plugin as the "
+            "CFAR detector) so any difference in the results comes from that change alone.\n\n" + MATURITY_HELP
+        )
+        lv.addWidget(self.chain_a)
+        lv.addWidget(self.chain_b)
+        lv.addStretch(1)
+        self.sidebar_inner = left
+        # drop-downs ask for a modest width instead of their longest entry (which can be very long with
+        # plugin names, or with wider system fonts on Windows); the full text shows in the open list
+        for cb in left.findChildren(QtWidgets.QComboBox):
+            cb.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            # 8 characters: with Linux and macOS CI fonts, 10 squeezed the boxes 4-6 px below their minimum
+            # at 1280x800; longer entries elide in the closed box and show in full in the open list
+            cb.setMinimumContentsLength(8)
+            cb.view().setTextElideMode(QtCore.Qt.ElideNone)
+        pin_combo_widths(left)
+        scroll_area = scrolling(left, "sidebarScroll", sideways=True)
+        # Run / Stop / progress stay visible below the scrolling settings
+        scroll = QtWidgets.QWidget()
+        scroll.setObjectName("sidebar")
+        sv = QtWidgets.QVBoxLayout(scroll)
+        sv.setContentsMargins(0, 0, 0, 10)
+        sv.setSpacing(8)
+        sv.addWidget(scroll_area, 1)
+        rw = QtWidgets.QWidget()
+        rwl = QtWidgets.QVBoxLayout(rw)
+        rwl.setContentsMargins(12, 0, 8, 0)
+        rwl.setSpacing(8)
+        rwl.addLayout(self._run_row())
+        rwl.addWidget(self.progress)
+        sv.addWidget(rw)
+        # Opens as wide as the settings need (up to 400 px), but may be dragged down to 300 px: anything
+        # wider then scrolls sideways instead of being clipped or forcing the whole window wider.
+        self._sidebar_min = 300
+        self._sidebar_pref = sidebar_need(left)
+        scroll.setMinimumWidth(self._sidebar_min)
+        scroll.setMaximumWidth(560)
+        self.sidebar = scroll
+        return scroll
+
+    def _source_box(self):
         src = QtWidgets.QGroupBox("Source")
         sf = QtWidgets.QFormLayout(src)
         sf.setRowWrapPolicy(QtWidgets.QFormLayout.WrapLongRows)
@@ -189,18 +293,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.sar_file = None
         self.src_sar.toggled.connect(self._sar_mode_changed)
         self.src_scn.toggled.connect(self._source_mode_changed)
-        lv.addWidget(src)
+        return src
 
-        self.chain_a = ChainPanel("Chain A - baseline", COLOR_A)
-        self.chain_b = ChainPanel("Chain B - candidate", COLOR_B)
-        self.chain_a.setToolTip(
-            "Chain A is the reference: usually the stock settings. Same data as B.\n\n" + MATURITY_HELP
-        )
-        self.chain_b.setToolTip(
-            "Chain B is the candidate: change one thing here (e.g. pick your plugin as the "
-            "CFAR detector) so any difference in the results comes from that change alone.\n\n" + MATURITY_HELP
-        )
-
+    def _plugin_box(self):
         plg = QtWidgets.QGroupBox("Plugins (your own stages)")
         pv = QtWidgets.QVBoxLayout(plg)
         self.plugin_dir_label = QtWidgets.QLabel()
@@ -242,11 +337,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         )
         self.plugin_problem.hide()
         pv.addWidget(self.plugin_problem)
-        lv.addWidget(plg)
-        lv.addWidget(self.chain_a)
-        lv.addWidget(self.chain_b)
+        return plg
 
-        lv.addStretch(1)
+    def _run_row(self):
         rh = QtWidgets.QHBoxLayout()
         self.b_run = QtWidgets.QPushButton("Run A vs B")
         self.b_run.setObjectName("primary")
@@ -266,41 +359,36 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.progress = QtWidgets.QProgressBar()
         self.progress.setFormat("%v / %m frames")
         self.progress.setToolTip("Frames processed so far (both chains).")
-        self.sidebar_inner = left
-        # drop-downs ask for a modest width instead of their longest entry (which can be very long with
-        # plugin names, or with wider system fonts on Windows); the full text shows in the open list
-        for cb in left.findChildren(QtWidgets.QComboBox):
-            cb.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
-            # 8 characters: with Linux and macOS CI fonts, 10 squeezed the boxes 4-6 px below their minimum
-            # at 1280x800; longer entries elide in the closed box and show in full in the open list
-            cb.setMinimumContentsLength(8)
-            cb.view().setTextElideMode(QtCore.Qt.ElideNone)
-        pin_combo_widths(left)
-        scroll_area = scrolling(left, "sidebarScroll", sideways=True)
-        # Run / Stop / progress stay visible below the scrolling settings
-        scroll = QtWidgets.QWidget()
-        scroll.setObjectName("sidebar")
-        sv = QtWidgets.QVBoxLayout(scroll)
-        sv.setContentsMargins(0, 0, 0, 10)
-        sv.setSpacing(8)
-        sv.addWidget(scroll_area, 1)
-        rw = QtWidgets.QWidget()
-        rwl = QtWidgets.QVBoxLayout(rw)
-        rwl.setContentsMargins(12, 0, 8, 0)
-        rwl.setSpacing(8)
-        rwl.addLayout(rh)
-        rwl.addWidget(self.progress)
-        sv.addWidget(rw)
-        # Opens as wide as the settings need (up to 400 px), but may be dragged down to 300 px: anything
-        # wider then scrolls sideways instead of being clipped or forcing the whole window wider.
-        self._sidebar_min = 300
-        self._sidebar_pref = sidebar_need(left)
-        scroll.setMinimumWidth(self._sidebar_min)
-        scroll.setMaximumWidth(560)
-        self.sidebar = scroll
+        return rh
 
-        # ---------------- views ----------------
+    def _views(self):
+        """The two sets of plots; only the one that fits the source shows."""
+        self.views_stack = QtWidgets.QStackedWidget()
+        self.views_stack.addWidget(self._radar_views())
+        self.views_stack.addWidget(self._sar_views())
+        return self.views_stack
+
+    def _radar_views(self):
         self.rd_a, self.rd_b = RDView(COLOR_A), RDView(COLOR_B)
+        cutbox, top_box, tbox = self._cut_box(), self._topdown_box(), self._metrics_box()
+        self._build_perframe()
+        metrics_h = self.table.minimumHeight() + 70
+        self.radar_grid = ResponsiveGrid(
+            [
+                titled(self.rd_a, "Range-Doppler · chain A", VIEW_HELP["rd"], 240),
+                titled(self.rd_b, "Range-Doppler · chain B", VIEW_HELP["rd"], 240),
+                titled(cutbox, "CFAR cut (both thresholds)", VIEW_HELP["cut"], 210),
+                titled(top_box, "Top-down view", VIEW_HELP["topdown"], 210),
+                titled(tbox, "Metrics A vs B (all frames)", VIEW_HELP["metrics"], metrics_h),
+                titled(self.pf, "Per-frame detections / false alarms", VIEW_HELP["perframe"], 210),
+            ],
+            weights=[5, 5, 4, 4, 4, 3],
+            full=(4, 5),
+        )
+        return scrolling(self.radar_grid, "viewsScroll")
+
+    def _cut_box(self):
+        """The slice through both maps at one range, with both CFAR thresholds."""
         self.cut = pg.PlotWidget()
         self.cut.setLabel("bottom", "radial velocity", units="m/s")
         self.cut.setLabel("left", "power", units="dB")
@@ -331,7 +419,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         ch.addStretch(1)
         cv.addLayout(ch)
         cv.addWidget(self.cut, 1)
+        return cutbox
 
+    def _topdown_box(self):
         self.top = pg.PlotWidget()
         # not aspect-locked: the panel is wide and short, and 1 m = 1 m on both axes would squeeze a
         # street scene into a sliver. Read distances from the axis labels (the axes may differ in scale).
@@ -376,8 +466,8 @@ class StudioWindow(QtWidgets.QMainWindow):
             f'<span style="color:{COLOR_TRUTH}">\u2715 truth</span> &nbsp; '
             '<span style="color:#9aa0aa">\u2715 not scored (e.g. parked)</span>'
         )
-        self.top_box = QtWidgets.QWidget()
-        box = QtWidgets.QVBoxLayout(self.top_box)
+        top_box = QtWidgets.QWidget()
+        box = QtWidgets.QVBoxLayout(top_box)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(2)
         box.addWidget(key)
@@ -390,7 +480,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.top_msg.adjustSize()
         self.top_msg.move(8, 8)
         self.top_msg.hide()
+        return top_box
 
+    def _metrics_box(self):
         self.table = QtWidgets.QTableWidget(len(core.SUMMARY_ROWS), 3)
         self.table.setHorizontalHeaderLabels(["A", "B", "Better"])
         self.table.setVerticalHeaderLabels([r for r, *_ in core.summary_rows({}, {})])
@@ -439,8 +531,9 @@ class StudioWindow(QtWidgets.QMainWindow):
             "A tracker links each chain's detections into objects over time. Better detections "
             "should give fewer false tracks and ID mix-ups and smaller position and velocity errors.",
         )
-        self.metrics_tabs = tbox
+        return tbox
 
+    def _build_perframe(self):
         self.pf = pg.PlotWidget(axisItems={"bottom": IntAxis("bottom")})
         self.pf.setLabel("bottom", "frame")
         self.pf.setLabel("left", "count")
@@ -453,21 +546,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.pf_cur = pg.InfiniteLine(angle=90, pen=pg.mkPen("#ff5c8a"))
         self.pf.addItem(self.pf_cur)
 
-        metrics_h = self.table.minimumHeight() + 70
-        self.radar_grid = ResponsiveGrid(
-            [
-                titled(self.rd_a, "Range-Doppler · chain A", VIEW_HELP["rd"], 240),
-                titled(self.rd_b, "Range-Doppler · chain B", VIEW_HELP["rd"], 240),
-                titled(cutbox, "CFAR cut (both thresholds)", VIEW_HELP["cut"], 210),
-                titled(self.top_box, "Top-down view", VIEW_HELP["topdown"], 210),
-                titled(tbox, "Metrics A vs B (all frames)", VIEW_HELP["metrics"], metrics_h),
-                titled(self.pf, "Per-frame detections / false alarms", VIEW_HELP["perframe"], 210),
-            ],
-            weights=[5, 5, 4, 4, 4, 3],
-            full=(4, 5),
-        )
-        radar_views = scrolling(self.radar_grid, "viewsScroll")
-
+    def _sar_views(self):
         self.sar_a, self.sar_b = SARImageView(COLOR_A), SARImageView(COLOR_B)
         self.sar_xcut = pg.PlotWidget()
         self.sar_xcut.setLabel("bottom", "x (cross-range)", units="m")
@@ -533,13 +612,9 @@ class StudioWindow(QtWidgets.QMainWindow):
             weights=[3, 3, 2, 2],
             full=(2, 3),
         )
-        sar_views = scrolling(self.sar_grid, "viewsScroll")
-        self.views_stack = QtWidgets.QStackedWidget()
-        self.views_stack.addWidget(radar_views)
-        self.views_stack.addWidget(sar_views)
-        views = self.views_stack
+        return scrolling(self.sar_grid, "viewsScroll")
 
-        # ---------------- playback ----------------
+    def _playback_row(self):
         pb = QtWidgets.QHBoxLayout()
         # compact media-player buttons: their width does not depend on the font, so the row stays
         # narrow on any screen (the tooltips say what each one does)
@@ -576,49 +651,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.timer = QtCore.QTimer(self)
         self.timer.setInterval(250)
         self.timer.timeout.connect(self._tick)
+        return pb
 
-        centre = QtWidgets.QWidget()
-        cvl = QtWidgets.QVBoxLayout(centre)
-        cvl.setContentsMargins(4, 12, 4, 4)
-        cvl.setSpacing(10)
-        self.amb_banner = QtWidgets.QLabel()
-        self.amb_banner.setWordWrap(True)
-        self.amb_banner.setObjectName("warn")
-        self.amb_banner.setToolTip(core.AMBIGUITY_HELP)
-        self.amb_banner.hide()
-        cvl.addWidget(self.amb_banner)
-        cvl.addWidget(views, 1)
-        cvl.addLayout(pb)
-
-        self.logbox = QtWidgets.QPlainTextEdit()
-        self.logbox.setReadOnly(True)
-        self.logbox.setMaximumBlockCount(5000)
-        self.logbox.setToolTip(
-            "Messages: plugin loading, errors explained in plain words (file, line, what it "
-            "usually means), and the final A/B table."
-        )
-        split = QtWidgets.QSplitter(QtCore.Qt.Vertical)
-        split.addWidget(centre)
-        split.addWidget(self.logbox)
-        self.logbox.setMinimumHeight(48)
-        split.setChildrenCollapsible(False)
-        split.setStretchFactor(0, 8)
-        split.setStretchFactor(1, 1)
-        split.setSizes([940, 84])
-
-        main = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
-        main.setObjectName("mainSplit")
-        main.setChildrenCollapsible(False)
-        main.setHandleWidth(6)
-        main.addWidget(scroll)
-        main.addWidget(split)
-        main.setStretchFactor(0, 0)
-        main.setStretchFactor(1, 1)
-        main.setSizes([360, 1200])
-        self.main_split = main
-        self.setCentralWidget(main)
-
-        # ---------------- menus ----------------
+    def _build_menus(self):
         m_file = self.menuBar().addMenu("&File")
         m_file.addAction("Open recording...", self.open_recording)
         m_file.addAction("Open plugin...", self.open_plugin)
@@ -672,7 +707,8 @@ class StudioWindow(QtWidgets.QMainWindow):
         m_help.addAction("How A/B testing works...", self.show_help)
         m_help.addAction("About RadarBench Studio", self.show_about)
 
-        # hot reload: watch the plugin folder and files; debounce (editors save in several steps)
+    def _watch_plugins(self):
+        """Hot reload: watch the plug-in folder and files, and wait a moment, because editors save in several steps."""
         self.watcher = QtCore.QFileSystemWatcher(self)
         self.watcher.fileChanged.connect(self._plugin_file_changed)
         self.watcher.directoryChanged.connect(self._plugin_file_changed)
@@ -681,12 +717,6 @@ class StudioWindow(QtWidgets.QMainWindow):
         self._reload_timer.setInterval(300)
         self._reload_timer.timeout.connect(self._auto_reload)
         self._reload_pending = False
-
-        for line in getattr(self, "_pending_log", []):
-            self.log(line)
-        self._update_plugin_label()
-        self.reload_plugins()
-        self._scenario_changed()
 
     # ---------------- helpers ----------------
     # ------------------------------------------------------------ themes
