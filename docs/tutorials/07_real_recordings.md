@@ -13,9 +13,8 @@ and **velocity** against a known target.
 
 **Before this:** [Tutorial 1](01_first_frame.md)–[2](02_range_doppler_cfar.md).
 
-!!! tip "Just want to see your recording?"
-    `radarbench view adc_data_Raw_0.bin` opens it, finds the moving objects and shows them, without any code. Add `--save walk.gif` for a film.
-    [What it shows](../devices.md#see-a-recording-with-one-command). This tutorial explains what happens on the way.
+**Just want to see your recording?** `radarbench view adc_data_Raw_0.bin` opens it, finds the moving objects and shows them, without any
+code ([what it shows](../devices.md#see-a-recording-with-one-command)). This tutorial explains what happens on the way.
 
 ---
 

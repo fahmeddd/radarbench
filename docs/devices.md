@@ -64,7 +64,7 @@ The view uses `PipelineSettings.for_recordings(waveform)`, and so should your ow
 | points closer than 0.5 m | **17.2** | 0.0 |
 | points farther than 0.5 m | 21.3 | 16.8 |
 
-On car-radar recordings with labels (TI AWR1843), the labelled people, cyclists, cars and trucks were found as often, at the same distance and speed.
+On five car-radar recordings with labels (TI AWR1843), the labelled people, cyclists, cars and trucks were found just as often with both, except one car: in 45 of 81 frames instead of 46. (In a sixth recording the labelled objects were found with neither.) Points at 0 m and in the last range step went from between 5 and 10 per frame to fewer than 0.1.
 
 The limits: an object closer than 0.5 m is hidden, unless you pass `min_range=0`, and echoes by way of the walls stay, because they are real echoes.
 

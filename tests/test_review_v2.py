@@ -300,11 +300,12 @@ def test_studio_cli_flags_used_by_ci_exist():
     if tomllib is None:
         pytest.skip("tomllib needs Python 3.11+")
     cfg = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    target = next(iter(cfg["project"]["scripts"].values()))
-    mod_name, func = target.split(":")
-    mod_path = ROOT / Path(*mod_name.split(".")).with_suffix(".py")
-    tree = ast.parse(mod_path.read_text(encoding="utf-8"))
-    assert any(isinstance(n, ast.FunctionDef) and n.name == func for n in tree.body), target
+    for target in cfg["project"]["scripts"].values():
+        mod_name, func = target.split(":")
+        mod_path = ROOT / Path(*mod_name.split(".")).with_suffix(".py")
+        tree = ast.parse(mod_path.read_text(encoding="utf-8"))
+        assert any(isinstance(n, ast.FunctionDef) and n.name == func for n in tree.body), target
+    mod_path = ROOT / "radarbench" / "studio" / "__main__.py"
     ci = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / ".github" / "workflows").glob("*.yml"))
     used = set(re.findall(r"-studio\s.*?((?:--[a-z-]+.*?)+)$", ci, re.M))
     flags = set(f for chunk in used for f in re.findall(r"--[a-z][a-z-]+", chunk))
