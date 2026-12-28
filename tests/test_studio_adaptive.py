@@ -74,7 +74,7 @@ def test_uncertainty_drop_down_round_trips_in_the_gui(tmp_path):
     assert p.spec().uncertainty == "extended" and p.spec() == core.ChainSpec(real_data=False)
     spec = core.parse_chain_arg("uncertainty=crb,cfar=os")
     p.set_spec(spec)
-    assert p.spec() == core.ChainSpec(uncertainty="crb", real_data=False) and p.uncertainty.currentText() == "crb"
+    assert p.spec() == core.ChainSpec(uncertainty="crb", cfar="os", real_data=False) and p.uncertainty.currentText() == "crb"
     assert p.spec().to_settings().uncertainty_model == "crb"
     p.uncertainty.setCurrentText("extended")
     assert p.spec().uncertainty == "extended"
