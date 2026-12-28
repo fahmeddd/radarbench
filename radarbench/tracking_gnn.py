@@ -101,6 +101,7 @@ NumPy only; SciPy, when installed, solves the assignment exactly as Stone Soup d
 
 from __future__ import annotations
 
+import contextlib
 import math
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
@@ -406,6 +407,8 @@ class GNNTracker:
             raise ValueError("use_angle must be True, False or 'auto'")
         if use_angle != "auto":
             self._set_angle(use_angle)
+        with contextlib.suppress(ImportError):  # loading SciPy takes 0.2 s: now, not in the middle of a live run
+            import scipy.optimize  # noqa: F401
         self.tracks: list[_Track] = []  # confirmed
         self.holding: list[_Track] = []  # held (tentative)
         self._ids: dict[int, int] = {}

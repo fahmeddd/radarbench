@@ -31,6 +31,9 @@ Spacing wider than lambda/2 makes several angles produce the same phases
 
 from __future__ import annotations
 
+import math
+from functools import lru_cache
+
 import numpy as np
 
 from .processing import parabolic_offset
@@ -58,6 +61,26 @@ def cfg_steering(wf, az_deg, el_deg=0.0) -> np.ndarray:
     return array_steering(wf.positions, wf.wavelength, az_deg, el_deg)
 
 
+def _steer_one(positions: np.ndarray, wavelength: float, az_deg: float, el_deg: float) -> np.ndarray:
+    """:func:`array_steering` for a single direction, shape ``(1, n_rx)``, without the work that many directions need:
+    the fine search below calls it about 50 times per detection."""
+    az, el = math.radians(az_deg), math.radians(el_deg)
+    path = positions[:, 0] * (math.sin(az) * math.cos(el)) + positions[:, 1] * math.sin(el)
+    return np.exp(1j * 2 * np.pi * path / wavelength)[None, :]
+
+
+@lru_cache(maxsize=4)
+def _steering_grid(positions: bytes, wavelength: float, az_grid: bytes, el_grid: bytes):
+    """Every direction of a coarse search grid, and its steering vectors. They depend on the radar and the grid only, so
+    they are worked out once and not for every detection. (Bytes, because a cache needs keys that cannot change.)"""
+    pos = np.frombuffer(positions).reshape(-1, 2)
+    A, E = np.meshgrid(np.frombuffer(az_grid), np.frombuffer(el_grid), indexing="ij")
+    out = A.ravel(), E.ravel(), array_steering(pos, wavelength, A.ravel(), E.ravel())
+    for a in out:
+        a.setflags(write=False)
+    return out
+
+
 def covariance(snapshots: np.ndarray) -> np.ndarray:
     """Sample covariance from snapshots shaped ``(n_snapshots, n_rx)``."""
     x = np.atleast_2d(snapshots)
@@ -66,7 +89,7 @@ def covariance(snapshots: np.ndarray) -> np.ndarray:
 
 def bartlett_spectrum(x: np.ndarray, steering: np.ndarray) -> np.ndarray:
     """Delay-and-sum power for channel vector(s) ``x`` (..., n_rx) -> (..., n_dirs)."""
-    y = np.tensordot(x, steering.conj(), axes=([-1], [1]))
+    y = np.dot(x, steering.conj().T)
     return np.abs(y) ** 2 / steering.shape[1]
 
 
@@ -335,10 +358,12 @@ def estimate_az_el(
     lim_a, lim_e = wf.unambiguous_angle_deg, wf.unambiguous_elevation_deg
     az_grid = np.arange(-lim_a, lim_a + 1e-9, 2.0) if az_grid is None else az_grid
     el_grid = np.arange(-lim_e, lim_e + 1e-9, 2.0) if el_grid is None else el_grid
-    A, E = np.meshgrid(az_grid, el_grid, indexing="ij")
-    spec = _spectrum(x, cfg_steering(wf, A.ravel(), E.ravel()), method, snapshots, loading, n_iter)
-    i = int(np.argmax(spec))
-    az, el = float(A.ravel()[i]), float(E.ravel()[i])
+    pos, lam = np.asarray(wf.positions, float), float(wf.wavelength)
+    az_all, el_all, steering = _steering_grid(
+        pos.tobytes(), lam, np.asarray(az_grid, float).tobytes(), np.asarray(el_grid, float).tobytes()
+    )
+    i = int(np.argmax(_spectrum(x, steering, method, snapshots, loading, n_iter)))
+    az, el = float(az_all[i]), float(el_all[i])
     if refine:
         # Alternate golden-section maximisations of the method's own spectrum (IAA: the
         # conventional beam, see _spectrum_fn) along azimuth and elevation, first within
@@ -348,13 +373,13 @@ def estimate_az_el(
         de = float(el_grid[1] - el_grid[0]) if len(el_grid) > 1 else 2.0
         for scale in (1.0, 0.25):
             az = golden_max(
-                lambda t, el=el: float(fn(cfg_steering(wf, t, el))[0]),
+                lambda t, el=el: float(fn(_steer_one(pos, lam, t, el))[0]),
                 max(az - scale * da, -lim_a),
                 min(az + scale * da, lim_a),
                 1e-4,
             )
             el = golden_max(
-                lambda t, az=az: float(fn(cfg_steering(wf, az, t))[0]),
+                lambda t, az=az: float(fn(_steer_one(pos, lam, az, t))[0]),
                 max(el - scale * de, -lim_e),
                 min(el + scale * de, lim_e),
                 1e-4,
