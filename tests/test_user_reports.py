@@ -141,7 +141,8 @@ def test_a_negative_distance_is_an_error():
         rb.simulate_frame(rb.FMCW(77e9, 6e8, 40e-6, 10e6, 64, 16), [rb.Target(range=-5.0, label="dog")])
 
 
-@pytest.mark.parametrize("samples, planned, says", [(100, 0, "not a whole number"), (32, 1, "ask for 1"), (64, 0, None), (64, 2, None)])
+@pytest.mark.parametrize("samples, planned, says",
+                         [(100, 0, "not a whole number"), (32, 1, "ask for 1"), (64, 0, None), (64, 2, None)])
 def test_settings_that_do_not_fit_a_ti_file_are_pointed_out(tmp_path, samples, planned, says):
     """The file holds bare numbers, so the wrong settings used to give scrambled frames without a word."""
     raw = tmp_path / "adc_data.bin"
