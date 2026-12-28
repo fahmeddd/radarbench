@@ -48,7 +48,7 @@ A radar sends a signal, and the echo comes back as numbers. Everything in the mi
 | getting data in | `devices` (one file per radar family), `datasets`, `live`, `aeris10`, `calibration` |
 | judging results | `metrics`, `bench`, `maturity` |
 | speed | `accel` |
-| looking at it | `plotting`, `studio` (the desktop app) |
+| looking at it | `view` (the `radarbench view` command), `plotting`, `studio` (the desktop app) |
 
 ## Where does my change go?
 

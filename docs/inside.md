@@ -67,6 +67,7 @@ RadarBench is for research, teaching and testing. It is not certified or intende
 | `devices` | adapters for real radars and datasets (see below) | coffee-can: **stable**; others *alpha* |
 | `datasets`, `coffeecan`, `aeris10`, `live` | raw-file readers, MIT coffee-can radar, AERIS-10 stream, live DCA1000 capture | coffeecan: **stable**; live *alpha*; others *beta* |
 | `plotting` | range–Doppler, range–angle, spectrograms, RTI, SAR, point clouds, tracks | **stable** |
+| `view` | open a recording and see what moves: the `radarbench view` command | *beta* |
 | `studio` | RadarBench Studio desktop app (A/B testing); its numbers come from the library parts it calls | *beta* |
 
 ## Which tracker should I use?

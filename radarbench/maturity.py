@@ -1055,6 +1055,17 @@ _ENTRIES = [
         evidence_test="tests/test_studio_numbers.py",
         evidence_type=SIMULATION,
     ),
+    Maturity(
+        "Seeing a recording with one command (radarbench view), and settings for real recordings",
+        "radarbench.view",
+        BETA,
+        "Distance and speed of simulated objects come out right, for every kind of file (tests). On ten public recordings of a "
+        "TI IWR6843 with one person walking or running, points closer than 0.5 m went from 17.2 to 0.0 per frame.",
+        to_prove="Pass marks written first, on new recordings from several radars, with the true number of people known. Indoors "
+        "one person still shows up as several objects, by way of the walls.",
+        evidence_test="tests/test_view.py",
+        evidence_type=SIMULATION,
+    ),
 ]
 
 ENTRIES: tuple[Maturity, ...] = tuple(_ENTRIES)
