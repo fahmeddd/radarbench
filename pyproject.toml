@@ -65,6 +65,7 @@ dev = ["radarbench[all,test,docs,notebooks]", "ruff>=0.6", "build>=1.0", "pyinst
 
 [project.scripts]
 # The command is already the final name; the target module is renamed with the package.
+radarbench = "radarbench.__main__:main"
 radarbench-studio = "radarbench.studio.__main__:main"
 
 [tool.setuptools.dynamic]

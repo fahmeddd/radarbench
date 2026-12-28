@@ -118,3 +118,111 @@ def test_live_frames_from_a_ti_capture_card():
     assert [f.meta["lost_bytes"] for f in got] == [0, 0, 0] and [f.t for f in got] == pytest.approx([0, 0.1, 0.2])
     for f, x in zip(got, sent):
         np.testing.assert_array_equal(f.raw, x)
+
+
+def _odometry(state):
+    """What ROS odometry says about a robot whose true motion is ``state`` (RadarBench axes: x right, y ahead)."""
+    to_ros = np.array([[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+    r = to_ros @ np.asarray(state.rotation).reshape(3, 3) @ to_ros.T
+    yaw = np.arctan2(r[1, 0], r[0, 0])
+    velocity, spin = (r.T @ to_ros @ np.asarray(v).reshape(3) for v in (state.velocity, state.angular_velocity))
+    return to_ros @ np.asarray(state.position).reshape(3), (0, 0, np.sin(yaw / 2), np.cos(yaw / 2)), velocity, spin
+
+
+def test_own_motion_from_odometry_on_a_turning_robot_with_an_off_centre_radar():
+    from radarbench.platform import Platform
+
+    # 0.4 m ahead of the robot's centre and 0.2 m to its left, looking 30 degrees to the left
+    robot = Platform.turning_car(1.5, 40.0, (3, -2), 20.0, height=0.3, lever_arm=(-0.2, 0.4, 0.1), mount_yaw_deg=30)
+    for t in (0.0, 0.7, 2.9):
+        s = robot.state(np.array([t]))
+        ego = ros.ego_from_odometry(*_odometry(s), mount=(0.4, 0.2, 0.1), mount_yaw_deg=30)
+        turn = s.antenna_rotation.reshape(3, 3)
+        np.testing.assert_allclose(ego.position, s.antenna_position.reshape(3), atol=1e-9)
+        np.testing.assert_allclose(ego.rotation, turn, atol=1e-9)
+        np.testing.assert_allclose(ego.velocity_body, turn.T @ s.antenna_velocity.reshape(3), atol=1e-9)
+    with pytest.raises(ValueError, match="no heading"):
+        ros.ego_from_odometry((0, 0, 0), (0, 0, 0, 0), (0, 0, 0))
+
+
+def test_a_moving_robot_sees_posts_stand_still_and_a_walker_walk(monkeypatch):
+    """The whole node, with stand-ins for the ROS modules it calls."""
+    import sys
+    from types import ModuleType, SimpleNamespace
+
+    from radarbench.platform import Platform, WorldTarget
+
+    robot = Platform.turning_car(1.0, 25.0, height=0.3)
+    wf = rb.FMCW(77e9, 1.2e9, 40e-6, 10e6, 256, 128, 10e-6, 4)
+    posts = [WorldTarget((x, y, 0.3), rcs=2.0) for x, y in ((-3, 8), (3, 9), (-2.5, 14))]
+    walker = WorldTarget((-1.5, 10, 0.3), velocity=(0.6, -0.8, 0), rcs=1.0)
+    hw = rb.RadarHardware(0.016, 10, 10, 14)
+    frames = [
+        Frame(t=t, raw=raw, waveform=wf)
+        for t, raw, _ in rb.simulate_scene(wf, [*posts, walker], 30, 0.05, hardware=hw, rng=2, platform=robot)
+    ]
+    out, now = {}, [0.0]
+
+    class Message(SimpleNamespace):
+        ARROW, TEXT_VIEW_FACING, ADD, DELETEALL = 0, 9, 0, 3
+
+        def __init__(self, **kw):
+            super().__init__(**kw)
+
+        def __getattr__(self, name):  # ROS messages come with their fields filled in
+            value = [] if name in ("markers", "points") else Message()
+            setattr(self, name, value)
+            return value
+
+    def subscribe(kind, topic, heard, qos):
+        out["heard"] = heard
+
+    def spin_once(node, timeout_sec):
+        p, q, v, w = _odometry(robot.state(np.array([now[0]])))
+        xyz = lambda a: SimpleNamespace(**dict(zip("xyzw", a)))  # noqa: E731
+        pose, twist = SimpleNamespace(position=xyz(p), orientation=xyz(q)), SimpleNamespace(linear=xyz(v), angular=xyz(w))
+        out["heard"](
+            SimpleNamespace(
+                pose=SimpleNamespace(pose=pose), twist=SimpleNamespace(twist=twist), header=SimpleNamespace(frame_id="odom")
+            )
+        )
+
+    stamp = SimpleNamespace(nanoseconds=0, to_msg=lambda: 0)
+    node = SimpleNamespace(
+        create_publisher=lambda kind, topic, qos: SimpleNamespace(publish=out.setdefault(topic, []).append),
+        create_subscription=subscribe,
+        get_clock=lambda: SimpleNamespace(now=lambda: stamp),
+        get_logger=lambda: SimpleNamespace(warning=lambda text: out.setdefault("warnings", []).append(text)),
+    )
+    fakes = {
+        "rclpy": {"ok": lambda: True, "spin_once": spin_once},
+        "rclpy.serialization": {"deserialize_message": lambda data, kind: data},
+        "rclpy.qos": {"qos_profile_sensor_data": 0},
+        "sensor_msgs.msg": {"Image": 0, "PointCloud2": 0},
+        "visualization_msgs.msg": {"Marker": Message, "MarkerArray": Message},
+        "geometry_msgs.msg": {"Point": Message},
+        "nav_msgs.msg": {"Odometry": 0},
+    }
+    for name, content in fakes.items():
+        for part in {name.split(".")[0], name}:
+            monkeypatch.setitem(sys.modules, part, sys.modules.get(part) if part in fakes and part != name else ModuleType(part))
+        vars(sys.modules[name]).update(content)
+
+    def play():
+        for f in frames:
+            now[0] = f.t
+            yield f
+
+    assert live.publish(play(), "r", realtime=False, node=node, odometry="/odom") == 30 and "warnings" not in out
+    last = out["r/tracks"][-1].markers
+    arrows = [m for m in last if m.__dict__.get("ns") == "speed"]
+    assert {m.header.frame_id for m in arrows} == {"odom"}
+    found = {}
+    for m in arrows:
+        a, b = m.points
+        found[round(a.x), round(a.y)] = (a.x, a.y, b.x - a.x, b.y - a.y)
+    t = frames[-1].t
+    for w in (*posts, walker):  # ROS: x ahead, y left
+        x, y = (w.position[1] + w.velocity[1] * t, -w.position[0] - w.velocity[0] * t)
+        near = min(found.values(), key=lambda p: np.hypot(p[0] - x, p[1] - y))
+        assert near == pytest.approx((x, y, w.velocity[1], -w.velocity[0]), abs=0.15)

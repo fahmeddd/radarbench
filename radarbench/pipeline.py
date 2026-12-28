@@ -141,6 +141,28 @@ class PipelineSettings:
     # (Detection.wrapped_angles_deg). GNNTracker(v_max=...) then picks the one that goes with the true speed.
     wrapped_angles: bool = False
 
+    @classmethod
+    def for_recordings(cls, waveform, **changes) -> "PipelineSettings":
+        """Settings for data from a real radar; ``changes`` are any other settings, and win.
+
+        The plain defaults suit a simulated radar, whose noise is equally strong at every range. In a real one it is not.
+        The transmitter leaks straight into the receivers, and its slow noise fills the nearest metre; filters shape the
+        rest. So this turns on what the defaults leave off:
+
+        * ``cfar_equalise=True``: compare each range with its own usual noise level;
+        * ``chirp_offset="mean"`` (FMCW): remove the receivers' constant offset, which looks like an object at 0 m;
+        * ``min_range``: nothing closer than 0.5 m (or 5 % of a short radar's range), where the leakage sits. An object
+          really that close is hidden too: pass ``min_range=0`` to see it.
+        """
+        s: dict = {}
+        if waveform.measures_range:
+            s["cfar_equalise"] = True
+            s["min_range"] = max(float(waveform.min_range), min(0.5, 0.05 * float(waveform.max_range)))
+            chirp = getattr(waveform, "base", waveform)
+            if isinstance(chirp, FMCW) and chirp.n_samples >= (32 if chirp.complex_adc else 64):
+                s["chirp_offset"] = "mean"
+        return cls(**{**s, **changes})
+
     @property
     def clutter_stage(self) -> StageSpec:
         """The clutter stage actually used (``static_clutter_removal=False`` turns the

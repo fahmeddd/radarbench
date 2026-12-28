@@ -395,6 +395,38 @@ def pointcloud_to_radarscan(pc: PointCloud, header: Header | None = None) -> Rad
     )
 
 
+def ego_from_odometry(position, orientation, linear, angular=(0.0, 0.0, 0.0), mount=(0.0, 0.0, 0.0), mount_yaw_deg=0.0):
+    """The radar's own motion, for ``Tracker(frame="world")``, from a robot's ``nav_msgs/Odometry``.
+
+    ``position`` and ``orientation`` (quaternion x, y, z, w) are the message's ``pose``; ``linear`` and ``angular`` its
+    ``twist``, which ROS gives in the robot's own axes. ``mount`` is where the radar sits on the robot (x ahead, y left,
+    z up, m) and ``mount_yaw_deg`` where it looks (+90 = to the robot's left).
+
+    First principles: a radar measures how fast an object comes closer *to the radar*. When the radar drives at 1 m/s, a
+    wall ahead reads -1 m/s. Knowing the radar's own velocity tells wall and pedestrian apart. That velocity is not quite
+    the robot's: when the robot turns at ``w``, a radar mounted ``d`` away from its centre is swung round at ``w x d``.
+    """
+    from ..egomotion import EgoState
+
+    x, y, z, w = np.asarray(orientation, float) / max(float(np.linalg.norm(orientation)), 1e-12)
+    if x == y == z == w == 0:
+        raise ValueError("the odometry's orientation is all zeros: it holds no heading")
+    robot = np.array(
+        [
+            [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+            [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+            [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+        ]
+    )  # turns the robot's axes into the odometry frame's
+    a, arm = math.radians(mount_yaw_deg), np.asarray(mount, float)
+    turned = np.array([[math.cos(a), -math.sin(a), 0.0], [math.sin(a), math.cos(a), 0.0], [0.0, 0.0, 1.0]])
+    velocity = turned.T @ (np.asarray(linear, float) + np.cross(np.asarray(angular, float), arm))
+    place = np.asarray(position, float) + robot @ arm
+    # ROS has x ahead and y left, RadarBench x right and y ahead
+    swap = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+    return EgoState(swap @ velocity, swap @ robot @ turned @ swap.T, swap @ place)
+
+
 def _ros_to_or(p):
     return (-float(p[1]), float(p[0]), float(p[2]))
 
