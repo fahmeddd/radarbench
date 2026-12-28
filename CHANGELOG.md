@@ -8,26 +8,14 @@ never break existing code: they fix bugs.
 
 ## [Unreleased]
 
-### Added
-- Pictures in twelve of the tutorials, drawn by the pages' own code (`scripts/make_tutorial_pictures.py`).
-- Five more glossary entries (boresight, decibel, frame, leakage, window), and the first words a newcomer meets explained at the top of tutorial 1.
-
-### Changed
-- For contributors: the tracker's file is a third shorter (motion models, statistics and scoring have their own files), and the fit of the
-  radar's own speed and the decoder of TI's messages are split into small functions. Results are the same to the last bit.
-
-### Fixed
-- A target at a negative distance is an error now; the simulator used to accept it.
-- `ti-dca1000` warns when a file does not fit its settings (a frame cut off, or more frames than planned). Read with the settings of
-  another recording, it used to give scrambled frames without a word.
-- Tutorial 10's notebook drew the circle around the injected target in the wrong place.
-
 ## [0.6.0] - 2026-12-28
 
 **Three things can need a change in your code:** `radarbench.validation` moved, `plot_range_doppler` has velocity along the bottom, and a
 few functions nothing used were removed (see *Changed* and *Removed*).
 
 ### Added
+- Pictures in twelve of the tutorials, drawn by the pages' own code (`scripts/make_tutorial_pictures.py`).
+- The first words a newcomer meets (decibel, frame, bin, boresight) are explained at the top of tutorial 1.
 - **`radarbench view recording.bin`**: one command that opens a recording, follows the moving objects, and shows them in a window, or
   writes a film (`--save walk.gif`). For Python: `radarbench.view`. `radarbench devices` lists what can be read.
   Indoors it marks which objects are likely echoes of a person by way of a wall: 7.2 objects per frame became 2.6 on 18 one-person recordings.
@@ -53,11 +41,13 @@ few functions nothing used were removed (see *Changed* and *Removed*).
 - `python -m radarbench.devices.ros_live` (alpha): plays a recording, or a TI board as it measures, into ROS 2 as points, range-Doppler
   picture and tracks for RViz (docs/ros2.md).
 - `ti-dca1000` reads mmWave Studio's own log for the settings, captures split over several files, and chirps with all transmitters on.
-- docs/glossary.md: 44 radar terms in plain words, each with a link to the tutorial that explains it (thanks to @Anshieee, #33).
+- docs/glossary.md: 44 radar terms in plain words, each with a link to the tutorial that explains it (thanks to @Anshieee, #33), and five more.
 - `PipelineSettings(wrapped_angles=True)`: with transmitters that take turns, `GNNTracker(v_max=...)` now also gets the angle of objects
   beyond the speed limit right (docs/tracking.md, section 11f).
 
 ### Changed
+- For contributors: the tracker's file is a third shorter (motion models, statistics and scoring have their own files), and the fit of the
+  radar's own speed and the decoder of TI's messages are split into small functions. Results are the same to the last bit.
 - For contributors: Studio's two files of 3,100 and 2,700 lines are now 14 files, one per subject, and its 620-line window builder is one short
   method per part. What it shows is the same to the pixel; `radarbench.studio.core` still has the names you import.
 - With 20 objects and 3 transmitters the processing of a frame takes 55 ms instead of 151 ms, with the same results to the last digit, and
@@ -76,6 +66,10 @@ few functions nothing used were removed (see *Changed* and *Removed*).
   `RadarPipeline.process` and `simulate_frame` (results are bit for bit the same).
 
 ### Fixed
+- A target at a negative distance is an error now; the simulator used to accept it.
+- `ti-dca1000` warns when a file does not fit its settings (a frame cut off, or more frames than planned). Read with the settings of
+  another recording, it used to give scrambled frames without a word.
+- Tutorial 10's notebook drew the circle around the injected target in the wrong place.
 - **Found by trying RadarBench the way seven kinds of new user would** (tests/test_user_reports.py keeps each one fixed):
   - `link_budget` and `max_detection_range_target` promised too much for several receivers: 90 % where the pipeline finds 34 %. They now count
     the receivers as `RadarPipeline` combines them; for one beam pointed at the target pass `coherent_rx=True` (the old numbers).
