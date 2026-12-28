@@ -150,6 +150,9 @@ truth, speed included:
    the coffee-can radar you can build, real recordings, Studio plug-ins, SAR, clutter,
    beamforming, vital signs.
 
+**Have a recording from a real radar?** `radarbench view recording.bin` opens it, follows the moving objects and shows them:
+[see a recording with one command](devices.md#see-a-recording-with-one-command).
+
 **How far to trust each part:** [What's proven, and what's not yet](maturity.md), and
 [RadarBench on real data](validation.md) for results on public recordings, failures included.
 

@@ -21,6 +21,25 @@ python -m radarbench.devices.ros_live --dca1000 --cfg profile.cfg       # a TI b
 
 In RViz set *Fixed Frame* to `radar` and add the topics. Axes follow ROS: x ahead, y to the left, z up.
 
+The node uses `PipelineSettings.for_recordings`, so the transmitter's own leakage near 0 m does not show up as an object.
+
+### On a robot that moves
+
+Give the node the robot's odometry, and where the radar sits on the robot: `x` ahead, `y` to the left, `z` up (m), and the direction it looks (degrees, + = to the left).
+
+```bash
+python -m radarbench.devices.ros_live --dca1000 --cfg profile.cfg --odom /odom --mount 0.4 0.2 0.3 15
+```
+
+First principles: a radar measures how fast an object comes closer *to the radar*. Drive toward a wall at 1 m/s and the wall reads $-1$ m/s, just like a person walking at you. For something that stands still
+in the direction $\mathbf u$ (a vector of length 1), the reading is
+
+$$ v_\text{read} = -\,\mathbf u \cdot \mathbf v_\text{radar}, \qquad \mathbf v_\text{radar} = \mathbf v_\text{robot} + \boldsymbol\omega \times \mathbf d . $$
+
+The second part is there because a robot that turns at $\boldsymbol\omega$ swings a radar mounted $\mathbf d$ away from its centre around. The node takes this out, so tracks have speeds over ground, in the odometry's frame: things that move are orange,
+things that stand still grey. When no odometry comes for half a second it says so and sends no tracks, rather than wrong ones. The points stay as measured, in the frame `radar`; to see both in RViz, your robot must publish the
+transform between the two frames. Odometry must be live, so replay it together with the recording.
+
 In your own node, `radarbench.devices.ros_live.frame_messages` makes the messages and `publish(frames, node=...)` does the whole job.
 
 ## Recordings, without ROS
@@ -31,4 +50,5 @@ In your own node, `radarbench.devices.ros_live.frame_messages` makes the message
 ## How far it is checked
 
 The node was run on ROS 2 Jazzy with an independent listener that knows nothing of RadarBench: every frame arrived, on time, with two simulated targets at the right distance, side and speed, from a file and
-from packets sent like a DCA1000's. It has not yet been run with a real board attached. *Alpha.*
+from packets sent like a DCA1000's. With odometry, a simulated robot drove and turned while a separate program sent `/odom`:
+three posts stood still within 0.1 m of their true places, and a person walking at 1.0 m/s was followed with the right speed and direction. It has not yet been run with a real board or on a real robot. *Alpha.*

@@ -22,7 +22,7 @@ background needed. Full documentation: **<https://fahmeddd.github.io/radarbench/
 - **Process** raw samples into detections, angles, 3-D points and tracks, with one function per step.
 - **Compare** a new algorithm with the stock one on the same frames in Studio, a desktop app.
 - **Read** recordings from TI, Infineon, Acconeer and other radars, MATLAB files, ROS 2 bags, ASTERIX
-  and public datasets, or show a radar live in ROS 2.
+  and public datasets, or show a radar live in ROS 2. To just look at one: `radarbench view recording.bin`.
 
 NumPy is the only dependency. MIT licence, Python 3.10+.
 

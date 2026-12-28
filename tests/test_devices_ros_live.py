@@ -197,7 +197,11 @@ def test_a_moving_robot_sees_posts_stand_still_and_a_walker_walk(monkeypatch):
     fakes = {
         "rclpy": {"ok": lambda: True, "spin_once": spin_once},
         "rclpy.serialization": {"deserialize_message": lambda data, kind: data},
-        "rclpy.qos": {"qos_profile_sensor_data": 0},
+        "rclpy.qos": {
+            "qos_profile_sensor_data": 0,
+            "QoSProfile": lambda **kw: 0,
+            "ReliabilityPolicy": SimpleNamespace(BEST_EFFORT=0),
+        },
         "sensor_msgs.msg": {"Image": 0, "PointCloud2": 0},
         "visualization_msgs.msg": {"Marker": Message, "MarkerArray": Message},
         "geometry_msgs.msg": {"Point": Message},

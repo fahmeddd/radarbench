@@ -104,6 +104,7 @@ class PipelineSettings:
     angle_method: StageSpec = "bartlett"
     angle_grid_deg: np.ndarray | None = None
     min_range: float | None = None  # ignore closer detections; None = waveform blind range
+    max_range: float | None = None  # ignore farther detections, m
     min_abs_velocity: float = 0.0  # ignore |v| below this, m/s
     max_detections: int | None = 64
     channel_calibration: np.ndarray | None = None  # per-channel correction (calibration.estimate_calibration)
@@ -152,7 +153,9 @@ class PipelineSettings:
         * ``cfar_equalise=True``: compare each range with its own usual noise level;
         * ``chirp_offset="mean"`` (FMCW): remove the receivers' constant offset, which looks like an object at 0 m;
         * ``min_range``: nothing closer than 0.5 m (or 5 % of a short radar's range), where the leakage sits. An object
-          really that close is hidden too: pass ``min_range=0`` to see it.
+          really that close is hidden too: pass ``min_range=0`` to see it;
+        * ``max_range`` (FMCW with I/Q samples): all but the last range step. Distances go round like the hours on a clock, so
+          the last step is the neighbour of 0 m, and what leaks at 0 m shows up there too.
         """
         s: dict = {}
         if waveform.measures_range:
@@ -161,6 +164,8 @@ class PipelineSettings:
             chirp = getattr(waveform, "base", waveform)
             if isinstance(chirp, FMCW) and chirp.n_samples >= (32 if chirp.complex_adc else 64):
                 s["chirp_offset"] = "mean"
+                if chirp.complex_adc:
+                    s["max_range"] = float(waveform.max_range - 1.5 * waveform.range_resolution)
         return cls(**{**s, **changes})
 
     @property
@@ -650,6 +655,8 @@ class RadarPipeline:
             min_range = max(min_range, 0.5 * self.wf.range_resolution)
         if min_range > 0 and self.wf.measures_range:
             mask[:, self.range_axis < min_range] = False
+        if s.max_range is not None and self.wf.measures_range:
+            mask[:, self.range_axis > s.max_range] = False
         if s.min_abs_velocity > 0:
             mask[np.abs(self.velocity_axis) < s.min_abs_velocity, :] = False
         if self._invalid is not None:  # no echo can be there: anything found is round-off noise

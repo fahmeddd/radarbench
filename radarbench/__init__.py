@@ -43,6 +43,7 @@ interference  other radars as interference sources, and ways to remove them
 vitals        breathing and heart rate from echo phase (CW/FMCW); chest-motion simulator
 maturity      what is proven (stable) and what is still beta, with the evidence for each
 bench         score a chain against truth (Pd, false alarms, range/velocity/angle RMSE), A/B compare
+view          open a recording and see what moves (the ``radarbench view`` command)
 plotting      maps, spectrograms, point clouds, tracks, SAR images
 """
 

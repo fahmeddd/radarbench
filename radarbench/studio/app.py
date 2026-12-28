@@ -1413,6 +1413,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.worker: ABWorker | None = None
         self.source = None
         self.file_params: core.FileParams | None = None
+        self.present = None  # the Present window, once it was opened
         self._reset_results()
 
         # ---------------- left column ----------------
@@ -1974,6 +1975,10 @@ class StudioWindow(QtWidgets.QMainWindow):
         for pw in self.findChildren(pg.PlotWidget):
             theme.style_plot(pw, grid=not isinstance(pw, (RDView, SARImageView)))
         m_view = self.menuBar().addMenu("&View")
+        act = m_view.addAction("Present on the whole screen", self.open_present)
+        act.setShortcut("F5")
+        act.setToolTip("One plot in large letters, with every object's distance and speed beside it: for a class or a meeting")
+        m_view.addSeparator()
         m_view.addAction(self.blip.toggleViewAction())
         m_view.addAction(self.blip.reduce_motion_action)
         m_view.addSeparator()
@@ -2672,6 +2677,8 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.verdict.setStyleSheet("")
         self._chain_problem = ""
         self._show_problems()
+        if self.present is not None and self.present.isVisible():
+            self.present.show_frame()
 
     def goto(self, i: int):
         n_av = max(len(self.frames["A"]), len(self.frames["B"]))
@@ -2791,6 +2798,18 @@ class StudioWindow(QtWidgets.QMainWindow):
         else:
             self.top_dev.clear()
         self.pf_cur.setPos(i)
+        if self.present is not None and self.present.isVisible():
+            self.present.show_frame()
+
+    def open_present(self, full_screen: bool = True):
+        """One large plot that follows this window (see :mod:`radarbench.studio.present`)."""
+        if self.present is None:
+            from .present import PresentWindow
+
+            self.present = PresentWindow(self, RDView)
+        self.present.showFullScreen() if full_screen else self.present.show()
+        self.present.restyle()  # the look may have changed since last time
+        self.present.show_frame()
 
     def _zoom_topdown(self):
         """Fit the top-down view to everything that happened (truth, detections, tracks) plus a margin,
@@ -2996,6 +3015,8 @@ class StudioWindow(QtWidgets.QMainWindow):
         if self.worker is not None and self.worker.isRunning():
             self.worker.stop()
             self.worker.wait(5000)
+        if self.present is not None:
+            self.present.close()
         super().closeEvent(ev)
 
 

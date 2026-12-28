@@ -1466,3 +1466,35 @@ def test_gui_old_results_go_when_another_scene_is_picked(qapp, tmp_path):
     win.scenario.setCurrentIndex((win.scenario.currentIndex() + 1) % win.scenario.count())
     assert not win.frames["A"] and not win.table.item(0, 0) and win.verdict.text() == ""
     win.close()
+
+
+def test_present_mode_shows_the_measured_values_and_follows_the_window(qapp, tmp_path):
+    from radarbench.studio.app import StudioWindow
+
+    win = StudioWindow(plugin_dir=tmp_path)
+    try:
+        win.open_present(full_screen=False)
+        assert "Nothing to show yet" in win.present.title.text()
+        win.scenario.setCurrentIndex(win.scenario.findData("street_77ghz"))
+        win.n_frames.setValue(3)
+        win.run()
+        _wait(qapp, win)
+        big = win.present
+        big.resize(1280, 720)
+        win.goto(1)
+        assert "frame 2 of 3" in big.title.text()
+        from radarbench.studio.present import captions
+
+        frame = win.frames["A"][1]
+        named = captions(frame.detections, win.truth[1])
+        for r, v, _angle, text in named:
+            assert text.endswith(f"{r:.1f} m, {v:+.1f} m/s")
+            assert any(abs(d.range - r) < 1e-6 and abs(d.velocity - v) < 1e-6 for d in frame.detections)
+        assert named and len([x for x in big.labels if hasattr(x[1], "toPlainText")]) == len(named)
+        big.other_view()
+        big.other_chain()
+        assert big.title.text().startswith("Chain B, from above")
+        assert captions(frame.detections, None)[0][3][0].isdigit()  # a recording: no names
+    finally:
+        win.close()
+    assert not big.isVisible()

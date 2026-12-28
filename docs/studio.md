@@ -258,6 +258,21 @@ explanation. **Help → How A/B testing works** repeats the essentials.
 | Per-frame | detections (solid) and false alarms (dashed) per frame for both chains; the dotted line is the number of true targets. |
 | Log | plugin loading, errors (with line numbers), and the final table. |
 
+### Present mode: for a class or a meeting
+
+Press **F5** (or **View → Present on the whole screen**). One plot fills the screen, in letters that can be read from the back row, and every object says how far away it is and how fast it moves *as measured*; the crosses show where it
+really is.
+
+![Present mode: a large range-Doppler map in which each found object has a caption such as "motorbike 34.0 m, -6.5 m/s"](img/studio/present.png)
+
+| Key | |
+|---|---|
+| Space | play or pause |
+| ← → | one frame back or on |
+| M | the other view: distance and speed, or from above |
+| C | the other chain |
+| Esc | back to Studio |
+
 ### Meet Blip (your guide)
 
 Blip is RadarBench's pixel-art lab robot. It lives in the panel on the right

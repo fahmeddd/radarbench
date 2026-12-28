@@ -174,13 +174,14 @@ class _Odometry:
 
     def __init__(self, node, topic: str, mount):
         from nav_msgs.msg import Odometry
-        from rclpy.qos import qos_profile_sensor_data
+        from rclpy.qos import QoSProfile, ReliabilityPolicy
 
         if len(mount) != 4:
             raise ValueError("mount is x, y, z (m) and the direction the radar looks (degrees)")
         self.node, self.topic, self.mount = node, topic, tuple(map(float, mount))
         self.ego, self.frame, self.when, self.warned = None, "odom", -math.inf, False
-        self.subscription = node.create_subscription(Odometry, topic, self.heard, qos_profile_sensor_data)
+        newest = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)  # an older one is of no use
+        self.subscription = node.create_subscription(Odometry, topic, self.heard, newest)
 
     def heard(self, msg):
         p, q = msg.pose.pose.position, msg.pose.pose.orientation

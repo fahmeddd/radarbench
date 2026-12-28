@@ -13,6 +13,10 @@ and **velocity** against a known target.
 
 **Before this:** [Tutorial 1](01_first_frame.md)–[2](02_range_doppler_cfar.md).
 
+!!! tip "Just want to see your recording?"
+    `radarbench view adc_data_Raw_0.bin` opens it, finds the moving objects and shows them, without any code. Add `--save walk.gif` for a film.
+    [What it shows](../devices.md#see-a-recording-with-one-command). This tutorial explains what happens on the way.
+
 ---
 
 ## 1. A recording is just numbers
@@ -396,7 +400,9 @@ module's I and Q are the other way round; pass `doppler_sign=-1`.
    configuration, not from memory.
 3. **Known target first.** Measured distance and, ideally, a known speed and
    direction. Check range, velocity *and its sign*, then angle.
-4. **Then** compare processing chains on it in Studio
+4. **Use the settings for real data:** `RadarPipeline(wf, PipelineSettings.for_recordings(wf))`. A real transmitter leaks into its own
+   receivers, which a simulated one does not, and the plain settings report that as objects near 0 m.
+5. **Then** compare processing chains on it in Studio
    ([tutorial 8](08_studio_plugin.md)). A recording has no truth, so Studio
    shows detection counts and timing for it, not errors — unless you save it
    in RadarBench's own `.orad.npz` format with the truth included.

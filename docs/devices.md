@@ -17,6 +17,61 @@ for frame in open_recording("adc_data.bin", device="ti-dca1000", cfg="profile.cf
     ...                                      # frame.raw + frame.waveform -> RadarPipeline
 ```
 
+## See a recording with one command
+
+```bash
+pip install "radarbench[plot]"
+radarbench view adc_data_Raw_0.bin
+```
+
+It works out which radar made the file, processes whatever the radar did not do itself, prints the objects it followed, and opens a window with a play button. This is a person walking toward a TI IWR6843
+([H. Sevinç and L. Seyfi](https://doi.org/10.5281/zenodo.25006900), CC BY 4.0):
+
+![Left: a range-Doppler map with the echoes of a walking person circled. Right: the same scene from above, with orange dots for the objects that were followed](img/view.png)
+
+```text
+adc_data_P02_Walking0_Raw_0.bin: 50 frames, 3.9 s, read as ti-dca1000
+radar: 60.5 GHz, distance up to 16.7 m, speed up to ±27.0 m/s
+points: 15.0 per frame (closer than 0.50 m left out, where the radar hears itself: --min-range 0 keeps them)
+
+object   seen from   to        distance           speed (+ = moving away)
+     1       0.3 s     3.9 s     4.8 ->   1.5 m     -1.0 m/s
+     6       1.3 s     3.9 s     7.4 ->   5.4 m     -0.7 m/s
+     7       1.4 s     3.9 s    10.0 ->   7.5 m     -1.1 m/s
+     ...
+```
+
+The person is object 1. The others behind him move the same way at the same time most likely because they *are* him: part of his echo reaches the radar by way of the walls. That path is longer, so the copy looks farther away.
+
+| Option | |
+|---|---|
+| `--save walk.gif` | write a film (`.gif`, `.mp4`) or one picture (`.png`) instead of opening a window |
+| `--device ti-dca1000` | which radar made it, if the file name does not say; `radarbench devices` lists them |
+| `--cfg profile.cfg` | TI: the settings file, if there is no `_LogFile.txt` beside the recording |
+| `--frames 0` | read all of it (default: the first 300 frames) |
+| `--min-range 0` | also show what is closer than 0.5 m |
+| `--text` | only the words |
+
+In Python: `radarbench.view.read(path)`, `describe`, `draw` and `save`.
+
+### Settings for real data
+
+The view uses `PipelineSettings.for_recordings(waveform)`, and so should your own code for a real radar. Why: a radar sends and listens at the same time, so part of what it sends goes straight from the transmit antenna into the receivers. That
+"echo" has travelled almost no distance, so it sits near 0 m, thousands of times stronger than a person's, and its slow noise looks like movement. A simulated radar has none of this, and the plain settings are made for one.
+
+| per frame, 10 recordings of people walking and running | plain settings | for recordings |
+|---|---|---|
+| points closer than 0.5 m | **17.2** | 0.0 |
+| points farther than 0.5 m | 21.3 | 16.8 |
+
+On car-radar recordings with labels (TI AWR1843), the labelled people, cyclists, cars and trucks were found as often, at the same distance and speed.
+
+The limits: an object closer than 0.5 m is hidden, unless you pass `min_range=0`, and echoes by way of the walls stay, because they are real echoes.
+
+---
+
+## The readers
+
 **Hardware status: the two MIT coffee-can readers and the TI DCA1000 reader have been checked on real
 radar recordings** (`hardware_verified = True`; for TI see [a real TI board](validation/25_a_real_ti_board.md)). The ASTERIX reader was compared
 with two independent decoders on real records. Every adapter was

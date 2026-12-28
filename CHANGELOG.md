@@ -14,6 +14,12 @@ never break existing code: they fix bugs.
 few functions nothing used were removed (see *Changed* and *Removed*).
 
 ### Added
+- **`radarbench view recording.bin`**: one command that opens a recording, follows the moving objects, and shows them in a window, or
+  writes a film (`--save walk.gif`). For Python: `radarbench.view`. `radarbench devices` lists what can be read.
+- `PipelineSettings.for_recordings(waveform)`: settings for real radars, which hear their own transmitter. On ten recordings of people
+  walking and running, points closer than 0.5 m went from 17.2 to 0.0 per frame. Also new: `PipelineSettings(max_range=...)`.
+- Studio: **Present mode** (F5): one plot on the whole screen in large letters, with each object's measured distance and speed beside it.
+- The live ROS 2 node takes a moving robot's odometry (`--odom`, `--mount`), so walls stand still and tracks have speeds over ground.
 - `radarbench.shapes3d` (beta): echoes from 3-D models instead of single points, with shadows, several bounces, materials, thin plastic, a
   reflecting ground, spinning parts and any movement. Built-in crossover car, folding quadcopter, plates, corners, balls and cylinders, or your
   own STL/OBJ file. `rcs()` gives the size of the echo, also for a separate receiver or crossed polarisation; `lidar()` shows what a laser
@@ -36,6 +42,9 @@ few functions nothing used were removed (see *Changed* and *Removed*).
   beyond the speed limit right (docs/tracking.md, section 11f).
 
 ### Changed
+- With 20 objects and 3 transmitters the processing of a frame takes 55 ms instead of 151 ms, with the same results to the last digit, and
+  the default tracker no longer stops for 0.2 s at its first objects.
+- The live ROS 2 node uses `PipelineSettings.for_recordings` and counts echoes that belong together as one object.
 - Range-Doppler maps show **radial velocity along the bottom and range up the side**, in Studio, in `plotting.plot_range_doppler`, in the
   tutorials and in all pictures. If you draw on the axes that `plot_range_doppler` returns, swap x and y.
 - **Out of alpha:** RadarBench Studio and five file readers are now beta, by marks written first (tests/evidence/readers): flat binary,

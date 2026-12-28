@@ -76,6 +76,11 @@ def read(path, device: str | None = None, frames: int | None = 300, settings=Non
                 "`radarbench devices` lists them"
             )
         device = fits[0]
+        if device == "raw-binary" and "waveform" not in params:
+            raise ValueError(
+                f"{Path(path).name} looks like bare numbers, which do not say how the radar was set. Say which radar made it "
+                "with --device (device= in Python; `radarbench devices` lists them), or describe it (docs/devices.md, raw-binary)"
+            )
     view = View(Path(path).name, device, get_device(device).kind, [])
     pipe = tracker = None
     for f in open_recording(path, device, **params):
