@@ -195,3 +195,14 @@ def builtin_names(kind: str):
         return [(n, e) for n, e in registry._BUILTINS.get(kind, {}).items()]
     except Exception:
         return [(n, None) for n in BUILTIN.get(kind, [])]
+
+
+def load_plugins(files, folder: Path | None, out=print) -> PluginManager:
+    """Load the plug-in folder and ``files`` for a run without a window; RuntimeError if one of ``files`` fails."""
+    manager = PluginManager(default_plugin_dir() if folder is None else folder, files)
+    for line in manager.reload():
+        if folder is not None or "does not exist yet" not in line:
+            out(line)
+    if any(str(Path(p)) in manager.errors for p in files):
+        raise RuntimeError("a plugin given with --plugin failed to load (see message above)")
+    return manager

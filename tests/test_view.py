@@ -120,3 +120,32 @@ def test_max_range_leaves_out_what_is_farther():
     raw = rb.simulate_frame(RADAR, [rb.Target(12, 1.5, snr_db=5), rb.Target(25, -6, snr_db=5)], rng=0)
     d = rb.RadarPipeline(RADAR, rb.PipelineSettings(max_range=20)).process(raw).detections
     assert [round(q.range) for q in d] == [12]
+
+
+def test_wall_echo_is_marked_and_a_second_person_is_not():
+    """A walker, his copy off a wall, someone equally strong behind him, and a parked object that is weak."""
+    walls = view._WallEchoes()
+
+    def point(r, v, power):
+        return rb.Detection(r, v, 0.0, 20.0, power, -1, -1)
+
+    for k in range(10):
+        t = 0.1 * k
+        there = {
+            1: (4 - 1.2 * t, -1.2, 1e9),
+            2: (7 - 0.9 * t, -0.9, 1e9 * (4 / 7) ** 4 * 10**-1.5),  # farther, slower, 15 dB too weak
+            3: (9 - 1.2 * t, -1.2, 1e9 * (4 / 9) ** 4),  # as strong as a person is there
+            4: (11.0, 0.0, 1e4),
+            5: (13 + 1.0 * t, 1.0, 1e4),  # weak, but walking the other way
+        }
+        tracks = [(n, 0.0, r, 0.0, v) for n, (r, v, _) in there.items()]
+        echoes = walls.judge(tracks, [point(*x) for x in there.values()], t)
+    assert echoes == {2}
+
+
+def test_likely_echoes_are_counted_apart_in_words(recording):
+    seen = view.read(recording)
+    assert "likely echoes" not in view.describe(seen)
+    for s in seen.shots:
+        s.echoes = {s.tracks[0][0]} if s.tracks else set()
+    assert "1 more is likely an echo" in view.describe(seen)

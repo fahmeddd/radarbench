@@ -38,6 +38,7 @@ class Shot:
     t: float
     detections: list
     tracks: list = field(default_factory=list)
+    echoes: set = field(default_factory=set)  # numbers of the tracks that are likely the echo of another, off a wall
     power: np.ndarray | None = None  # (speed, range), linear
 
 
@@ -82,7 +83,7 @@ def read(path, device: str | None = None, frames: int | None = 300, settings=Non
                 "with --device (device= in Python; `radarbench devices` lists them), or describe it (docs/devices.md, raw-binary)"
             )
     view = View(Path(path).name, device, get_device(device).kind, [])
-    pipe = tracker = None
+    pipe = tracker = walls = None
     for f in open_recording(path, device, **params):
         if frames is not None and len(view.shots) >= frames:
             view.more = True
@@ -97,13 +98,16 @@ def read(path, device: str | None = None, frames: int | None = 300, settings=Non
                 limit = {} if min_range is None else {"min_range": min_range}
                 pipe = RadarPipeline(f.waveform, settings or PipelineSettings.for_recordings(f.waveform, **limit))
                 tracker = GNNTracker(use_angle="auto") if f.waveform.measures_range else None
+                walls = _WallEchoes()
                 view.waveform, view.min_range = f.waveform, pipe.settings.min_range or 0.0
             r = pipe.process(f.raw)
             order = np.argsort(r.velocity_axis)
             shot.detections, shot.power = r.detections, r.power[order]
             view.range_axis, view.velocity_axis = r.range_axis, r.velocity_axis[order]
             if tracker is not None:
-                shot.tracks = _tracks(tracker, r.detections, f.t)
+                points = _one_per_object(r.detections)
+                shot.tracks = _tracks(tracker, points, f.t)
+                shot.echoes = walls.judge(shot.tracks, points, f.t)
         elif f.rd is not None:
             shot.power, view.range_axis, view.velocity_axis = _map(f.rd, f.rd_axes)
         if f.tracks:
@@ -140,17 +144,61 @@ def _map(rd, axes) -> tuple:
     return power[order], np.asarray(axes.get("range", np.arange(power.shape[1])), float), v[order]
 
 
-def _tracks(tracker, detections, t) -> list:
-    """Follow objects. A person's legs and body give several echoes, so echoes that belong together count as one."""
-    out = []
+def _one_per_object(detections) -> list:
+    """A person's legs and body give several echoes. Those that belong together count as one."""
     has_angle = any(math.isfinite(d.angle_deg) for d in detections)
-    for tr in tracker.update(cluster_detections(detections, angle_gap_deg=10.0 if has_angle else None), t):
+    return cluster_detections(detections, angle_gap_deg=10.0 if has_angle else None)
+
+
+def _tracks(tracker, points, t) -> list:
+    out = []
+    for tr in tracker.update(points, t):
         s = np.asarray(tr.state, float)
         if tracker.use_angle is True:
             out.append((tr.id, *map(float, s[:4])))
         else:  # no angle: distance and speed only, drawn straight ahead
             out.append((tr.id, 0.0, float(tr.range), 0.0, float(tr.radial_velocity)))
     return out
+
+
+class _WallEchoes:
+    """Which tracks are likely the echo of another object, by way of a wall.
+
+    First principles: indoors, part of a person's echo reaches the radar straight, and part goes round by a wall. The way
+    round is longer, so the copy looks farther away. A wall gives back only part of what hits it, so the copy is weaker than
+    a real person at that distance would be (an echo fades with the 4th power of distance, which is taken out here). And
+    it moves when the person moves, the same way, and not faster. A track that fits all of this is likely a copy.
+
+    It is a guess. It is never used to drop anything: a small object behind a big one, both going the same way, fits too.
+    """
+
+    weaker_db, memory = 10.0, 1.5  # dB after taking out distance; s
+
+    def __init__(self):
+        self.seen: dict = {}  # number -> [(t, range, speed, dB), ...]
+
+    def judge(self, tracks, points, t) -> set:
+        now = {}
+        for n, *state in tracks:
+            r, v = _range_speed(*state)
+            near = [d.power for d in points if abs(d.range - r) < 0.6 and abs(d.velocity - v) < 1.5 and d.power > 0]
+            old = [x for x in self.seen.get(n, []) if t - x[0] <= self.memory]
+            now[n] = [*old, (t, r, v, 10 * math.log10(max(near)) if near else math.nan)]
+        self.seen = now
+        return {a for a in now if any(self._copy(now[a], now[b]) for b in now if b != a)}
+
+    def _copy(self, far, near) -> bool:
+        other = {x[0]: x for x in near}
+        pairs = [(x, other[x[0]]) for x in far if x[0] in other]
+        _, r, v, db = np.array([a for a, _ in pairs]).T
+        _, r0, v0, db0 = np.array([b for _, b in pairs]).T
+        weaker = db - db0 + 40 * np.log10(np.maximum(r, 1e-3) / np.maximum(r0, 1e-3))
+        if np.min(r - r0) < 0.3 or not np.isfinite(weaker).any() or np.nanmedian(weaker) > -self.weaker_db:
+            return False
+        speed, speed0 = float(np.median(v)), float(np.median(v0))
+        if speed0 < 0:
+            speed, speed0 = -speed, -speed0
+        return speed0 > 0.3 and 0.2 * speed0 <= speed <= speed0 + 0.4
 
 
 def _range_speed(x, y, vx, vy) -> tuple[float, float]:
@@ -188,6 +236,8 @@ def describe(view: View, objects: int = 8) -> str:
             + ")"
         )
     rows = [(k, h) for k, h in _objects(view) if len(h) > 1]
+    copies = {k for k, h in rows if 2 * sum(k in s.echoes for s in view.shots) > len(h)}
+    rows = [(k, h) for k, h in rows if k not in copies]
     if rows:
         out.append("")
         out.append("object   seen from   to        distance           speed (+ = moving away)")
@@ -199,8 +249,9 @@ def describe(view: View, objects: int = 8) -> str:
             )
         if len(rows) > objects:
             out.append(f"   ... and {len(rows) - objects} seen for a shorter time")
-        if wf is not None and wf.max_range < 50 and len(rows) > 3:
-            out.append("Indoors, one person can show up as several objects: echoes also arrive by way of the walls.")
+        if copies:
+            some = "1 more is likely an echo" if len(copies) == 1 else f"{len(copies)} more are likely echoes"
+            out.append(f"{some} of these by way of a wall: farther, weaker, moving along.")
     return "\n".join(out)
 
 
@@ -260,6 +311,11 @@ class _Picture:
         reach = 1.1 * float(np.percentile(far, 99)) if far else 10.0
         behind = any(abs(d.angle_deg) > 90 for d in ranged)
         (self.points,) = ax.plot([], [], "o", color="0.65", ms=4, label="points")
+        (self.copies,) = ax.plot(
+            [], [], "o", mfc="none", mec="tab:orange", alpha=0.5, ms=7, label="likely echoes off a wall"
+        )
+        if not any(s.echoes for s in self.view.shots):
+            self.copies.set_label("_none")
         (self.objects,) = ax.plot([], [], "o", color="tab:orange", ms=9, label="objects, and where they are in 1 s")
         if not any(s.tracks for s in self.view.shots):
             self.objects.set_label("_none")
@@ -274,7 +330,7 @@ class _Picture:
             else "Distance only: one receiver has no angle",
         )
         ax.set_aspect("equal", adjustable="box")
-        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncols=3, fontsize=8, frameon=False)
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncols=2, fontsize=8, frameon=False)
 
     def _log(self, ax):
         rows = [(s.t, d.velocity) for s in self.view.shots for d in s.detections if math.isfinite(d.velocity)]
@@ -296,11 +352,13 @@ class _Picture:
         if self.has_top:
             seen = [d for d in s.detections if math.isfinite(d.range) and math.isfinite(d.angle_deg)]
             self.points.set_data([d.x for d in seen], [d.y for d in seen])
-            self.objects.set_data([o[1] for o in s.tracks], [o[2] for o in s.tracks])
+            real = [o for o in s.tracks if o[0] not in s.echoes]
+            self.objects.set_data([o[1] for o in real], [o[2] for o in real])
+            self.copies.set_data([o[1] for o in s.tracks if o not in real], [o[2] for o in s.tracks if o not in real])
             for old in self.arrows + self.labels:
                 old.remove()
             self.arrows, self.labels = [], []
-            for k, (n, x, y, vx, vy) in enumerate(sorted(s.tracks, key=lambda o: math.hypot(o[1], o[2]))):
+            for k, (n, x, y, vx, vy) in enumerate(sorted(real, key=lambda o: math.hypot(o[1], o[2]))):
                 self.arrows += self.top.plot([x, x + vx], [y, y + vy], "-", color="tab:orange", lw=2)
                 if k >= 4:  # name the nearest few: more would be written over each other
                     continue

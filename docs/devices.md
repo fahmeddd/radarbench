@@ -27,7 +27,7 @@ radarbench view adc_data_Raw_0.bin
 It works out which radar made the file, processes whatever the radar did not do itself, prints the objects it followed, and opens a window with a play button. This is a person walking toward a TI IWR6843
 ([H. Sevinç and L. Seyfi](https://doi.org/10.5281/zenodo.25006900), CC BY 4.0):
 
-![Left: a range-Doppler map with the echoes of a walking person circled. Right: the same scene from above, with orange dots for the objects that were followed](img/view.png)
+![Left: a range-Doppler map with the echoes of a walking person circled. Right: the same scene from above, with an orange dot for the person and faint rings for his echoes off the walls](img/view.png)
 
 ```text
 adc_data_P02_Walking0_Raw_0.bin: 50 frames, 3.9 s, read as ti-dca1000
@@ -36,12 +36,21 @@ points: 15.0 per frame (closer than 0.50 m left out, where the radar hears itsel
 
 object   seen from   to        distance           speed (+ = moving away)
      1       0.3 s     3.9 s     4.8 ->   1.5 m     -1.0 m/s
-     6       1.3 s     3.9 s     7.4 ->   5.4 m     -0.7 m/s
-     7       1.4 s     3.9 s    10.0 ->   7.5 m     -1.1 m/s
-     ...
+    10       2.2 s     3.9 s    15.8 ->  13.7 m     -1.2 m/s
+     5       1.3 s     2.7 s     6.6 ->   6.3 m     -0.3 m/s
+    11       2.5 s     3.9 s    14.2 ->  11.1 m     -2.1 m/s
+    14       2.7 s     3.9 s     3.3 ->   2.7 m     -0.9 m/s
+     2       1.0 s     1.5 s     1.3 ->   1.5 m     +0.7 m/s
+8 more are likely echoes of these by way of a wall: farther, weaker, moving along.
 ```
 
-The person is object 1. The others behind him move the same way at the same time most likely because they *are* him: part of his echo reaches the radar by way of the walls. That path is longer, so the copy looks farther away.
+The person is object 1. Where do the others come from? Indoors, part of his echo reaches the radar by way of a wall. That way is longer, so the copy looks farther away. The view marks a track as a likely wall echo when a nearer object
+
+* moves at the same time and in the same direction, and at least about as fast, and
+* is much stronger: by 10 dB, after taking out that echoes fade with the 4th power of distance.
+
+It is a guess, so nothing is dropped: likely echoes are drawn as faint rings. On 18 recordings with one person, not used to set the rule, the objects per frame went from 7.2 to 2.6. On four outdoor recordings with labels, also not used, 3 of 4,391 real
+objects were taken for an echo, and none of the 1,814 people. In the recordings used to set it, one car in eleven was. Someone small who walks behind something big, the same way, can be taken for its echo.
 
 | Option | |
 |---|---|
@@ -56,7 +65,7 @@ In Python: `radarbench.view.read(path)`, `describe`, `draw` and `save`.
 
 ### Settings for real data
 
-The view uses `PipelineSettings.for_recordings(waveform)`, and so should your own code for a real radar. Why: a radar sends and listens at the same time, so part of what it sends goes straight from the transmit antenna into the receivers. That
+The view uses `PipelineSettings.for_recordings(waveform)`. So does Studio when you open a raw recording, and so should your own code for a real radar. Why: a radar sends and listens at the same time, so part of what it sends goes straight from the transmit antenna into the receivers. That
 "echo" has travelled almost no distance, so it sits near 0 m, thousands of times stronger than a person's, and its slow noise looks like movement. A simulated radar has none of this, and the plain settings are made for one.
 
 | per frame, 10 recordings of people walking and running | plain settings | for recordings |
@@ -66,7 +75,7 @@ The view uses `PipelineSettings.for_recordings(waveform)`, and so should your ow
 
 On five car-radar recordings with labels (TI AWR1843), the labelled people, cyclists, cars and trucks were found just as often with both, except one car: in 45 of 81 frames instead of 46. (In a sixth recording the labelled objects were found with neither.) Points at 0 m and in the last range step went from between 5 and 10 per frame to fewer than 0.1.
 
-The limits: an object closer than 0.5 m is hidden, unless you pass `min_range=0`, and echoes by way of the walls stay, because they are real echoes.
+The limits: an object closer than 0.5 m is hidden, unless you pass `min_range=0`, and echoes by way of the walls stay among the points, because they are real echoes.
 
 ---
 

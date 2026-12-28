@@ -10,7 +10,7 @@ import numpy as np
 
 from .chain import ChainSpec, custom_kinds
 from .geometry import ambiguity_note, truth_with_velocity
-from .plugins import PluginManager, PluginRunError, available, default_plugin_dir, explain_error
+from .plugins import PluginRunError, available, explain_error, load_plugins
 from .scores import fmt, format_table, paired_errors, verdict
 from .sources import MapSource, get_scenario
 from .tracks import ChainTracker, format_track_table, tracking_summary
@@ -130,13 +130,7 @@ def run_batch(
     """
     from ..bench import compare
 
-    pm = PluginManager(plugin_dir if plugin_dir is not None else default_plugin_dir(), plugins)
-    for line in pm.reload():
-        if "does not exist yet" in line and plugin_dir is None:
-            continue
-        out(line)
-    if pm.errors and any(str(Path(p)) in pm.errors for p in plugins):
-        raise RuntimeError("a plugin given with --plugin failed to load (see message above)")
+    pm = load_plugins(plugins, plugin_dir, out)
     for spec in (spec_a, spec_b):
         for kind, name in custom_kinds(spec):
             names = [n for n, _ in available(kind)]

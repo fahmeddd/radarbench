@@ -71,10 +71,10 @@ def test_uncertainty_drop_down_round_trips_in_the_gui(tmp_path):
     win = studio_app.build_window(plugin_dir=tmp_path)
     p = win.chain_b
     assert [p.uncertainty.itemText(i) for i in range(p.uncertainty.count())] == ["extended", "crb"]
-    assert p.spec().uncertainty == "extended" and p.spec() == core.ChainSpec()
+    assert p.spec().uncertainty == "extended" and p.spec() == core.ChainSpec(real_data=False)
     spec = core.parse_chain_arg("uncertainty=crb,cfar=os")
     p.set_spec(spec)
-    assert p.spec() == spec and p.uncertainty.currentText() == "crb"
+    assert p.spec() == core.ChainSpec(uncertainty="crb", real_data=False) and p.uncertainty.currentText() == "crb"
     assert p.spec().to_settings().uncertainty_model == "crb"
     p.uncertainty.setCurrentText("extended")
     assert p.spec().uncertainty == "extended"

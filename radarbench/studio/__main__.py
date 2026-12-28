@@ -15,7 +15,7 @@ Opt-in options (defaults reproduce the stock chain exactly): angle_method (defau
 method from radarbench.angle.PORTED_METHODS, e.g. doatools_root_music, clean_sc, srp_phat),
 equalise (on/off), looks (channels / measured / balanced), neighbours (with looks=balanced) and
 signal_gate (off or a fraction, with measured or balanced looks). uncertainty (extended, the
-default since 17 Dec 2026, or crb: the detections' old per-peak error bars, for point targets).
+default, or crb: the detections' old per-peak error bars, for point targets).
 Unset keys keep the stock defaults.
 
 Batch exit codes (for CI): 0 = ran and B did not regress beyond the allowed margin
@@ -117,206 +117,181 @@ def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     from . import core
 
-    sar_mode = bool(args.sar_scene or args.sar_file)
     try:
-        if sar_mode:
-            if args.scenario or args.file or (args.sar_scene and args.sar_file):
-                raise ValueError("give exactly one source: --scenario, --file, --sar-scene or --sar-file")
-            spec_a, spec_b = core.parse_sar_arg(args.a), core.parse_sar_arg(args.b)
-        else:
-            spec_a = core.parse_chain_arg(args.a)
-            spec_b = core.parse_chain_arg(args.b)
+        sar_mode = _check(args)
+        parse = core.parse_sar_arg if sar_mode else core.parse_chain_arg
+        spec_a, spec_b = parse(args.a), parse(args.b)
     except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-
+        return _error(exc)
     if args.list:
-        pm = core.PluginManager(args.plugin_dir, args.plugin)
-        for line in pm.reload():
-            print(line)
-        print("scenarios:")
-        for name, desc in core.scenario_names():
-            print(f"  {name:24s} {desc}")
-        for kind in core.STAGE_KINDS:
-            print(f"{kind} stages:")
-            for name, desc in core.available(kind):
-                print(f"  {name:16s} {desc}")
-        try:
-            print("SAR scenes:")
-            for name, desc in core.sar_scene_names():
-                print(f"  {name:24s} {desc}")
-            print("sar_image stages:")
-            for name, desc in core.sar_methods():
-                print(f"  {name:16s} {desc}")
-        except Exception as exc:
-            print(f"(SAR unavailable: {exc})")
-        return 0
-
-    if args.batch and sar_mode:
-        try:
-            gate = (
-                None
-                if str(args.max_regression).lower() in ("off", "none", "no")
-                else float(args.max_regression) / 100.0
-            )
-            slow = None if args.max_slowdown is None else float(args.max_slowdown) / 100.0
-        except ValueError:
-            print("error: --max-regression / --max-slowdown take a number of percent (or 'off')", file=sys.stderr)
-            return 2
-        try:
-            pm = core.PluginManager(
-                args.plugin_dir if args.plugin_dir is not None else core.default_plugin_dir(), args.plugin
-            )
-            for line in pm.reload():
-                if "does not exist yet" not in line or args.plugin_dir is not None:
-                    print(line)
-            if any(str(Path(p)) in pm.errors for p in args.plugin):
-                raise RuntimeError("a plugin given with --plugin failed to load (see message above)")
-            if args.sar_file:
-                from .. import sar
-
-                scene = sar.load_coffeecan_sar(args.sar_file)
-            else:
-                scene = core.get_sar_scene(args.sar_scene)
-            print(f"SAR scene: {scene.name} - {scene.description}")
-            print(f"A (baseline):  {spec_a.label()}")
-            print(f"B (candidate): {spec_b.label()}")
-            res = core.run_sar_compare(scene, spec_a, spec_b)
-        except Exception as exc:
-            print("error: " + core.explain_error(exc, args.plugin), file=sys.stderr)
-            return 1
-        print("")
-        print(core.format_sar_table(res["a"], res["b"]))
-        print("")
-        print(core.sar_verdict(res["a"], res["b"]))
-        if gate is None:
-            print("quality gate: off (--max-regression off)")
-            return 0
-        g = core.sar_regression_check(res["a"], res["b"], gate, slow)
-        print("")
-        print(f"quality gate (B may be at most {gate * 100:g} % worse than A; sidelobes at most 1 dB higher):")
-        for line in g.lines:
-            print("  " + line)
-        if g.failed:
-            print(f"RESULT: FAIL - chain B regressed on {', '.join(g.failures)} (exit code 3)")
-            return 3
-        print("RESULT: PASS" if g.status == "pass" else "RESULT: SKIPPED (no truth) - exit code 0")
-        return 0
-
+        return _list(args)
     if args.batch:
+        return (_batch_sar if sar_mode else _batch)(args, spec_a, spec_b)
+    return _window(args, sar_mode, spec_a, spec_b, hard_exit=argv is None)
+
+
+def _error(text, code: int = 2) -> int:
+    print(f"error: {text}", file=sys.stderr)
+    return code
+
+
+def _check(args) -> bool:
+    """Whether this is a SAR run; ValueError for options that do not go together."""
+    if args.sar_scene or args.sar_file:
+        if args.scenario or args.file or (args.sar_scene and args.sar_file):
+            raise ValueError("give exactly one source: --scenario, --file, --sar-scene or --sar-file")
+        return True
+    if args.batch and not args.list:
         if not args.scenario and not args.file:
-            print("error: --batch needs --scenario NAME (see --list) or --file PATH", file=sys.stderr)
-            return 2
-        try:
-            gate = (
-                None
-                if str(args.max_regression).lower() in ("off", "none", "no")
-                else float(args.max_regression) / 100.0
-            )
-            slow = None if args.max_slowdown is None else float(args.max_slowdown) / 100.0
-        except ValueError:
-            print("error: --max-regression / --max-slowdown take a number of percent (or 'off')", file=sys.stderr)
-            return 2
+            raise ValueError("--batch needs --scenario NAME (see --list) or --file PATH")
         if args.doppler_sign == -1 and not args.file:
-            print(
-                "error: --doppler-sign applies to recordings (--file); simulated scenarios have a known sign",
-                file=sys.stderr,
+            raise ValueError("--doppler-sign applies to recordings (--file); simulated scenarios have a known sign")
+    elif args.file and args.scenario and not args.list:
+        raise ValueError("give either --scenario or --file, not both")
+    return False
+
+
+def _list(args) -> int:
+    from . import core
+
+    for line in core.PluginManager(args.plugin_dir, args.plugin).reload():
+        print(line)
+    print("scenarios:")
+    for name, desc in core.scenario_names():
+        print(f"  {name:24s} {desc}")
+    for kind in core.STAGE_KINDS:
+        print(f"{kind} stages:")
+        for name, desc in core.available(kind):
+            print(f"  {name:16s} {desc}")
+    print("SAR scenes:")
+    for name, desc in core.sar_scene_names():
+        print(f"  {name:24s} {desc}")
+    print("sar_image stages:")
+    for name, desc in core.sar_methods():
+        print(f"  {name:16s} {desc}")
+    return 0
+
+
+def _gate_limits(args) -> tuple:
+    """``(largest allowed regression or None = no gate, largest slowdown or None)`` as fractions."""
+    try:
+        off = str(args.max_regression).lower() in ("off", "none", "no")
+        gate = None if off else float(args.max_regression) / 100.0
+        return gate, None if args.max_slowdown is None else float(args.max_slowdown) / 100.0
+    except ValueError:
+        raise ValueError("--max-regression / --max-slowdown take a number of percent (or 'off')") from None
+
+
+def _report_gate(result, limits: str) -> int:
+    """Print the quality gate's lines; exit code 3 when chain B got worse."""
+    print("")
+    print(f"quality gate ({limits}):")
+    for line in result.lines:
+        print("  " + line)
+    if result.failed:
+        print(f"RESULT: FAIL - chain B regressed on {', '.join(result.failures)} (exit code 3)")
+        return 3
+    print("RESULT: PASS" if result.status == "pass" else "RESULT: SKIPPED (no truth) - exit code 0")
+    return 0
+
+
+def _batch(args, spec_a, spec_b) -> int:
+    from . import core
+
+    try:
+        gate, slow = _gate_limits(args)
+    except ValueError as exc:
+        return _error(exc)
+    try:
+        source = None
+        if args.file:
+            params = core.parse_params(args.device_params)
+            source = core.make_device_source(
+                args.file, args.device, params, args.frames, doppler_sign=args.doppler_sign
             )
-            return 2
-        try:
-            source = None
-            if args.file:
-                source = core.make_device_source(
-                    args.file,
-                    args.device,
-                    core.parse_params(args.device_params),
-                    args.frames,
-                    doppler_sign=args.doppler_sign,
-                )
-            res = core.run_batch(
-                args.scenario, spec_a, spec_b, args.plugin, args.frames, args.plugin_dir, source=source
-            )
-        except Exception as exc:
-            msg = str(exc) if isinstance(exc, core.PluginRunError) else f"{type(exc).__name__}: {exc}"
-            print(f"error: {msg}", file=sys.stderr)
-            return 1
-        if gate is None:
-            print("quality gate: off (--max-regression off)")
-            return 0
-        g = core.regression_check(res["a"], res["b"], gate, args.fa_margin, slow, res.get("paired"))
-        print("")
-        print(f"quality gate (B may be at most {gate * 100:g} % worse than A):")
-        for line in g.lines:
-            print("  " + line)
-        if g.failed:
-            print(f"RESULT: FAIL - chain B regressed on {', '.join(g.failures)} (exit code 3)")
-            return 3
-        print("RESULT: PASS" if g.status == "pass" else "RESULT: SKIPPED (no truth) - exit code 0")
+        res = core.run_batch(args.scenario, spec_a, spec_b, args.plugin, args.frames, args.plugin_dir, source=source)
+    except Exception as exc:
+        return _error(exc if isinstance(exc, core.PluginRunError) else f"{type(exc).__name__}: {exc}", 1)
+    if gate is None:
+        print("quality gate: off (--max-regression off)")
         return 0
+    g = core.regression_check(res["a"], res["b"], gate, args.fa_margin, slow, res.get("paired"))
+    return _report_gate(g, f"B may be at most {gate * 100:g} % worse than A")
+
+
+def _batch_sar(args, spec_a, spec_b) -> int:
+    from . import core
+
+    try:
+        gate, slow = _gate_limits(args)
+    except ValueError as exc:
+        return _error(exc)
+    try:
+        core.load_plugins(args.plugin, args.plugin_dir, print)
+        if args.sar_file:
+            from .. import sar
+
+            scene = sar.load_coffeecan_sar(args.sar_file)
+        else:
+            scene = core.get_sar_scene(args.sar_scene)
+        print(f"SAR scene: {scene.name} - {scene.description}")
+        print(f"A (baseline):  {spec_a.label()}")
+        print(f"B (candidate): {spec_b.label()}")
+        res = core.run_sar_compare(scene, spec_a, spec_b)
+    except Exception as exc:
+        return _error(core.explain_error(exc, args.plugin), 1)
+    print("")
+    print(core.format_sar_table(res["a"], res["b"]))
+    print("")
+    print(core.sar_verdict(res["a"], res["b"]))
+    if gate is None:
+        print("quality gate: off (--max-regression off)")
+        return 0
+    g = core.sar_regression_check(res["a"], res["b"], gate, slow)
+    return _report_gate(g, f"B may be at most {gate * 100:g} % worse than A; sidelobes at most 1 dB higher")
+
+
+def _window(args, sar_mode: bool, spec_a, spec_b, hard_exit: bool) -> int:
+    from . import core
 
     try:
         from . import app
     except ImportError as exc:
-        print(
-            f"error: the Studio window needs PySide6 and pyqtgraph ({exc}).\n"
+        return _error(
+            f"the Studio window needs PySide6 and pyqtgraph ({exc}).\n"
             'Install them with:  pip install "radarbench[studio]"   (or: pip install PySide6 pyqtgraph)\n'
             "Batch mode (--batch) works without them.",
-            file=sys.stderr,
+            1,
         )
-        return 1
-
-    recording = None
-    if args.file:  # the window opens with this recording as its source (also for --screenshot)
-        if args.scenario:
-            print("error: give either --scenario or --file, not both", file=sys.stderr)
-            return 2
-        try:
-            recording = core.FileParams(
-                kind="device",
-                path=str(args.file),
-                doppler_sign=args.doppler_sign,
-                extra={"device": args.device or "", "params": core.parse_params(args.device_params)},
-            )
-        except ValueError as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            return 2
-    if sar_mode:
-        kw = dict(
-            plugins=args.plugin,
-            plugin_dir=args.plugin_dir,
-            sar=dict(scene=args.sar_scene, file=args.sar_file, spec_a=spec_a, spec_b=spec_b),
-        )
-    else:
-        kw = dict(
-            scenario=args.scenario,
-            plugins=args.plugin,
-            spec_a=spec_a,
-            spec_b=spec_b,
-            n_frames=args.frames,
-            plugin_dir=args.plugin_dir,
-            recording=recording,
-        )
+    kw = dict(plugins=args.plugin, plugin_dir=args.plugin_dir)
     if args.theme:
         kw["ui_theme"] = args.theme
-    if args.screenshot:
-        if (
-            not os.environ.get("QT_QPA_PLATFORM")
-            and sys.platform.startswith("linux")
-            and not os.environ.get("DISPLAY")
-            and not os.environ.get("WAYLAND_DISPLAY")
-        ):
-            os.environ["QT_QPA_PLATFORM"] = "offscreen"
-        # Exit straight after saving only when run as a real command (argv from the shell),
-        # never when main() is called from Python (tests, scripts), so the caller survives.
-        try:
-            size = tuple(int(v) for v in args.size.lower().split("x"))
-            if len(size) != 2 or min(size) < 200:
-                raise ValueError
-        except ValueError:
-            print("error: --size takes WIDTHxHEIGHT in pixels, e.g. 1280x800", file=sys.stderr)
-            return 2
-        return app.screenshot(args.screenshot, frame=args.frame, hard_exit=argv is None, size=size, **kw)
-    return app.run_gui(**kw)
+    if sar_mode:
+        kw["sar"] = dict(scene=args.sar_scene, file=args.sar_file, spec_a=spec_a, spec_b=spec_b)
+    else:
+        kw.update(scenario=args.scenario, spec_a=spec_a, spec_b=spec_b, n_frames=args.frames)
+        if args.file:  # the window opens with this recording as its source (also for --screenshot)
+            try:
+                extra = {"device": args.device or "", "params": core.parse_params(args.device_params)}
+            except ValueError as exc:
+                return _error(exc)
+            kw["recording"] = core.FileParams(
+                kind="device", path=str(args.file), doppler_sign=args.doppler_sign, extra=extra
+            )
+    if not args.screenshot:
+        return app.run_gui(**kw)
+    screens = ("QT_QPA_PLATFORM", "DISPLAY", "WAYLAND_DISPLAY")
+    if sys.platform.startswith("linux") and not any(os.environ.get(k) for k in screens):
+        os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    try:
+        size = tuple(int(v) for v in args.size.lower().split("x"))
+        if len(size) != 2 or min(size) < 200:
+            raise ValueError
+    except ValueError:
+        return _error("--size takes WIDTHxHEIGHT in pixels, e.g. 1280x800")
+    # hard_exit: leave straight after saving only when run as a real command (argv from the shell),
+    # never when main() is called from Python (tests, scripts), so the caller survives.
+    return app.screenshot(args.screenshot, frame=args.frame, hard_exit=hard_exit, size=size, **kw)
 
 
 if __name__ == "__main__":

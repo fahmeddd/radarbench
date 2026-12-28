@@ -40,7 +40,6 @@ THEMES: dict[str, dict] = {
             '"Inter", "Segoe UI Variable Text", "Segoe UI", "SF Pro Text", ".AppleSystemUIFont", '
             '"Helvetica Neue", "Ubuntu", "Noto Sans", "DejaVu Sans", sans-serif'
         ),
-        FONT_SIZE="10pt",
         TABLE_FONT_SIZE="10pt",
         TITLE="RadarBench Studio",
         SUBTITLE="A/B test your radar processing chain · beta",
@@ -79,7 +78,6 @@ THEMES: dict[str, dict] = {
             '"Print Char 21", "PR Number 3", "Apple II", "VT323", "Menlo", "Monaco", "Consolas", '
             '"Lucida Console", "DejaVu Sans Mono", monospace'
         ),
-        FONT_SIZE="10pt",
         TABLE_FONT_SIZE="9pt",  # a terminal font is wide; keeps "0.818 (72/88)" whole in narrow columns
         TITLE="]RADARBENCH STUDIO",
         SUBTITLE="A/B TEST YOUR RADAR PROCESSING CHAIN - BETA",
@@ -116,7 +114,6 @@ ERROR_TEXT = THEMES["modern"]["ERROR_TEXT"]
 OVERLAY = THEMES["modern"]["OVERLAY"]
 RADIUS = THEMES["modern"]["RADIUS"]
 FONT_STACK = THEMES["modern"]["FONT_STACK"]
-FONT_SIZE = THEMES["modern"]["FONT_SIZE"]
 TABLE_FONT_SIZE = THEMES["modern"]["TABLE_FONT_SIZE"]
 TITLE = THEMES["modern"]["TITLE"]
 SUBTITLE = THEMES["modern"]["SUBTITLE"]

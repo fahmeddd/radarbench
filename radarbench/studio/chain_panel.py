@@ -111,6 +111,7 @@ class ChainPanel(QtWidgets.QGroupBox):
         self._row(form, "CFAR equalise", self.equalise, "equalise")
         self.real_data = QtWidgets.QCheckBox("leave out the radar's own leakage")
         self.real_data.toggled.connect(self.changed)
+        self.real_data.toggled.connect(self._refresh_badges)
         self._row(form, "Real radar", self.real_data, "real_data")
         self.looks = QtWidgets.QComboBox()
         self.looks.addItems(["channels", "measured", "balanced"])

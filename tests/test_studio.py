@@ -1394,14 +1394,14 @@ def test_gui_new_controls_round_trip_and_show_maturity(qapp, tmp_path):
     from radarbench.studio import app as studio_app
     win = studio_app.build_window(plugin_dir=tmp_path)
     p = win.chain_b
-    assert p.spec() == core.ChainSpec()  # untouched controls = stock chain
+    assert p.spec() == core.ChainSpec(real_data=False)  # untouched controls = stock chain
     for w in ("blackmanharris", "nuttall"):
         assert p.rwin.findText(w) >= 0 and p.dwin.findText(w) >= 0
     assert [p.angle_method.itemData(i) for i in range(p.angle_method.count())] == ["default", *core.ported_methods()]
     for _f, _v, text in NEW_OPTIONS:
         spec = core.parse_chain_arg(text)
         p.set_spec(spec)
-        assert p.spec() == spec, text
+        assert p.spec() == replace(spec, real_data=False), text
     p.set_spec(core.parse_chain_arg("looks=balanced,neighbours=2"))
     assert p.neighbours.isEnabled() and p.signal_gate.isEnabled()
     assert "neighbours=2: opt-in, outside the stable claim" in p.neighbours.toolTip()
@@ -1498,3 +1498,27 @@ def test_present_mode_shows_the_measured_values_and_follows_the_window(qapp, tmp
     finally:
         win.close()
     assert not big.isVisible()
+
+
+def test_opening_a_real_recording_turns_on_the_real_radar_settings(qapp, tmp_path):
+    from radarbench.studio.app import StudioWindow
+
+    raw = np.ones((3, 32, 4, 64), np.complex64)  # frames, chirps, receivers, samples
+    path = tmp_path / "a.bin"
+    raw.tofile(path)
+    p = core.FileParams(kind="raw", path=str(path), n_pulses=32, n_rx=4, n_fast=64)
+    source = core.make_file_source(p)
+    want = orad.PipelineSettings.for_recordings(source.waveform)
+    assert core.ChainSpec().to_settings(source) == want  # unless told otherwise
+    assert core.parse_chain_arg("real_data=off").to_settings(source) == orad.PipelineSettings()
+    assert core.ChainSpec().to_settings(core.get_scenario("street_77ghz", 1)) == orad.PipelineSettings()
+    win = StudioWindow(plugin_dir=tmp_path)
+    try:
+        assert not win.chain_a.real_data.isChecked()
+        win.set_recording(p)
+        assert win.chain_a.real_data.isChecked() and win.chain_b.real_data.isChecked()
+        assert win.chain_b.spec().to_settings(source) == want
+        win.src_scn.setChecked(True)
+        assert not win.chain_a.real_data.isChecked()
+    finally:
+        win.close()

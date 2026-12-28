@@ -541,6 +541,10 @@ waveform) to turn them into range and velocity. Recordings have **no truth**,
 so the truth-based metrics read "n/a" and only detection counts and timing are
 compared.
 
+**Real radar.** A real radar hears its own transmitter, which looks like objects near 0 m. When you open a raw recording, Studio switches on
+**Real radar** in both chains, which leaves that out ([why, and what it costs](devices.md#settings-for-real-data)). Untick it in one chain to
+see the difference. In batch mode it is on too; `--a real_data=off` switches it off.
+
 | File type | What to fill in |
 |---|---|
 | **Any radar (device adapters)** | Uses the adapters in `radarbench.devices` (one per product/format). Choose the device or leave "auto-detect from file name"; add `key=value` settings if the adapter needs them. What runs depends on what the device recorded: **raw** ADC samples → both full chains; **rd** (ready-made range-Doppler maps) → CFAR onward; **points / speed / tracks** (detections only) → detection filter + the chain's tracker (default: the Stone Soup GNN port; "Tracker" box or `tracker=radarbench` for RadarBench's own), shown in the top-down view (crosses = tracks). |

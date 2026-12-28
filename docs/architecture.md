@@ -50,6 +50,24 @@ A radar sends a signal, and the echo comes back as numbers. Everything in the mi
 | speed | `accel` |
 | looking at it | `view` (the `radarbench view` command), `plotting`, `studio` (the desktop app) |
 
+### Inside Studio
+
+`radarbench/studio/` keeps what it computes apart from what it shows, so everything but the window runs and is tested without a screen.
+
+| to change | file |
+|---|---|
+| what a chain can be set to | `chain.py`; its box in the window: `chain_panel.py` |
+| opening scenarios and recordings | `sources.py`; the dialog: `open_dialog.py` |
+| running A and B | `run.py` (no window), `worker.py` (in the background of the window) |
+| the metrics table, who wins, the quality gate | `scores.py`; for tracks: `tracks.py` |
+| loading plug-ins and explaining their errors | `plugins.py` |
+| SAR mode | `sar_images.py` |
+| the plots | `views.py`, and `geometry.py` for the numbers they draw |
+| the window itself | `app.py`; cards and sizes: `layout.py`; colours: `theme.py`; Present mode: `present.py` |
+| help texts, and Blip | `help.py`, `blip.py` |
+
+`core.py` only gathers the names from the files without a window.
+
 ## Where does my change go?
 
 | you want to | put it in | and test it in |

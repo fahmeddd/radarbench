@@ -167,31 +167,6 @@ def scrolling(widget: QtWidgets.QWidget, name: str, sideways: bool = False) -> Q
     return sa
 
 
-def table_rows(table: QtWidgets.QTableWidget, stretch: bool = True):
-    """Row heights from the font (crisp at any DPI), row names never cut off, honest minimum height."""
-    for c, tip in enumerate(
-        (
-            "Chain A, the baseline (left settings card with the blue stripe).",
-            "Chain B, the candidate (settings card with the orange stripe).",
-            "Which chain did better on this row, if the difference is bigger than noise.",
-        )
-    ):
-        it = table.horizontalHeaderItem(c)
-        if it is not None:
-            it.setToolTip(tip)
-    fm = table.fontMetrics()
-    row_h = fm.height() + 8
-    table.verticalHeader().setDefaultSectionSize(row_h)
-    table.verticalHeader().setSectionResizeMode(
-        QtWidgets.QHeaderView.Stretch if stretch else QtWidgets.QHeaderView.Fixed
-    )
-    table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
-    table.horizontalHeader().setMinimumSectionSize(fm.horizontalAdvance("0.00000") + 12)
-    table.setShowGrid(False)
-    table.setFrameShape(QtWidgets.QFrame.NoFrame)
-    table.setMinimumHeight(table.rowCount() * row_h + fm.height() + 16)
-
-
 def fit_to_screen(win: QtWidgets.QWidget, pref=(1680, 1050), frac: float = 0.92):
     """Open at a comfortable size that never exceeds the screen it is on, centred."""
     scr = win.screen() or QtGui.QGuiApplication.primaryScreen()
@@ -213,7 +188,24 @@ def comparison_table(names, tips) -> QtWidgets.QTableWidget:
     table.setHorizontalHeaderLabels(["A", "B", "Better"])
     table.setVerticalHeaderLabels(names)
     table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
-    table_rows(table)
+    for c, tip in enumerate(
+        (
+            "Chain A, the baseline (left settings card with the blue stripe).",
+            "Chain B, the candidate (settings card with the orange stripe).",
+            "Which chain did better on this row, if the difference is bigger than noise.",
+        )
+    ):
+        table.horizontalHeaderItem(c).setToolTip(tip)
+    # row heights from the font (crisp at any DPI), row names never cut off, honest minimum height
+    fm = table.fontMetrics()
+    row_h = fm.height() + 8
+    table.verticalHeader().setDefaultSectionSize(row_h)
+    table.verticalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
+    table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
+    table.horizontalHeader().setMinimumSectionSize(fm.horizontalAdvance("0.00000") + 12)
+    table.setShowGrid(False)
+    table.setFrameShape(QtWidgets.QFrame.NoFrame)
+    table.setMinimumHeight(table.rowCount() * row_h + fm.height() + 16)
     for i, tip in enumerate(tips):
         table.verticalHeaderItem(i).setToolTip(tip)
     return table

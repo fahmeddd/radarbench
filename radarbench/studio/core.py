@@ -24,7 +24,6 @@ from .chain import (  # noqa: F401
     ChainSpec,
     cfar_claim,
     cfar_stable_scope,
-    check_cfar_options,
     custom_kinds,
     fmt_p,
     maturity_note,
@@ -34,7 +33,6 @@ from .chain import (  # noqa: F401
 )
 from .geometry import (  # noqa: F401
     AMBIGUITY_HELP,
-    LOW_UNAMBIGUOUS_SPEED,
     ambiguity_note,
     cfar_cut,
     detection_points,
@@ -53,6 +51,7 @@ from .plugins import (  # noqa: F401
     available,
     default_plugin_dir,
     explain_error,
+    load_plugins,
 )
 from .run import (  # noqa: F401
     run_batch,
@@ -61,17 +60,12 @@ from .run import (  # noqa: F401
 )
 from .sar_images import (  # noqa: F401
     SAR_HELP,
-    SAR_HIGHER_IS_BETTER,
     SAR_ROWS,
-    SAR_TRUTH_ROWS,
-    SAR_UNITS,
     SARSpec,
-    form_sar_image,
     format_sar_table,
     get_sar_scene,
     parse_sar_arg,
     run_sar_compare,
-    sar_better,
     sar_cut,
     sar_methods,
     sar_metrics,
@@ -82,12 +76,8 @@ from .sar_images import (  # noqa: F401
 )
 from .scores import (  # noqa: F401
     BIN_FRACTION,
-    GATE_ROWS,
-    GROUND_ROW,
-    HIGHER_IS_BETTER,
     NO_TRUTH_TEXT,
     SUMMARY_ROWS,
-    TRUTH_ROWS,
     UNITS,
     GateResult,
     better,
@@ -109,7 +99,6 @@ from .scores import (  # noqa: F401
 from .sources import (  # noqa: F401
     FILE_KINDS,
     FileParams,
-    MapFrame,
     MapSource,
     TruthRecording,
     aeris10_source,
@@ -125,16 +114,12 @@ from .sources import (  # noqa: F401
 )
 from .tracks import (  # noqa: F401
     TRACK_HELP,
-    TRACK_HIGHER_IS_BETTER,
     TRACK_ROWS,
-    TRACK_UNITS,
     TRACKER_HELP,
     ChainTracker,
     format_track_table,
     paired_track_errors,
     paired_track_text,
-    track_better,
     track_rows,
-    track_snapshot,
     tracking_summary,
 )

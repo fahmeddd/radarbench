@@ -16,8 +16,10 @@ few functions nothing used were removed (see *Changed* and *Removed*).
 ### Added
 - **`radarbench view recording.bin`**: one command that opens a recording, follows the moving objects, and shows them in a window, or
   writes a film (`--save walk.gif`). For Python: `radarbench.view`. `radarbench devices` lists what can be read.
+  Indoors it marks which objects are likely echoes of a person by way of a wall: 7.2 objects per frame became 2.6 on 18 one-person recordings.
 - `PipelineSettings.for_recordings(waveform)`: settings for real radars, which hear their own transmitter. On ten recordings of people
   walking and running, points closer than 0.5 m went from 17.2 to 0.0 per frame. Also new: `PipelineSettings(max_range=...)`.
+- Studio leaves out a real radar's own leakage when you open a raw recording ("Real radar" in each chain, `real_data=off` in batch mode).
 - Studio: **Present mode** (F5): one plot on the whole screen in large letters, with each object's measured distance and speed beside it.
 - The live ROS 2 node takes a moving robot's odometry (`--odom`, `--mount`), so walls stand still and tracks have speeds over ground.
 - `radarbench.shapes3d` (beta): echoes from 3-D models instead of single points, with shadows, several bounces, materials, thin plastic, a
@@ -42,6 +44,8 @@ few functions nothing used were removed (see *Changed* and *Removed*).
   beyond the speed limit right (docs/tracking.md, section 11f).
 
 ### Changed
+- For contributors: Studio's two files of 3,100 and 2,700 lines are now 14 files, one per subject, and its 620-line window builder is one short
+  method per part. What it shows is the same to the pixel; `radarbench.studio.core` still has the names you import.
 - With 20 objects and 3 transmitters the processing of a frame takes 55 ms instead of 151 ms, with the same results to the last digit, and
   the default tracker no longer stops for 0.2 s at its first objects.
 - The live ROS 2 node uses `PipelineSettings.for_recordings` and counts echoes that belong together as one object.

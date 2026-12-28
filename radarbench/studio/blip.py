@@ -533,7 +533,7 @@ def event_tip(event: str, index: int = 0, **ctx) -> Tip:
 # the panel (Qt)
 # --------------------------------------------------------------------------
 
-NAVY, CYAN, ORANGE = "#070b14", "#3ee6ff", "#ff7a2a"
+NAVY, CYAN = "#070b14", "#3ee6ff"
 SETTINGS_ORG, SETTINGS_APP = "RadarBench", "Studio"
 KEY_VISIBLE, KEY_SKIP_WELCOME, KEY_REDUCE_MOTION = "blip/visible", "blip/skip_welcome", "blip/reduce_motion"
 ASSETS = (

@@ -1062,7 +1062,7 @@ _ENTRIES = [
         "Distance and speed of simulated objects come out right, for every kind of file (tests). On ten public recordings of a "
         "TI IWR6843 with one person walking or running, points closer than 0.5 m went from 17.2 to 0.0 per frame.",
         to_prove="Pass marks written first, on new recordings from several radars, with the true number of people known. Indoors "
-        "one person still shows up as several objects, by way of the walls.",
+        "one person still shows up as 2 to 3 objects, by way of the walls (7 before likely wall echoes were marked).",
         evidence_test="tests/test_view.py",
         evidence_type=SIMULATION,
     ),

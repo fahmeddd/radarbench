@@ -23,7 +23,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / PKG
 
 # Modules that are entry-point plumbing rather than API a user calls.
-SKIP = {f"{PKG}.studio.__main__", f"{PKG}.studio.app"}
+WINDOW = ("app", "chain_panel", "layout", "open_dialog", "present", "views", "worker")  # Studio's window, not an API
+SKIP = {f"{PKG}.studio.{m}" for m in ("__main__", *WINDOW)}
 
 nav = mkdocs_gen_files.Nav()
 

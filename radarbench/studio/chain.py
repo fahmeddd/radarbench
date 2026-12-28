@@ -42,13 +42,11 @@ class ChainSpec:
     association: str = "gnn"  # RadarBench tracker: how detections are assigned to tracks (gnn / jpda / nn)
     motion: str = "cv"  # RadarBench tracker: motion model (cv / ct / imm / adaptive)
     tracker: str = "gnn"  # "gnn" (Stone Soup GNN port, the default) or "radarbench" (beta, fewer false tracks)
-    # ---- options added 16 Dec 2026 (each default reproduces the chain exactly as before) ----
     angle_method: str = "default"  # "default" = the angle stage above; else one of angle.PORTED_METHODS
     equalise: bool = False  # CFAR: flatten the noise floor across range first (PipelineSettings.cfar_equalise)
     looks: str = "channels"  # CFAR: "channels", "measured" or "balanced" (PipelineSettings.cfar_looks)
     neighbours: int = 0  # looks="balanced" only: also balance this many range columns each side
     signal_gate: float | None = None  # looks="measured"/"balanced": keep K where no channel dominates
-    # ---- added 17 Dec 2026 ----
     uncertainty: str = "extended"  # detection error bars: "extended" (default) or "crb" (per-peak only, the old)
     # leave out what a real radar hears of itself (PipelineSettings.for_recordings); None = only for real recordings
     real_data: bool | None = None
@@ -93,7 +91,7 @@ class ChainSpec:
         return out
 
     def options_changed(self) -> dict:
-        """The options added on 16 Dec 2026 that differ from their defaults (for labels and logs)."""
+        """The finer options that differ from their defaults (for labels and logs)."""
         d = ChainSpec()
         out = {}
         for k in ("angle_method", "equalise", "looks", "neighbours", "signal_gate", "uncertainty", "real_data"):
@@ -262,7 +260,7 @@ def cfar_claim(spec: "ChainSpec") -> tuple[bool, list[str]]:
     """Is this chain's CFAR inside CFAR's stable claim? ``(inside, reasons it is not)``.
 
     Inside means every fact of :func:`cfar_stable_scope` holds at once: a built-in CFAR, equalise on,
-    looks balanced, neighbours 0, no signal gate and a Pfa inside the validated range.
+    looks balanced, neighbours 0, no signal gate, not the real-radar settings, and a Pfa inside the validated range.
     """
     sc = cfar_stable_scope()
     why = []
@@ -283,6 +281,8 @@ def cfar_claim(spec: "ChainSpec") -> tuple[bool, list[str]]:
         why.append(f"neighbours={spec.neighbours}: opt-in, outside the stable claim")
     if spec.signal_gate != sc["signal_gate"]:
         why.append(f"signal_gate={spec.signal_gate:g}: opt-in, outside the stable claim")
+    if spec.real_data:
+        why.append("real_data on: beta, outside the stable claim")
     return not why, why
 
 

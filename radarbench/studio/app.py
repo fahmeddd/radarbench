@@ -72,13 +72,20 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.source = None
         self.file_params: core.FileParams | None = None
         self._recording_is_real = False
+        self._pending_log: list = []  # what was said before there was a log
+        self._chain_problem = ""  # a chain that failed in the last run
+        self._paired = None  # A and B compared on the targets both found
+        self._stopped = False
+        self._amb_logged = self._cut_zoom = None  # the last note and zoom, so that each is logged once
+        self._fitted_for = None  # the look the sidebar was last measured for
+        self.sar_scene_obj, self.sar_imgs = None, {}
         self.present = None  # the Present window, once it was opened
         self._reset_results()
 
         self.setCentralWidget(self._central_widget())
         self._build_menus()
         self._watch_plugins()
-        for line in getattr(self, "_pending_log", []):
+        for line in self._pending_log:
             self.log(line)
         self._update_plugin_label()
         self.reload_plugins()
@@ -271,7 +278,7 @@ class StudioWindow(QtWidgets.QMainWindow):
                 self.sar_scene.addItem(name, name)
                 self.sar_scene.setItemData(self.sar_scene.count() - 1, desc, QtCore.Qt.ToolTipRole)
         except Exception as exc:
-            self._pending_log = getattr(self, "_pending_log", []) + [f"SAR scenes unavailable: {exc}"]
+            self._pending_log += [f"SAR scenes unavailable: {exc}"]
         self.sar_scene.setToolTip(
             "A simulated SAR scene: point reflectors at known positions, so each chain's "
             "image can be scored (resolution, sidelobes, position error)."
@@ -759,7 +766,7 @@ class StudioWindow(QtWidgets.QMainWindow):
 
     def _refit_sidebar(self):
         """Fonts differ between looks (a terminal font is wider), so re-measure the settings."""
-        if getattr(self, "_fitted_for", None) == theme.CURRENT:
+        if self._fitted_for == theme.CURRENT:
             return
         self._fitted_for = theme.CURRENT
         for w in [self.sidebar_inner, *self.sidebar_inner.findChildren(QtWidgets.QWidget)]:
@@ -839,7 +846,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         if hasattr(self, "logbox"):
             self.logbox.appendPlainText(text)
         else:
-            self._pending_log = getattr(self, "_pending_log", []) + [text]
+            self._pending_log.append(text)
 
     def _update_plugin_label(self):
         folder = str(self.plugins.folder)
@@ -978,7 +985,7 @@ class StudioWindow(QtWidgets.QMainWindow):
             self.sar_verdict.setStyleSheet("" if sa.get("has_truth") else f"color: {theme.WARN_TEXT};")
 
     def _show_sar(self):
-        scene = getattr(self, "sar_scene_obj", None)
+        scene = self.sar_scene_obj
         if scene is None:
             return
         x, y = np.asarray(scene.x_grid), np.asarray(scene.y_grid)
@@ -1044,7 +1051,7 @@ class StudioWindow(QtWidgets.QMainWindow):
                 f"Plugin problem in {Path(first).name}: {errs[first]}"
                 + (f"  (+{len(errs) - 1} more)" if len(errs) > 1 else "")
             )
-        if getattr(self, "_chain_problem", ""):
+        if self._chain_problem:
             parts.append(self._chain_problem)
         if parts:
             self.plugin_problem.setText("\n".join(parts) + "\nSee the log for where, why and how to fix it.")
@@ -1286,7 +1293,7 @@ class StudioWindow(QtWidgets.QMainWindow):
     def _on_finished(self):
         if isinstance(self.worker, SARWorker):
             self.progress.setRange(0, 2)
-            self.progress.setValue(len(getattr(self, "sar_imgs", {})))
+            self.progress.setValue(len(self.sar_imgs))
             self.b_run.setEnabled(True)
             self.b_reload.setEnabled(True)
             if self._reload_pending:
@@ -1303,17 +1310,15 @@ class StudioWindow(QtWidgets.QMainWindow):
         self._zoom_topdown()
         self._update_table()
         if self.summary["A"] and self.summary["B"]:
-            self.log(
-                "\n" + core.format_table(self.summary["A"], self.summary["B"], paired=getattr(self, "_paired", None))
-            )
+            self.log("\n" + core.format_table(self.summary["A"], self.summary["B"], paired=self._paired))
             self.log(self.verdict.text())
             truth = core.has_truth(self.summary["A"]) or core.has_truth(self.summary["B"])
             self.blip_event(
                 "run_done" if truth else "run_no_truth",
                 sa=self.summary["A"],
                 sb=self.summary["B"],
-                paired=getattr(self, "_paired", None),
-                stopped=getattr(self, "_stopped", False),
+                paired=self._paired,
+                stopped=self._stopped,
             )
         if self._reload_pending:
             self._reload_pending = False
@@ -1408,12 +1413,12 @@ class StudioWindow(QtWidgets.QMainWindow):
             )
         if note:
             self.amb_banner.setText(note + "  (hover for why)")
-            if note != getattr(self, "_amb_logged", None) and "Speed limit" in note and "detection(s)" not in note:
+            if note != self._amb_logged and "Speed limit" in note and "detection(s)" not in note:
                 self._amb_logged = note
                 self.log("NOTE: " + note)
         self.amb_banner.setVisible(bool(note) and not self.src_sar.isChecked())
         zoom = self.rd_a.zoom_v or self.rd_b.zoom_v
-        if zoom != getattr(self, "_cut_zoom", None):
+        if zoom != self._cut_zoom:
             self._cut_zoom = zoom
             if zoom is not None:
                 self.cut.setXRange(*zoom, padding=0)
@@ -1662,7 +1667,7 @@ class StudioWindow(QtWidgets.QMainWindow):
 
     def copy_table(self):
         QtWidgets.QApplication.clipboard().setText(
-            core.format_table(self.summary["A"], self.summary["B"], paired=getattr(self, "_paired", None))
+            core.format_table(self.summary["A"], self.summary["B"], paired=self._paired)
         )
         self.log("metrics table copied to the clipboard")
 
