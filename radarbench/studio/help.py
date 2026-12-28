@@ -104,6 +104,14 @@ STAGE_HELP = {
         "raises the factor alpha a little for the error of that estimate). Simulated noise is already flat, "
         "so here it mostly costs a little sensitivity.\n" + CFAR_CLAIM_NOTE
     ),
+    "real_data": (
+        "Real radar - leave out what a real radar hears of itself.\n\n"
+        "A radar sends and listens at the same time, so its own signal leaks straight into the receivers. That looks like "
+        "objects at 0 m, and its slow noise like movement. This flattens the noise across range, removes the receivers' constant "
+        "offset, and drops points closer than 0.5 m (less for a short radar) and in the last range step, the neighbour of 0 m. "
+        "Studio turns it on when you open a raw recording and off for simulated scenes, which have no leakage. An object "
+        "really closer than 0.5 m is hidden too: switch this off to see it."
+    ),
     "looks": (
         "CFAR looks - how many independent 'looks' the noise in each range column really has.\n\n"
         "The power map adds K channels' powers. If the K channels carry equal, independent noise, the sum "

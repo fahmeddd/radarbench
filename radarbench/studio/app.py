@@ -163,8 +163,8 @@ class ABWorker(QtCore.QThread):
         try:
             res = compare(
                 self.source,
-                self.specs["A"].to_settings(),
-                self.specs["B"].to_settings(),
+                self.specs["A"].to_settings(self.source),
+                self.specs["B"].to_settings(self.source),
                 max_frames=self.max_frames,
                 keep_frames="none",
                 progress=progress,
@@ -293,6 +293,9 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.equalise.toggled.connect(self.changed)
         self.equalise.toggled.connect(self._refresh_badges)
         self._row(form, "CFAR equalise", self.equalise, "equalise")
+        self.real_data = QtWidgets.QCheckBox("leave out the radar's own leakage")
+        self.real_data.toggled.connect(self.changed)
+        self._row(form, "Real radar", self.real_data, "real_data")
         self.looks = QtWidgets.QComboBox()
         self.looks.addItems(["channels", "measured", "balanced"])
         self._item_tips(
@@ -366,6 +369,7 @@ class ChainPanel(QtWidgets.QGroupBox):
             self.dwin,
             self.guard_d.parentWidget(),
             self.equalise,
+            self.real_data,
             self.looks,
             self.neighbours,
             self.signal_gate,
@@ -562,6 +566,7 @@ class ChainPanel(QtWidgets.QGroupBox):
             neighbours=self.neighbours.value() if self.looks.currentText() == "balanced" else 0,
             signal_gate=self._value("signal_gate") if self.looks.currentText() != "channels" else None,
             uncertainty=self.uncertainty.currentText(),
+            real_data=self.real_data.isChecked(),
         )
 
     def set_spec(self, spec: core.ChainSpec):
@@ -587,6 +592,8 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.neighbours.setValue(int(spec.neighbours))
         self.signal_gate.setValue(0.0 if spec.signal_gate is None else float(spec.signal_gate))
         self.uncertainty.setCurrentText(spec.uncertainty)
+        if spec.real_data is not None:
+            self.real_data.setChecked(spec.real_data)
         self._looks_changed()
 
 
@@ -1413,6 +1420,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.worker: ABWorker | None = None
         self.source = None
         self.file_params: core.FileParams | None = None
+        self._recording_is_real = False
         self.present = None  # the Present window, once it was opened
         self._reset_results()
 
@@ -1977,7 +1985,9 @@ class StudioWindow(QtWidgets.QMainWindow):
         m_view = self.menuBar().addMenu("&View")
         act = m_view.addAction("Present on the whole screen", self.open_present)
         act.setShortcut("F5")
-        act.setToolTip("One plot in large letters, with every object's distance and speed beside it: for a class or a meeting")
+        act.setToolTip(
+            "One plot in large letters, with every object's distance and speed beside it: for a class or a meeting"
+        )
         m_view.addSeparator()
         m_view.addAction(self.blip.toggleViewAction())
         m_view.addAction(self.blip.reduce_motion_action)
@@ -2348,6 +2358,8 @@ class StudioWindow(QtWidgets.QMainWindow):
         for w in (self.scenario, self.scn_desc, self.n_frames):
             w.setEnabled(scenario_on)
         self.rec_label.setEnabled(not scenario_on)
+        for panel in (self.chain_a, self.chain_b):
+            panel.real_data.setChecked(self._recording_is_real and not scenario_on)
 
     # ---------------- plugins ----------------
     def _after_plugin_change(self):
@@ -2466,7 +2478,9 @@ class StudioWindow(QtWidgets.QMainWindow):
             f"{' - ' + dev if dev else ''} - {stages}{sign}"
             + ("\nAlpha reader: not yet checked on a real file from this radar" if beta else "")
         )
+        self._recording_is_real = core.is_real(source)
         self.src_file.setChecked(True)
+        self._source_mode_changed(False)
         self.log(f"recording ready: {p.path}")
         if beta:
             self.log(
@@ -3077,14 +3091,14 @@ def build_window(
             win.scenario.setCurrentIndex(i)
     if n_frames:
         win.n_frames.setValue(int(n_frames))
-    if spec_a is not None:
-        win.chain_a.set_spec(spec_a)
-    if spec_b is not None:
-        win.chain_b.set_spec(spec_b)
     if recording is not None:
         if n_frames and not recording.max_frames:
             recording.max_frames = int(n_frames)
         win.set_recording(recording)  # raises with a plain message if it cannot be opened
+    if spec_a is not None:
+        win.chain_a.set_spec(spec_a)
+    if spec_b is not None:
+        win.chain_b.set_spec(spec_b)
     if sar:  # {"scene": name | None, "file": wav | None, "spec_a": SARSpec, "spec_b": SARSpec}
         if sar.get("file"):
             if not Path(sar["file"]).is_file():

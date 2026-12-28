@@ -283,6 +283,13 @@ class PluginManager:
 # --------------------------------------------------------------------------
 
 
+def is_real(source) -> bool:
+    """Whether ``source`` holds raw data of a real radar (and not of a simulation, whose truth is known)."""
+    from ..bench import FileSource
+
+    return isinstance(source, FileSource) and not isinstance(source, TruthRecording)
+
+
 @dataclass
 class ChainSpec:
     """What the A or B panel shows: one implementation per stage + key knobs."""
@@ -308,14 +315,11 @@ class ChainSpec:
     signal_gate: float | None = None  # looks="measured"/"balanced": keep K where no channel dominates
     # ---- added 17 Dec 2026 ----
     uncertainty: str = "extended"  # detection error bars: "extended" (default) or "crb" (per-peak only, the old)
+    # leave out what a real radar hears of itself (PipelineSettings.for_recordings); None = only for real recordings
+    real_data: bool | None = None
 
-    def to_settings(self) -> PipelineSettings:
-        """Translate to :class:`PipelineSettings` (registry names are passed through)."""
-        angle = (
-            self.angle
-            if self.angle_method in ("default", "", None)
-            else ported_angle_stage(self.angle_method, self.angle)
-        )
+    def to_settings(self, source=None) -> PipelineSettings:
+        """Translate to :class:`PipelineSettings` (registry names are passed through) for running on ``source``."""
         kw = dict(
             range_window=self.range_window,
             doppler_window=self.doppler_window,
@@ -324,30 +328,24 @@ class ChainSpec:
             cfar_train=tuple(int(v) for v in self.train),
             pfa=float(self.pfa),
             os_k_frac=float(self.os_k_frac),
-            angle_method=angle,
+            angle_method=self.angle,
+            cfar_looks=self.looks,
+            cfar_balance_neighbours=int(self.neighbours),
+            cfar_signal_gate=None if self.signal_gate is None else float(self.signal_gate),
+            clutter=self.clutter,
+            detection_filter=None if self.detections in ("none", "", None) else self.detections,
+            uncertainty_model=self.uncertainty,
         )
-        names = {f.name for f in fields(PipelineSettings)}
-        # the CFAR options are passed only when set, so the stock chain is built exactly as before
-        if self.equalise:
+        if self.angle_method not in ("default", "", None):
+            kw["angle_method"] = ported_angle_stage(self.angle_method, self.angle)
+        if self.equalise:  # off here must not undo what real_data turns on
             kw["cfar_equalise"] = True
-        if self.looks != "channels" and "cfar_looks" in names:
-            kw["cfar_looks"] = self.looks
-        if int(self.neighbours) and "cfar_balance_neighbours" in names:
-            kw["cfar_balance_neighbours"] = int(self.neighbours)
-        if self.signal_gate is not None and "cfar_signal_gate" in names:
-            kw["cfar_signal_gate"] = float(self.signal_gate)
-        if "clutter" in names:
-            kw["clutter"] = self.clutter
-        else:  # older pipeline: only the on/off switch exists
-            kw["static_clutter_removal"] = self.clutter != "none"
-        if "detection_filter" in names:
-            kw["detection_filter"] = None if self.detections in ("none", "", None) else self.detections
-        if self.uncertainty != "extended" and "uncertainty_model" in names:
-            kw["uncertainty_model"] = self.uncertainty
         if self.range_window == "rect":
             kw["range_window"] = None
         if self.doppler_window == "rect":
             kw["doppler_window"] = None
+        if is_real(source) if self.real_data is None else self.real_data and source is not None:
+            return PipelineSettings.for_recordings(source.waveform, **kw)
         return PipelineSettings(**kw)
 
     def label(self) -> str:
@@ -363,7 +361,7 @@ class ChainSpec:
         """The options added on 16 Dec 2026 that differ from their defaults (for labels and logs)."""
         d = ChainSpec()
         out = {}
-        for k in ("angle_method", "equalise", "looks", "neighbours", "signal_gate", "uncertainty"):
+        for k in ("angle_method", "equalise", "looks", "neighbours", "signal_gate", "uncertainty", "real_data"):
             v = getattr(self, k)
             if v != getattr(d, k):
                 out[k] = ("on" if v else "off") if isinstance(v, bool) else v
@@ -661,7 +659,7 @@ def parse_chain_arg(text: str | None, base: ChainSpec | None = None) -> ChainSpe
             raise ValueError("uncertainty must be extended or crb")
         if key == "looks" and val not in ("channels", "measured", "balanced"):
             raise ValueError("looks must be channels, measured or balanced")
-        if key == "equalise":
+        if key in ("equalise", "real_data"):
             b = {
                 "on": True,
                 "true": True,
@@ -673,8 +671,8 @@ def parse_chain_arg(text: str | None, base: ChainSpec | None = None) -> ChainSpe
                 "no": False,
             }.get(val.lower())
             if b is None:
-                raise ValueError("equalise must be on or off")
-            spec.equalise = b
+                raise ValueError(f"{key} must be on or off")
+            setattr(spec, key, b)
         elif key == "neighbours":
             if not val.isdigit():
                 raise ValueError("neighbours must be a whole number, 0 or more (2 matches a Hann range window)")
@@ -1827,7 +1825,7 @@ def run_one(source, spec: ChainSpec, progress=None, stop=None, max_frames: int |
     from ..bench import run_chain
 
     return run_chain(
-        source, spec.to_settings(), max_frames=max_frames, keep_frames="none", progress=progress, stop=stop
+        source, spec.to_settings(source), max_frames=max_frames, keep_frames="none", progress=progress, stop=stop
     )
 
 
@@ -1892,8 +1890,8 @@ def run_batch(
 
             res = compare(
                 sc,
-                spec_a.to_settings(),
-                spec_b.to_settings(),
+                spec_a.to_settings(sc),
+                spec_b.to_settings(sc),
                 keep_frames="none",
                 max_frames=n_frames if source is not None else None,
                 progress=_track,
