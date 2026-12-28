@@ -36,13 +36,16 @@ def main(which) -> None:
         with tempfile.TemporaryDirectory() as work:
             os.chdir(work)
             try:
-                for shown, hidden in BLOCK.findall(page.read_text(encoding="utf-8")):
+                text = page.read_text(encoding="utf-8")
+                for shown, hidden in BLOCK.findall(text):
                     with contextlib.redirect_stdout(io.StringIO()):
                         exec(compile(shown or hidden, page.name, "exec"), scope)
                     if hidden:
                         for k in plt.get_fignums():
                             n += 1
-                            plt.figure(k).savefig(OUT / f"{page.stem[:2]}_{n}.png", dpi=110, bbox_inches="tight")
+                            name = f"{page.stem[:2]}_{n}.png"
+                            if name in text:  # a page can leave one out
+                                plt.figure(k).savefig(OUT / name, dpi=110, bbox_inches="tight")
                     plt.close("all")
             finally:
                 os.chdir(home)
