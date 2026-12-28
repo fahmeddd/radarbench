@@ -217,6 +217,11 @@ def test_a_moving_robot_sees_posts_stand_still_and_a_walker_walk(monkeypatch):
             now[0] = f.t
             yield f
 
+    slow = rb.RadarPipeline.process
+    clock = [1000.0]  # a computer that needs 0.7 s per frame: longer than odometry stays fresh
+    monkeypatch.setattr(live.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(rb.RadarPipeline, "process", lambda *a: (clock.__setitem__(0, clock[0] + 0.7), slow(*a))[1])
+
     assert live.publish(play(), "r", realtime=False, node=node, odometry="/odom") == 30 and "warnings" not in out
     last = out["r/tracks"][-1].markers
     arrows = [m for m in last if m.__dict__.get("ns") == "speed"]

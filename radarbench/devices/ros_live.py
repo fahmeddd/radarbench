@@ -135,8 +135,10 @@ def publish(
                     node.get_logger().warning(
                         "this radar measures speed but no distance: there are no points or tracks to show"
                     )
-            if motion is not None:
+            known = False
+            if motion is not None:  # how the robot moves as this frame arrives, not after the work on it
                 rclpy.spin_once(node, timeout_sec=0.0)
+                known, ego = motion.fresh(), motion.ego
             result = pipeline.process(f.raw)
             if start is None:
                 start = time.monotonic() - f.t
@@ -154,8 +156,8 @@ def publish(
             if tracker is not None and motion is None:
                 tracks = tracker.update(cluster_detections(result.detections), f.t)
                 marks.publish(_markers(tracks, now.to_msg(), frame_id, Marker, MarkerArray))
-            elif tracker is not None and motion.fresh():  # without the robot's motion a wall looks like a runner: wait
-                tracks = tracker.update(cluster_detections(result.detections), f.t, ego=motion.ego)
+            elif tracker is not None and known:  # without the robot's motion a wall looks like a runner: wait
+                tracks = tracker.update(cluster_detections(result.detections), f.t, ego=ego)
                 marks.publish(_markers(tracks, now.to_msg(), motion.frame, Marker, MarkerArray))
             sent += 1
             rclpy.spin_once(node, timeout_sec=0.0)
