@@ -162,6 +162,8 @@ ax.plot(walker.range + walker.velocity * t_r[1:], t_r[1:], "w:", label="truth")
 ax.legend(); plt.show()
 -->
 
+![Range against time: the walker is a line that slowly moves to larger range](../img/tutorials/06_1.png)
+
 **Range–Doppler coupling.** In an FMCW radar a moving target's beat tone is
 also shifted by its Doppler, `2v/λ`, which looks like extra range:
 `ΔR = (2v/λ)·c/(2S)`. Here that is about 0.5 m per m/s, so the walker appears
@@ -241,6 +243,8 @@ ax = plot_sar(image, x_grid, y_grid)
 ax.plot([s[0] for s in scene], [s[1] for s in scene], "ro", mfc="none", ms=14, label="truth")
 ax.legend(); plt.show()
 -->
+
+![SAR image: bright spots at the circled true positions](../img/tutorials/06_2.png)
 
 The two targets 1.5 m apart at 40 m appear as separate peaks at their true
 positions, as the 1 m resolution predicts. (SAR images stationary scenes, so

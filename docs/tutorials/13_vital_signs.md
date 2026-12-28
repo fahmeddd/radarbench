@@ -126,6 +126,8 @@ ax[1].set_xlim(0, 20); ax[1].set_xlabel("time (s)"); ax[1].set_ylabel("chest dis
 plt.tight_layout(); plt.show()
 -->
 
+![Left: the raw I/Q circle is shifted, the corrected one is round and centred. Right: the measured chest movement lies on the true one](../img/tutorials/13_1.png)
+
 ## 3. Breathing rate, heart rate and beat intervals
 
 [`estimate_vitals`](../vitals.md) does the whole chain: correct the I/Q,

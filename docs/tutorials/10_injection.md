@@ -110,9 +110,11 @@ estimate measures.
 from radarbench.plotting import plot_range_doppler
 import matplotlib.pyplot as plt
 ax = plot_range_doppler(result)
-ax.plot([extra.range], [extra.velocity], "o", mfc="none", mec="orange", ms=18, label="injected (truth)")
+ax.plot([extra.velocity], [extra.range], "o", mfc="none", mec="orange", ms=18, label="injected (truth)")
 ax.legend(); plt.show()
 -->
+
+![Range-Doppler map with the two real objects and the injected one, which appears exactly where it was put](../img/tutorials/10_1.png)
 
 ## 4. The real objects did not move
 

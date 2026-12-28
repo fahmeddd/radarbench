@@ -198,6 +198,8 @@ ax.set(xlabel="folded velocity (m/s)", ylabel="range (m)", title="AERIS-10 frame
 fig.colorbar(im, label="dB"); plt.show()
 -->
 
+![The AERIS-10's own range-Doppler map: one target at about 900 m](../img/tutorials/07_1.png)
+
 Neither sub-frame alone could report 55 m/s (each tops out near 43 m/s), but
 the pair unwraps it to within a hundredth of a m/s. The range reads 923 m,
 not 920 m: the FPGA keeps one value per 16 raw range samples, so each
@@ -321,6 +323,8 @@ import matplotlib.pyplot as plt
 plot_range_doppler(result); plt.show()
 -->
 
+![Range-Doppler map of a TI frame with the detection circled at 6 m and +0.9 m/s](../img/tutorials/07_2.png)
+
 On a real board, if a target walking away reads *negative* velocity, or
 targets appear at `max_range − R`, the I/Q or chirp order differs from the
 documentation: the adapter's `doppler_sign=-1` and `conjugate=True` settings
@@ -377,6 +381,8 @@ ax.plot(np.arange(len(speeds)) * 0.1, speeds, "o-", label="measured")
 ax.axhline(walker.velocity, color="k", ls="--", label="truth")
 ax.set(xlabel="time (s)", ylabel="velocity (m/s, + = away)", ylim=(0, 3)); ax.legend(); plt.show()
 -->
+
+![Speed of the walker over time: every measurement lies on the true 1.5 m/s](../img/tutorials/07_3.png)
 
 The sign is right (positive = moving away) because the file is I/Q. On a real
 module, walk *away* from it first: if the velocity reads negative, your

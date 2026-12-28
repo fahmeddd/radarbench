@@ -66,6 +66,7 @@ RAW = f"https://raw.githubusercontent.com/{REPO}/main/docs/"
 INSTALL_SPEC = f"radarbench[plot] @ git+https://github.com/{REPO}"
 
 # Either a fenced block (info string, body) or a hidden notebook-only code comment (body).
+PICTURE = re.compile(r"^!\[.*\]\(\.\./img/tutorials/.*\)\n+", re.M)
 FENCE = re.compile(r"```([^\n]*)\n(.*?)```|<!-- notebook-code\n(.*?)\n-->", re.S)
 BADGE = re.compile(r"^\[!\[Open in Colab\]\([^)]*\)\]\([^)]*\)\s*\n", re.M)
 LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
@@ -227,6 +228,7 @@ def build(md_path: Path) -> nbformat.NotebookNode:
     stem = md_path.stem
     md = BADGE.sub("", md)
     md = beta_notes(md)
+    md = PICTURE.sub("", md)  # the notebook draws it itself
 
     cells = []
 

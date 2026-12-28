@@ -417,6 +417,8 @@ for dn in lobes["nulls"]:
 ax.set(xlabel="ground range (m)", ylabel="power vs free space (dB)", ylim=(-40, 15)); ax.legend(); plt.show()
 -->
 
+![Received power against range: the simulated points follow the theory through its deep nulls](../img/tutorials/11_1.png)
+
 !!! tip blip "Blip's key idea"
     Ping! A calm sea is a mirror, so every echo comes home twice: once direct and
     once via the bounce. Where the bounce is a whole wavelength late they cancel,

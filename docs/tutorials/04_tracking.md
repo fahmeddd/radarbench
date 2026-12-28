@@ -107,6 +107,8 @@ ax2.set(xlabel="time (s)", ylabel="velocity (m/s)", ylim=(-4, 0)); ax2.legend()
 plt.show()
 -->
 
+![Left: raw range errors scatter, the filtered ones less. Right: the speed estimate settles at once when Doppler is used](../img/tutorials/04_1.png)
+
 ## 3. The Kalman filter, in words
 
 The alpha–beta filter uses fixed trust factors. A **Kalman filter** works them
@@ -251,6 +253,8 @@ for obj in (car, person):
     ax.plot(obj.x + obj.vx * tt, obj.y + obj.vy * tt, "k:", lw=1)
 ax.set_title("Tracks (solid) and true paths (dotted)"); plt.show()
 -->
+
+![Seen from above: the two tracks lie on the true paths](../img/tutorials/04_2.png)
 
 !!! tip blip "Blip's recap"
     Doppler sees only the radial part of motion, but the tracker combined it with

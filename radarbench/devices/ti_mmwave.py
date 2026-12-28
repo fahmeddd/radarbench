@@ -1311,6 +1311,26 @@ DEVICE_CONVENTION_RAW = (
 )
 
 
+def _check_capture_size(parts, c: "TIConfig") -> None:
+    """Warn when the file cannot come from these settings. The file is bare numbers: read with the wrong settings it still
+    gives frames, only scrambled ones."""
+    frame = c.n_samples * c.n_loops * c.n_tx * c.n_rx * 4  # 2 bytes each for I and Q
+    size = sum(p.stat().st_size for p in parts)
+    planned = c.frame.n_frames if c.frame is not None else 0
+    settings = f"{c.n_samples} samples, {c.n_loops * c.n_tx} chirps, {c.n_rx} receivers"
+    if size % frame:
+        why = f"it holds {size / frame:.2f} frames of these settings ({settings}), not a whole number"
+    elif planned and size // frame > planned:
+        why = f"it holds {size // frame} frames of these settings ({settings}), but they ask for {planned}"
+    else:
+        return
+    warnings.warn(
+        f"{parts[0].name} may not belong to these settings: {why}. Either the capture was cut off, or the .cfg or log is that of "
+        "another recording, and then every distance and speed is wrong",
+        stacklevel=3,
+    )
+
+
 @register_device
 class TIDCA1000(Adapter):
     """TI mmWave + DCA1000 raw ADC capture (``adc_data.bin``) + the ``.cfg`` used -> raw frames.
@@ -1374,6 +1394,7 @@ class TIDCA1000(Adapter):
             raise ValueError(f"no chirp settings (profileCfg) in {str(cfg)[:80]!r}: is it the .cfg or _LogFile.txt of this capture?")
         if not c.complex_adc:
             raise NotImplementedError("real-ADC DCA1000 captures use a different lane layout; not supported")
+        _check_capture_size(parts, c)
         flip = doppler_sign < 0
         wf = c.waveform(geometry=geometry, azimuth_sign=azimuth_sign, reverse_chirps=flip, design_freq=design_freq)
         cal = c.channel_calibration()

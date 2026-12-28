@@ -777,6 +777,14 @@ def simulate_frame(
     adds the oscillator's wander (FMCW and TDM-MIMO).
     """
     rng = np.random.default_rng(rng)
+    for t in targets:
+        r = getattr(t, "range", 0.0)  # targets in x, y, z have no distance of their own
+        if not (math.isfinite(r) and r >= 0):
+            name = f" ({t.label})" if t.label else ""
+            raise ValueError(
+                f"a target{name} is at a distance of {r:g} m: distances cannot be negative. For an object behind the radar "
+                "use angle_deg=180; one that drives past it needs CartesianTarget"
+            )
     from .waveforms.ddm import DDMMIMO
 
     if isinstance(wf, DDMMIMO):

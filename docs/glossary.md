@@ -55,6 +55,12 @@ interpolation refines the estimate between bins when the signal is strong enough
 See
 [Tutorial 1: range FFT, then Doppler FFT](tutorials/01_first_frame.md#4-range-fft-then-doppler-fft).
 
+## Boresight
+
+Boresight is the direction straight ahead of the antenna, where it sends and hears best. Angles are counted
+from it: 0° is boresight, and in RadarBench positive azimuth is to the right. See
+[Tutorial 3: angle finding](tutorials/03_angle_point_clouds.md).
+
 ## Carrier frequency
 
 The carrier frequency `f_c` is the radio frequency at which the radar transmits,
@@ -89,6 +95,14 @@ with the transmitted chirp turns the echo delay into a beat frequency, which the
 range fast Fourier transform (FFT) converts into distance. See
 [Tutorial 1: range with a chirp](tutorials/01_first_frame.md#range-with-an-fmcw-chirp).
 
+## Clustering (DBSCAN)
+
+Clustering groups nearby detections into objects, and DBSCAN (Density-Based
+Spatial Clustering of Applications with Noise) is the density-based method used in
+Tutorial 3. It grows clusters from dense regions and marks isolated points as
+noise, so a point cloud becomes a list of candidate objects. See
+[Tutorial 3: clustering points into objects](tutorials/03_angle_point_clouds.md#5-clustering-points-into-objects-dbscan).
+
 ## Clutter
 
 Clutter is real echo from objects the radar does not care about, such as ground,
@@ -97,13 +111,12 @@ like a target and can be much stronger than a weak target, so detectors and
 filters must suppress or model it. See
 [Tutorial 11: clutter is real echo](tutorials/11_clutter_multipath.md#1-clutter-is-real-echo-the-radar-equation-for-a-patch-of-ground).
 
-## Clustering (DBSCAN)
+## Decibel (dB)
 
-Clustering groups nearby detections into objects, and DBSCAN (Density-Based
-Spatial Clustering of Applications with Noise) is the density-based method used in
-Tutorial 3. It grows clusters from dense regions and marks isolated points as
-noise, so a point cloud becomes a list of candidate objects. See
-[Tutorial 3: clustering points into objects](tutorials/03_angle_point_clouds.md#5-clustering-points-into-objects-dbscan).
+A decibel is a way to write a ratio of two powers: `dB = 10 log10(P1 / P2)`. So +3 dB is about twice the power,
++10 dB ten times, +20 dB a hundred times, and −10 dB a tenth. Echo strengths differ by factors of millions, and
+decibels turn those into small numbers that can be added: 10 times stronger and then 100 times stronger is
+10 + 20 = 30 dB. See [Tutorial 1: simulate one frame](tutorials/01_first_frame.md#3-simulate-one-frame).
 
 ## Detection probability (Pd)
 
@@ -152,6 +165,12 @@ samples into frequency components. In a frequency-modulated continuous-wave
 across chirps gives Doppler velocity. See
 [Tutorial 1: range FFT, then Doppler FFT](tutorials/01_first_frame.md#4-range-fft-then-doppler-fft).
 
+## Frame
+
+A frame is one measurement: the burst of chirps or pulses that is turned into one range-Doppler map. A car radar's
+frame lasts a few milliseconds and comes 10 to 30 times per second. The time the burst takes is the
+[dwell time](#dwell-time). See [Tutorial 1: simulate one frame](tutorials/01_first_frame.md#3-simulate-one-frame).
+
 ## Grating lobe
 
 A grating lobe is an extra full-strength beam direction that appears when antenna
@@ -183,6 +202,13 @@ and then blending that prediction with the new measurement according to their
 uncertainties. It maintains a covariance that captures how uncertain the state is
 and how errors are correlated. See
 [Tutorial 4: the Kalman filter, in words](tutorials/04_tracking.md#3-the-kalman-filter-in-words).
+
+## Leakage
+
+Two different things have this name. *Transmitter leakage* is the part of the radar's own signal that goes straight
+from the transmitting into the receiving antenna: it looks like a strong object at 0 m
+([settings for real data](devices.md#settings-for-real-data)). *Spectral leakage* is the part of a strong peak that an
+FFT spreads over the bins around it; a [window](#window) keeps it small.
 
 ## Micro-Doppler
 
@@ -251,6 +277,14 @@ moving away. Motion sideways to the radar produces little or no Doppler shift ev
 when the target is moving fast. See
 [Tutorial 1: speed with many chirps](tutorials/01_first_frame.md#speed-with-many-chirps).
 
+## Range resolution
+
+Range resolution `ΔR` is the smallest separation at which two targets can be told
+apart in range, given by `ΔR = c/(2B)` where `B` is the sampled bandwidth. For a
+sampled bandwidth of 768 MHz, `ΔR = 299,792,458 / (2 × 768 × 10^6) ≈ 0.195 m`.
+See
+[Tutorial 1: range with a chirp](tutorials/01_first_frame.md#range-with-an-fmcw-chirp).
+
 ## Range-Doppler coupling
 
 Range-Doppler coupling is the small range error caused because a moving target's
@@ -266,14 +300,6 @@ velocity and range, produced by applying a fast Fourier transform (FFT) across
 samples within each chirp and then across chirps. Bright cells indicate echoes,
 and constant false alarm rate (CFAR) detection searches this map for targets. See
 [Tutorial 1: range FFT, then Doppler FFT](tutorials/01_first_frame.md#4-range-fft-then-doppler-fft).
-
-## Range resolution
-
-Range resolution `ΔR` is the smallest separation at which two targets can be told
-apart in range, given by `ΔR = c/(2B)` where `B` is the sampled bandwidth. For a
-sampled bandwidth of 768 MHz, `ΔR = 299,792,458 / (2 × 768 × 10^6) ≈ 0.195 m`.
-See
-[Tutorial 1: range with a chirp](tutorials/01_first_frame.md#range-with-an-fmcw-chirp).
 
 ## Sidelobe
 
@@ -364,3 +390,10 @@ aliasing, given for complex sampling across chirps by `±λ/(4T_c)`, where `T_c`
 the chirp period and `λ` is the wavelength. Speeds beyond that limit do not disappear: they
 read as another speed inside it, often with the opposite sign (see *Aliasing*). See
 [Tutorial 1: speed with many chirps](tutorials/01_first_frame.md#speed-with-many-chirps).
+
+## Window
+
+A window fades the start and the end of the samples out before an FFT. An FFT treats the samples as if they repeated
+for ever, and where the end does not fit the start, the jump spreads a strong echo over many bins. Fading removes the
+jump, at the cost of a slightly wider peak. The Hann window is the usual choice. See
+[Tutorial 1: range FFT, then Doppler FFT](tutorials/01_first_frame.md#4-range-fft-then-doppler-fft).

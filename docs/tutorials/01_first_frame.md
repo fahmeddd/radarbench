@@ -15,6 +15,17 @@ block below follows on from the one before, so run them in order (in one
 Python session or one notebook). The grey boxes under the code are the real
 output.
 
+**Four words you will meet at once:**
+
+| Word | In plain terms |
+|---|---|
+| **decibel (dB)** | a way to write ratios: +10 dB is 10 times the power, +20 dB is 100 times, −10 dB is a tenth. Echoes differ so much in strength that plain numbers would not fit on a page |
+| **frame** | one measurement: a burst of chirps, a few thousandths of a second long, that becomes one picture |
+| **bin** | one step of the ruler: distances and speeds are measured in small steps, like the marks on a tape measure |
+| **boresight** | straight ahead of the antenna |
+
+More in the [glossary](../glossary.md).
+
 ---
 
 ## 1. What a radar actually does
@@ -224,6 +235,8 @@ ax.set(xlim=(-6, 12), ylim=(10, 30),           # zoom in: each cell is 0.3 m/s x
        title="Range-Doppler map (zoomed): the bright spot is the pedestrian")
 fig.colorbar(im, label="dB above noise"); ax.legend(); plt.show()
 -->
+
+![Range-Doppler map: one bright cell at 20 m and +3 m/s, the pedestrian, on a dark background of noise](../img/tutorials/01_1.png)
 
 ## 5. The whole chain in one call, and the check against truth
 

@@ -215,6 +215,8 @@ ax.plot([t[0] for t in truth], [t[1] for t in truth], "ro", mfc="none", ms=14, l
 ax.legend(); plt.show()
 -->
 
+![SAR image: three bright spots at the circled true positions](../img/tutorials/09_1.png)
+
 ## 5. Real data (optional): MIT's warehouse recording
 
 MIT's course recorded a SAR run outside a warehouse with the coffee-can radar

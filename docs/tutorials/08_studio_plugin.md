@@ -191,6 +191,8 @@ ax.set_xticks(x, names, rotation=30, ha="right")
 ax.set(ylabel="Pd (fraction of frames found)", ylim=(0, 1.1)); ax.legend(); plt.tight_layout(); plt.show()
 -->
 
+![Bars per target: chain B also finds the two targets that chain A misses](../img/tutorials/08_1.png)
+
 Let's confirm the claims with numbers rather than eyes:
 
 ```python

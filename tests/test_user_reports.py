@@ -134,3 +134,29 @@ def test_an_unknown_own_speed_is_said_out_loud(std, known):
         assert tracker.last_ego_estimate.velocity[1] == pytest.approx(1.0, abs=0.02)
     else:
         assert "velocity_std_floor=0" in str(said[0].message)
+
+
+def test_a_negative_distance_is_an_error():
+    with pytest.raises(ValueError, match="dog.*negative"):
+        rb.simulate_frame(rb.FMCW(77e9, 6e8, 40e-6, 10e6, 64, 16), [rb.Target(range=-5.0, label="dog")])
+
+
+@pytest.mark.parametrize("samples, planned, says", [(100, 0, "not a whole number"), (32, 1, "ask for 1"), (64, 0, None), (64, 2, None)])
+def test_settings_that_do_not_fit_a_ti_file_are_pointed_out(tmp_path, samples, planned, says):
+    """The file holds bare numbers, so the wrong settings used to give scrambled frames without a word."""
+    raw = tmp_path / "adc_data.bin"
+    np.zeros(2 * 64 * 16 * 4 * 2, np.int16).tofile(raw)  # 2 frames: 64 samples, 16 chirps, 4 receivers, I and Q
+    cfg = "\n".join(
+        [
+            "channelCfg 15 1 0",
+            "adcCfg 2 1",
+            f"profileCfg 0 77 100 6 60 0 0 40 1 {samples} 6000 0 0 30",
+            "chirpCfg 0 0 0 0 0 0 0 1",
+            f"frameCfg 0 0 16 {planned} 100 1 0",
+        ]
+    )
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        next(iter(open_recording(raw, cfg=cfg)))
+    told = [str(w.message) for w in seen if "may not belong" in str(w.message)]
+    assert (says is None and not told) or says in told[0]

@@ -69,8 +69,10 @@ So if we knew the mean noise `m` exactly, the threshold for `Pfa = 10⁻⁶` wou
 be `a·m` with `a = −ln(10⁻⁶) = 13.8`.
 
 **Why not just measure `m` once and use a fixed threshold?** Because the noise
-floor is not the same everywhere. Clutter (rain, ground, sea), leakage close
-to the radar and the sidelobes of strong targets all raise the local floor. A
+floor is not the same everywhere. Clutter (echoes from rain, ground or sea),
+leakage close to the radar (its own signal, straight from the transmitting into
+the receiving antenna) and the sidelobes of strong targets (the faint copies an
+FFT puts beside a strong peak) all raise the local floor. A
 fixed threshold that is right in a quiet area makes a burst of false alarms in
 a noisy one, and one set for the noisy area misses weak targets elsewhere.
 
@@ -144,6 +146,24 @@ raw = rb.simulate_frame(radar, targets, rng=2)
 truth = [t.at(radar.dwell_time / 2) for t in targets]   # states at mid-frame
 movers = [t for t in truth if t.velocity != 0]
 ```
+
+<!-- notebook-code
+# Picture the scene: every true object marked on the range-Doppler map
+import matplotlib.pyplot as plt
+img = rb.to_db(rb.noncoherent_power(rb.range_doppler(raw, radar, static_clutter_removal=False)))
+ra, va = radar.range_axis(), radar.velocity_axis()
+fig, ax = plt.subplots(figsize=(7, 5.5))
+floor = np.median(img)
+im = ax.imshow(img.T - floor, origin="lower", aspect="auto", vmin=0, vmax=40, extent=[va[0], va[-1], ra[0], ra[-1]])
+for t in truth:
+    ax.annotate(t.label, (t.velocity, t.range), (10, 6), textcoords="offset points", color="w")
+    ax.plot(t.velocity, t.range, "o", mfc="none", mec="r", ms=12)
+ax.set(xlim=(-10, 12), ylim=(5, 42), xlabel="radial velocity (m/s, + = moving away)", ylabel="range (m)",
+       title="Where everything really is (circled)")
+fig.colorbar(im, label="dB above noise"); plt.show()
+-->
+
+![Range-Doppler map of the scene without clutter removal: the wall is a bright spot at 0 m/s, the cyclist, the car and the child lie to its sides](../img/tutorials/02_1.png)
 
 ### Step 1: remove what does not move
 
@@ -261,6 +281,8 @@ ax.set(xlim=(15, 35), xlabel="range (m)", ylabel="dB above true noise",
        title=f"Cut at {radar.velocity_axis()[d]:.2f} m/s (red lines: car and child)")
 ax.legend(); plt.show()
 -->
+
+![Echo strength along the range at the child's speed: the averaging threshold rises above the child beside the car, the ordered one stays below it](../img/tutorials/02_2.png)
 
 ## 5. Check against the truth: range and velocity
 

@@ -170,6 +170,8 @@ ax.set(ylim=(-40, 1), xlabel="azimuth (deg)", ylabel="normalised power (dB)", ti
 ax.legend(); plt.show()
 -->
 
+![Echo strength against direction: one wide hill from beamforming, two sharp peaks from MUSIC at the true angles](../img/tutorials/03_1.png)
+
 ## 4. From detections to a 3-D point cloud
 
 A grid of antennas (rows *and* columns) measures **elevation** too: phase

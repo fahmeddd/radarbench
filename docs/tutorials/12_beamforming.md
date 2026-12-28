@@ -137,6 +137,8 @@ plt.ylim(-90, 5); plt.xlabel("angle (deg)"); plt.ylabel("gain (dB)"); plt.title(
 plt.show()
 -->
 
+![Beam pattern: one main beam, low sidelobes and two deep nulls at the dashed lines](../img/tutorials/12_1.png)
+
 ## 4. Adaptive beamforming: nulls placed by the data
 
 Usually nobody tells you where the interference is. **MVDR** (minimum variance,
