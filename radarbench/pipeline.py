@@ -654,6 +654,9 @@ class RadarPipeline:
         if s.min_range is None and s.chirp_offset != "keep":  # what is left in bin 0 is residue: no echo peaks there
             min_range = max(min_range, 0.5 * self.wf.range_resolution)
         if min_range > 0 and self.wf.measures_range:
+            if s.min_range is None and self.wf.min_range > 0:
+                # An echo from just past the blind zone peaks at the nearest range step, which can lie just inside it.
+                min_range -= 0.5 * float(self.range_axis[1] - self.range_axis[0])
             mask[:, self.range_axis < min_range] = False
         if s.max_range is not None and self.wf.measures_range:
             mask[:, self.range_axis > s.max_range] = False

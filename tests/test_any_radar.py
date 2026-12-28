@@ -78,3 +78,11 @@ def test_random_radars_measure_a_known_object(kind):
         if radar.n_rx > 1:
             beam = 102 / max(len(radar.positions), 2) / np.cos(np.radians(angle))  # its width, degrees
             assert abs(best.angle_deg - angle) < 0.35 * beam, what
+
+
+def test_an_object_just_past_the_blind_zone_is_found():
+    """A pulsed radar cannot hear while it sends. The first echo it can hear may peak at a range step just inside that zone."""
+    radar = rb.Pulsed(fc=10e9, pulse=rb.LFMPulse(4.42e-6, 5e6), pri=40e-6, n_pulses=64, sample_rate=10e6, n_rx=4)
+    target = rb.Target(radar.min_range + 1.0, 20.0, 10.0, snr_db=5)
+    found = rb.RadarPipeline(radar).process(rb.simulate_frame(radar, [target], rng=1)).detections
+    assert any(abs(d.range - target.range) < radar.range_resolution and abs(d.velocity - 20) < 5 for d in found)
