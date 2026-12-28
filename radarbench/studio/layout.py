@@ -205,3 +205,15 @@ def fit_to_screen(win: QtWidgets.QWidget, pref=(1680, 1050), frac: float = 0.92)
     win.move(av.x() + (av.width() - w) // 2, av.y() + (av.height() - h) // 2)
     if hasattr(win, "set_proportions"):
         win.set_proportions(w)
+
+
+def comparison_table(names, tips) -> QtWidgets.QTableWidget:
+    """An empty table with the columns A, B and Better, a row per name, and an explanation on each row's name."""
+    table = QtWidgets.QTableWidget(len(names), 3)
+    table.setHorizontalHeaderLabels(["A", "B", "Better"])
+    table.setVerticalHeaderLabels(names)
+    table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
+    table_rows(table)
+    for i, tip in enumerate(tips):
+        table.verticalHeaderItem(i).setToolTip(tip)
+    return table

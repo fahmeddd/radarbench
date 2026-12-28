@@ -26,9 +26,27 @@ class ChainPanel(QtWidgets.QGroupBox):
         form = QtWidgets.QFormLayout(self)
         form.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)
         form.setRowWrapPolicy(QtWidgets.QFormLayout.WrapLongRows)  # label above its box when narrow
+        self._form = form
         self.combos: dict[str, QtWidgets.QComboBox] = {}
         self._help: dict = {}  # widget -> its help text (the tooltip adds a maturity line for the choice)
         self._labels: dict = {}  # widget -> its row label
+        self._item_texts: dict = {}  # drop-down -> (setting, text per entry)
+        self._ready = False
+        self._add_stages(form)
+        self._add_cfar_settings(form)
+        self._add_noise_settings(form)
+        self._add_angle_and_tracker(form)
+        self._radar_widgets = list(self._labels)
+        self._add_sar_settings(form)
+        for wdg in (self.rwin, self.dwin, self.assoc, self.motion):
+            wdg.currentIndexChanged.connect(self._refresh_badges)
+        self._ready = True
+        self.refresh_stages()
+        self.set_sar_mode(False)
+        self._looks_changed()
+
+    def _add_stages(self, form):
+        """One drop-down per stage; the entries come from the registry, plug-ins included."""
         for kind, label in (
             ("clutter", "Clutter removal"),
             ("cfar", "CFAR detector"),
@@ -46,6 +64,8 @@ class ChainPanel(QtWidgets.QGroupBox):
             self._labels[cb] = lab
             form.addRow(lab, cb)
 
+    def _add_cfar_settings(self, form):
+        """False-alarm rate, the cells around the one under test, and the FFT windows."""
         self.pfa = QtWidgets.QLineEdit("1e-6")
         self.pfa.setValidator(QtGui.QDoubleValidator(1e-15, 0.5, 15))
         self._row(form, "Pfa", self.pfa, "pfa")
@@ -82,7 +102,9 @@ class ChainPanel(QtWidgets.QGroupBox):
         self._row(form, "Doppler window", self.dwin, "doppler_window")
         for cb, key in ((self.rwin, "range_window"), (self.dwin, "doppler_window")):
             self._item_tips(cb, key, {n: WINDOW_HELP.get(n, n) for n in core.WINDOWS})
-        # ---- CFAR options (16 Dec 2026): defaults reproduce the stock chain exactly ----
+
+    def _add_noise_settings(self, form):
+        """How CFAR treats noise that differs between ranges and channels. The defaults change nothing."""
         self.equalise = QtWidgets.QCheckBox("flatten noise across range")
         self.equalise.toggled.connect(self.changed)
         self.equalise.toggled.connect(self._refresh_badges)
@@ -115,12 +137,12 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.signal_gate.setSpecialValueText("off")  # 0 = no gate
         self.signal_gate.valueChanged.connect(self._refresh_badges)
         self._row(form, "Signal gate", self.signal_gate, "signal_gate")
-        # ---- detection error bars (PipelineSettings.uncertainty_model, 17 Dec 2026) ----
         self.uncertainty = QtWidgets.QComboBox()
         self.uncertainty.addItems(["extended", "crb"])
         self.uncertainty.currentIndexChanged.connect(self.changed)
         self._row(form, "Uncertainty", self.uncertainty, "uncertainty")
-        # ---- angle: methods ported from published libraries (angle.PORTED_METHODS) ----
+
+    def _add_angle_and_tracker(self, form):
         self.angle_method = QtWidgets.QComboBox()
         for name in ("default",) + core.ported_methods():
             self.angle_method.addItem(name, name)
@@ -132,7 +154,6 @@ class ChainPanel(QtWidgets.QGroupBox):
         self.assoc, self.motion = QtWidgets.QComboBox(), QtWidgets.QComboBox()
         self.assoc.addItems(["gnn", "jpda", "nn"])
         self.motion.addItems(["cv", "ct", "imm", "adaptive"])
-        self._labels: dict = getattr(self, "_labels", {})
         for label, wdg, key in (
             ("Tracker", self.tracker_kind, "tracker"),
             ("Tracker association", self.assoc, "association"),
@@ -153,27 +174,9 @@ class ChainPanel(QtWidgets.QGroupBox):
         self._item_tips(self.motion, "motion", {})
         self._item_tips(self.assoc, "association", {})
         self.tracker_kind.currentIndexChanged.connect(self._refresh_badges)
-        self._form = form
-        self._radar_widgets = [
-            *self.combos.values(),
-            self.pfa,
-            w,
-            self.os_k,
-            self.rwin,
-            self.dwin,
-            self.guard_d.parentWidget(),
-            self.equalise,
-            self.real_data,
-            self.looks,
-            self.neighbours,
-            self.signal_gate,
-            self.uncertainty,
-            self.angle_method,
-            self.tracker_kind,
-            self.assoc,
-            self.motion,
-        ]
-        # ---- SAR imaging controls (shown only in SAR mode) ----
+
+    def _add_sar_settings(self, form):
+        """Shown instead of all the others in SAR mode."""
         self.sar_method = QtWidgets.QComboBox()
         self.sar_method.setToolTip(SAR_HELP_UI["method"])
         self.sar_window = QtWidgets.QComboBox()
@@ -202,11 +205,6 @@ class ChainPanel(QtWidgets.QGroupBox):
             lab.setToolTip(wdg.toolTip())
             form.addRow(lab, wdg)
             self._sar_widgets.append(wdg)
-        for wdg in (self.rwin, self.dwin, self.assoc, self.motion):
-            wdg.currentIndexChanged.connect(self._refresh_badges)
-        self.refresh_stages()
-        self.set_sar_mode(False)
-        self._looks_changed()
 
     # maturity (radarbench.maturity) of the current choice, appended to each control's tooltip
     _BADGE_KEYS = {
@@ -241,7 +239,7 @@ class ChainPanel(QtWidgets.QGroupBox):
         The CFAR options are judged together with the rest of the chain (Pfa included), as the chain
         will actually run (core.cfar_claim), so a tooltip never says "within the stable claim" for a
         combination that was not proven."""
-        if not hasattr(self, "angle_method"):
+        if not self._ready:
             return  # still building the panel
         sp = self.spec()
         for key in (*self.combos, *self._BADGE_KEYS):
@@ -258,8 +256,6 @@ class ChainPanel(QtWidgets.QGroupBox):
 
     def _item_tips(self, cb: QtWidgets.QComboBox, key: str, texts: dict, spec=None):
         """Per-entry tooltips in an open drop-down: what the choice is + its maturity line."""
-        if not hasattr(self, "_item_texts"):
-            self._item_texts = {}
         self._item_texts[cb] = (key, texts)
         for i in range(cb.count()):
             name = cb.itemData(i) if cb.itemData(i) is not None else cb.itemText(i)
@@ -302,9 +298,8 @@ class ChainPanel(QtWidgets.QGroupBox):
         widget.setToolTip(STAGE_HELP[key])
         lab = QtWidgets.QLabel(label)
         lab.setToolTip(STAGE_HELP[key])
-        if hasattr(self, "_help"):
-            self._help[widget] = STAGE_HELP[key]
-            self._labels[widget] = lab
+        self._help[widget] = STAGE_HELP[key]
+        self._labels[widget] = lab
         form.addRow(lab, widget)
 
     def refresh_stages(self):
@@ -322,9 +317,8 @@ class ChainPanel(QtWidgets.QGroupBox):
             i = cb.findData(cur)
             cb.setCurrentIndex(i if i >= 0 else 0)
             cb.blockSignals(False)
-        if hasattr(self, "angle_method"):
-            self._refresh_badges()
-        if hasattr(self, "sar_method"):
+        self._refresh_badges()
+        if self._ready:
             cur = self.sar_method.currentData() or "backprojection"
             self.sar_method.clear()
             for name, desc in core.sar_methods():

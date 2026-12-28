@@ -28,7 +28,7 @@ from . import blip as blipmod
 from . import core, theme
 from .chain_panel import ChainPanel
 from .help import ABOUT_HTML, MATURITY_HELP, VIEW_HELP
-from .layout import ResponsiveGrid, fit_to_screen, pin_combo_widths, scrolling, sidebar_need, table_rows, titled
+from .layout import ResponsiveGrid, comparison_table, fit_to_screen, pin_combo_widths, scrolling, sidebar_need, titled
 from .open_dialog import FileDialog, reader_is_alpha
 from .views import COLOR_A, COLOR_B, COLOR_TRUTH, IntAxis, RDView, SARImageView, Scanlines
 from .worker import ABWorker, SARWorker, SlimFrame
@@ -483,11 +483,6 @@ class StudioWindow(QtWidgets.QMainWindow):
         return top_box
 
     def _metrics_box(self):
-        self.table = QtWidgets.QTableWidget(len(core.SUMMARY_ROWS), 3)
-        self.table.setHorizontalHeaderLabels(["A", "B", "Better"])
-        self.table.setVerticalHeaderLabels([r for r, *_ in core.summary_rows({}, {})])
-        self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
-        table_rows(self.table)
         tips = {
             "pd": "Probability of detection: fraction of true targets found (higher is better).",
             "false_per_frame": "Detections that match no real target, per frame (lower is better).",
@@ -499,8 +494,8 @@ class StudioWindow(QtWidgets.QMainWindow):
             "mean_ms": "Processing time per frame in milliseconds.",
             "n_frames": "Number of frames scored.",
         }
-        for i, k in enumerate(core.SUMMARY_ROWS):
-            self.table.verticalHeaderItem(i).setToolTip(tips[k])
+        names = [name for name, *_ in core.summary_rows({}, {})]
+        self.table = comparison_table(names, [tips[k] for k in core.SUMMARY_ROWS])
         self.verdict = QtWidgets.QLabel("Press 'Run A vs B'.")
         self.verdict.setObjectName("verdict")
         self.verdict.setWordWrap(True)
@@ -509,13 +504,8 @@ class StudioWindow(QtWidgets.QMainWindow):
         tv.setContentsMargins(0, 0, 0, 0)
         tv.addWidget(self.table, 1)
         tv.addWidget(self.verdict)
-        self.track_table = QtWidgets.QTableWidget(len(core.TRACK_ROWS), 3)
-        self.track_table.setHorizontalHeaderLabels(["A", "B", "Better"])
-        self.track_table.setVerticalHeaderLabels([r for r, *_ in core.track_rows({}, {})])
-        table_rows(self.track_table)
-        self.track_table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
-        for i, k in enumerate(core.TRACK_ROWS):
-            self.track_table.verticalHeaderItem(i).setToolTip(core.TRACK_HELP[k])
+        names = [name for name, *_ in core.track_rows({}, {})]
+        self.track_table = comparison_table(names, [core.TRACK_HELP[k] for k in core.TRACK_ROWS])
         self.track_note = QtWidgets.QLabel("Tracks follow each chain's detections over time (see the top-down view).")
         self.track_note.setWordWrap(True)
         trbox = QtWidgets.QWidget()
@@ -585,13 +575,8 @@ class StudioWindow(QtWidgets.QMainWindow):
         ch2.addWidget(self.sar_xcut)
         ch2.addWidget(self.sar_rcut)
         cl.addLayout(ch2, 1)
-        self.sar_table = QtWidgets.QTableWidget(len(core.SAR_ROWS), 3)
-        self.sar_table.setHorizontalHeaderLabels(["A", "B", "Better"])
-        self.sar_table.setVerticalHeaderLabels([r for r, *_ in core.sar_rows({}, {})])
-        table_rows(self.sar_table)
-        self.sar_table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
-        for i, k in enumerate(core.SAR_ROWS):
-            self.sar_table.verticalHeaderItem(i).setToolTip(core.SAR_HELP[k])
+        names = [name for name, *_ in core.sar_rows({}, {})]
+        self.sar_table = comparison_table(names, [core.SAR_HELP[k] for k in core.SAR_ROWS])
         self.sar_verdict = QtWidgets.QLabel("Press 'Run A vs B'.")
         self.sar_verdict.setObjectName("verdict")
         self.sar_verdict.setWordWrap(True)
