@@ -287,23 +287,18 @@ def _robust_fit(
     *,
     method,
     inlier_probability,
-    success_probability,
-    min_iterations,
-    max_iterations,
     refine_iterations,
-    min_sample_det,
-    max_sample_cond,
-    rng,
     prior=None,
+    **sampling,
 ):
     """RANSAC (MSAC scoring, optional Gaussian prior) + iterated weighted least squares
-    for ``vr ~ a v`` with stationary rows. Returns a dict (see the callers)."""
+    for ``vr ~ a v`` with stationary rows. Returns a dict (see the callers).
+
+    ``sampling`` goes to :func:`_sample_consensus`."""
     n_all, p = a_all.shape
-    idx_u = np.flatnonzero(usable)
     thr = _chi2_ppf(inlier_probability, 1)
-    nan_v = np.full(p, np.nan)
     out = {
-        "v": nan_v,
+        "v": np.full(p, np.nan),
         "cov": np.full((p, p), np.nan),
         "mask": np.zeros(n_all, bool),
         "hyps": 0,
@@ -312,84 +307,123 @@ def _robust_fit(
         "scale": 1.0,
         "status": "no_data",
     }
-    if len(idx_u) < p:
+    if np.count_nonzero(usable) < p:
         return out
 
     def eff_var(v):  # Doppler variance + the Doppler an angle error causes at this velocity
         return base_var + (da_all @ v) ** 2 * sa**2
 
+    try:
+        if method == "lstsq":
+            v, mask = None, usable.copy()
+        else:
+            v, mask, out["hyps"], out["prior_conflict"] = _sample_consensus(
+                a_all, vr, eff_var, usable, thr, prior=prior, **sampling
+            )
+        if (
+            v is None
+        ):  # asked for, or every sample was degenerate (all objects at nearly one angle; the caller flags it)
+            v, _ = _wls(a_all[mask], vr[mask], 1 / base_var[mask])
+    except np.linalg.LinAlgError:
+        if method == "lstsq":
+            raise
+        out["status"] = "poor_geometry"
+        return out
+    v, cov, mask, var, scale = _refine(a_all, vr, eff_var, usable, thr, v, mask, method, refine_iterations)
+    cov, scale = _honest_covariance(a_all, vr, v, cov, mask, var, scale)
+    ok = mask.sum() >= p and np.all(np.isfinite(cov))
+    out.update(
+        v=np.asarray(v, float), cov=cov, mask=mask, var=var, scale=scale, status="ok" if ok else "too_few_points"
+    )
+    return out
+
+
+def _sample_consensus(
+    a_all,
+    vr,
+    eff_var,
+    usable,
+    thr,
+    *,
+    prior,
+    success_probability,
+    min_iterations,
+    max_iterations,
+    min_sample_det,
+    max_sample_cond,
+    rng,
+):
+    """The velocity that most objects agree on, as if they stood still: solve for a few of them at a time and see how many
+    others fit. Returns ``(v or None, inliers, samples drawn, whether the data disagree with the prior)``."""
+    p = a_all.shape[1]
+    idx_u = np.flatnonzero(usable)
+    nan_v, conflict, hyps = np.full(p, np.nan), False, 0
     if prior is not None:
         pv, pp = np.asarray(prior[0], float), np.asarray(prior[1], float)
         pinv = _safe_inv(pp)
         gate = _chi2_ppf(0.9999, p)
     rng = np.random.default_rng(rng)
-    hyps = 0
-    if method == "lstsq":
-        mask = usable.copy()
-        v, _ = _wls(a_all[mask], vr[mask], 1 / base_var[mask])
-    else:
-        best_cost, v, n_needed = np.inf, nan_v, max_iterations
-        best_free, v_free = np.inf, nan_v
-        m_u = len(idx_u)
-        while hyps < min(max(n_needed, min_iterations), max_iterations):
-            k = min(64, max_iterations - hyps)
-            samp = np.array([rng.choice(idx_u, p, replace=False) for _ in range(k)])
-            hyps += k
-            a_s = a_all[samp]  # (k, p, p)
-            det = np.abs(np.linalg.det(a_s))
-            # objects at (nearly) the same angle say nothing new: |det| = |sin(angle between them)| in 2-D
-            good = (det > min_sample_det) & (np.linalg.cond(a_s) < max_sample_cond)
-            if not good.any():
-                continue
-            a_s, samp = a_s[good], samp[good]
-            vh = np.linalg.solve(a_s, vr[samp][..., None])[..., 0]  # (k, p)
-            # Score with each point's own spread only. (Adding the hypothesis' own
-            # uncertainty would reward badly conditioned samples: their huge spread
-            # makes every point look like an inlier.)
-            e = vr[None, idx_u] - vh @ a_all[idx_u].T  # (k, m_u)
-            var = np.stack([eff_var(vv)[idx_u] for vv in vh])
-            d2 = e**2 / var
-            cost = np.minimum(d2, thr).sum(axis=1)
-            jf = int(np.argmin(cost))
-            if cost[jf] < best_free:
-                best_free, v_free = cost[jf], vh[jf]
-            if prior is not None:
-                # Gate: a candidate further from the prior than the prior's spread plus the
-                # candidate's own noise (A^-1 diag(var) A^-T) allow is not considered at all,
-                # however many detections agree with it (a vehicle filling the view).
-                # Inside the gate, MAP: the prior is one more Gaussian measurement of v.
-                dv = vh - pv
-                ainv = np.linalg.inv(a_s)
-                vs = np.array([eff_var(vv)[sm] for vv, sm in zip(vh, samp)])
-                ph = np.einsum("kij,kj,klj->kil", ainv, vs, ainv)
-                d2p = np.einsum("ki,ki->k", dv, np.linalg.solve(pp[None] + ph, dv[..., None])[..., 0])
-                cost = np.where(d2p < gate, cost + np.einsum("ki,ij,kj->k", dv, pinv, dv), np.inf)
-            j = int(np.argmin(cost))
-            if cost[j] < best_cost:
-                best_cost, v = cost[j], vh[j]
-                w = max(int((d2[j] < thr).sum()), p) / m_u
-                n_needed = (
-                    0 if w >= 1 else math.ceil(math.log(1 - success_probability) / math.log(max(1 - w**p, 1e-12)))
-                )
-                if prior is not None and (v - pv) @ pinv @ (v - pv) > gate:
-                    # the best so far disagrees with the prior: its (large) consensus says
-                    # nothing about how rare the prior-consistent one is, so keep sampling
-                    n_needed = max_iterations
-        if prior is not None and np.all(np.isfinite(v_free)):
-            dv = v_free - pv
-            out["prior_conflict"] = bool(dv @ pinv @ dv > gate and np.linalg.norm(v_free - v) > 1e-9)
-        if prior is not None and not np.all(np.isfinite(v)) and np.all(np.isfinite(v_free)):
-            v = v_free  # nothing near the prior: report what the data say (flagged as a conflict)
-            out["prior_conflict"] = True
-        if np.all(np.isfinite(v)):
-            mask = usable & ((vr - a_all @ v) ** 2 / eff_var(v) < thr)
-        else:  # every sample was degenerate (all objects at nearly one angle): plain fit, flagged by the caller
-            mask = usable.copy()
-            try:
-                v, _ = _wls(a_all[mask], vr[mask], 1 / base_var[mask])
-            except np.linalg.LinAlgError:
-                out.update(hyps=hyps, status="poor_geometry")
-                return out
+    best_cost, v, n_needed = np.inf, nan_v, max_iterations
+    best_free, v_free = np.inf, nan_v
+    m_u = len(idx_u)
+    while hyps < min(max(n_needed, min_iterations), max_iterations):
+        k = min(64, max_iterations - hyps)
+        samp = np.array([rng.choice(idx_u, p, replace=False) for _ in range(k)])
+        hyps += k
+        a_s = a_all[samp]  # (k, p, p)
+        det = np.abs(np.linalg.det(a_s))
+        # objects at (nearly) the same angle say nothing new: |det| = |sin(angle between them)| in 2-D
+        good = (det > min_sample_det) & (np.linalg.cond(a_s) < max_sample_cond)
+        if not good.any():
+            continue
+        a_s, samp = a_s[good], samp[good]
+        vh = np.linalg.solve(a_s, vr[samp][..., None])[..., 0]  # (k, p)
+        # Score with each point's own spread only. (Adding the hypothesis' own
+        # uncertainty would reward badly conditioned samples: their huge spread
+        # makes every point look like an inlier.)
+        e = vr[None, idx_u] - vh @ a_all[idx_u].T  # (k, m_u)
+        var = np.stack([eff_var(vv)[idx_u] for vv in vh])
+        d2 = e**2 / var
+        cost = np.minimum(d2, thr).sum(axis=1)
+        jf = int(np.argmin(cost))
+        if cost[jf] < best_free:
+            best_free, v_free = cost[jf], vh[jf]
+        if prior is not None:
+            # Gate: a candidate further from the prior than the prior's spread plus the
+            # candidate's own noise (A^-1 diag(var) A^-T) allow is not considered at all,
+            # however many detections agree with it (a vehicle filling the view).
+            # Inside the gate, MAP: the prior is one more Gaussian measurement of v.
+            dv = vh - pv
+            ainv = np.linalg.inv(a_s)
+            vs = np.array([eff_var(vv)[sm] for vv, sm in zip(vh, samp)])
+            ph = np.einsum("kij,kj,klj->kil", ainv, vs, ainv)
+            d2p = np.einsum("ki,ki->k", dv, np.linalg.solve(pp[None] + ph, dv[..., None])[..., 0])
+            cost = np.where(d2p < gate, cost + np.einsum("ki,ij,kj->k", dv, pinv, dv), np.inf)
+        j = int(np.argmin(cost))
+        if cost[j] < best_cost:
+            best_cost, v = cost[j], vh[j]
+            w = max(int((d2[j] < thr).sum()), p) / m_u
+            n_needed = 0 if w >= 1 else math.ceil(math.log(1 - success_probability) / math.log(max(1 - w**p, 1e-12)))
+            if prior is not None and (v - pv) @ pinv @ (v - pv) > gate:
+                # the best so far disagrees with the prior: its (large) consensus says
+                # nothing about how rare the prior-consistent one is, so keep sampling
+                n_needed = max_iterations
+    if prior is not None and np.all(np.isfinite(v_free)):
+        dv = v_free - pv
+        conflict = bool(dv @ pinv @ dv > gate and np.linalg.norm(v_free - v) > 1e-9)
+    if prior is not None and not np.all(np.isfinite(v)) and np.all(np.isfinite(v_free)):
+        v = v_free  # nothing near the prior: report what the data say (flagged as a conflict)
+        conflict = True
+    if not np.all(np.isfinite(v)):
+        return None, usable.copy(), hyps, conflict
+    return v, usable & ((vr - a_all @ v) ** 2 / eff_var(v) < thr), hyps, conflict
+
+
+def _refine(a_all, vr, eff_var, usable, thr, v, mask, method: str, iterations: int):
+    """Fit all inliers, test every object against the fit, and repeat until the inliers stay the same.
+    Returns ``(v, covariance, inliers, variance per object, scale)``."""
+    p = a_all.shape[1]
+    idx_u = np.flatnonzero(usable)
     # Refine: weighted least squares on the inliers, re-test, repeat. Robust residual
     # scale: if the inliers scatter more than their stated stds (real data: unmodelled
     # micro-motion, multipath, angle bias), every variance is multiplied by scale^2
@@ -410,7 +444,7 @@ def _robust_fit(
         if len(z_all) > p:
             scale = max(1.0, 1.4826 * (1 + 5 / (len(z_all) - p)) * float(np.median(z_all)))
         mask = usable & ((vr - a_all @ v) ** 2 / (var * scale**2) < thr)
-    for _ in range(max(1, refine_iterations)):
+    for _ in range(max(1, iterations)):
         if mask.sum() < p:
             break
         a_m = a_all[mask]
@@ -444,6 +478,13 @@ def _robust_fit(
         if np.array_equal(new, mask):
             break
         mask = new
+    return v, cov, mask, var, scale
+
+
+def _honest_covariance(a_all, vr, v, cov, mask, var, scale: float):
+    """Widen the covariance for what the fit itself reveals: noise estimated from few points, and points that disagree
+    more than their stated noise allows. Returns ``(covariance, scale)``."""
+    p = a_all.shape[1]
     n_in = int(mask.sum())
     if scale > 1 and n_in > p + 2:
         # sigma itself was estimated from n - p residuals: error / std then follows a
@@ -469,16 +510,7 @@ def _robust_fit(
         # wrong, so the sandwich, which does not rely on them, is used without a second test.
         if f > 1 and (scale > 1 or f > _chi2_ppf(0.99, n_in - p) / (n_in - p)):
             cov, scale = cov * f, scale * math.sqrt(f)
-    out.update(
-        v=np.asarray(v, float),
-        cov=cov,
-        mask=mask,
-        hyps=hyps,
-        var=var,
-        scale=scale,
-        status="ok" if n_in >= p and np.all(np.isfinite(cov)) else "too_few_points",
-    )
-    return out
+    return cov, scale
 
 
 def estimate_ego_velocity(

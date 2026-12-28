@@ -594,9 +594,13 @@ def studio_log_to_cfg(text: str) -> str:
     missing += [n for n, found in (("ProfileConfig", profiles), ("ChirpConfig", chirps)) if not found]
     if missing:
         raise ValueError(f"this mmWave Studio log lacks {', '.join(missing)}")
-    number = re.search(r"\d{4}", (calls.get("select_chip_version") or [""])[0])  # 1642, 1843, 2944: 77 GHz; 6843: 60 GHz
+    number = re.search(
+        r"\d{4}", (calls.get("select_chip_version") or [""])[0]
+    )  # 1642, 1843, 2944: 77 GHz; 6843: 60 GHz
     if number is None:
-        raise ValueError("this mmWave Studio log does not name the chip (select_chip_version), which sets the frequency scale")
+        raise ValueError(
+            "this mmWave Studio log does not name the chip (select_chip_version), which sets the frequency scale"
+        )
     vco = 2.7e9 if number.group().startswith("6") else 3.6e9
     lines = [
         f"channelCfg {calls['ChannelConfig'][1]} {calls['ChannelConfig'][0]} 0",
@@ -810,6 +814,187 @@ def _empty_points(n=0):
     }
 
 
+def _tlv_points(body: bytes, n_det: int, cfg: "TIConfig | None", version: int) -> dict:
+    """Type 1: detected points, as SDK 3.x (floats) or SDK 1.x/2.x (whole numbers with a common scale) send them."""
+    ln = len(body)
+    legacy = (
+        (version >> 24) in (1, 2)
+        and ln >= 4
+        and (ln - 4) % 12 == 0
+        and struct.unpack_from("<H", body, 0)[0] * 12 + 4 == ln
+    )
+    if not legacy and ln % 16 == 0:  # SDK 3.x / L-SDK: float x, y, z, velocity
+        if ln != 16 * n_det:
+            warnings.warn(
+                f"numDetectedObj={n_det} but point TLV holds {ln // 16} points; using the TLV length",
+                stacklevel=3,
+            )
+        a = np.frombuffer(body, "<f4").reshape(-1, 4).astype(float)
+        pts = _empty_points(len(a))
+        pts.update(x=a[:, 0], y=a[:, 1], z=a[:, 2], doppler=a[:, 3])
+    elif ln >= 4 and (ln - 4) % 12 == 0:  # SDK 1.x/2.x: descriptor + Q-format objects
+        n, q = struct.unpack_from("<2H", body, 0)
+        if 4 + 12 * n != ln:
+            raise ValueError("legacy point TLV length mismatch")
+        rec = np.frombuffer(
+            body,
+            dtype=np.dtype([("r", "<u2"), ("d", "<i2"), ("p", "<u2"), ("x", "<i2"), ("y", "<i2"), ("z", "<i2")]),
+            count=n,
+            offset=4,
+        )
+        s = 2.0**-q
+        pts = _empty_points(n)
+        pts.update(
+            x=rec["x"] * s,
+            y=rec["y"] * s,
+            z=rec["z"] * s,
+            range_idx=rec["r"].astype(int),
+            doppler_idx=rec["d"].astype(int),
+            peak=rec["p"].astype(float),
+        )
+        if cfg is not None:
+            nd = cfg.doppler_fft_size
+            di = rec["d"].astype(int)
+            di = np.where(di >= nd // 2, di - nd, di)  # SDK 1.x sends 0..N-1
+            pts["doppler"] = di * cfg.velocity_resolution
+        else:
+            pts["doppler"] = np.full(n, np.nan)
+    else:
+        raise ValueError(f"point TLV length {ln} fits neither 16*{n_det} nor 4+12*n")
+    return pts
+
+
+def _tlv_points_fixed(body: bytes) -> tuple[dict, tuple]:
+    """Type 301 (L-SDK): points as small whole numbers, with their units in front."""
+    xyz_u, dop_u, snr_u, noi_u, n_maj, n_min = struct.unpack_from("<4f2H", body, 0)
+    n = n_maj + n_min
+    rec = np.frombuffer(
+        body,
+        dtype=np.dtype([("x", "<i2"), ("y", "<i2"), ("z", "<i2"), ("d", "<i2"), ("s", "u1"), ("n", "u1")]),
+        count=n,
+        offset=20,
+    )
+    pts = {
+        "x": rec["x"] * float(xyz_u),
+        "y": rec["y"] * float(xyz_u),
+        "z": rec["z"] * float(xyz_u),
+        "doppler": rec["d"] * float(dop_u),
+        "snr_db": rec["s"] * float(snr_u),
+        "noise_db": rec["n"] * float(noi_u),
+    }
+    return pts, (n_maj, n_min)
+
+
+def _tlv_points_spherical(body: bytes) -> dict:
+    """Type 1020: compressed points in range and angles."""
+    el_u, az_u, dop_u, rng_u, snr_u = struct.unpack_from("<5f", body, 0)
+    rec = np.frombuffer(
+        body, dtype=np.dtype([("e", "i1"), ("a", "i1"), ("d", "<i2"), ("r", "<u2"), ("s", "<u2")]), offset=20
+    )
+    r = rec["r"] * float(rng_u)
+    az = rec["a"] * float(az_u)
+    el = rec["e"] * float(el_u)
+    return {
+        "x": r * np.cos(el) * np.sin(az),
+        "y": r * np.cos(el) * np.cos(az),
+        "z": r * np.sin(el),
+        "doppler": rec["d"] * float(dop_u),
+        "snr_db": rec["s"] * float(snr_u),
+        "noise_db": np.full(len(r), np.nan),
+    }
+
+
+def _tlv_targets(body: bytes) -> list:
+    """Types 308 and 1010: what the board's own tracker follows."""
+    names = ("id", "x", "y", "z", "vx", "vy", "vz", "ax", "ay", "az")
+    out = []
+    for i in range(len(body) // _TARGET_LEN):
+        a = struct.unpack_from(_TARGET_FMT, body, i * _TARGET_LEN)
+        out.append({**dict(zip(names, a)), "ec": a[10:26], "g": a[26], "confidence": a[27]})
+    return out
+
+
+def _tlv_profile(name: str):
+    def decode(body: bytes) -> dict:
+        v = np.frombuffer(body, "<u2").astype(float)
+        return {name + "_q9": v, name + "_db": v / 512.0 * 20 * math.log10(2)}  # sum of log2|x| in Q9 -> dB
+
+    return decode
+
+
+def _tlv_numbers(name: str, kind: str, to=float):
+    return lambda body: {name: np.frombuffer(body, kind).astype(to)}
+
+
+def _tlv_antennas(name: str):
+    def decode(body: bytes) -> dict:
+        iq = np.frombuffer(body, "<i2").astype(float)
+        return {name: iq[1::2] + 1j * iq[0::2]}  # stored imag first, then real
+
+    return decode
+
+
+def _tlv_stats(body: bytes) -> dict:
+    names = (
+        "inter_frame_processing_time_us",
+        "transmit_output_time_us",
+        "inter_frame_processing_margin_us",
+        "inter_chirp_processing_margin_us",
+        "active_frame_cpu_load_pct",
+        "inter_frame_cpu_load_pct",
+    )
+    return {"stats": dict(zip(names, struct.unpack("<6I", body)))}
+
+
+def _tlv_stats_l_sdk(body: bytes) -> dict:
+    a = struct.unpack_from("<2I4H4h", body, 0)
+    return {
+        "stats": {
+            "inter_frame_processing_time_us": a[0],
+            "transmit_output_time_us": a[1],
+            "power_measured_100uW": a[2:6],
+            "temperature_c": a[6:10],
+        }
+    }
+
+
+def _tlv_temperature(body: bytes) -> dict:
+    a = struct.unpack("<2I10H", body)
+    names = {"valid": a[0], "time_ms": a[1], "rx_c": a[2:6], "tx_c": a[6:9], "pm_c": a[9], "dig_c": a[10:12]}
+    return {"temperature": names}
+
+
+def _tlv_heights(body: bytes) -> dict:
+    rows = (struct.unpack_from("<I2f", body, i * 12) for i in range(len(body) // 12))
+    return {"target_height": [dict(zip(("id", "max_z", "min_z"), row)) for row in rows]}
+
+
+#: What to do with each message type that is not a list of points: ``type: (is this length right?, body -> extras)``.
+#: To read another type, add a line here.
+_any = lambda ln: True  # noqa: E731
+_TLV_EXTRAS = {
+    2: (_any, _tlv_profile("range_profile")),
+    3: (_any, _tlv_profile("noise_profile")),
+    4: (_any, _tlv_antennas("azimuth_heatmap")),
+    5: (_any, _tlv_numbers("range_doppler_heatmap_raw", "<u2")),
+    6: (lambda ln: ln == 24, _tlv_stats),
+    8: (_any, _tlv_antennas("azimuth_elevation_heatmap")),
+    9: (lambda ln: ln == 28, _tlv_temperature),
+    302: (_any, _tlv_numbers("range_profile_major", "<u4")),
+    303: (_any, _tlv_numbers("range_profile_minor", "<u4")),
+    304: (_any, _tlv_numbers("range_azimuth_heatmap_major", "<u4")),
+    305: (_any, _tlv_numbers("range_azimuth_heatmap_minor", "<u4")),
+    306: (lambda ln: ln >= 24, _tlv_stats_l_sdk),
+    307: (_any, lambda body: {"presence": body}),
+    308: (_any, lambda body: {"targets": _tlv_targets(body)}),
+    309: (_any, _tlv_numbers("target_index", "u1", int)),
+    1010: (_any, lambda body: {"targets": _tlv_targets(body)}),
+    1011: (_any, _tlv_numbers("target_index", "u1", int)),
+    1012: (_any, _tlv_heights),
+    1021: (_any, lambda body: {"presence": struct.unpack("<I", body[:4])[0]}),
+}
+
+
 def _decode_tlvs(
     pkt: memoryview,
     hdr_len: int,
@@ -819,6 +1004,7 @@ def _decode_tlvs(
     side_info_lsb_db: float,
     version: int = 0,
 ) -> tuple[dict, list, dict]:
+    """A packet is a header and then ``n_tlv`` messages, each a type, a length and a body (TLV = type, length, value)."""
     pts: dict = {}
     extras: dict = {}
     types = []
@@ -835,166 +1021,15 @@ def _decode_tlvs(
         off += ln
         types.append(t)
         if t == 1:
-            legacy = (
-                (version >> 24) in (1, 2)
-                and ln >= 4
-                and (ln - 4) % 12 == 0
-                and struct.unpack_from("<H", body, 0)[0] * 12 + 4 == ln
-            )
-            if not legacy and ln % 16 == 0:  # SDK 3.x / L-SDK: float x, y, z, velocity
-                if ln != 16 * n_det:
-                    warnings.warn(
-                        f"numDetectedObj={n_det} but point TLV holds {ln // 16} points; using the TLV length",
-                        stacklevel=2,
-                    )
-                a = np.frombuffer(body, "<f4").reshape(-1, 4).astype(float)
-                pts = _empty_points(len(a))
-                pts.update(x=a[:, 0], y=a[:, 1], z=a[:, 2], doppler=a[:, 3])
-            elif ln >= 4 and (ln - 4) % 12 == 0:  # SDK 1.x/2.x: descriptor + Q-format objects
-                n, q = struct.unpack_from("<2H", body, 0)
-                if 4 + 12 * n != ln:
-                    raise ValueError("legacy point TLV length mismatch")
-                rec = np.frombuffer(
-                    body,
-                    dtype=np.dtype(
-                        [("r", "<u2"), ("d", "<i2"), ("p", "<u2"), ("x", "<i2"), ("y", "<i2"), ("z", "<i2")]
-                    ),
-                    count=n,
-                    offset=4,
-                )
-                s = 2.0**-q
-                pts = _empty_points(n)
-                pts.update(
-                    x=rec["x"] * s,
-                    y=rec["y"] * s,
-                    z=rec["z"] * s,
-                    range_idx=rec["r"].astype(int),
-                    doppler_idx=rec["d"].astype(int),
-                    peak=rec["p"].astype(float),
-                )
-                if cfg is not None:
-                    nd = cfg.doppler_fft_size
-                    di = rec["d"].astype(int)
-                    di = np.where(di >= nd // 2, di - nd, di)  # SDK 1.x sends 0..N-1
-                    pts["doppler"] = di * cfg.velocity_resolution
-                else:
-                    pts["doppler"] = np.full(n, np.nan)
-            else:
-                raise ValueError(f"point TLV length {ln} fits neither 16*{n_det} nor 4+12*n")
+            pts = _tlv_points(body, n_det, cfg, version)
         elif t == 7:  # side info: int16 snr, int16 noise, 0.1 dB
             side = np.frombuffer(body, "<i2").reshape(-1, 2).astype(float) * side_info_lsb_db
-        elif t == 301:  # L-SDK fixed point: units + per point int16 xyz,doppler uint8 snr,noise
-            xyz_u, dop_u, snr_u, noi_u, n_maj, n_min = struct.unpack_from("<4f2H", body, 0)
-            n = n_maj + n_min
-            rec = np.frombuffer(
-                body,
-                dtype=np.dtype([("x", "<i2"), ("y", "<i2"), ("z", "<i2"), ("d", "<i2"), ("s", "u1"), ("n", "u1")]),
-                count=n,
-                offset=20,
-            )
-            pts = {
-                "x": rec["x"] * float(xyz_u),
-                "y": rec["y"] * float(xyz_u),
-                "z": rec["z"] * float(xyz_u),
-                "doppler": rec["d"] * float(dop_u),
-                "snr_db": rec["s"] * float(snr_u),
-                "noise_db": rec["n"] * float(noi_u),
-            }
-            extras["num_points_major_minor"] = (n_maj, n_min)
-        elif t == 1020:  # compressed spherical points
-            el_u, az_u, dop_u, rng_u, snr_u = struct.unpack_from("<5f", body, 0)
-            rec = np.frombuffer(
-                body, dtype=np.dtype([("e", "i1"), ("a", "i1"), ("d", "<i2"), ("r", "<u2"), ("s", "<u2")]), offset=20
-            )
-            r = rec["r"] * float(rng_u)
-            az = rec["a"] * float(az_u)
-            el = rec["e"] * float(el_u)
-            pts = {
-                "x": r * np.cos(el) * np.sin(az),
-                "y": r * np.cos(el) * np.cos(az),
-                "z": r * np.sin(el),
-                "doppler": rec["d"] * float(dop_u),
-                "snr_db": rec["s"] * float(snr_u),
-                "noise_db": np.full(len(r), np.nan),
-            }
-            extras["compressed_snr_is_ratio"] = True
-        elif t in (2, 3):
-            v = np.frombuffer(body, "<u2").astype(float)
-            key = "range_profile" if t == 2 else "noise_profile"
-            extras[key + "_q9"] = v
-            extras[key + "_db"] = v / 512.0 * 20 * math.log10(2)  # sum of log2|x| in Q9 -> dB
-        elif t in (302, 303):
-            extras["range_profile_" + ("major" if t == 302 else "minor")] = np.frombuffer(body, "<u4").astype(float)
-        elif t == 5:
-            v = np.frombuffer(body, "<u2").astype(float)
-            extras["range_doppler_heatmap_raw"] = v
-        elif t in (4, 8):
-            iq = np.frombuffer(body, "<i2").astype(float)
-            z = iq[1::2] + 1j * iq[0::2]  # stored imag first, then real
-            extras["azimuth_heatmap" if t == 4 else "azimuth_elevation_heatmap"] = z
-        elif t in (304, 305):
-            extras["range_azimuth_heatmap_" + ("major" if t == 304 else "minor")] = np.frombuffer(body, "<u4").astype(
-                float
-            )
-        elif t == 6 and ln == 24:
-            k = (
-                "inter_frame_processing_time_us",
-                "transmit_output_time_us",
-                "inter_frame_processing_margin_us",
-                "inter_chirp_processing_margin_us",
-                "active_frame_cpu_load_pct",
-                "inter_frame_cpu_load_pct",
-            )
-            extras["stats"] = dict(zip(k, struct.unpack("<6I", body)))
-        elif t == 306 and ln >= 24:
-            a = struct.unpack_from("<2I4H4h", body, 0)
-            extras["stats"] = {
-                "inter_frame_processing_time_us": a[0],
-                "transmit_output_time_us": a[1],
-                "power_measured_100uW": a[2:6],
-                "temperature_c": a[6:10],
-            }
-        elif t == 9 and ln == 28:
-            a = struct.unpack("<2I10H", body)
-            extras["temperature"] = {
-                "valid": a[0],
-                "time_ms": a[1],
-                "rx_c": a[2:6],
-                "tx_c": a[6:9],
-                "pm_c": a[9],
-                "dig_c": a[10:12],
-            }
-        elif t in (308, 1010):
-            n = ln // _TARGET_LEN
-            tr = []
-            for i in range(n):
-                a = struct.unpack_from(_TARGET_FMT, body, i * _TARGET_LEN)
-                tr.append(
-                    {
-                        "id": a[0],
-                        "x": a[1],
-                        "y": a[2],
-                        "z": a[3],
-                        "vx": a[4],
-                        "vy": a[5],
-                        "vz": a[6],
-                        "ax": a[7],
-                        "ay": a[8],
-                        "az": a[9],
-                        "ec": a[10:26],
-                        "g": a[26],
-                        "confidence": a[27],
-                    }
-                )
-            extras["targets"] = tr
-        elif t in (309, 1011):
-            extras["target_index"] = np.frombuffer(body, "u1").astype(int)
-        elif t == 1012:
-            extras["target_height"] = [
-                dict(zip(("id", "max_z", "min_z"), struct.unpack_from("<I2f", body, i * 12))) for i in range(ln // 12)
-            ]
-        elif t in (307, 1021):
-            extras["presence"] = body if t == 307 else struct.unpack("<I", body[:4])[0]
+        elif t == 301:
+            pts, extras["num_points_major_minor"] = _tlv_points_fixed(body)
+        elif t == 1020:
+            pts, extras["compressed_snr_is_ratio"] = _tlv_points_spherical(body), True
+        elif t in _TLV_EXTRAS and _TLV_EXTRAS[t][0](ln):
+            extras.update(_TLV_EXTRAS[t][1](body))
         else:
             extras[f"tlv_{t}"] = body
     if side is not None:
@@ -1388,10 +1423,14 @@ class TIDCA1000(Adapter):
             while (more := path.with_name(f"{path.stem[:-1]}{len(parts)}{path.suffix}")).is_file():
                 parts.append(more)
         if cfg is None:
-            raise ValueError("ti-dca1000 needs cfg= (the .cfg file used for the capture, or mmWave Studio's _LogFile.txt)")
+            raise ValueError(
+                "ti-dca1000 needs cfg= (the .cfg file used for the capture, or mmWave Studio's _LogFile.txt)"
+            )
         c = parse_cfg(cfg)
         if not c.profiles:
-            raise ValueError(f"no chirp settings (profileCfg) in {str(cfg)[:80]!r}: is it the .cfg or _LogFile.txt of this capture?")
+            raise ValueError(
+                f"no chirp settings (profileCfg) in {str(cfg)[:80]!r}: is it the .cfg or _LogFile.txt of this capture?"
+            )
         if not c.complex_adc:
             raise NotImplementedError("real-ADC DCA1000 captures use a different lane layout; not supported")
         _check_capture_size(parts, c)

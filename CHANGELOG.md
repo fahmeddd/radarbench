@@ -8,6 +8,20 @@ never break existing code: they fix bugs.
 
 ## [Unreleased]
 
+### Added
+- Pictures in twelve of the tutorials, drawn by the pages' own code (`scripts/make_tutorial_pictures.py`).
+- Five more glossary entries (boresight, decibel, frame, leakage, window), and the first words a newcomer meets explained at the top of tutorial 1.
+
+### Changed
+- For contributors: the tracker's file is a third shorter (motion models, statistics and scoring have their own files), and the fit of the
+  radar's own speed and the decoder of TI's messages are split into small functions. Results are the same to the last bit.
+
+### Fixed
+- A target at a negative distance is an error now; the simulator used to accept it.
+- `ti-dca1000` warns when a file does not fit its settings (a frame cut off, or more frames than planned). Read with the settings of
+  another recording, it used to give scrambled frames without a word.
+- Tutorial 10's notebook drew the circle around the injected target in the wrong place.
+
 ## [0.6.0] - 2026-12-28
 
 **Three things can need a change in your code:** `radarbench.validation` moved, `plot_range_doppler` has velocity along the bottom, and a
