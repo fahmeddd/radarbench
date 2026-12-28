@@ -385,7 +385,7 @@ def _f(key: str, v) -> str:
 
 def _verdict_word(win: str | None, a, b, key: str) -> str:
     """'B is better, beyond noise' / 'a tie' / 'within noise'."""
-    a, b = core._num(a), core._num(b)
+    a, b = core.num(a), core.num(b)
     if not (math.isfinite(a) and math.isfinite(b)):
         return "not measurable"
     if win:
@@ -398,7 +398,7 @@ def _verdict_word(win: str | None, a, b, key: str) -> str:
 def result_tip(sa: dict, sb: dict, paired: dict | None = None, stopped: bool = False) -> Tip:
     """Point at the A/B result: detections, false alarms, range error AND velocity error, real or noise."""
     sa, sb = sa or {}, sb or {}
-    n = int(core._num(sa.get("n_frames")) or 0) if math.isfinite(core._num(sa.get("n_frames"))) else 0
+    n = int(core.num(sa.get("n_frames")) or 0) if math.isfinite(core.num(sa.get("n_frames"))) else 0
     if not (core.has_truth(sa) or core.has_truth(sb)):
         da, db = sa.get("detections_per_frame"), sb.get("detections_per_frame")
         text = (
@@ -409,8 +409,8 @@ def result_tip(sa: dict, sb: dict, paired: dict | None = None, stopped: bool = F
             "saved with truth (.orad.npz)."
         )
         return Tip("Results (no truth)", text)
-    sa_, sb_ = core._no_truth(sa), core._no_truth(sb)
-    win = core._winners(sa_, sb_, paired)
+    sa_, sb_ = core.without_truth(sa), core.without_truth(sb)
+    win = core.winners(sa_, sb_, paired)
     differ = bool(
         paired and paired.get("n_scored") and paired["hits"][0] != paired["hits"][1] and paired.get("n_pairs")
     )
@@ -435,8 +435,8 @@ def result_tip(sa: dict, sb: dict, paired: dict | None = None, stopped: bool = F
         if differ:
             a, b = paired.get(key, (math.nan, math.nan))
         word = _verdict_word(win[key], a, b, key)
-        bin_ = core._num(sa.get(bkey))
-        gap = abs(core._num(a) - core._num(b))
+        bin_ = core.num(sa.get(bkey))
+        gap = abs(core.num(a) - core.num(b))
         extra = ""
         if math.isfinite(bin_) and bin_ > 0 and math.isfinite(gap):
             frac = gap / bin_
@@ -468,7 +468,7 @@ def result_tip(sa: dict, sb: dict, paired: dict | None = None, stopped: bool = F
             head += f" Only {n} frames, though - run more to be sure."
     if win.get("false_per_frame"):
         loser = "b" if win["false_per_frame"] == "a" else "a"
-        if core._num((sb if loser == "b" else sa).get("false_per_frame")) > 0:
+        if core.num((sb if loser == "b" else sa).get("false_per_frame")) > 0:
             head += f" A false alarm! The horror. Chain {loser.upper()} could raise its threshold a smidge (lower Pfa)."
     if stopped:
         head += " (Stopped early: these numbers cover only the frames processed.)"

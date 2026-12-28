@@ -62,7 +62,7 @@ def test_every_chain_setting_option_has_a_tip():
             continue
         for name, desc in opts:
             text, known = blip.option_text(key, name, desc or None)
-            if desc or name in core._BUILTIN.get(key, [name]):  # stages without a description: other tests' leftovers
+            if desc or name in core.BUILTIN.get(key, [name]):  # stages without a description: other tests' leftovers
                 assert known and text, (key, name)
             tip = blip.setting_tip(key, name, "B", desc or None)
             assert f"{name}:" in tip.text and len(tip.text) > 60

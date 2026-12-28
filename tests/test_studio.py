@@ -1327,7 +1327,7 @@ def test_cfar_scope_constant_matches_the_registry_entry():
     hi, lo = float(m.group(1)), float(m.group(2))
     assert core.CFAR_STABLE_SCOPE["pfa"] == (lo, hi) == core.cfar_stable_scope()["pfa"]
     for p in core.CFAR_STABLE_SCOPE["reported_pfa"]:
-        assert f"{core._fmt_p(p)} reported, not validated" in e.scope
+        assert f"{core.fmt_p(p)} reported, not validated" in e.scope
     assert "neighbours=2" in e.scope and "not covered" in e.scope   # neighbours != 0 is outside
     # the bar agrees on the validated rates and on 1e-6 being reported only
     assert "1e-3, 1e-4 and 1e-5" in e.bar and "1e-6 reported, not required" in e.bar
