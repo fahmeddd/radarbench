@@ -8,7 +8,7 @@ never break existing code: they fix bugs.
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-28
+## [0.6.0] - 2026-12-29
 
 **Three things can need a change in your code:** `radarbench.validation` moved, `plot_range_doppler` has velocity along the bottom, and a
 few functions nothing used were removed (see *Changed* and *Removed*).
@@ -66,6 +66,8 @@ few functions nothing used were removed (see *Changed* and *Removed*).
   `RadarPipeline.process` and `simulate_frame` (results are bit for bit the same).
 
 ### Fixed
+- Pulsed radars: an object just past the blind zone (closer than half a range step to it) was dropped, or placed at one of its own side
+  echoes. Found with a million random radars, of which 999,901 came out right; `tests/test_any_radar.py` now tries 225 with every change.
 - A target at a negative distance is an error now; the simulator used to accept it.
 - `ti-dca1000` warns when a file does not fit its settings (a frame cut off, or more frames than planned). Read with the settings of
   another recording, it used to give scrambled frames without a word.
