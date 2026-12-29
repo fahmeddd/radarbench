@@ -255,6 +255,11 @@ TUTORIALS = sorted((ROOT / "docs" / "tutorials").glob("*.md"))
 _TIMING = re.compile(r"time / frame|mean_ms|\bms\b")
 
 
+def _no_minus_zero(line):
+    # A gain of exactly 0 dB comes out as +-1e-15, and which sign depends on the processor: "-0.00" is "0.00".
+    return re.sub(r"-(0\.0+)(?!\d)", r" \1", line).rstrip()
+
+
 @pytest.mark.parametrize("path", TUTORIALS, ids=lambda p: p.stem)
 def test_tutorial_output_matches_the_text_shown_to_the_reader(path, tmp_path):
     text = path.read_text(encoding="utf-8")
@@ -265,11 +270,17 @@ def test_tutorial_output_matches_the_text_shown_to_the_reader(path, tmp_path):
     r = subprocess.run([sys.executable, str(script)], cwd=tmp_path, capture_output=True, text=True,
                        timeout=600, env=env)
     assert r.returncode == 0, r.stderr[-2000:]
-    shown = [ln.rstrip() for blk in re.findall(r"```text\n(.*?)```", text, re.S) for ln in blk.splitlines()]
-    printed = set(ln.rstrip() for ln in r.stdout.splitlines())
+    shown = [_no_minus_zero(ln) for blk in re.findall(r"```text\n(.*?)```", text, re.S) for ln in blk.splitlines()]
+    printed = set(_no_minus_zero(ln) for ln in r.stdout.splitlines())
     missing = [ln for ln in shown if ln.strip() and not _TIMING.search(ln) and ln not in printed]
     assert not missing, (f"{path.name}: lines shown to the reader but not printed:\n" + "\n".join(missing[:10])
                          + f"\n\nThis machine printed (NumPy {np.__version__}):\n" + r.stdout[-6000:])
+
+
+def test_only_the_sign_of_zero_is_ignored_when_comparing_tutorial_output():
+    assert _no_minus_zero("gain  -0.00 dB") == _no_minus_zero("gain   0.00 dB")
+    for a, b in (("-0.01", " 0.01"), ("-88.25", "-88.24"), ("-0.005", " 0.005"), ("-10.00", " 10.00")):
+        assert _no_minus_zero(a) != _no_minus_zero(b)
 
 
 # ---------------------------------------------------------------- release plumbing
