@@ -268,7 +268,8 @@ def test_tutorial_output_matches_the_text_shown_to_the_reader(path, tmp_path):
     shown = [ln.rstrip() for blk in re.findall(r"```text\n(.*?)```", text, re.S) for ln in blk.splitlines()]
     printed = set(ln.rstrip() for ln in r.stdout.splitlines())
     missing = [ln for ln in shown if ln.strip() and not _TIMING.search(ln) and ln not in printed]
-    assert not missing, f"{path.name}: lines shown to the reader but not printed:\n" + "\n".join(missing[:10])
+    assert not missing, (f"{path.name}: lines shown to the reader but not printed:\n" + "\n".join(missing[:10])
+                         + f"\n\nThis machine printed (NumPy {np.__version__}):\n" + r.stdout[-6000:])
 
 
 # ---------------------------------------------------------------- release plumbing
